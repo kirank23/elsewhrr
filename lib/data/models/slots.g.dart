@@ -14,7 +14,9 @@ _Slot _$SlotFromJson(Map<String, dynamic> json) => _Slot(
   capacity: (json['capacity'] as num).toInt(),
   seatsBooked: (json['seats_booked'] as num?)?.toInt() ?? 0,
   seatsHeld: (json['seats_held'] as num?)?.toInt() ?? 0,
-  status: $enumDecodeNullable(_$SlotStatusEnumMap, json['status']) ?? SlotStatus.open,
+  status:
+      $enumDecodeNullable(_$SlotStatusEnumMap, json['status']) ??
+      SlotStatus.open,
   repeatRule: json['repeat_rule'] as String?,
   createdAt: DateTime.parse(json['created_at'] as String),
 );
@@ -32,4 +34,9 @@ Map<String, dynamic> _$SlotToJson(_Slot instance) => <String, dynamic>{
   'created_at': instance.createdAt.toIso8601String(),
 };
 
-const _$SlotStatusEnumMap = {SlotStatus.open: 'open', SlotStatus.full: 'full', SlotStatus.cancelled: 'cancelled', SlotStatus.completed: 'completed'};
+const _$SlotStatusEnumMap = {
+  SlotStatus.open: 'open',
+  SlotStatus.full: 'full',
+  SlotStatus.cancelled: 'cancelled',
+  SlotStatus.completed: 'completed',
+};

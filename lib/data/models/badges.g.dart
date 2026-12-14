@@ -15,8 +15,12 @@ _AppBadge _$AppBadgeFromJson(Map<String, dynamic> json) => _AppBadge(
   cityId: json['city_id'] as String?,
   description: json['description'] as String,
   isHidden: json['is_hidden'] as bool? ?? false,
-  availableFrom: json['available_from'] == null ? null : DateTime.parse(json['available_from'] as String),
-  availableTo: json['available_to'] == null ? null : DateTime.parse(json['available_to'] as String),
+  availableFrom: json['available_from'] == null
+      ? null
+      : DateTime.parse(json['available_from'] as String),
+  availableTo: json['available_to'] == null
+      ? null
+      : DateTime.parse(json['available_to'] as String),
 );
 
 Map<String, dynamic> _$AppBadgeToJson(_AppBadge instance) => <String, dynamic>{
@@ -40,4 +44,8 @@ const _$BadgeCategoryEnumMap = {
   BadgeCategory.social: 'social',
 };
 
-const _$BadgeTierEnumMap = {BadgeTier.bronze: 'bronze', BadgeTier.silver: 'silver', BadgeTier.gold: 'gold'};
+const _$BadgeTierEnumMap = {
+  BadgeTier.bronze: 'bronze',
+  BadgeTier.silver: 'silver',
+  BadgeTier.gold: 'gold',
+};

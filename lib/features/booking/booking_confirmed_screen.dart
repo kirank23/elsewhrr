@@ -222,7 +222,10 @@ class _Hero extends StatelessWidget {
       _HeroState.waiting => (Icons.group_rounded, AppColors.sunLight),
       _HeroState.done => (Icons.check_rounded, AppColors.sun),
     };
-    if (state == _HeroState.done) HapticFeedback.mediumImpact();
+    if (state == _HeroState.done) {
+      HapticFeedback.mediumImpact();
+      return const Center(child: AppLottie(AppLotties.successTick, width: 128, height: 128, semanticLabel: 'Booking confirmed'));
+    }
     return Center(
       child: TweenAnimationBuilder<double>(
         key: ValueKey<_HeroState>(state),

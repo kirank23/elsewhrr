@@ -15,7 +15,9 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
   avatarUrl: json['avatar_url'] as String?,
   about: json['about'] as String?,
   homeCityId: json['home_city_id'] as String?,
-  interests: (json['interests'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const <String>[],
+  interests:
+      (json['interests'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const <String>[],
   languageCode: json['language_code'] as String? ?? 'en',
   displayCurrency: json['display_currency'] as String? ?? 'INR',
   xp: (json['xp'] as num?)?.toInt() ?? 0,

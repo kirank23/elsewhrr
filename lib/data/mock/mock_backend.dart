@@ -344,6 +344,7 @@ class MockBackend {
       completedAt: progress?.completedAt,
       rewardCode: q.rewardPromoId == null ? null : db.promoCodes.get(q.rewardPromoId!)?.code,
       cityName: db.cities.get(q.cityId)?.name,
+      covers: <String, String>{for (final e in items) e.id: coverImage(e.id)},
     );
   }
 

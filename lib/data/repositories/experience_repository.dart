@@ -136,6 +136,7 @@ class QuestProgressVm {
     this.completedAt,
     this.rewardCode,
     this.cityName,
+    this.covers = const <String, String>{},
   });
 
   final Quest quest;
@@ -146,6 +147,9 @@ class QuestProgressVm {
   final DateTime? completedAt;
   final String? rewardCode;
   final String? cityName;
+
+  /// Cover image per experience id.
+  final Map<String, String> covers;
 
   int get done => completedIds.length > target ? target : completedIds.length;
   double get fraction => target == 0 ? 0 : done / target;

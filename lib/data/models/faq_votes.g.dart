@@ -6,8 +6,11 @@ part of 'faq_votes.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_FaqVote _$FaqVoteFromJson(Map<String, dynamic> json) =>
-    _FaqVote(articleId: json['article_id'] as String, userId: json['user_id'] as String, helpful: json['helpful'] as bool);
+_FaqVote _$FaqVoteFromJson(Map<String, dynamic> json) => _FaqVote(
+  articleId: json['article_id'] as String,
+  userId: json['user_id'] as String,
+  helpful: json['helpful'] as bool,
+);
 
 Map<String, dynamic> _$FaqVoteToJson(_FaqVote instance) => <String, dynamic>{
   'article_id': instance.articleId,

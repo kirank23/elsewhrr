@@ -6,7 +6,9 @@ part of 'notification_preferences.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_NotificationPreference _$NotificationPreferenceFromJson(Map<String, dynamic> json) => _NotificationPreference(
+_NotificationPreference _$NotificationPreferenceFromJson(
+  Map<String, dynamic> json,
+) => _NotificationPreference(
   userId: json['user_id'] as String,
   tripReminders: json['trip_reminders'] as bool? ?? true,
   deals: json['deals'] as bool? ?? true,
@@ -16,7 +18,9 @@ _NotificationPreference _$NotificationPreferenceFromJson(Map<String, dynamic> js
   hostUpdates: json['host_updates'] as bool? ?? true,
 );
 
-Map<String, dynamic> _$NotificationPreferenceToJson(_NotificationPreference instance) => <String, dynamic>{
+Map<String, dynamic> _$NotificationPreferenceToJson(
+  _NotificationPreference instance,
+) => <String, dynamic>{
   'user_id': instance.userId,
   'trip_reminders': instance.tripReminders,
   'deals': instance.deals,

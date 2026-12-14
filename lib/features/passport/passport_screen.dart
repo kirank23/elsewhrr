@@ -1,16 +1,305 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
+import '../../core/money.dart';
+import '../../data/enums/enums.dart';
+import '../../data/repositories/repositories.dart';
+import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/gamification_providers.dart';
+import '../discover/home_screen.dart' show QuestProgressCard;
+import 'badge_sheet.dart';
 
+/// Passport tab: level, streak, quests, badges, games and the referral card.
 class PassportScreen extends ConsumerWidget {
   const PassportScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(
-      topBar: TopBar(title: 'Passport'),
-      body: SizedBox.shrink(),
+    final passport = ref.watch(passportProvider);
+    return AppScaffold(
+      hasFloatingNav: true,
+      topBar: TopBar(
+        title: 'Passport',
+        showBack: false,
+        actions: <Widget>[AppIconButton(icon: Icons.leaderboard_outlined, label: 'Squad and leaderboard', onPressed: () => context.push(Routes.squad))],
+      ),
+      body: AsyncView<PassportVm?>(
+        value: passport,
+        onRetry: () => ref.invalidate(passportProvider),
+        skeleton: const SkeletonList(count: 5),
+        isEmpty: (v) => v == null,
+        empty: EmptyState(
+          icon: Icons.workspace_premium_outlined,
+          title: 'Your passport is waiting',
+          message: 'Log in to collect badges and XP from every trip.',
+          actionLabel: 'Log in',
+          onAction: () => context.go(Routes.login),
+        ),
+        builder: (context, v) => _PassportBody(vm: v!),
+      ),
+    );
+  }
+}
+
+class _PassportBody extends StatelessWidget {
+  const _PassportBody({required this.vm});
+
+  final PassportVm vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = vm.level;
+    final earned = vm.badges.where((b) => b.earned).length;
+    final active = vm.quests.where((q) => !q.isComplete).toList();
+    final done = vm.quests.where((q) => q.isComplete).toList();
+    final wide = MediaQuery.sizeOf(context).width >= Breakpoints.compact;
+    final cross = wide ? 5 : 3;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
+      children: <Widget>[
+        ContentWidth(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppCard(
+                onTap: () => context.push(Routes.levels),
+                semanticLabel: '${l.current.name}, ${l.xp} XP. ${l.xpToNext == null ? 'Top level' : '${l.xpToNext} XP to ${l.next!.name}'}. Open levels',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Avatar(name: vm.profile.fullName, url: vm.profile.avatarUrl, size: AppSizes.avatarLg, ring: true),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text('Level ${l.current.id} · ${l.current.name}', style: AppText.h3),
+                              Text('${l.xp} XP', style: AppText.bodyMuted),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    ProgressBar(value: l.fraction.clamp(0, 1).toDouble()),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(l.next == null ? 'Top level reached. Legend!' : '${l.xpToNext} XP to ${l.next!.name}', style: AppText.caption),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: StatTile(
+                      label: 'Month streak',
+                      value: '${vm.streakMonths}',
+                      icon: Icons.local_fire_department_rounded,
+                      onTap: () => context.push(Routes.levels),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: StatTile(label: 'Badges', value: '$earned/${vm.badges.length}', icon: Icons.military_tech_rounded),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: StatTile(
+                      label: 'Areas',
+                      value: '${vm.neighbourhoodsExplored}/${vm.neighbourhoodsTotal}',
+                      icon: Icons.map_rounded,
+                      onTap: () => context.push(Routes.neighbourhoodMap),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              const SectionHeader(title: 'Play', padding: EdgeInsets.zero),
+              SizedBox(
+                height: 112,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: <Widget>[
+                    _GameTile(
+                      icon: Icons.image_search_rounded,
+                      title: 'Guess the place',
+                      subtitle: 'Weekly · up to 50 XP',
+                      onTap: () => context.push(Routes.guessThePlace),
+                    ),
+                    _GameTile(
+                      icon: Icons.map_outlined,
+                      title: 'Neighbourhood map',
+                      subtitle: 'Fill your city',
+                      onTap: () => context.push(Routes.neighbourhoodMap),
+                    ),
+                    _GameTile(
+                      icon: Icons.auto_stories_rounded,
+                      title: 'Story cards',
+                      subtitle: 'Unlocked on trips',
+                      onTap: () => context.push(Routes.storyCards),
+                    ),
+                    _GameTile(icon: Icons.groups_rounded, title: 'Squad', subtitle: 'Leaderboard', onTap: () => context.push(Routes.squad)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              SectionHeader(title: 'Quests', subtitle: active.isEmpty ? null : '${active.length} in progress', padding: EdgeInsets.zero),
+              if (vm.quests.isEmpty)
+                const EmptyState(compact: true, icon: Icons.flag_outlined, title: 'No quests in your city yet', message: 'New quests drop every season.'),
+              for (final q in active)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: QuestProgressCard(vm: q),
+                ),
+              for (final q in done)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: AppCard(
+                    color: AppColors.successLight,
+                    shadow: false,
+                    onTap: () => context.push(Routes.quest(q.quest.id)),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.verified_rounded, color: AppColors.success),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: Text('${q.quest.name} · complete', style: AppText.bodyStrong)),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.xl),
+              SectionHeader(title: 'Badges', subtitle: '$earned earned', padding: EdgeInsets.zero),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cross,
+                  mainAxisSpacing: AppSpacing.md,
+                  crossAxisSpacing: AppSpacing.sm,
+                  childAspectRatio: 0.72,
+                ),
+                itemCount: vm.badges.length,
+                itemBuilder: (context, i) => _BadgeCell(vm: vm.badges[i]),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              AppCard(
+                color: AppColors.sunLight,
+                shadow: false,
+                onTap: () => context.push(Routes.invite),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.card_giftcard_rounded, size: 32),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('Invite friends, get ${Money.format(vm.referralRewardPaise)}', style: AppText.title),
+                          Text('Your code: ${vm.referralCode}', style: AppText.small),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GameTile extends StatelessWidget {
+  const _GameTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: SizedBox(
+        width: 148,
+        child: AppCard(
+          onTap: onTap,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(icon),
+              const Spacer(),
+              Text(
+                title,
+                style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(subtitle, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BadgeCell extends StatelessWidget {
+  const _BadgeCell({required this.vm});
+
+  final BadgeVm vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = vm.badge;
+    final hidden = b.isHidden && !vm.earned;
+    final state = vm.earned ? BadgeMedalState.earned : (vm.progress > 0 ? BadgeMedalState.progress : BadgeMedalState.locked);
+    final tierName = switch (b.tier) {
+      BadgeTier.bronze => 'Bronze',
+      BadgeTier.silver => 'Silver',
+      BadgeTier.gold => 'Gold',
+    };
+    return Semantics(
+      button: true,
+      label: hidden ? 'Hidden badge' : '${b.name}, $tierName, ${vm.earned ? 'earned' : (vm.progress > 0 ? '${(vm.progress * 100).round()}%' : 'locked')}',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: AppRadii.mdR,
+        onTap: () => BadgeSheet.show(context, vm),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final size = (c.maxWidth - AppSpacing.sm).clamp(48.0, 96.0);
+            return Column(
+              children: <Widget>[
+                BadgeMedal(
+                  category: b.category,
+                  tier: b.tier,
+                  label: hidden ? '?' : b.name,
+                  city: vm.cityName,
+                  size: size,
+                  state: state,
+                  progress: vm.progress,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Flexible(
+                  child: Text(hidden ? 'Hidden' : b.name, style: AppText.caption, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }

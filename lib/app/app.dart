@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers.dart';
+import '../features/passport/celebration_listener.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/theme.dart';
 import 'router.dart';
@@ -20,6 +21,7 @@ class WandertureApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: router,
+      builder: (context, child) => CelebrationListener(router: router, child: child ?? const SizedBox.shrink()),
       locale: Locale(languageCode),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<Object>>[

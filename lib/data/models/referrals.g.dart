@@ -13,7 +13,9 @@ _Referral _$ReferralFromJson(Map<String, dynamic> json) => _Referral(
   inviteeId: json['invitee_id'] as String?,
   status: json['status'] as String? ?? 'invited',
   rewardPaise: (json['reward_paise'] as num?)?.toInt() ?? 20000,
-  remindedAt: json['reminded_at'] == null ? null : DateTime.parse(json['reminded_at'] as String),
+  remindedAt: json['reminded_at'] == null
+      ? null
+      : DateTime.parse(json['reminded_at'] as String),
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 

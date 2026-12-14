@@ -142,7 +142,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                     ],
                     const SizedBox(height: AppSpacing.xl),
                     if (v.badges.isNotEmpty) ...<Widget>[
-                      const SectionHeader(title: 'Badges'),
+                      const SectionHeader(title: 'Badges', padding: EdgeInsets.zero),
                       SizedBox(
                         height: 128,
                         child: ListView.separated(
@@ -166,7 +166,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    const SectionHeader(title: 'Recent trips'),
+                    const SectionHeader(title: 'Recent trips', padding: EdgeInsets.zero),
                     if (!v.tripsVisible)
                       EmptyState(compact: true, icon: Icons.lock_outline_rounded, title: 'Trips are private', message: '$first only shares trips with friends.')
                     else if (v.recentTrips.isEmpty)

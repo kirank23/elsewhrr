@@ -11,10 +11,14 @@ _Payout _$PayoutFromJson(Map<String, dynamic> json) => _Payout(
   hostId: json['host_id'] as String,
   bookingId: json['booking_id'] as String,
   amountPaise: (json['amount_paise'] as num).toInt(),
-  status: $enumDecodeNullable(_$PayoutStatusEnumMap, json['status']) ?? PayoutStatus.onHold,
+  status:
+      $enumDecodeNullable(_$PayoutStatusEnumMap, json['status']) ??
+      PayoutStatus.onHold,
   releaseAt: DateTime.parse(json['release_at'] as String),
   gatewayTransferId: json['gateway_transfer_id'] as String?,
-  paidAt: json['paid_at'] == null ? null : DateTime.parse(json['paid_at'] as String),
+  paidAt: json['paid_at'] == null
+      ? null
+      : DateTime.parse(json['paid_at'] as String),
 );
 
 Map<String, dynamic> _$PayoutToJson(_Payout instance) => <String, dynamic>{

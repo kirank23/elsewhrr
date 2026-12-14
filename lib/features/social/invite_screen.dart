@@ -106,7 +106,7 @@ class InviteScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  const SectionHeader(title: 'Your invites'),
+                  const SectionHeader(title: 'Your invites', padding: EdgeInsets.zero),
                   if (v.referrals.isEmpty)
                     const EmptyState(compact: true, icon: Icons.outgoing_mail, title: 'No invites yet', message: 'Share your code to get started.'),
                   for (final r in v.referrals)

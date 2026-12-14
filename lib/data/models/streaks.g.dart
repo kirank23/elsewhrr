@@ -10,7 +10,9 @@ _Streak _$StreakFromJson(Map<String, dynamic> json) => _Streak(
   userId: json['user_id'] as String,
   currentMonths: (json['current_months'] as num?)?.toInt() ?? 0,
   bestMonths: (json['best_months'] as num?)?.toInt() ?? 0,
-  lastMonth: const NullableDateOnlyConverter().fromJson(json['last_month'] as String?),
+  lastMonth: const NullableDateOnlyConverter().fromJson(
+    json['last_month'] as String?,
+  ),
   freezesLeft: (json['freezes_left'] as num?)?.toInt() ?? 1,
 );
 
