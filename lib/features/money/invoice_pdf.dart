@@ -10,7 +10,7 @@ import '../../data/providers.dart';
 /// Builds and opens booking invoices. GST fields are placeholders until the
 /// company's GSTIN is registered.
 abstract final class InvoicePdf {
-  static String _inr(int paise) {
+  static String inr(int paise) {
     final neg = paise < 0;
     final abs = paise.abs();
     final rupees = Money.groupIndian(abs ~/ 100);
@@ -18,7 +18,7 @@ abstract final class InvoicePdf {
     return '${neg ? '-' : ''}INR $rupees${p == 0 ? '' : '.${p.toString().padLeft(2, '0')}'}';
   }
 
-  static Future<pw.ThemeData> _theme() async {
+  static Future<pw.ThemeData> theme() async {
     final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-Regular.ttf'));
     final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-Bold.ttf'));
     return pw.ThemeData.withFont(base: regular, bold: bold);
@@ -28,7 +28,7 @@ abstract final class InvoicePdf {
     final d = inv.detail;
     final b = d.booking;
     final doc = pw.Document(title: 'Invoice ${inv.invoiceNumber}', author: 'Wanderture');
-    final theme = await _theme();
+    final pdfTheme = await theme();
     const ink = PdfColor.fromInt(0xFF14171F);
     const muted = PdfColor.fromInt(0xFF5B6472);
     const line = PdfColor.fromInt(0xFFE6EAF0);
@@ -53,7 +53,7 @@ abstract final class InvoicePdf {
 
     doc.addPage(
       pw.Page(
-        theme: theme,
+        theme: pdfTheme,
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(40),
         build: (ctx) => pw.Column(
@@ -113,11 +113,11 @@ abstract final class InvoicePdf {
                   ),
                   pw.Text('${d.slot.startsAt.dayTime} · Hosted by ${d.host.displayName}', style: const pw.TextStyle(color: muted)),
                   pw.SizedBox(height: 12),
-                  row('${_inr(b.seatPricePaise)} x ${b.guests} guest${b.guests == 1 ? '' : 's'}${b.isDeal ? ' (deal price)' : ''}', _inr(b.subtotalPaise)),
-                  if (b.promoDiscountPaise > 0) row('Promo ${d.promoCode ?? ''}'.trim(), '-${_inr(b.promoDiscountPaise)}'),
+                  row('${inr(b.seatPricePaise)} x ${b.guests} guest${b.guests == 1 ? '' : 's'}${b.isDeal ? ' (deal price)' : ''}', inr(b.subtotalPaise)),
+                  if (b.promoDiscountPaise > 0) row('Promo ${d.promoCode ?? ''}'.trim(), '-${inr(b.promoDiscountPaise)}'),
                   pw.Divider(color: line),
-                  row('Total', _inr(b.totalPaise), bold: true),
-                  if (b.creditsUsedPaise > 0) row('Paid with credits', _inr(b.creditsUsedPaise)),
+                  row('Total', inr(b.totalPaise), bold: true),
+                  if (b.creditsUsedPaise > 0) row('Paid with credits', inr(b.creditsUsedPaise)),
                   row('HSN/SAC code', 'To be added'),
                   row('GST included', 'To be added'),
                 ],
@@ -129,7 +129,7 @@ abstract final class InvoicePdf {
                 'Refunds',
                 style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, color: ink),
               ),
-              for (final r in d.refunds) row('${r.createdAt.longDate} · ${r.reason}', '-${_inr(r.amountPaise + r.creditsReturnedPaise)}'),
+              for (final r in d.refunds) row('${r.createdAt.longDate} · ${r.reason}', '-${inr(r.amountPaise + r.creditsReturnedPaise)}'),
             ],
             pw.Spacer(),
             pw.Text(

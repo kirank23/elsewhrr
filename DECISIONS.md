@@ -113,3 +113,30 @@ chorao-mangrove-kayaking.jpg           goan-home-cooking-assagao.jpg
 - **Booking confirmed** now plays the success-tick Lottie instead of a static icon.
 - **Fixed** the Levels header row, which overflowed at 320 dp with 130% text (now a `Wrap`). `SectionHeader` inside already-padded lists now passes `padding: EdgeInsets.zero` (Passport and the M4 social screens).
 - **Tests:** every Passport and game route at 320 dp with 130% text; tablet with reduce motion; empty states for a new user; Monsoon Trail at 2 of 4; a new badge celebrates exactly once; the demo check-in raises XP and refreshes the Passport; trivia awards 10 XP; Guess accepts a close spelling at the 2-clue price; map selection.
+
+## Milestone 6: Host and admin
+
+- **One onboarding checklist.** Seed hosts used `account / id / payout / first_listing / trial_visit`, but approving an application wrote a different set of keys (`profile / payout_account / first_slots / safety_briefing`). `domain/hosts/onboarding_steps.dart` is now the one list. Approval starts a host at `OnboardingSteps.afterApproval`, with account, ID and trial visit done, because the trial visit happens before approval.
+- **Applicants can see Next steps.** The router sent anyone without the host role from `/host/next-steps` back to the apply form, so applicants could never see their status. That route is now open to them, like `/host/apply`.
+- **Widgets never run pricing rules.** The host Commission screen needs "on a ₹1,000 booking you earn …". `HostCommissionVm` now carries `exampleCommissionPaise` and `exampleScheduledCommissionPaise`, which the mock computes with `PricingEngine.commission`. The screen only displays them.
+- **The payout account step** asks for a UPI ID (format-checked) and marks the `payout` step done. No account number is stored, since the schema has no column for one.
+- **Check-in:** "Scan QR" (mobile_scanner) shows only on Android and iOS. "Simulate scan" checks in the next booked guest using their real QR token, so it goes through the same `check-in` function as a scan. You can check guests in by name. "No-show" appears 30 minutes after the start. The star button gives a Great Guest award to checked-in guests.
+- **Earnings statement PDF** reuses the invoice PDF's bundled Plus Jakarta Sans fonts and "INR" formatting, both now public on `InvoicePdf`. It is shared through `Printing.sharePdf` and says it's a demo statement.
+- **The Star Host screen** uses a plain gold star disc instead of `BadgeMedal`, because medals belong to badge categories and Star Host isn't one.
+- **Admin frame:** `AdminPage` / `AdminBody` / `AdminGrid` / `AdminRow` plus `adminAction()` (runs the call, shows a toast, returns success). Top-level admin screens show the drawer button below 840 dp. Detail screens get a back button instead. Every admin mutation already writes `admin_audit_log` in the mock layer. The tests check this for listing approval and support replies.
+- **Role gating in the UI matches the mock:** commission changes, payout release and manual refunds show only for `admin_finance`. Others see a short read-only note. Support-only staff (Priya) can still use the inbox, tickets and bookings search.
+- **Listing review detail** puts changed fields first and shows the old value struck through above the new one. "Request changes" sends `{field, note}` pairs, and the host sees those notes on the Listings card. Thumbnails use the category art for each experience, because the version snapshot has no image list.
+- **Charts:** Overview shows 30-day GMV and bookings as fl_chart bars with tooltips, and each chart card has a text summary for screen readers. Analytics uses simple progress bars for the top experiences.
+- **The support inbox** opens two panes when there's room next to the sidebar. Safety tickets come first, then ones needing a reply, then high priority, then oldest. Canned replies are one-tap chips.
+- **`SkeletonList` now clips** (non-scrolling `SingleChildScrollView`) rather than overflowing when a long placeholder list meets a short viewport.
+- **Tests:** every host route (Ravi, host mode) and every admin route (Asha) at 320 dp with 130% text and at 1280 × 800. Flows covered:
+  - Simulate scan checks in a guest.
+  - The AI writer fills the title.
+  - Fill empty seats publishes a deal.
+  - Kabir applies and lands on Next steps.
+  - Approve makes a listing live and audits it.
+  - The commission calculator shows the locked rule.
+  - Priya sees commission and payouts read-only.
+  - An agent reply is stored and audited.
+
+  Fixed along the way: overflows at 320 dp on the Listings card footer, the host applications header and checklist, and the payouts action row.

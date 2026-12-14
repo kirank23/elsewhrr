@@ -4,6 +4,7 @@ import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../domain/deals/deal_rules.dart';
+import '../../../domain/hosts/onboarding_steps.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/admin_repository.dart';
@@ -527,13 +528,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
             displayName: a.businessName,
             bio: a.about,
             cityId: a.cityId,
-            onboardingSteps: const <String, bool>{
-              'profile': true,
-              'payout_account': false,
-              'first_listing': false,
-              'first_slots': false,
-              'safety_briefing': false,
-            },
+            onboardingSteps: OnboardingSteps.afterApproval,
             createdAt: now,
           ),
         );

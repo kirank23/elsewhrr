@@ -171,7 +171,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (s.needsProfileSetup) return path == Routes.setup || path == Routes.demo ? null : Routes.setup;
     if (path == '/' || path == Routes.welcome || path == Routes.login || path == Routes.otpPath || path == Routes.setup) return homeFor(s);
     if (path.startsWith(Routes.admin) && !s.isAdmin) return homeFor(s);
-    if (path.startsWith(Routes.host) && path != Routes.hostApply && !s.isHost) return Routes.hostApply;
+    if (path.startsWith(Routes.host) && path != Routes.hostApply && path != Routes.hostNextSteps && !s.isHost) return Routes.hostApply;
     return null;
   }
 

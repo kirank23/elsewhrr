@@ -7,6 +7,7 @@ import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/deals/deal_rules.dart';
 import '../../../domain/gamification/xp_rules.dart';
 import '../../../domain/hosts/star_host_rules.dart';
+import '../../../domain/pricing/pricing_engine.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/commission_repository.dart';
@@ -658,6 +659,8 @@ class MockCommissionRepository extends MockRepo with _HostHelpers implements Com
       gatewayFeesPaidBy: backend.configString('gateway_fee_payer', 'platform') == 'host' ? 'You' : 'Wanderture',
       history: history,
       exampleBasePaise: 100000,
+      exampleCommissionPaise: PricingEngine.commission(100000, current.rateBps),
+      exampleScheduledCommissionPaise: scheduled == null ? null : PricingEngine.commission(100000, scheduled.rateBps),
       isStarHost: h.isStarHost,
       starRateBps: star.isEmpty ? 1500 : star.first.rateBps,
       notice: notices.isEmpty ? null : notices.first,

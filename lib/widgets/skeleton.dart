@@ -154,8 +154,10 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Never scrolls; clips rows that don't fit short viewports.
     return Skeleton(
-      child: Padding(
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
         padding: padding,
         child: Column(
           children: <Widget>[

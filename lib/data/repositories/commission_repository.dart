@@ -11,6 +11,8 @@ class HostCommissionVm {
     required this.gatewayFeesPaidBy,
     required this.history,
     required this.exampleBasePaise,
+    required this.exampleCommissionPaise,
+    this.exampleScheduledCommissionPaise,
     required this.isStarHost,
     required this.starRateBps,
     this.notice,
@@ -23,6 +25,11 @@ class HostCommissionVm {
   final String gatewayFeesPaidBy;
   final List<CommissionRule> history;
   final int exampleBasePaise;
+
+  /// Commission on [exampleBasePaise] at the current rate (and at the
+  /// scheduled rate), computed server-side so widgets never run pricing rules.
+  final int exampleCommissionPaise;
+  final int? exampleScheduledCommissionPaise;
   final bool isStarHost;
   final int starRateBps;
   final CommissionNotice? notice;
