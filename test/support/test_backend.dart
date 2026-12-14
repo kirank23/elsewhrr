@@ -27,10 +27,6 @@ Future<(MockBackend, MockFunctions, FixedClock)> testBackend({DateTime? at, bool
 }
 
 /// Signs [userId] in without the OTP flow.
-Future<void> signIn(MockBackend b, String userId, {bool hostMode = false}) => b.setSession(AppSession(
-      userId: userId,
-      phoneE164: b.db.profiles.get(userId)?.phoneE164,
-      roles: b.rolesOf(userId),
-      needsProfileSetup: false,
-      hostMode: hostMode,
-    ));
+Future<void> signIn(MockBackend b, String userId, {bool hostMode = false}) => b.setSession(
+  AppSession(userId: userId, phoneE164: b.db.profiles.get(userId)?.phoneE164, roles: b.rolesOf(userId), needsProfileSetup: false, hostMode: hostMode),
+);

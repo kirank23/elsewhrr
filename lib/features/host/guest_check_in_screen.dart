@@ -10,6 +10,9 @@ class GuestCheckInScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Check in guests'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Check in guests'),
+      body: SizedBox.shrink(),
+    );
   }
 }

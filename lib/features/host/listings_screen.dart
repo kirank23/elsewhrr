@@ -8,6 +8,9 @@ class ListingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Listings'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Listings'),
+      body: SizedBox.shrink(),
+    );
   }
 }

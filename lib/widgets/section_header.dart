@@ -24,10 +24,7 @@ class SectionHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Semantics(header: true, child: Text(title, style: AppText.h3)),
-                if (subtitle != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(subtitle!, style: AppText.smallMuted),
-                ],
+                if (subtitle != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), Text(subtitle!, style: AppText.smallMuted)],
               ],
             ),
           ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import '../../core/result.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
@@ -71,6 +72,25 @@ class ExperienceQuery {
       );
 
   ExperienceQuery cleared() => ExperienceQuery(cityId: cityId, text: text, sort: sort);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExperienceQuery &&
+      other.cityId == cityId &&
+      other.text == text &&
+      setEquals(other.categoryIds, categoryIds) &&
+      other.maxPricePaise == maxPricePaise &&
+      setEquals(other.difficulties, difficulties) &&
+      other.from == from &&
+      other.to == to &&
+      other.beginnerOnly == beginnerOnly &&
+      other.soloOnly == soloOnly &&
+      other.dealsOnly == dealsOnly &&
+      other.sort == sort;
+
+  @override
+  int get hashCode => Object.hash(cityId, text, Object.hashAllUnordered(categoryIds), maxPricePaise, Object.hashAllUnordered(difficulties), from, to,
+      beginnerOnly, soloOnly, dealsOnly, sort);
 }
 
 /// Home screen sections in one call.

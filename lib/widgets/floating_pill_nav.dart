@@ -31,11 +31,7 @@ class FloatingPillNav extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 480),
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.xs + 2),
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: AppRadii.pillR,
-              boxShadow: AppShadows.raised,
-            ),
+            decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.pillR, boxShadow: AppShadows.raised),
             child: Semantics(
               container: true,
               explicitChildNodes: true,
@@ -84,16 +80,12 @@ class _NavButton extends StatelessWidget {
           duration: AppDurations.state,
           curve: AppDurations.enter,
           height: 52,
-          decoration: BoxDecoration(
-            color: active ? AppColors.ink : Colors.transparent,
-            borderRadius: AppRadii.pillR,
-          ),
+          decoration: BoxDecoration(color: active ? AppColors.ink : Colors.transparent, borderRadius: AppRadii.pillR),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(active ? item.activeIcon : item.icon,
-                  color: active ? AppColors.onInk : AppColors.ink, size: AppSizes.iconMd + 2),
+              Icon(active ? item.activeIcon : item.icon, color: active ? AppColors.onInk : AppColors.ink, size: AppSizes.iconMd + 2),
               if (active) ...<Widget>[
                 const SizedBox(width: AppSpacing.xs + 2),
                 Flexible(

@@ -38,18 +38,18 @@ class BadgeMedal extends StatefulWidget {
   final bool shine;
 
   static Color tierColor(BadgeTier t) => switch (t) {
-        BadgeTier.bronze => AppColors.bronze,
-        BadgeTier.silver => AppColors.silver,
-        BadgeTier.gold => AppColors.gold,
-      };
+    BadgeTier.bronze => AppColors.bronze,
+    BadgeTier.silver => AppColors.silver,
+    BadgeTier.gold => AppColors.gold,
+  };
 
   static Color categoryColor(BadgeCategory c) => switch (c) {
-        BadgeCategory.monsoon => AppColors.catMonsoon,
-        BadgeCategory.food => AppColors.catFood,
-        BadgeCategory.heritage => AppColors.catHeritage,
-        BadgeCategory.trek => AppColors.catTrek,
-        BadgeCategory.social => AppColors.catSocial,
-      };
+    BadgeCategory.monsoon => AppColors.catMonsoon,
+    BadgeCategory.food => AppColors.catFood,
+    BadgeCategory.heritage => AppColors.catHeritage,
+    BadgeCategory.trek => AppColors.catTrek,
+    BadgeCategory.social => AppColors.catSocial,
+  };
 
   static IconData categoryIcon(BadgeCategory c) => AppIcons.of(c.dbValue);
 
@@ -116,11 +116,7 @@ class _BadgeMedalState extends State<BadgeMedal> with TickerProviderStateMixin {
             ),
             foregroundPainter: widget.city == null || s < 56
                 ? null
-                : _RibbonPainter(
-                    text: widget.city!.toUpperCase(),
-                    color: widget.state == BadgeMedalState.locked ? AppColors.muted : AppColors.ink,
-                    size: s,
-                  ),
+                : _RibbonPainter(text: widget.city!.toUpperCase(), color: widget.state == BadgeMedalState.locked ? AppColors.muted : AppColors.ink, size: s),
             child: Column(
               children: <Widget>[
                 SizedBox(
@@ -149,8 +145,7 @@ Path _hexagon(Size size, double inset) {
   final path = Path();
   const corner = 0.18; // rounding factor
   final points = <Offset>[
-    for (int i = 0; i < 6; i++)
-      Offset(cx + r * math.cos(math.pi / 3 * i - math.pi / 2), cy + r * math.sin(math.pi / 3 * i - math.pi / 2)),
+    for (int i = 0; i < 6; i++) Offset(cx + r * math.cos(math.pi / 3 * i - math.pi / 2), cy + r * math.sin(math.pi / 3 * i - math.pi / 2)),
   ];
   for (int i = 0; i < 6; i++) {
     final p = points[i];
@@ -170,14 +165,7 @@ Path _hexagon(Size size, double inset) {
 }
 
 class _BadgePainter extends CustomPainter {
-  _BadgePainter({
-    required this.rim,
-    required this.fill,
-    required this.state,
-    required this.progress,
-    required this.wavePhase,
-    required this.shine,
-  });
+  _BadgePainter({required this.rim, required this.fill, required this.state, required this.progress, required this.wavePhase, required this.shine});
 
   final Color rim;
   final Color fill;

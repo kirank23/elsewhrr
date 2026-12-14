@@ -1,13 +1,221 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
+import '../../core/clock.dart';
+import '../../core/extensions/datetime_x.dart';
+import '../../core/money.dart';
+import '../../data/providers.dart';
+import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/customer_providers.dart';
 
-class MysteryScreen extends ConsumerWidget {
+/// Book blind. Clues unlock through the week; the experience is revealed 24 h
+/// before. Free swap until the reveal.
+class MysteryScreen extends ConsumerStatefulWidget {
   const MysteryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Mystery experience'), body: SizedBox.shrink());
+  ConsumerState<MysteryScreen> createState() => _MysteryScreenState();
+}
+
+class _MysteryScreenState extends ConsumerState<MysteryScreen> {
+  Timer? _t;
+  bool _swapping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _swap(MysteryVm vm) async {
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Swap for something else?',
+      message: 'We’ll cancel your mystery booking and refund you in full. Then pick anything you like.',
+      confirmLabel: 'Swap for free',
+    );
+    if (!ok || !mounted) return;
+    setState(() => _swapping = true);
+    final trips = await ref.read(bookingRepositoryProvider).watchMyTrips().first;
+    final trip = trips.where((t) => t.booking.code == vm.bookingCode).firstOrNull;
+    if (trip == null) {
+      if (mounted) setState(() => _swapping = false);
+      return;
+    }
+    final r = await ref.read(bookingRepositoryProvider).cancel(trip.booking.id, reason: 'Mystery swap');
+    if (!mounted) return;
+    setState(() => _swapping = false);
+    r.fold((q) {
+      ref.invalidate(mysteryProvider);
+      Toast.show(context, 'Swapped. ${Money.format(q.totalPaise)} is on its way back.', kind: ToastKind.success);
+      context.go(Routes.explore);
+    }, (f) => Toast.show(context, f.message, kind: ToastKind.error));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mystery = ref.watch(mysteryProvider);
+    return AppScaffold(
+      gradient: false,
+      backgroundColor: AppColors.ink,
+      topBar: const TopBar(title: 'Mystery experience', transparent: false),
+      body: AsyncView<MysteryVm>(value: mystery, onRetry: () => ref.invalidate(mysteryProvider), builder: (context, vm) => _body(vm)),
+    );
+  }
+
+  Widget _body(MysteryVm vm) {
+    final now = ref.read(clockProvider).now();
+    final booked = vm.bookingCode != null;
+    final slot = vm.card.nextSlot;
+    final untilReveal = vm.revealAt.difference(now);
+    final n = vm.clues.length;
+    int unlocked = 1;
+    if (booked) {
+      for (int i = 0; i < n; i++) {
+        final at = vm.revealAt.subtract(Duration(days: n - 1 - i));
+        if (!now.isBefore(at)) unlocked = i + 1;
+      }
+      unlocked = unlocked.clamp(1, n);
+    }
+    final e = vm.card.experience;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.huge),
+      children: <Widget>[
+        ContentWidth(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppCard(
+                color: AppColors.sun,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(vm.revealed ? 'REVEALED' : 'MYSTERY · ${vm.card.city.name.toUpperCase()}', style: AppText.overline),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(vm.revealed ? e.title : 'Something special, somewhere in ${vm.card.city.name}', style: AppText.h2),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (slot != null) Text(slot.slot.startsAt.dayTime, style: AppText.bodyStrong),
+                    const SizedBox(height: AppSpacing.md),
+                    if (!vm.revealed)
+                      Row(
+                        children: <Widget>[
+                          const Icon(Icons.lock_clock_rounded),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              untilReveal.isNegative ? 'Revealing now…' : 'Revealed in ${formatCountdown(untilReveal)} · ${vm.revealAt.dayTime}',
+                              style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Text(e.summary, style: AppText.body),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Semantics(
+                header: true,
+                child: Text('Clues', style: AppText.h3.copyWith(color: AppColors.onInk)),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                booked ? 'A new clue unlocks each day before the reveal.' : 'Book to unlock the rest of the clues.',
+                style: AppText.small.copyWith(color: AppColors.mutedOnInk),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              for (int i = 0; i < n; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: _Clue(index: i + 1, text: vm.clues[i], locked: i >= unlocked && !vm.revealed),
+                ),
+              const SizedBox(height: AppSpacing.xl),
+              if (!booked && slot != null) ...<Widget>[
+                AppCard(
+                  child: Column(
+                    children: <Widget>[
+                      KeyValueRow(label: 'Per person', value: Money.format(slot.deal?.dealPricePaise ?? e.pricePaise), emphasis: true),
+                      KeyValueRow(label: 'Seats left', value: '${slot.seatsLeft}'),
+                      const KeyValueRow(label: 'Swap', value: 'Free until the reveal'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppButton(
+                  label: 'Book blind',
+                  variant: AppButtonVariant.sun,
+                  icon: Icons.help_center_rounded,
+                  onPressed: () => context.push(Routes.checkout(slot.slot.id)),
+                ),
+              ] else if (!booked)
+                Text('No mystery sessions open right now. Check back on Monday.', style: AppText.body.copyWith(color: AppColors.onInk)),
+              if (booked) ...<Widget>[
+                AppButton(label: 'View my booking', variant: AppButtonVariant.sun, onPressed: () => context.push(Routes.booking(vm.bookingCode!))),
+                if (!vm.revealed && !untilReveal.isNegative) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton.secondary(label: 'Swap for free', loading: _swapping, onPressed: _swapping ? null : () => _swap(vm)),
+                ],
+                if (vm.revealed) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton.secondary(label: 'See full details', onPressed: () => context.push(Routes.experience(e.slug))),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Clue extends StatelessWidget {
+  const _Clue({required this.index, required this.text, required this.locked});
+
+  final int index;
+  final String text;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: locked ? AppColors.locked : AppColors.sun, shape: BoxShape.circle),
+          child: locked
+              ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.ink)
+              : Text('$index', style: AppText.small.copyWith(fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: locked
+              ? ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                  child: ExcludeSemantics(child: Text(text, style: AppText.body)),
+                )
+              : Text(text, style: AppText.body),
+        ),
+      ],
+    );
+    return Semantics(
+      label: locked ? 'Clue $index, locked' : 'Clue $index: $text',
+      child: AppCard(shadow: false, child: ExcludeSemantics(child: content)),
+    );
   }
 }

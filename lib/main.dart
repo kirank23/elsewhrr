@@ -13,36 +13,37 @@ import 'data/mock/session_store.dart';
 import 'data/providers.dart';
 
 Future<void> main() async {
-  await runZonedGuarded<Future<void>>(() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    FlutterError.onError = (details) {
-      FlutterError.presentError(details);
-      debugPrint('Flutter error: ${details.exceptionAsString()}');
-    };
+  await runZonedGuarded<Future<void>>(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      FlutterError.onError = (details) {
+        FlutterError.presentError(details);
+        debugPrint('Flutter error: ${details.exceptionAsString()}');
+      };
 
-    await AssetCatalog.load();
+      await AssetCatalog.load();
 
-    // Demo time travel shifts this clock; everything reads "now" from it.
-    final clock = DemoClock();
-    final backend = MockBackend(
-      clock: clock,
-      store: defaultMockStore(),
-      sessionStore: SessionStore(useSecureStorage: !kIsWeb),
-    );
-    await backend.init();
+      // Demo time travel shifts this clock; everything reads "now" from it.
+      final clock = DemoClock();
+      final backend = MockBackend(
+        clock: clock,
+        store: defaultMockStore(),
+        sessionStore: SessionStore(useSecureStorage: !kIsWeb),
+      );
+      await backend.init();
 
-    runApp(
-      ProviderScope(
-        overrides: [
-          clockProvider.overrideWithValue(clock),
-          mockBackendProvider.overrideWithValue(backend),
-        ],
-        child: const _Bootstrap(),
-      ),
-    );
-  }, (error, stack) {
-    debugPrint('Uncaught error: $error\n$stack');
-  });
+      runApp(
+        ProviderScope(
+          retry: noAutoRetry,
+          overrides: [clockProvider.overrideWithValue(clock), mockBackendProvider.overrideWithValue(backend)],
+          child: const _Bootstrap(),
+        ),
+      );
+    },
+    (error, stack) {
+      debugPrint('Uncaught error: $error\n$stack');
+    },
+  );
 }
 
 /// Creates the mock functions (which register the background tick) before

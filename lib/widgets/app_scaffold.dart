@@ -25,11 +25,7 @@ class HeaderGradient extends StatelessWidget {
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0.6, 1.1),
-                radius: 0.9,
-                colors: <Color>[AppColors.glow, Color(0x00FFC83D)],
-              ),
+              gradient: RadialGradient(center: Alignment(0.6, 1.1), radius: 0.9, colors: <Color>[AppColors.glow, Color(0x00FFC83D)]),
             ),
           ),
         ),
@@ -84,10 +80,7 @@ class AppScaffold extends StatelessWidget {
               ),
               child: SafeArea(
                 top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.md),
-                  child: bottomBar,
-                ),
+                child: Padding(padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.md), child: bottomBar),
               ),
             ),
       body: Stack(
@@ -117,7 +110,10 @@ class ContentWidth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
     );
   }
 }
@@ -127,6 +123,5 @@ class NavClearance extends StatelessWidget {
   const NavClearance({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      SizedBox(height: AppSpacing.navClearance + MediaQuery.paddingOf(context).bottom);
+  Widget build(BuildContext context) => SizedBox(height: AppSpacing.navClearance + MediaQuery.paddingOf(context).bottom);
 }

@@ -10,6 +10,9 @@ class TripTriviaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Trip trivia'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Trip trivia'),
+      body: SizedBox.shrink(),
+    );
   }
 }

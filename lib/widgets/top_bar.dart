@@ -46,7 +46,8 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                     icon: Icons.arrow_back_rounded,
                     label: 'Back',
                     filled: true,
-                    onPressed: onBack ??
+                    onPressed:
+                        onBack ??
                         () {
                           if (context.canPop()) {
                             context.pop();
@@ -69,8 +70,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                               header: true,
                               child: Text(title!, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
-                            if (subtitle != null)
-                              Text(subtitle!, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            if (subtitle != null) Text(subtitle!, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
                           ],
                         ),
                 ),

@@ -78,8 +78,12 @@ void main() {
     expect(CreditAllocator.expiringSoon(ledger, b.now, const Duration(days: 10)), 20000);
     final s = db.streaks.require(rohan);
     expect(
-        StreakRules.displayMonths(StreakState(currentMonths: s.currentMonths, bestMonths: s.bestMonths, lastMonth: s.lastMonth, freezesLeft: s.freezesLeft), b.now),
-        5);
+      StreakRules.displayMonths(
+        StreakState(currentMonths: s.currentMonths, bestMonths: s.bestMonths, lastMonth: s.lastMonth, freezesLeft: s.freezesLeft),
+        b.now,
+      ),
+      5,
+    );
   });
 
   test('Rohan: friends, requests', () {
@@ -124,7 +128,11 @@ void main() {
     expect(ravi.isStarHost, isFalse);
     expect(ravi.ratingAvg, 4.9);
     final c = StarHostRules.criteria(
-        ratingAvg: ravi.ratingAvg, cancellationRateBps: ravi.cancellationRateBps, replyMinutesAvg: ravi.responseMinutesAvg!, guestsHosted: ravi.guestsHosted);
+      ratingAvg: ravi.ratingAvg,
+      cancellationRateBps: ravi.cancellationRateBps,
+      replyMinutesAvg: ravi.responseMinutesAvg!,
+      guestsHosted: ravi.guestsHosted,
+    );
     expect((StarHostRules.overall(c) * 100).round(), 82);
   });
 
@@ -133,7 +141,13 @@ void main() {
     final now = CommissionResolver.resolve(rules: db.commissionRules.all, hostId: ravi.id, isStarHost: false, categoryId: 'walks', isDeal: false, at: b.now)!;
     expect(now.rateBps, 1800);
     final later = CommissionResolver.resolve(
-        rules: db.commissionRules.all, hostId: ravi.id, isStarHost: false, categoryId: 'walks', isDeal: false, at: b.now.add(const Duration(days: 31)))!;
+      rules: db.commissionRules.all,
+      hostId: ravi.id,
+      isStarHost: false,
+      categoryId: 'walks',
+      isDeal: false,
+      at: b.now.add(const Duration(days: 31)),
+    )!;
     expect(later.rateBps, 1900);
     expect(db.commissionNotices.count, greaterThan(0));
   });

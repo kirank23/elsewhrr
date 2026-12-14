@@ -15,13 +15,7 @@ class Avatar extends StatelessWidget {
   final double size;
   final bool ring;
 
-  static const List<Color> _palette = <Color>[
-    AppColors.sunLight,
-    AppColors.skyLight,
-    AppColors.successLight,
-    Color(0xFFF3E3F7),
-    Color(0xFFFCE4D6),
-  ];
+  static const List<Color> _palette = <Color>[AppColors.sunLight, AppColors.skyLight, AppColors.successLight, Color(0xFFF3E3F7), Color(0xFFFCE4D6)];
 
   @override
   Widget build(BuildContext context) {

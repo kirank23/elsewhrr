@@ -8,6 +8,9 @@ class AdminSupportInboxScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Support inbox'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Support inbox'),
+      body: SizedBox.shrink(),
+    );
   }
 }

@@ -1,13 +1,381 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
+import '../../core/extensions/datetime_x.dart';
+import '../../core/money.dart';
+import '../../data/providers.dart';
+import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/customer_providers.dart';
 
-class PlanWeekendScreen extends ConsumerWidget {
+/// Who / When / Budget / Vibe + free text → three plans built only from
+/// real open sessions.
+class PlanWeekendScreen extends ConsumerStatefulWidget {
   const PlanWeekendScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Plan my weekend'), body: SizedBox.shrink());
+  ConsumerState<PlanWeekendScreen> createState() => _PlanWeekendScreenState();
+}
+
+class _PlanWeekendScreenState extends ConsumerState<PlanWeekendScreen> {
+  PlanWho _who = PlanWho.friends;
+  PlanWhen _when = PlanWhen.thisWeekend;
+  int _budget = 200000;
+  PlanVibe _vibe = PlanVibe.adventurous;
+  final _text = TextEditingController();
+  AsyncValue<List<WeekendPlan>>? _result;
+
+  static const List<int> _budgets = <int>[100000, 200000, 300000, 500000];
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _plan() async {
+    FocusScope.of(context).unfocus();
+    final city = await ref.read(currentCityProvider.future);
+    setState(() => _result = const AsyncLoading<List<WeekendPlan>>());
+    final started = DateTime.now();
+    final r = await ref
+        .read(experienceRepositoryProvider)
+        .planWeekend(PlanRequest(cityId: city.id, who: _who, when: _when, budgetPaise: _budget, vibe: _vibe, freeText: _text.text.trim()));
+    final elapsed = DateTime.now().difference(started);
+    const thinking = Duration(milliseconds: 1200);
+    if (elapsed < thinking) await Future<void>.delayed(thinking - elapsed);
+    if (!mounted) return;
+    setState(() => _result = r.fold((v) => AsyncData<List<WeekendPlan>>(v), (f) => AsyncError<List<WeekendPlan>>(f, StackTrace.current)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final result = _result;
+    return AppScaffold(
+      hasFloatingNav: true,
+      topBar: TopBar(title: 'Plan my weekend', showBack: result != null, onBack: () => setState(() => _result = null)),
+      body: AnimatedSwitcher(
+        duration: AppDurations.state,
+        child: result == null
+            ? KeyedSubtree(key: const ValueKey<String>('form'), child: _form())
+            : KeyedSubtree(
+                key: const ValueKey<String>('result'),
+                child: AsyncView<List<WeekendPlan>>(
+                  value: result,
+                  onRetry: _plan,
+                  skeleton: const _Thinking(),
+                  isEmpty: (l) => l.isEmpty,
+                  empty: EmptyState(
+                    icon: Icons.event_busy_rounded,
+                    title: 'Nothing fits just yet',
+                    message: 'Try a bigger budget or a different day. We only suggest sessions with open seats.',
+                    actionLabel: 'Change answers',
+                    onAction: () => setState(() => _result = null),
+                  ),
+                  builder: (context, plans) => _Plans(plans: plans, onAgain: () => setState(() => _result = null)),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _form() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
+      children: <Widget>[
+        ContentWidth(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Text('Answer four quick questions. We’ll put together three plans from sessions that still have seats.', style: AppText.bodyMuted),
+              const SizedBox(height: AppSpacing.xl),
+              _Tiles<PlanWho>(
+                title: 'Who’s coming?',
+                value: _who,
+                options: const <(PlanWho, String, IconData)>[
+                  (PlanWho.solo, 'Just me', Icons.person_rounded),
+                  (PlanWho.couple, 'Two of us', Icons.favorite_rounded),
+                  (PlanWho.friends, 'Friends', Icons.groups_rounded),
+                  (PlanWho.family, 'Family', Icons.family_restroom_rounded),
+                ],
+                onChanged: (v) => setState(() => _who = v),
+              ),
+              _Tiles<PlanWhen>(
+                title: 'When?',
+                value: _when,
+                options: const <(PlanWhen, String, IconData)>[
+                  (PlanWhen.tonight, 'Tonight', Icons.nightlight_round),
+                  (PlanWhen.tomorrow, 'Tomorrow', Icons.wb_sunny_rounded),
+                  (PlanWhen.thisWeekend, 'This weekend', Icons.weekend_rounded),
+                  (PlanWhen.nextWeekend, 'Next weekend', Icons.event_rounded),
+                ],
+                onChanged: (v) => setState(() => _when = v),
+              ),
+              Semantics(header: true, child: const Text('Budget per person', style: AppText.title)),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: <Widget>[
+                  for (final b in _budgets) AppChip(label: 'Up to ${Money.format(b)}', selected: _budget == b, onTap: () => setState(() => _budget = b)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              _Tiles<PlanVibe>(
+                title: 'What’s the vibe?',
+                value: _vibe,
+                options: const <(PlanVibe, String, IconData)>[
+                  (PlanVibe.chill, 'Chill', Icons.spa_rounded),
+                  (PlanVibe.adventurous, 'Adventurous', Icons.terrain_rounded),
+                  (PlanVibe.foodie, 'Foodie', Icons.ramen_dining_rounded),
+                  (PlanVibe.culture, 'Culture', Icons.account_balance_rounded),
+                  (PlanVibe.outdoors, 'Outdoors', Icons.park_rounded),
+                ],
+                onChanged: (v) => setState(() => _vibe = v),
+              ),
+              AppTextField(
+                label: 'Anything else? (optional)',
+                controller: _text,
+                hint: 'e.g. no early mornings, one of us is vegetarian',
+                maxLines: 2,
+                minLines: 1,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              AppButton(label: 'Plan it', icon: Icons.auto_awesome_rounded, onPressed: _plan),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Tiles<T> extends StatelessWidget {
+  const _Tiles({required this.title, required this.value, required this.options, required this.onChanged});
+
+  final String title;
+  final T value;
+  final List<(T, String, IconData)> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Semantics(header: true, child: Text(title, style: AppText.title)),
+          const SizedBox(height: AppSpacing.sm),
+          LayoutBuilder(
+            builder: (context, c) {
+              final cols = c.maxWidth >= 520 ? options.length.clamp(1, 5) : 2;
+              final w = (c.maxWidth - AppSpacing.sm * (cols - 1)) / cols;
+              return Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: <Widget>[
+                  for (final (v, label, icon) in options)
+                    SizedBox(
+                      width: w,
+                      child: Semantics(
+                        button: true,
+                        selected: v == value,
+                        label: label,
+                        child: InkWell(
+                          onTap: () => onChanged(v),
+                          borderRadius: AppRadii.mdR,
+                          child: AnimatedContainer(
+                            duration: AppDurations.state,
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: v == value ? AppColors.sun : AppColors.surface,
+                              borderRadius: AppRadii.mdR,
+                              border: Border.all(color: v == value ? AppColors.sun : AppColors.line),
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                Icon(icon, color: AppColors.ink, size: AppSizes.iconMd),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(
+                                  child: Text(
+                                    label,
+                                    style: AppText.small.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Thinking extends StatefulWidget {
+  const _Thinking();
+
+  @override
+  State<_Thinking> createState() => _ThinkingState();
+}
+
+class _ThinkingState extends State<_Thinking> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+  static const List<String> _steps = <String>['Checking open sessions…', 'Matching your vibe…', 'Balancing your budget…'];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.disableAnimationsOf(context) && !_c.isAnimating) unawaited(_c.repeat());
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Semantics(
+        liveRegion: true,
+        label: 'Planning your weekend',
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  for (int i = 0; i < 3; i++)
+                    Container(
+                      margin: const EdgeInsets.all(AppSpacing.xs),
+                      width: 14,
+                      height: 14,
+                      transform: Matrix4.translationValues(0, -8 * math.sin((_c.value * 2 * math.pi) + i * 0.9).clamp(0, 1), 0),
+                      decoration: const BoxDecoration(color: AppColors.sun, shape: BoxShape.circle),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(_steps[(_c.value * _steps.length).floor().clamp(0, _steps.length - 1)], style: AppText.bodyMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Plans extends StatelessWidget {
+  const _Plans({required this.plans, required this.onAgain});
+
+  final List<WeekendPlan> plans;
+  final VoidCallback onAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
+      children: <Widget>[
+        ContentWidth(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final (i, p) in plans.indexed)
+                StaggerIn(
+                  index: i,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                    child: AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Container(
+                                width: 32,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(color: AppColors.sun, shape: BoxShape.circle),
+                                child: Text('${i + 1}', style: AppText.title),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(child: Text(p.title, style: AppText.h3)),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(p.summary, style: AppText.smallMuted),
+                          const SizedBox(height: AppSpacing.md),
+                          for (final item in p.items)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                              child: InkWell(
+                                borderRadius: AppRadii.mdR,
+                                onTap: () => context.push(Routes.experience(item.card.experience.slug)),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    ExperienceImage(
+                                      url: item.card.coverImage,
+                                      categoryId: item.card.category.id,
+                                      alt: item.card.experience.title,
+                                      width: 64,
+                                      height: 64,
+                                      borderRadius: AppRadii.mdR,
+                                      cacheWidth: 200,
+                                    ),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(item.card.experience.title, style: AppText.bodyStrong),
+                                          Text(
+                                            '${item.slot.slot.startsAt.dayTime} · ${Money.format(item.slot.deal?.dealPricePaise ?? item.card.experience.pricePaise)}',
+                                            style: AppText.caption,
+                                          ),
+                                          const SizedBox(height: AppSpacing.xxs),
+                                          Text('Why: ${item.reason}', style: AppText.small),
+                                        ],
+                                      ),
+                                    ),
+                                    AppButton.secondary(
+                                      label: 'Book',
+                                      size: AppButtonSize.small,
+                                      expand: false,
+                                      onPressed: () => context.push(Routes.checkout(item.slot.slot.id)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          const Divider(color: AppColors.line),
+                          KeyValueRow(label: 'Per person', value: Money.format(p.totalPerPersonPaise), emphasis: true),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              AppButton.secondary(label: 'Change my answers', icon: Icons.tune_rounded, onPressed: onAgain),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

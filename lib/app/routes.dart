@@ -15,7 +15,11 @@ abstract final class Routes {
   static const String trips = '/trips';
 
   // Discover and book
-  static String search([String query = '']) => query.isEmpty ? '/search' : '/search?q=${Uri.encodeQueryComponent(query)}';
+  static String search([String query = '', String? category]) {
+    final params = <String, String>{if (query.isNotEmpty) 'q': query, 'cat': ?category};
+    return params.isEmpty ? '/search' : Uri(path: '/search', queryParameters: params).toString();
+  }
+
   static const String searchPath = '/search';
   static String experience(String slug) => '/experience/$slug';
   static String experienceReviews(String slug) => '/experience/$slug/reviews';
@@ -114,7 +118,14 @@ abstract final class Routes {
 
   /// Routes reachable without signing in.
   static bool isPublic(String path) =>
-      path == welcome || path == login || path == otpPath || path == demo || path == maintenance || path == forceUpdate || path.startsWith('/pay/');
+      path == welcome ||
+      path == login ||
+      path == otpPath ||
+      path == demo ||
+      path == maintenance ||
+      path == forceUpdate ||
+      path.startsWith('/pay/') ||
+      path.startsWith('/account/legal');
 
   /// Turns a stored deep link (`wanderture://experience/x`, `/booking/X`,
   /// `https://wanderture.in/pay/t`) into an in-app location.

@@ -30,11 +30,11 @@ void main() {
   Slot plainKoliSlot() => (b.upcomingSlots(koli().id).where((s) => !s.hasDeal && s.seatsLeft >= 4).toList()).first.slot;
 
   CheckoutRequest goldenRequest() => CheckoutRequest(
-        slotId: plainKoliSlot().id,
-        guests: 4,
-        promoCode: 'MONSOON20',
-        friendUserIds: <String>[SeedIds.user('aditi'), SeedIds.user('sahil'), SeedIds.user('neha')],
-      );
+    slotId: plainKoliSlot().id,
+    guests: 4,
+    promoCode: 'MONSOON20',
+    friendUserIds: <String>[SeedIds.user('aditi'), SeedIds.user('sahil'), SeedIds.user('neha')],
+  );
 
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 

@@ -22,10 +22,7 @@ class QrCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Text(title, style: AppText.h3, textAlign: TextAlign.center),
-          if (caption != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.xs),
-            Text(caption!, style: AppText.smallMuted, textAlign: TextAlign.center),
-          ],
+          if (caption != null) ...<Widget>[const SizedBox(height: AppSpacing.xs), Text(caption!, style: AppText.smallMuted, textAlign: TextAlign.center)],
           const SizedBox(height: AppSpacing.lg),
           Semantics(
             label: 'QR code. $title',

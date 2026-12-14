@@ -2,6 +2,7 @@ export 'app_button.dart';
 export 'app_card.dart';
 export 'app_chip.dart';
 export 'app_scaffold.dart';
+export 'app_text_field.dart';
 export 'async_view.dart';
 export 'avatar.dart';
 export 'badge_medal.dart';

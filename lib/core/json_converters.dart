@@ -25,10 +25,8 @@ class NullableDateOnlyConverter implements JsonConverter<DateTime?, String?> {
   const NullableDateOnlyConverter();
 
   @override
-  DateTime? fromJson(String? json) =>
-      json == null ? null : const DateOnlyConverter().fromJson(json);
+  DateTime? fromJson(String? json) => json == null ? null : const DateOnlyConverter().fromJson(json);
 
   @override
-  String? toJson(DateTime? object) =>
-      object == null ? null : const DateOnlyConverter().toJson(object);
+  String? toJson(DateTime? object) => object == null ? null : const DateOnlyConverter().toJson(object);
 }

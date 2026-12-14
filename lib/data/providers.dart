@@ -200,3 +200,7 @@ final unreadNotificationsProvider = StreamProvider<int>((ref) => ref.watch(notif
 
 /// Wishlisted experience ids (hearts on cards).
 final wishlistIdsProvider = StreamProvider<Set<String>>((ref) => ref.watch(wishlistRepositoryProvider).watchIds());
+
+/// Repository failures are shown to the user (error state + Try again), so
+/// providers never retry by themselves.
+Duration? noAutoRetry(int retryCount, Object error) => null;

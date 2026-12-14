@@ -8,6 +8,9 @@ class TermsPoliciesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Terms and policies'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Terms and policies'),
+      body: SizedBox.shrink(),
+    );
   }
 }

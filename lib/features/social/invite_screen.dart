@@ -8,6 +8,9 @@ class InviteScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Invite friends'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Invite friends'),
+      body: SizedBox.shrink(),
+    );
   }
 }

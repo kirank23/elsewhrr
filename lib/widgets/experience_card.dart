@@ -15,15 +15,7 @@ String experienceHeroTag(String experienceId, [String scope = '']) => 'exp-$scop
 /// Card for an experience: image (Hero), title, date · time · price,
 /// deal badge and quest tag. [compact] renders a horizontal row.
 class ExperienceCard extends StatelessWidget {
-  const ExperienceCard({
-    super.key,
-    required this.vm,
-    required this.onTap,
-    this.onWishlist,
-    this.compact = false,
-    this.width,
-    this.heroScope = '',
-  });
+  const ExperienceCard({super.key, required this.vm, required this.onTap, this.onWishlist, this.compact = false, this.width, this.heroScope = ''});
 
   final ExperienceCardVm vm;
   final VoidCallback onTap;
@@ -78,13 +70,15 @@ class ExperienceCard extends StatelessWidget {
             onTap: onTap,
             child: Ink(
               decoration: const BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Stack(
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  // In a fixed-height strip or grid cell the image absorbs the
+                  // spare height, so bigger text never overflows the card.
+                  final bounded = c.hasBoundedHeight;
+                  final image = Stack(
+                    fit: bounded ? StackFit.expand : StackFit.loose,
                     children: <Widget>[
-                      _image(height: AppSizes.cardImage),
+                      _image(height: bounded ? double.infinity : AppSizes.cardImage),
                       Positioned(
                         left: AppSpacing.md,
                         top: AppSpacing.md,
@@ -93,11 +87,9 @@ class ExperienceCard extends StatelessWidget {
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
                           children: <Widget>[
-                            if (vm.percentOff != null)
-                              StatusPill(label: '${vm.percentOff}% off', color: AppColors.sun, icon: Icons.bolt_rounded),
+                            if (vm.percentOff != null) StatusPill(label: '${vm.percentOff}% off', color: AppColors.sun, icon: Icons.bolt_rounded),
                             if (e.isMystery) const StatusPill(label: 'Mystery', color: AppColors.surface, icon: Icons.help_rounded),
-                            if (vm.questName != null)
-                              StatusPill(label: vm.questName!, color: AppColors.surface, icon: Icons.flag_rounded),
+                            if (vm.questName != null) StatusPill(label: vm.questName!, color: AppColors.surface, icon: Icons.flag_rounded),
                           ],
                         ),
                       ),
@@ -114,36 +106,43 @@ class ExperienceCard extends StatelessWidget {
                           ),
                         ),
                     ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(_when, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: AppSpacing.sm),
-                        Row(
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+                    children: <Widget>[
+                      if (bounded) Expanded(child: image) else image,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Expanded(
-                              child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise),
+                            Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(_when, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: AppSpacing.sm),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise),
+                                ),
+                                if (e.ratingCount > 0) ...<Widget>[
+                                  const Icon(Icons.star_rounded, size: AppSizes.iconSm, color: AppColors.gold),
+                                  const SizedBox(width: AppSpacing.xxs),
+                                  Text(e.ratingAvg.toStringAsFixed(1), style: AppText.caption.copyWith(color: AppColors.ink)),
+                                ],
+                              ],
                             ),
-                            if (e.ratingCount > 0) ...<Widget>[
-                              const Icon(Icons.star_rounded, size: AppSizes.iconSm, color: AppColors.gold),
-                              const SizedBox(width: AppSpacing.xxs),
-                              Text(e.ratingAvg.toStringAsFixed(1), style: AppText.caption.copyWith(color: AppColors.ink)),
+                            if (vm.nextSlot != null && vm.nextSlot!.seatsLeft <= 5 && vm.nextSlot!.seatsLeft > 0) ...<Widget>[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text('${vm.nextSlot!.seatsLeft} left', style: AppText.caption.copyWith(color: AppColors.danger)),
                             ],
                           ],
                         ),
-                        if (vm.nextSlot != null && vm.nextSlot!.seatsLeft <= 5 && vm.nextSlot!.seatsLeft > 0) ...<Widget>[
-                          const SizedBox(height: AppSpacing.xs),
-                          Text('${vm.nextSlot!.seatsLeft} left', style: AppText.caption.copyWith(color: AppColors.danger)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -197,10 +196,8 @@ class ExperienceCard extends StatelessWidget {
                               spacing: AppSpacing.xs,
                               runSpacing: AppSpacing.xs,
                               children: <Widget>[
-                                if (vm.percentOff != null)
-                                  StatusPill(label: '${vm.percentOff}% off', color: AppColors.sun, icon: Icons.bolt_rounded),
-                                if (vm.questName != null)
-                                  StatusPill(label: vm.questName!, color: AppColors.skyLight, icon: Icons.flag_rounded),
+                                if (vm.percentOff != null) StatusPill(label: '${vm.percentOff}% off', color: AppColors.sun, icon: Icons.bolt_rounded),
+                                if (vm.questName != null) StatusPill(label: vm.questName!, color: AppColors.skyLight, icon: Icons.flag_rounded),
                               ],
                             ),
                           ),
@@ -210,7 +207,9 @@ class ExperienceCard extends StatelessWidget {
                         const SizedBox(height: AppSpacing.xs),
                         Row(
                           children: <Widget>[
-                            Expanded(child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise)),
+                            Expanded(
+                              child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise),
+                            ),
                             if (e.ratingCount > 0) RatingStars(rating: e.ratingAvg, size: 12),
                           ],
                         ),

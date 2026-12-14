@@ -1,0 +1,108 @@
+import 'package:experiences/app/routes.dart';
+import 'package:experiences/data/enums/enums.dart';
+import 'package:experiences/data/mock/mock_backend.dart';
+import 'package:experiences/data/mock/mock_database.dart';
+import 'package:experiences/data/mock/seed/seed_builder.dart';
+import 'package:experiences/widgets/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/app_harness.dart';
+
+/// Milestone 3 screens: loaded, empty, error and offline, at 320 dp wide
+/// with 130% text, with no overflow or framework error.
+List<String> customerLocations(MockBackend b) {
+  final db = b.db;
+  final now = b.now;
+  final confirmed =
+      db.bookings.firstWhere((x) => x.userId == SeedIds.rohan && x.status == BookingStatus.confirmed) ??
+      db.bookings.firstWhere((x) => x.userId == SeedIds.rohan)!;
+  final awaiting = db.bookings.firstWhere((x) => x.userId == SeedIds.rohan && x.status == BookingStatus.awaitingFriends);
+  final share = db.paymentShares.firstWhere((s) => s.paymentLinkUrl != null)!;
+  final slot = db.slots.all.firstWhere((s) => s.startsAt.isAfter(now) && s.capacity - s.seatsBooked - s.seatsHeld > 2);
+  return <String>[
+    Routes.explore,
+    Routes.plan,
+    Routes.trips,
+    Routes.search(),
+    Routes.search('walk'),
+    Routes.search('', 'treks'),
+    Routes.experience('koli-village-sunrise-walk'),
+    Routes.experience('mystery-saturday-south-bombay'),
+    Routes.deals,
+    Routes.mystery,
+    Routes.wishlist,
+    Routes.checkout(slot.id),
+    Routes.booking(confirmed.code),
+    Routes.bookingConfirmed(confirmed.code),
+    Routes.tripDay(confirmed.code),
+    if (awaiting != null) Routes.booking(awaiting.code),
+    if (awaiting != null) Routes.bookingConfirmed(awaiting.code),
+    Routes.pay(Uri.parse(share.paymentLinkUrl!).pathSegments.last),
+    Routes.paymentMethods,
+    Routes.promoCodes,
+    Routes.credits,
+    Routes.payments,
+  ];
+}
+
+void main() {
+  const phone = Size(320, 640);
+
+  testWidgets('Rohan: every customer screen at 320 dp and 130% text', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: phone, textScale: 1.3);
+    for (final l in customerLocations(h.backend)) {
+      await h.visit(l);
+      expect(find.byType(ErrorState), findsNothing, reason: 'no error state on $l');
+    }
+  });
+
+  testWidgets('Rohan on a tablet: two-pane trips and grid search', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(1024, 768));
+    for (final l in <String>[Routes.trips, Routes.search(), Routes.explore, Routes.wishlist, Routes.experience('koli-village-sunrise-walk')]) {
+      await h.visit(l);
+      expect(find.byType(ErrorState), findsNothing, reason: l);
+    }
+  });
+
+  testWidgets('Kabir (new user): empty states instead of errors', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: phone, textScale: 1.3);
+    await h.visit(Routes.trips);
+    expect(find.text('No trips planned yet'), findsOneWidget);
+    await h.visit(Routes.wishlist);
+    expect(find.text('Nothing saved yet'), findsOneWidget);
+    await h.visit(Routes.payments);
+    expect(find.text('No payments yet'), findsOneWidget);
+    await h.visit(Routes.credits);
+    await h.visit(Routes.paymentMethods);
+    await h.visit(Routes.explore);
+    expect(find.byType(ErrorState), findsNothing);
+  });
+
+  testWidgets('Offline: cached screens show the banner; uncached ones an offline message', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: phone);
+    await h.visit(Routes.explore);
+    await h.visit(Routes.promoCodes);
+    h.backend.fault.update(h.backend.fault.settings.copyWith(offline: true));
+    await h.visit(Routes.trips);
+    expect(find.byType(OfflineBanner), findsWidgets);
+    await h.visit(Routes.promoCodes);
+    expect(find.byType(OfflineBanner), findsWidgets);
+    expect(find.byType(ErrorState), findsNothing);
+    await h.visit(Routes.deals);
+    expect(find.byType(ErrorState).evaluate().isNotEmpty || find.byType(OfflineBanner).evaluate().isNotEmpty, isTrue);
+  });
+
+  testWidgets('Error: a failed request shows Retry, which recovers', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: phone);
+    await h.visit(Routes.paymentMethods);
+    h.backend.fault.update(h.backend.fault.settings.copyWith(failNext: true));
+    await h.visit(Routes.promoCodes);
+    expect(find.byType(ErrorState), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ErrorState), findsNothing);
+  });
+}

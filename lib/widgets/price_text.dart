@@ -5,13 +5,7 @@ import '../theme/theme.dart';
 
 /// Price with an optional crossed-out reference price for deals.
 class PriceText extends StatelessWidget {
-  const PriceText({
-    super.key,
-    required this.paise,
-    this.referencePaise,
-    this.suffix,
-    this.style = AppText.price,
-  });
+  const PriceText({super.key, required this.paise, this.referencePaise, this.suffix, this.style = AppText.price});
 
   final int paise;
   final int? referencePaise;
@@ -31,10 +25,7 @@ class PriceText extends StatelessWidget {
         TextSpan(
           children: <InlineSpan>[
             TextSpan(text: Money.format(paise), style: style),
-            if (hasDeal) ...<InlineSpan>[
-              const TextSpan(text: ' '),
-              TextSpan(text: Money.format(referencePaise!), style: AppText.priceStrike),
-            ],
+            if (hasDeal) ...<InlineSpan>[const TextSpan(text: ' '), TextSpan(text: Money.format(referencePaise!), style: AppText.priceStrike)],
             if (suffix != null) TextSpan(text: ' $suffix', style: AppText.smallMuted),
           ],
         ),

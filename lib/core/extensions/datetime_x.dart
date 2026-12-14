@@ -36,8 +36,7 @@ extension DateTimeX on DateTime {
 }
 
 /// Builds a UTC instant from an IST wall-clock time.
-DateTime fromIst(int year, int month, int day, [int hour = 0, int minute = 0]) =>
-    DateTime.utc(year, month, day, hour, minute).subtract(istOffset);
+DateTime fromIst(int year, int month, int day, [int hour = 0, int minute = 0]) => DateTime.utc(year, month, day, hour, minute).subtract(istOffset);
 
 /// Human relative time: "just now", "5 min ago", "3 h ago", "2 days ago", else date.
 String timeAgo(DateTime then, DateTime now) {
@@ -68,4 +67,10 @@ String formatDurationMinutes(int minutes) {
   if (h == 0) return '$m min';
   if (m == 0) return '$h h';
   return '$h h $m min';
+}
+
+/// The UTC instant of midnight IST on [t]'s IST calendar day.
+DateTime startOfIstDay(DateTime t) {
+  final d = t.istDate;
+  return fromIst(d.year, d.month, d.day);
 }

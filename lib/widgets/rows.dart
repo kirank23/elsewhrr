@@ -29,10 +29,7 @@ class ToggleRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
             child: Row(
               children: <Widget>[
-                if (icon != null) ...<Widget>[
-                  Icon(icon, color: AppColors.ink, size: AppSizes.iconMd),
-                  const SizedBox(width: AppSpacing.md),
-                ],
+                if (icon != null) ...<Widget>[Icon(icon, color: AppColors.ink, size: AppSizes.iconMd), const SizedBox(width: AppSpacing.md)],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,10 +92,7 @@ class SettingsRow extends StatelessWidget {
                     Container(
                       width: 36,
                       height: 36,
-                      decoration: BoxDecoration(
-                        color: destructive ? AppColors.dangerLight : AppColors.background,
-                        borderRadius: AppRadii.smR,
-                      ),
+                      decoration: BoxDecoration(color: destructive ? AppColors.dangerLight : AppColors.background, borderRadius: AppRadii.smR),
                       child: Icon(icon, color: color, size: AppSizes.iconMd),
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -119,8 +113,7 @@ class SettingsRow extends StatelessWidget {
                     ),
                   ],
                   ?trailing,
-                  if (onTap != null && trailing == null && enabled)
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: AppSizes.iconLg),
+                  if (onTap != null && trailing == null && enabled) const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: AppSizes.iconLg),
                 ],
               ),
             ),
@@ -162,7 +155,7 @@ class KeyValueRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            Text(value, style: vs, textAlign: TextAlign.end),
+            Flexible(child: Text(value, style: vs, textAlign: TextAlign.end)),
           ],
         ),
       ),
@@ -192,10 +185,7 @@ class RowGroup extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: <Widget>[
-              for (int i = 0; i < children.length; i++) ...<Widget>[
-                if (i > 0) const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg),
-                children[i],
-              ],
+              for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg), children[i]],
             ],
           ),
         ),

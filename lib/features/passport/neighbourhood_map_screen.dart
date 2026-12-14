@@ -8,6 +8,9 @@ class NeighbourhoodMapScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Neighbourhood map'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Neighbourhood map'),
+      body: SizedBox.shrink(),
+    );
   }
 }

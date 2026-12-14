@@ -5,15 +5,7 @@ import '../theme/theme.dart';
 
 /// Pill chip. Sun yellow when selected, white with border otherwise.
 class AppChip extends StatelessWidget {
-  const AppChip({
-    super.key,
-    required this.label,
-    this.selected = false,
-    this.onTap,
-    this.icon,
-    this.trailing,
-    this.dense = false,
-  });
+  const AppChip({super.key, required this.label, this.selected = false, this.onTap, this.icon, this.trailing, this.dense = false});
 
   final String label;
   final bool selected;
@@ -52,11 +44,10 @@ class AppChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  if (icon != null) ...<Widget>[
-                    Icon(icon, size: AppSizes.iconSm, color: AppColors.ink),
-                    const SizedBox(width: AppSpacing.xs + 2),
-                  ],
-                  Flexible(child: Text(label, style: AppText.chip, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  if (icon != null) ...<Widget>[Icon(icon, size: AppSizes.iconSm, color: AppColors.ink), const SizedBox(width: AppSpacing.xs + 2)],
+                  Flexible(
+                    child: Text(label, style: AppText.chip, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
                   if (trailing != null) ...<Widget>[const SizedBox(width: AppSpacing.xs), trailing!],
                 ],
               ),
@@ -85,13 +76,14 @@ class StatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Icon(icon, size: 14, color: textColor),
-            const SizedBox(width: AppSpacing.xs),
-          ],
+          if (icon != null) ...<Widget>[Icon(icon, size: 14, color: textColor), const SizedBox(width: AppSpacing.xs)],
           Flexible(
-            child: Text(label,
-                style: AppText.caption.copyWith(color: textColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              label,
+              style: AppText.caption.copyWith(color: textColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),
@@ -113,10 +105,7 @@ class ChipRow extends StatelessWidget {
       padding: padding,
       child: Row(
         children: <Widget>[
-          for (int i = 0; i < children.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: AppSpacing.sm),
-            children[i],
-          ],
+          for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.sm), children[i]],
         ],
       ),
     );

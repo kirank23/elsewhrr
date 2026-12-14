@@ -9,8 +9,7 @@ abstract class Clock {
 
 /// Real wall clock plus an adjustable offset (demo time travel).
 class DemoClock implements Clock {
-  DemoClock({this.offset = Duration.zero, DateTime Function()? source})
-      : _source = source ?? DateTime.now;
+  DemoClock({this.offset = Duration.zero, DateTime Function()? source}) : _source = source ?? DateTime.now;
 
   /// How far the demo has travelled from real time.
   Duration offset;

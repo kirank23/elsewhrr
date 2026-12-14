@@ -20,8 +20,7 @@ class RatingStars extends StatelessWidget {
     final stars = Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        for (int i = 1; i <= 5; i++)
-          _star(i, interactive),
+        for (int i = 1; i <= 5; i++) _star(i, interactive),
         if (count != null) ...<Widget>[
           const SizedBox(width: AppSpacing.xs),
           Text('${rating.toStringAsFixed(1)} ($count)', style: AppText.caption.copyWith(color: AppColors.ink)),
@@ -29,11 +28,7 @@ class RatingStars extends StatelessWidget {
       ],
     );
     if (interactive) return stars;
-    return Semantics(
-      label: 'Rated ${rating.toStringAsFixed(1)} out of 5${count == null ? '' : ' from $count reviews'}',
-      excludeSemantics: true,
-      child: stars,
-    );
+    return Semantics(label: 'Rated ${rating.toStringAsFixed(1)} out of 5${count == null ? '' : ' from $count reviews'}', excludeSemantics: true, child: stars);
   }
 
   Widget _star(int i, bool interactive) {

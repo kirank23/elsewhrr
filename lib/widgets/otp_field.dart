@@ -27,6 +27,15 @@ class OtpFieldState extends State<OtpField> {
     _focus.requestFocus();
   }
 
+  /// Submits the current code if complete, else focuses the field.
+  void submit() {
+    if (_controller.text.length == widget.length) {
+      widget.onCompleted(_controller.text);
+    } else {
+      _focus.requestFocus();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -67,8 +76,8 @@ class OtpFieldState extends State<OtpField> {
                         color: widget.hasError
                             ? AppColors.danger
                             : (_focus.hasFocus && i == text.length.clamp(0, widget.length - 1))
-                                ? AppColors.ink
-                                : AppColors.line,
+                            ? AppColors.ink
+                            : AppColors.line,
                       ),
                     ),
                     child: Text(i < text.length ? text[i] : '', style: AppText.h2),

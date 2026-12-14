@@ -46,7 +46,9 @@ class SearchField extends StatelessWidget {
           border: const OutlineInputBorder(borderRadius: AppRadii.pillR, borderSide: BorderSide.none),
           enabledBorder: const OutlineInputBorder(borderRadius: AppRadii.pillR, borderSide: BorderSide.none),
           focusedBorder: const OutlineInputBorder(
-              borderRadius: AppRadii.pillR, borderSide: BorderSide(color: AppColors.ink, width: 1.5)),
+            borderRadius: AppRadii.pillR,
+            borderSide: BorderSide(color: AppColors.ink, width: 1.5),
+          ),
         ),
       ),
     );

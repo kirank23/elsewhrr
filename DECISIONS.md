@@ -68,3 +68,18 @@ chorao-mangrove-kayaking.jpg           goan-home-cooking-assagao.jpg
 - **Seasonal badge window** is checked on IST month (June–September) instead of exact dates, so the seed's monsoon dates stay valid every year.
 - **Partial-cancellation refunds go to the organiser** (cash first, then credits). When a promo stops qualifying, the lost discount is shown before confirming. Friends who already paid keep their shares; the organiser absorbs the change.
 - **Domain tests share fixtures** (`test/domain/fixtures.dart`) that build models with sensible defaults, so each test states only what it is about.
+
+## Milestone 3: Customer core
+
+- **Offline data:** `features/common/fetch.dart` keeps the last good result of each one-shot request (per user, in memory). When the backend reports offline, screens show that result with the offline banner. Streams read the local mock cache and keep working offline. With no saved data, the offline error state shows.
+- **No automatic provider retries.** Riverpod 3 retries failed providers by default, which would hide the error state the spec requires. `ProviderScope(retry: noAutoRetry)` turns it off, so failures show `ErrorState` with Retry.
+- **`AppCard` paints its colour on a `Material`,** so list tiles, checkboxes and ink ripples inside cards render correctly.
+- **The experience card image flexes** inside fixed-height strips and grid cells, so 130% text never overflows a card.
+- **Search categories use a query parameter** (`/search?cat=treks`) rather than route `extra`, so they survive deep links and reloads. The Hero scope is passed as `extra` (cosmetic only).
+- **Terms and Privacy are public routes,** so they open from Login before sign-in.
+- **Retrying a failed payment** from Checkout, Manage booking or the pending screen asks the backend for a new gateway order on the **same booking**. The seat hold stays, and no second booking is created. Inside the payment sheet, "Try again" reuses the same order id. The Pay button is disabled while a payment is in flight.
+- **Mystery "free swap"** cancels the mystery booking with a full refund (always before the reveal, so inside policy) and sends the user to Explore to pick again.
+- **Invoices** are generated with `pdf` + `printing` using the bundled Plus Jakarta Sans. Amounts are written as "INR 2,877" so the PDF doesn't depend on the font having a ₹ glyph. GSTIN, HSN/SAC and GST lines read "to be added".
+- **Call host** uses a masked-number placeholder (`tel:+918000000000`) behind a confirm dialog explaining masking. A real relay number comes with telephony integration.
+- **Profile setup primers:** turning off notifications switches off the marketing preferences (deals, friend activity, quests, WhatsApp offers). The location primer only records consent, because no location plugin is bundled for the offline demo.
+- **Tests** run every customer screen at 320 dp with 130% text (no overflow), on a 1024 dp tablet (two-pane trips, grid search), as a new user (empty states), offline, and with an injected error. The golden pricing case is also checked through the Checkout UI.

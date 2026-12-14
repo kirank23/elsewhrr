@@ -8,6 +8,9 @@ class AdminCommissionScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Commission and fees'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Commission and fees'),
+      body: SizedBox.shrink(),
+    );
   }
 }

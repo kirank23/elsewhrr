@@ -1,15 +1,154 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
+import '../../core/clock.dart';
+import '../../data/providers.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 
-class OtpScreen extends ConsumerWidget {
+class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({super.key, this.phone});
 
   final String? phone;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Verify'), body: SizedBox.shrink());
+  ConsumerState<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends ConsumerState<OtpScreen> {
+  final _field = GlobalKey<OtpFieldState>();
+  Timer? _timer;
+  DateTime? _resendAt;
+  String? _error;
+  bool _verifying = false;
+  bool _resending = false;
+  bool _locked = false;
+
+  String get _phone => widget.phone ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+    _resendAt = ref.read(clockProvider).now().add(const Duration(seconds: 30));
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  int get _secondsLeft {
+    final at = _resendAt;
+    if (at == null) return 0;
+    final s = at.difference(ref.read(clockProvider).now()).inSeconds;
+    return s < 0 ? 0 : s + 1;
+  }
+
+  String get _pretty {
+    final digits = _phone.replaceAll(RegExp(r'\D'), '');
+    final local = digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+    if (local.length != 10) return _phone;
+    return '+91 ${local.substring(0, 5)} ${local.substring(5)}';
+  }
+
+  Future<void> _verify(String code) async {
+    if (_verifying || _locked) return;
+    setState(() {
+      _verifying = true;
+      _error = null;
+    });
+    final r = await ref.read(authRepositoryProvider).verifyOtp(_phone, code);
+    if (!mounted) return;
+    setState(() => _verifying = false);
+    r.fold((s) => context.go(s.needsProfileSetup ? Routes.setup : Routes.explore), (f) {
+      setState(() {
+        _error = f.message;
+        _locked = f.code == 'otp_locked';
+      });
+      _field.currentState?.clear();
+    });
+  }
+
+  Future<void> _resend() async {
+    setState(() => _resending = true);
+    final r = await ref.read(authRepositoryProvider).sendOtp(_phone, OtpChannel.sms);
+    if (!mounted) return;
+    setState(() => _resending = false);
+    r.fold((c) {
+      setState(() {
+        _resendAt = c.resendAvailableAt;
+        _locked = false;
+        _error = null;
+      });
+      Toast.show(context, 'New code sent by SMS', kind: ToastKind.success);
+    }, (f) => setState(() => _error = f.message));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final left = _secondsLeft;
+    return AppScaffold(
+      topBar: const TopBar(fallbackRoute: Routes.login),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xxl),
+        child: ContentWidth(
+          maxWidth: 480,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Semantics(header: true, child: Text(l.otpTitle, style: AppText.h1)),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text(l.otpSentTo(_pretty), style: AppText.bodyMuted),
+                  AppButton.ghost(label: 'Change', size: AppButtonSize.small, onPressed: () => context.pop()),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              OtpField(key: _field, onCompleted: _verify, hasError: _error != null, enabled: !_verifying && !_locked),
+              AnimatedSize(
+                duration: AppDurations.state,
+                child: _error == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.md),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _error!,
+                            style: AppText.small.copyWith(color: AppColors.danger, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              AppButton(label: l.verify, loading: _verifying, onPressed: _locked ? null : () => _field.currentState?.submit()),
+              const SizedBox(height: AppSpacing.md),
+              Center(
+                child: left > 0
+                    ? Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Text(l.resendIn(left), style: AppText.smallMuted),
+                      )
+                    : AppButton.ghost(label: l.resend, loading: _resending, onPressed: _resend),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              const Text('Demo code: 123456', style: AppText.caption, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

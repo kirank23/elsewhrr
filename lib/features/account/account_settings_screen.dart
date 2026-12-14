@@ -8,6 +8,9 @@ class AccountSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Account settings'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Account settings'),
+      body: SizedBox.shrink(),
+    );
   }
 }

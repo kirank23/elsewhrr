@@ -116,24 +116,30 @@ class _RouterRefresh extends ChangeNotifier {
 
 /// Fade + slight rise, 350 ms; instant when animations are disabled.
 Page<void> _page(GoRouterState state, Widget child) => CustomTransitionPage<void>(
-      key: state.pageKey,
-      child: child,
-      transitionDuration: AppDurations.page,
-      reverseTransitionDuration: AppDurations.page,
-      transitionsBuilder: (context, animation, secondary, child) {
-        if (MediaQuery.disableAnimationsOf(context)) return child;
-        final curved = CurvedAnimation(parent: animation, curve: AppDurations.enter, reverseCurve: AppDurations.exit);
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved), child: child),
-        );
-      },
+  key: state.pageKey,
+  child: child,
+  transitionDuration: AppDurations.page,
+  reverseTransitionDuration: AppDurations.page,
+  transitionsBuilder: (context, animation, secondary, child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final curved = CurvedAnimation(parent: animation, curve: AppDurations.enter, reverseCurve: AppDurations.exit);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(curved),
+        child: child,
+      ),
     );
+  },
+);
 
 GoRoute _route(String path, Widget Function(GoRouterState s) build, {List<RouteBase> routes = const <RouteBase>[]}) =>
     GoRoute(path: path, parentNavigatorKey: rootNavigatorKey, pageBuilder: (context, s) => _page(s, build(s)), routes: routes);
 
-GoRoute _tab(String path, Widget child) => GoRoute(path: path, pageBuilder: (context, s) => NoTransitionPage<void>(key: s.pageKey, child: child));
+GoRoute _tab(String path, Widget child) => GoRoute(
+  path: path,
+  pageBuilder: (context, s) => NoTransitionPage<void>(key: s.pageKey, child: child),
+);
 
 /// Where a signed-in user lands.
 String homeFor(AppSession s) {
@@ -196,21 +202,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // -------------------------------------------- discover and book
-      _route(Routes.searchPath, (s) => SearchResultsScreen(query: s.uri.queryParameters['q'])),
-      _route('/experience/:slug', (s) => ExperienceDetailsScreen(slug: s.pathParameters['slug']!), routes: <RouteBase>[
-        _route('reviews', (s) => ExperienceReviewsScreen(slug: s.pathParameters['slug']!)),
-      ]),
+      _route(Routes.searchPath, (s) => SearchResultsScreen(query: s.uri.queryParameters['q'], category: s.uri.queryParameters['cat'])),
+      _route(
+        '/experience/:slug',
+        (s) => ExperienceDetailsScreen(slug: s.pathParameters['slug']!, heroScope: s.extra is String ? s.extra! as String : ''),
+        routes: <RouteBase>[_route('reviews', (s) => ExperienceReviewsScreen(slug: s.pathParameters['slug']!))],
+      ),
       _route(Routes.deals, (s) => const LastMinuteDealsScreen()),
       _route(Routes.mystery, (s) => const MysteryScreen()),
       _route(Routes.wishlist, (s) => const WishlistScreen()),
       _route('/checkout/:slotId', (s) => CheckoutScreen(slotId: s.pathParameters['slotId']!)),
-      _route('/booking/:code', (s) => ManageBookingScreen(code: s.pathParameters['code']!), routes: <RouteBase>[
-        _route('confirmed', (s) => BookingConfirmedScreen(code: s.pathParameters['code']!)),
-        _route('pending', (s) => PaymentPendingScreen(code: s.pathParameters['code']!)),
-        _route('trip-day', (s) => TripDayScreen(code: s.pathParameters['code']!)),
-        _route('review', (s) => WriteReviewScreen(code: s.pathParameters['code']!)),
-        _route('trivia', (s) => TripTriviaScreen(code: s.pathParameters['code']!)),
-      ]),
+      _route(
+        '/booking/:code',
+        (s) => ManageBookingScreen(code: s.pathParameters['code']!),
+        routes: <RouteBase>[
+          _route('confirmed', (s) => BookingConfirmedScreen(code: s.pathParameters['code']!)),
+          _route('pending', (s) => PaymentPendingScreen(code: s.pathParameters['code']!)),
+          _route('trip-day', (s) => TripDayScreen(code: s.pathParameters['code']!)),
+          _route('review', (s) => WriteReviewScreen(code: s.pathParameters['code']!)),
+          _route('trivia', (s) => TripTriviaScreen(code: s.pathParameters['code']!)),
+        ],
+      ),
       _route('/pay/:token', (s) => SharePayScreen(token: s.pathParameters['token']!)),
 
       // ------------------------------------------- passport and games
@@ -229,9 +241,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.language, (s) => const LanguageScreen()),
       _route(Routes.currency, (s) => const CurrencyScreen()),
       _route(Routes.deleteAccount, (s) => const DeleteAccountScreen()),
-      _route(Routes.legal, (s) => const TermsPoliciesScreen(), routes: <RouteBase>[
-        _route(':type', (s) => LegalDocumentScreen(type: s.pathParameters['type']!)),
-      ]),
+      _route(
+        Routes.legal,
+        (s) => const TermsPoliciesScreen(),
+        routes: <RouteBase>[_route(':type', (s) => LegalDocumentScreen(type: s.pathParameters['type']!))],
+      ),
       _route(Routes.emergencyContacts, (s) => const EmergencyContactsScreen()),
       _route(Routes.paymentMethods, (s) => const PaymentMethodsScreen()),
       _route(Routes.promoCodes, (s) => const PromoCodesScreen()),
@@ -240,10 +254,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.myReviews, (s) => const MyReviewsScreen()),
 
       // ----------------------------------------------------------- help
-      _route(Routes.help, (s) => const HelpCenterScreen(), routes: <RouteBase>[
-        _route('article/:id', (s) => FaqArticleScreen(articleId: s.pathParameters['id']!)),
-        _route('chat/:ticketId', (s) => SupportChatScreen(ticketId: s.pathParameters['ticketId']!)),
-      ]),
+      _route(
+        Routes.help,
+        (s) => const HelpCenterScreen(),
+        routes: <RouteBase>[
+          _route('article/:id', (s) => FaqArticleScreen(articleId: s.pathParameters['id']!)),
+          _route('chat/:ticketId', (s) => SupportChatScreen(ticketId: s.pathParameters['ticketId']!)),
+        ],
+      ),
 
       // --------------------------------------------------------- social
       _route(Routes.notifications, (s) => const NotificationsScreen()),
@@ -252,9 +270,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.invite, (s) => const InviteScreen()),
       _route(Routes.squad, (s) => const SquadScreen()),
       _route('/friend/:username', (s) => FriendProfileScreen(username: s.pathParameters['username']!)),
-      _route(Routes.messages, (s) => const MessagesScreen(), routes: <RouteBase>[
-        _route(':id', (s) => ChatThreadScreen(conversationId: s.pathParameters['id']!)),
-      ]),
+      _route(
+        Routes.messages,
+        (s) => const MessagesScreen(),
+        routes: <RouteBase>[_route(':id', (s) => ChatThreadScreen(conversationId: s.pathParameters['id']!))],
+      ),
 
       // ----------------------------------------------------------- host
       StatefulShellRoute.indexedStack(
@@ -274,9 +294,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.fillSeats, (s) => const FillEmptySeatsScreen()),
       _route('/host/check-in/:slotId', (s) => GuestCheckInScreen(slotId: s.pathParameters['slotId']!)),
       _route(Routes.hostCommission, (s) => const CommissionFeesScreen()),
-      _route(Routes.hostMessages, (s) => const MessagesScreen(asHost: true), routes: <RouteBase>[
-        _route(':id', (s) => ChatThreadScreen(conversationId: s.pathParameters['id']!, asHost: true)),
-      ]),
+      _route(
+        Routes.hostMessages,
+        (s) => const MessagesScreen(asHost: true),
+        routes: <RouteBase>[_route(':id', (s) => ChatThreadScreen(conversationId: s.pathParameters['id']!, asHost: true))],
+      ),
       _route(Routes.starHost, (s) => const StarHostScreen()),
 
       // ---------------------------------------------------------- admin
@@ -310,5 +332,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-GoRoute _adminRoute(String path, Widget Function(GoRouterState s) build) =>
-    GoRoute(path: path, pageBuilder: (context, s) => NoTransitionPage<void>(key: s.pageKey, child: build(s)));
+GoRoute _adminRoute(String path, Widget Function(GoRouterState s) build) => GoRoute(
+  path: path,
+  pageBuilder: (context, s) => NoTransitionPage<void>(key: s.pageKey, child: build(s)),
+);

@@ -28,21 +28,20 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget body = Padding(padding: padding, child: child);
-    if (onTap != null) {
-      body = Material(
-        color: Colors.transparent,
-        child: InkWell(onTap: onTap, borderRadius: AppRadii.cardR, child: body),
-      );
-    }
-    body = Container(
-      margin: margin,
-      decoration: BoxDecoration(
-        color: color,
+    if (onTap != null) body = InkWell(onTap: onTap, borderRadius: AppRadii.cardR, child: body);
+    // The colour is painted by a Material so ListTiles and ink inside work.
+    body = Material(
+      color: color,
+      shape: RoundedRectangleBorder(
         borderRadius: AppRadii.cardR,
-        boxShadow: shadow ? AppShadows.card : AppShadows.none,
-        border: border,
+        side: border is Border ? (border! as Border).top : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
+      child: body,
+    );
+    body = Container(
+      margin: margin,
+      decoration: BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: shadow ? AppShadows.card : AppShadows.none),
       child: body,
     );
     if (semanticLabel != null) {

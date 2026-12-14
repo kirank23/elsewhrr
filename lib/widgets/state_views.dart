@@ -94,10 +94,7 @@ class OfflineBanner extends StatelessWidget {
             const Icon(Icons.wifi_off_rounded, size: AppSizes.iconSm, color: AppColors.sun),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Text(
-                "You're offline · showing saved info",
-                style: AppText.small.copyWith(color: AppColors.onInk),
-              ),
+              child: Text("You're offline · showing saved info", style: AppText.small.copyWith(color: AppColors.onInk)),
             ),
           ],
         ),

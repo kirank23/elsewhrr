@@ -136,13 +136,13 @@ abstract final class Toast {
               children: <Widget>[
                 Icon(icon, color: iconColor, size: AppSizes.iconMd),
                 const SizedBox(width: AppSpacing.md),
-                Expanded(child: Text(message, style: AppText.small.copyWith(color: AppColors.onInk))),
+                Expanded(
+                  child: Text(message, style: AppText.small.copyWith(color: AppColors.onInk)),
+                ),
               ],
             ),
           ),
-          action: actionLabel == null || onAction == null
-              ? null
-              : SnackBarAction(label: actionLabel, onPressed: onAction, textColor: AppColors.sun),
+          action: actionLabel == null || onAction == null ? null : SnackBarAction(label: actionLabel, onPressed: onAction, textColor: AppColors.sun),
         ),
       );
   }

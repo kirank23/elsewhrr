@@ -8,6 +8,9 @@ class NotificationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Notifications'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Notifications'),
+      body: SizedBox.shrink(),
+    );
   }
 }

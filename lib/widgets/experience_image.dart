@@ -38,14 +38,17 @@ class ExperienceImage extends StatelessWidget {
     Widget img;
     final placeholder = ImagePlaceholder(categoryId: categoryId, seed: url.hashCode + variant);
     if (url.startsWith('assets/') && AssetCatalog.has(url)) {
-      img = Image.asset(url, fit: BoxFit.cover, cacheWidth: cacheWidth, width: width, height: height,
-          errorBuilder: (_, _, _) => placeholder);
+      img = Image.asset(url, fit: BoxFit.cover, cacheWidth: cacheWidth, width: width, height: height, errorBuilder: (_, _, _) => placeholder);
     } else if (url.startsWith('http')) {
-      img = CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, placeholder: (_, _) => placeholder,
-          errorWidget: (_, _, _) => placeholder, memCacheWidth: cacheWidth);
+      img = CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => placeholder,
+        errorWidget: (_, _, _) => placeholder,
+        memCacheWidth: cacheWidth,
+      );
     } else if (url.startsWith('file://')) {
-      img = Image.file(File(Uri.parse(url).toFilePath()), fit: BoxFit.cover, cacheWidth: cacheWidth,
-          errorBuilder: (_, _, _) => placeholder);
+      img = Image.file(File(Uri.parse(url).toFilePath()), fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: (_, _, _) => placeholder);
     } else {
       img = placeholder;
     }
@@ -100,12 +103,7 @@ class _PlaceholderPainter extends CustomPainter {
     final r = math.Random(seed);
     canvas.drawRect(
       rect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment(-1 + r.nextDouble(), -1),
-          end: Alignment(1 - r.nextDouble(), 1),
-          colors: colors,
-        ).createShader(rect),
+      Paint()..shader = LinearGradient(begin: Alignment(-1 + r.nextDouble(), -1), end: Alignment(1 - r.nextDouble(), 1), colors: colors).createShader(rect),
     );
     // Sun disc.
     canvas.drawCircle(

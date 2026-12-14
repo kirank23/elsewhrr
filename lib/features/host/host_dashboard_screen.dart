@@ -8,6 +8,9 @@ class HostDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Today'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Today'),
+      body: SizedBox.shrink(),
+    );
   }
 }

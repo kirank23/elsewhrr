@@ -41,7 +41,9 @@ class ProgressBar extends StatelessWidget {
                 builder: (context, t, _) => FractionallySizedBox(
                   widthFactor: t,
                   heightFactor: 1,
-                  child: DecoratedBox(decoration: BoxDecoration(color: color, borderRadius: AppRadii.pillR)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: color, borderRadius: AppRadii.pillR),
+                  ),
                 ),
               ),
             ],

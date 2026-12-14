@@ -8,6 +8,9 @@ class AdminAuditScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Audit log'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Audit log'),
+      body: SizedBox.shrink(),
+    );
   }
 }

@@ -8,6 +8,9 @@ class MyReviewsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'My reviews'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'My reviews'),
+      body: SizedBox.shrink(),
+    );
   }
 }

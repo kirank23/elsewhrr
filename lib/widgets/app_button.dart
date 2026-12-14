@@ -108,23 +108,11 @@ class _AppButtonState extends State<AppButton> {
             child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
           )
         else ...<Widget>[
-          if (widget.icon != null) ...<Widget>[
-            Icon(widget.icon, size: AppSizes.iconMd, color: fg),
-            const SizedBox(width: AppSpacing.sm),
-          ],
+          if (widget.icon != null) ...<Widget>[Icon(widget.icon, size: AppSizes.iconMd, color: fg), const SizedBox(width: AppSpacing.sm)],
           Flexible(
-            child: Text(
-              widget.label,
-              style: textStyle,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(widget.label, style: textStyle, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
-          if (widget.trailingIcon != null) ...<Widget>[
-            const SizedBox(width: AppSpacing.sm),
-            Icon(widget.trailingIcon, size: AppSizes.iconMd, color: fg),
-          ],
+          if (widget.trailingIcon != null) ...<Widget>[const SizedBox(width: AppSpacing.sm), Icon(widget.trailingIcon, size: AppSizes.iconMd, color: fg)],
         ],
       ],
     );
@@ -154,15 +142,8 @@ class _AppButtonState extends State<AppButton> {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height, minWidth: AppSizes.tapTarget),
               child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: widget.size == AppButtonSize.regular ? AppSpacing.xl : AppSpacing.lg,
-                  vertical: AppSpacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: AppRadii.buttonR,
-                  border: border,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: widget.size == AppButtonSize.regular ? AppSpacing.xl : AppSpacing.lg, vertical: AppSpacing.sm),
+                decoration: BoxDecoration(color: bg, borderRadius: AppRadii.buttonR, border: border),
                 alignment: widget.expand ? Alignment.center : null,
                 child: content,
               ),
@@ -176,15 +157,7 @@ class _AppButtonState extends State<AppButton> {
 
 /// An icon button with a required semantics label and ≥ 44 px tap target.
 class AppIconButton extends StatelessWidget {
-  const AppIconButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    this.filled = false,
-    this.color,
-    this.badgeCount = 0,
-  });
+  const AppIconButton({super.key, required this.icon, required this.label, required this.onPressed, this.filled = false, this.color, this.badgeCount = 0});
 
   final IconData icon;
   final String label;
@@ -227,10 +200,7 @@ class AppIconButton extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: const BoxDecoration(color: AppColors.danger, borderRadius: AppRadii.pillR),
                       alignment: Alignment.center,
-                      child: Text(
-                        badgeCount > 9 ? '9+' : '$badgeCount',
-                        style: AppText.overline.copyWith(color: AppColors.onInk, letterSpacing: 0),
-                      ),
+                      child: Text(badgeCount > 9 ? '9+' : '$badgeCount', style: AppText.overline.copyWith(color: AppColors.onInk, letterSpacing: 0)),
                     ),
                   ),
               ],

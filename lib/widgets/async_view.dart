@@ -107,7 +107,12 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
         final content = child;
         child = LayoutBuilder(
           builder: (context, c) => c.hasBoundedHeight
-              ? Column(children: <Widget>[const OfflineBanner(), Expanded(child: content)])
+              ? Column(
+                  children: <Widget>[
+                    const OfflineBanner(),
+                    Expanded(child: content),
+                  ],
+                )
               : Column(mainAxisSize: MainAxisSize.min, children: <Widget>[const OfflineBanner(), content]),
         );
       }
@@ -124,10 +129,7 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
       duration: AppDurations.fade,
       switchInCurve: AppDurations.enter,
       switchOutCurve: AppDurations.exit,
-      layoutBuilder: (current, previous) => Stack(
-        alignment: Alignment.topCenter,
-        children: <Widget>[...previous, ?current],
-      ),
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: <Widget>[...previous, ?current]),
       child: KeyedSubtree(key: ValueKey<String>(key), child: child),
     );
   }

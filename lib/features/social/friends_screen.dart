@@ -10,6 +10,9 @@ class FriendsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Friends'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Friends'),
+      body: SizedBox.shrink(),
+    );
   }
 }

@@ -8,6 +8,9 @@ class SquadScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Squad and leaderboard'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Squad and leaderboard'),
+      body: SizedBox.shrink(),
+    );
   }
 }

@@ -32,19 +32,17 @@ class StatTile extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    if (icon != null) ...<Widget>[
-                      Icon(icon, size: AppSizes.iconSm, color: AppColors.muted),
-                      const SizedBox(width: AppSpacing.xs),
-                    ],
+                    if (icon != null) ...<Widget>[Icon(icon, size: AppSizes.iconSm, color: AppColors.muted), const SizedBox(width: AppSpacing.xs)],
                     Expanded(child: Text(label, style: AppText.caption, maxLines: 2)),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: AppText.stat)),
-                if (caption != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(caption!, style: AppText.caption.copyWith(color: captionColor)),
-                ],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: AppText.stat),
+                ),
+                if (caption != null) ...<Widget>[const SizedBox(height: AppSpacing.xs), Text(caption!, style: AppText.caption.copyWith(color: captionColor))],
               ],
             ),
           ),

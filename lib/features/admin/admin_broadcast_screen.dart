@@ -8,6 +8,9 @@ class AdminBroadcastScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(topBar: TopBar(title: 'Broadcast'), body: SizedBox.shrink());
+    return const AppScaffold(
+      topBar: TopBar(title: 'Broadcast'),
+      body: SizedBox.shrink(),
+    );
   }
 }
