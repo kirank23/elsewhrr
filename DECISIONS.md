@@ -1,0 +1,63 @@
+# Decisions and deviations
+
+Running log of choices made while building Wanderture. `BUILD_PROMPT.md` remains the source of truth; anything here that differs from it is deliberate.
+
+## Milestone 1: Foundation
+
+### Structure and tooling
+- **Models are generated from the SQL.** `tool/gen_models.py` parses `supabase/migrations/0001_init.sql` and writes `lib/data/enums/enums.dart`, one freezed model per table in `lib/data/models/`, and `lib/data/mock/table_registry.dart` (table specs, typed `db.<table>` getters, `Tables.<name>` constants). Edit the SQL or the generator, then rerun it and `build_runner`. This keeps models and schema identical.
+- **Renames to avoid Flutter SDK clashes:** table `categories` → `ExperienceCategory`, `badges` → `AppBadge`, `notifications` → `AppNotification`; enum `user_role` → `AppRole`; enum value `default` → `standard` (JSON value stays `"default"`). The badge widget is `BadgeMedal`.
+- **Typed routes without code generation.** `lib/app/routes.dart` holds every path as a constant or builder (`Routes.experience(slug)`), so links are type-checked without adding `go_router_builder`. `Routes.fromDeepLink` maps `wanderture://…` and `https://wanderture.in/…` links to in-app locations.
+- **Domain layer pulled forward.** Pricing, commission, credits, refunds, deals, reviews, promos and gamification rules were written in Milestone 1 (not 2) because the seed builds real bookings through the same engines, so every seeded number is consistent. Milestone 2 adds the exhaustive unit tests.
+- **Date formatting uses intl's built-in `en_US` symbols** with the Asia/Kolkata (+05:30, no DST) offset applied manually. This avoids depending on `initializeDateFormatting`, so the mock backend and tests never crash on uninitialised locale data.
+- **Flutter SDK cache repair.** The local SDK cache was missing `flutter_tester`; `flutter precache --force --universal` restored it. No project change.
+
+### Mock layer
+- **One `MockBackend`** owns the database, demo clock, fault injector and session. Mock repositories share it, and `MockFunctions` (the future Edge Functions) receive it too. Only `lib/data/providers.dart` and `lib/main.dart` import `data/mock/`.
+- **Persistence:** a JSON file in app documents (`wanderture_mock_db.json`, atomic write via a temp file). Saves are debounced to 400 ms. **On web the store is in-memory**, because there is no documents directory; reloading the page re-seeds.
+- **Seed ids are deterministic** (UUID v5 from `kind:key`), so deep links to seeded rows survive a reset.
+- **Seed dates are relative to the clock** at the moment of seeding. Demo time travel shifts `DemoClock.offset`, which is persisted with the fault settings.
+- **The squad quest is derived, not stored.** It means "experiences completed with ≥ 3 squad members on the booking", computed from bookings and guests. No table was added.
+- **Activity badges** (first bite, story seeker, street-food scholar, etc.) are awarded by `domain/gamification/badge_rules.dart` on check-in. Quest badges come from quest completion.
+- **Mystery clues and popular searches** live in the seed text (`seed_text.dart`), because the schema has no column for them.
+- **Support "typing" indicators** are in-memory (not persisted); they are transient UI state.
+- **Webhook timing:** `verify-payment` schedules `payment.captured` after 800 ms (success) or 5 s (pending). Refunds go from pending to processed after 2 s. Delays are fields on the functions so tests can zero them.
+- **"Pay remaining":** the organiser can pay all pending friend shares in one gateway order. A captured payment with no `share_id` on a split booking marks every pending share paid.
+- **Date change keeps the original price.** Moving a confirmed booking to another session of the same experience is free and re-uses the stored price and commission; it closes at the cancellation cut-off.
+- **Host "Block day"** cancels only empty sessions that day. Sessions with guests must be cancelled one by one so guests are refunded.
+- **Unexpected exceptions** inside mock repositories become a friendly `server` failure, and are logged with a stack trace in debug.
+
+### Seed data choices
+- **MONSOON20 has `per_user_limit` 3** so Rohan can still use it in the live demo after the seeded Koli booking.
+- **The seeded Koli split hold is longer than 120 minutes.** It ends 2 hours before the walk, or at least 3 hours from seeding, so the demo doesn't expire while presenting. New split bookings still get exactly 120 minutes.
+- **The golden pricing case needs a non-deal Koli session.** MONSOON20 doesn't stack with deals, so the integration test and demo script pick a Koli session without the 30% deal.
+- **Review counts:** the experience header shows the lifetime `rating_count` (e.g. 212 for Ravi's walk) while the list shows the seeded recent reviews.
+- **Star Host criteria** (`domain/hosts/star_host_rules.dart`): rating ≥ 4.8, cancellations ≤ 1%, average reply ≤ 10 min, 3,000 guests hosted; progress is the mean of the four capped ratios. Ravi sits at 82%.
+- **Two pending host applications:** one `submitted`, one `trial_scheduled`.
+- **The loss guard** lists committed bookings (paid or awaiting friends) where platform-funded discount + credits exceed commission.
+
+### Images still needed
+No licensed photos were available, so every experience shows a painted gradient + category icon placeholder (`ExperienceImage` / `ImagePlaceholder`). Drop JPEGs (≤ 1200 px wide, < 200 KB) into `assets/images/experiences/` with these names and they are picked up automatically (optional extra gallery shots: `<slug>-2.jpg`, `<slug>-3.jpg`):
+
+```
+koli-village-sunrise-walk.jpg          koli-fish-market-at-dawn.jpg
+pottery-wheel-bandra.jpg               kalavantin-sunrise-trek.jpg
+waterfall-rappel-karjat.jpg            monsoon-food-crawl-mohammed-ali-road.jpg
+stargazing-camp-karjat.jpg             kayaking-powai-lake.jpg
+new-years-eve-camping-pawna.jpg        mystery-saturday-south-bombay.jpg
+art-deco-kala-ghoda-walk.jpg           girgaon-wadis-heritage-walk.jpg
+dharavi-makers-tour.jpg                juhu-sunrise-yoga.jpg
+sinhagad-night-trek.jpg                peshwa-heritage-walk-shaniwar-wada.jpg
+pune-misal-trail.jpg                   mulshi-backwater-kayaking.jpg
+warli-painting-workshop.jpg            rajmachi-firefly-camping.jpg
+malleshwaram-breakfast-trail.jpg       basavanagudi-bull-temple-walk.jpg
+cubbon-park-forest-bathing.jpg         savandurga-sunrise-trek.jpg
+kumbara-gundi-pottery.jpg              indiranagar-craft-beer-walk.jpg
+old-delhi-food-walk.jpg                mehrauli-archaeological-walk.jpg
+lodhi-art-district-cycle.jpg           nizamuddin-sufi-night.jpg
+hauz-khas-block-printing.jpg           amber-fort-sunrise-walk.jpg
+sanganer-block-printing.jpg            nahargarh-sunset-trek.jpg
+jaipur-bazaar-food-trail.jpg           amber-elephant-ride.jpg
+fontainhas-latin-quarter-walk.jpg      divar-island-cycling.jpg
+chorao-mangrove-kayaking.jpg           goan-home-cooking-assagao.jpg
+```

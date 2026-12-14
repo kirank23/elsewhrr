@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../theme/theme.dart';
+import 'app_button.dart';
+
+/// Rounded (28) bottom sheet with a drag handle.
+abstract final class BottomSheetX {
+  static Future<T?> show<T>(
+    BuildContext context, {
+    required Widget Function(BuildContext context) builder,
+    String? title,
+    bool fullHeight = false,
+    bool dismissible = true,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      isDismissible: dismissible,
+      enableDrag: dismissible,
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.scrim,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetR),
+      constraints: const BoxConstraints(maxWidth: 640),
+      builder: (ctx) {
+        final content = Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Column(
+            mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              const DragHandle(),
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.lg, AppSpacing.xxl, AppSpacing.xs),
+                  child: Semantics(header: true, child: Text(title, style: AppText.h2)),
+                ),
+              if (fullHeight) Expanded(child: builder(ctx)) else Flexible(child: builder(ctx)),
+            ],
+          ),
+        );
+        return fullHeight ? FractionallySizedBox(heightFactor: 0.94, child: content) : content;
+      },
+    );
+  }
+}
+
+class DragHandle extends StatelessWidget {
+  const DragHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: AppSizes.dragHandleWidth,
+        height: AppSizes.dragHandleHeight,
+        decoration: const BoxDecoration(color: AppColors.line, borderRadius: AppRadii.pillR),
+      ),
+    );
+  }
+}
+
+/// Confirm dialog with a primary (optionally destructive) action.
+abstract final class ConfirmDialog {
+  static Future<bool> show(
+    BuildContext context, {
+    required String title,
+    required String message,
+    String confirmLabel = 'Confirm',
+    String cancelLabel = 'Not now',
+    bool destructive = false,
+  }) async {
+    final result = await showDialog<bool>(
+      context: context,
+      barrierColor: AppColors.scrim,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, style: AppText.h3),
+        content: Text(message, style: AppText.bodyMuted),
+        actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
+        actions: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: AppButton.secondary(label: cancelLabel, onPressed: () => Navigator.of(ctx).pop(false)),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: AppButton(
+                  label: confirmLabel,
+                  variant: destructive ? AppButtonVariant.danger : AppButtonVariant.primary,
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+}
+
+enum ToastKind { info, success, error }
+
+/// Floating snackbar toast.
+abstract final class Toast {
+  static void show(BuildContext context, String message, {ToastKind kind = ToastKind.info, String? actionLabel, VoidCallback? onAction}) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    if (kind == ToastKind.error) {
+      HapticFeedback.heavyImpact();
+    } else if (kind == ToastKind.success) {
+      HapticFeedback.mediumImpact();
+    }
+    final icon = switch (kind) {
+      ToastKind.info => Icons.info_outline_rounded,
+      ToastKind.success => Icons.check_circle_rounded,
+      ToastKind.error => Icons.error_outline_rounded,
+    };
+    final iconColor = switch (kind) {
+      ToastKind.info => AppColors.skyLight,
+      ToastKind.success => AppColors.mapExplored,
+      ToastKind.error => AppColors.sun,
+    };
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: AppDurations.toast,
+          margin: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.navClearance - AppSpacing.xxl),
+          content: Semantics(
+            liveRegion: true,
+            child: Row(
+              children: <Widget>[
+                Icon(icon, color: iconColor, size: AppSizes.iconMd),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: Text(message, style: AppText.small.copyWith(color: AppColors.onInk))),
+              ],
+            ),
+          ),
+          action: actionLabel == null || onAction == null
+              ? null
+              : SnackBarAction(label: actionLabel, onPressed: onAction, textColor: AppColors.sun),
+        ),
+      );
+  }
+}

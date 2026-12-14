@@ -1,0 +1,13 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../widgets/widgets.dart';
+
+class DataPrivacyScreen extends ConsumerWidget {
+  const DataPrivacyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return const AppScaffold(topBar: TopBar(title: 'Data and privacy'), body: SizedBox.shrink());
+  }
+}
