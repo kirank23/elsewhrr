@@ -19,31 +19,19 @@ _Booking _$BookingFromJson(Map<String, dynamic> json) => _Booking(
   subtotalPaise: (json['subtotal_paise'] as num).toInt(),
   promoCodeId: json['promo_code_id'] as String?,
   promoDiscountPaise: (json['promo_discount_paise'] as num?)?.toInt() ?? 0,
-  promoFundedBy: $enumDecodeNullable(
-    _$FundedByEnumMap,
-    json['promo_funded_by'],
-  ),
+  promoFundedBy: $enumDecodeNullable(_$FundedByEnumMap, json['promo_funded_by']),
   totalPaise: (json['total_paise'] as num).toInt(),
   creditsUsedPaise: (json['credits_used_paise'] as num?)?.toInt() ?? 0,
   commissionBasePaise: (json['commission_base_paise'] as num).toInt(),
   commissionRateBps: (json['commission_rate_bps'] as num).toInt(),
-  commissionRule: $enumDecode(
-    _$CommissionScopeEnumMap,
-    json['commission_rule'],
-  ),
+  commissionRule: $enumDecode(_$CommissionScopeEnumMap, json['commission_rule']),
   commissionVersionId: json['commission_version_id'] as String,
   commissionPaise: (json['commission_paise'] as num).toInt(),
   hostSharePaise: (json['host_share_paise'] as num).toInt(),
   isSplit: json['is_split'] as bool? ?? false,
-  holdExpiresAt: json['hold_expires_at'] == null
-      ? null
-      : DateTime.parse(json['hold_expires_at'] as String),
-  status:
-      $enumDecodeNullable(_$BookingStatusEnumMap, json['status']) ??
-      BookingStatus.pendingPayment,
-  cancelledAt: json['cancelled_at'] == null
-      ? null
-      : DateTime.parse(json['cancelled_at'] as String),
+  holdExpiresAt: json['hold_expires_at'] == null ? null : DateTime.parse(json['hold_expires_at'] as String),
+  status: $enumDecodeNullable(_$BookingStatusEnumMap, json['status']) ?? BookingStatus.pendingPayment,
+  cancelledAt: json['cancelled_at'] == null ? null : DateTime.parse(json['cancelled_at'] as String),
   cancelReason: json['cancel_reason'] as String?,
   createdAt: DateTime.parse(json['created_at'] as String),
   updatedAt: DateTime.parse(json['updated_at'] as String),
@@ -80,10 +68,7 @@ Map<String, dynamic> _$BookingToJson(_Booking instance) => <String, dynamic>{
   'updated_at': instance.updatedAt.toIso8601String(),
 };
 
-const _$FundedByEnumMap = {
-  FundedBy.platform: 'platform',
-  FundedBy.host: 'host',
-};
+const _$FundedByEnumMap = {FundedBy.platform: 'platform', FundedBy.host: 'host'};
 
 const _$CommissionScopeEnumMap = {
   CommissionScope.standard: 'default',

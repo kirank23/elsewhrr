@@ -9,11 +9,7 @@ part 'faq_votes.g.dart';
 @freezed
 abstract class FaqVote with _$FaqVote {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory FaqVote({
-    required String articleId,
-    required String userId,
-    required bool helpful,
-  }) = _FaqVote;
+  const factory FaqVote({required String articleId, required String userId, required bool helpful}) = _FaqVote;
 
   const FaqVote._();
 

@@ -44,7 +44,15 @@ class HostApplicationVm {
 }
 
 class AdminBookingVm {
-  const AdminBookingVm({required this.booking, required this.customer, required this.experienceTitle, required this.hostName, required this.slotStart, required this.refunds, required this.payments});
+  const AdminBookingVm({
+    required this.booking,
+    required this.customer,
+    required this.experienceTitle,
+    required this.hostName,
+    required this.slotStart,
+    required this.refunds,
+    required this.payments,
+  });
 
   final Booking booking;
   final Profile customer;
@@ -76,7 +84,13 @@ class PromoStatsVm {
 }
 
 class AnalyticsVm {
-  const AnalyticsVm({required this.lossMaking, required this.dealBookings, required this.dealSharePct, required this.topExperiences, required this.overusingDeals});
+  const AnalyticsVm({
+    required this.lossMaking,
+    required this.dealBookings,
+    required this.dealSharePct,
+    required this.topExperiences,
+    required this.overusingDeals,
+  });
 
   final List<AdminBookingVm> lossMaking;
   final int dealBookings;

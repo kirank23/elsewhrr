@@ -111,3 +111,29 @@ class ChipRow extends StatelessWidget {
     );
   }
 }
+
+/// Small sun-coloured count bubble (unread messages, requests).
+class CountBadge extends StatelessWidget {
+  const CountBadge({super.key, required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$count new',
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 22),
+        height: 22,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs + 2),
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: AppColors.sun, borderRadius: AppRadii.pillR),
+        child: Text(
+          count > 99 ? '99+' : '$count',
+          style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 11),
+        ),
+      ),
+    );
+  }
+}

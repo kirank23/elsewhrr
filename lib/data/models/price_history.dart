@@ -9,12 +9,7 @@ part 'price_history.g.dart';
 @freezed
 abstract class PriceHistory with _$PriceHistory {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory PriceHistory({
-    required String id,
-    required String experienceId,
-    required int pricePaise,
-    required DateTime effectiveFrom,
-  }) = _PriceHistory;
+  const factory PriceHistory({required String id, required String experienceId, required int pricePaise, required DateTime effectiveFrom}) = _PriceHistory;
 
   const PriceHistory._();
 

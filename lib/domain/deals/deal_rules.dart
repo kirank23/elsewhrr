@@ -17,9 +17,7 @@ enum DealFailure {
 
 class DealCheck {
   const DealCheck.ok({required this.referencePricePaise, required this.dealPricePaise}) : failure = null;
-  const DealCheck.fail(this.failure)
-      : referencePricePaise = 0,
-        dealPricePaise = 0;
+  const DealCheck.fail(this.failure) : referencePricePaise = 0, dealPricePaise = 0;
 
   final DealFailure? failure;
   final Paise referencePricePaise;
@@ -64,12 +62,7 @@ abstract final class DealRules {
 
   /// The price that held for the whole last [referenceDays]; null if it was
   /// raised in that window (no inflated "was" prices).
-  static Paise? referencePrice({
-    required Iterable<PriceHistory> history,
-    required Paise currentPricePaise,
-    required DateTime now,
-    int referenceDays = 30,
-  }) {
+  static Paise? referencePrice({required Iterable<PriceHistory> history, required Paise currentPricePaise, required DateTime now, int referenceDays = 30}) {
     final windowStart = now.subtract(Duration(days: referenceDays));
     final sorted = history.toList()..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
     Paise? previous;
@@ -83,10 +76,8 @@ abstract final class DealRules {
   }
 
   /// Flag listings with deals on more than half their slots in a month.
-  static bool isOverusing({required int slotsInMonth, required int dealSlotsInMonth}) =>
-      slotsInMonth > 0 && dealSlotsInMonth * 2 > slotsInMonth;
+  static bool isOverusing({required int slotsInMonth, required int dealSlotsInMonth}) => slotsInMonth > 0 && dealSlotsInMonth * 2 > slotsInMonth;
 
   /// Host earning per seat at the deal price for a given commission rate.
-  static Paise hostEarningPerSeat(Paise dealPricePaise, int rateBps) =>
-      dealPricePaise - Money.divRoundHalfUp(dealPricePaise * rateBps, 10000 * 100) * 100;
+  static Paise hostEarningPerSeat(Paise dealPricePaise, int rateBps) => dealPricePaise - Money.divRoundHalfUp(dealPricePaise * rateBps, 10000 * 100) * 100;
 }

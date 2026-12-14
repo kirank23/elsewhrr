@@ -32,10 +32,7 @@ class AppCard extends StatelessWidget {
     // The colour is painted by a Material so ListTiles and ink inside work.
     body = Material(
       color: color,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadii.cardR,
-        side: border is Border ? (border! as Border).top : BorderSide.none,
-      ),
+      shape: RoundedRectangleBorder(borderRadius: AppRadii.cardR, side: border is Border ? (border! as Border).top : BorderSide.none),
       clipBehavior: Clip.antiAlias,
       child: body,
     );

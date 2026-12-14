@@ -4,13 +4,7 @@ enum LatencyMode { off, normal, slow }
 
 /// Demo fault settings (Demo controls → fault injector).
 class FaultSettings {
-  const FaultSettings({
-    this.latency = LatencyMode.normal,
-    this.failNext = false,
-    this.offline = false,
-    this.forceUpdate = false,
-    this.maintenance = false,
-  });
+  const FaultSettings({this.latency = LatencyMode.normal, this.failNext = false, this.offline = false, this.forceUpdate = false, this.maintenance = false});
 
   final LatencyMode latency;
   final bool failNext;
@@ -19,28 +13,28 @@ class FaultSettings {
   final bool maintenance;
 
   FaultSettings copyWith({LatencyMode? latency, bool? failNext, bool? offline, bool? forceUpdate, bool? maintenance}) => FaultSettings(
-        latency: latency ?? this.latency,
-        failNext: failNext ?? this.failNext,
-        offline: offline ?? this.offline,
-        forceUpdate: forceUpdate ?? this.forceUpdate,
-        maintenance: maintenance ?? this.maintenance,
-      );
+    latency: latency ?? this.latency,
+    failNext: failNext ?? this.failNext,
+    offline: offline ?? this.offline,
+    forceUpdate: forceUpdate ?? this.forceUpdate,
+    maintenance: maintenance ?? this.maintenance,
+  );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'latency': latency.name,
-        'fail_next': failNext,
-        'offline': offline,
-        'force_update': forceUpdate,
-        'maintenance': maintenance,
-      };
+    'latency': latency.name,
+    'fail_next': failNext,
+    'offline': offline,
+    'force_update': forceUpdate,
+    'maintenance': maintenance,
+  };
 
   factory FaultSettings.fromJson(Map<String, dynamic> j) => FaultSettings(
-        latency: LatencyMode.values.firstWhere((l) => l.name == j['latency'], orElse: () => LatencyMode.normal),
-        failNext: j['fail_next'] == true,
-        offline: j['offline'] == true,
-        forceUpdate: j['force_update'] == true,
-        maintenance: j['maintenance'] == true,
-      );
+    latency: LatencyMode.values.firstWhere((l) => l.name == j['latency'], orElse: () => LatencyMode.normal),
+    failNext: j['fail_next'] == true,
+    offline: j['offline'] == true,
+    forceUpdate: j['force_update'] == true,
+    maintenance: j['maintenance'] == true,
+  );
 }
 
 /// A demo account shown in "Switch user".
@@ -54,16 +48,7 @@ class DemoAccount {
 }
 
 /// Events the demo can trigger (BUILD_PROMPT §6 Demo controls).
-enum DemoEvent {
-  friendPays,
-  allFriendsPay,
-  splitHoldExpires,
-  hostChecksInRohan,
-  hostCancelsSession,
-  newDealOnWishlist,
-  listingApproved,
-  supportReply,
-}
+enum DemoEvent { friendPays, allFriendsPay, splitHoldExpires, hostChecksInRohan, hostCancelsSession, newDealOnWishlist, listingApproved, supportReply }
 
 /// Demo-only controls. In production this binding is removed.
 abstract interface class DemoRepository {

@@ -9,13 +9,7 @@ part 'squads.g.dart';
 @freezed
 abstract class Squad with _$Squad {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory Squad({
-    required String id,
-    required String name,
-    required String ownerId,
-    String? emoji,
-    required DateTime createdAt,
-  }) = _Squad;
+  const factory Squad({required String id, required String name, required String ownerId, String? emoji, required DateTime createdAt}) = _Squad;
 
   const Squad._();
 

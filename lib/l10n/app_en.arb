@@ -17,10 +17,22 @@
   "phoneLabel": "Mobile number",
   "otpTitle": "Enter the 6-digit code",
   "otpSentTo": "Sent to {phone}",
-  "@otpSentTo": {"placeholders": {"phone": {"type": "String"}}},
+  "@otpSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "verify": "Verify",
   "resendIn": "Resend in {seconds} s",
-  "@resendIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "resend": "Resend code",
   "searchHint": "Search experiences",
   "thisWeekend": "This weekend",
@@ -28,12 +40,56 @@
   "joinAGroup": "Join a group",
   "bookNow": "Book now",
   "seatsLeft": "{count, plural, =1{1 seat left} other{{count} seats left}}",
-  "@seatsLeft": {"placeholders": {"count": {"type": "int"}}},
+  "@seatsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tryAgain": "Try again",
   "youAreOffline": "You’re offline. Showing saved data.",
   "somethingWentWrong": "Something went wrong",
   "language": "Language",
   "logOut": "Log out",
   "help": "Help",
-  "notifications": "Notifications"
+  "notifications": "Notifications",
+  "profileTitle": "Profile",
+  "editProfile": "Edit profile",
+  "accountSettings": "Account settings",
+  "paymentMethods": "Payment methods",
+  "paymentsAndInvoices": "Payments and invoices",
+  "credits": "Credits",
+  "promoCodes": "Promo codes",
+  "myReviews": "My reviews",
+  "wishlist": "Wishlist",
+  "friends": "Friends",
+  "inviteFriends": "Invite friends",
+  "squad": "Squad and leaderboard",
+  "messages": "Messages",
+  "helpCenter": "Help center",
+  "termsAndPolicies": "Terms and policies",
+  "dataAndPrivacy": "Data and privacy",
+  "currency": "Currency",
+  "deleteAccount": "Delete account",
+  "emergencyContacts": "Emergency contacts",
+  "notificationSettings": "Notification settings",
+  "hostingMode": "Hosting mode",
+  "becomeAHost": "Become a host",
+  "sectionAccount": "Account",
+  "sectionMoney": "Money",
+  "sectionSocial": "Friends and community",
+  "sectionSupport": "Help and legal",
+  "sectionHosting": "Hosting",
+  "save": "Save",
+  "appVersion": "Version {version}",
+  "languageNote": "More Indian languages are on the way.",
+  "comingSoon": "Coming soon",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

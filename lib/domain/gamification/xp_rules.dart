@@ -11,11 +11,11 @@ abstract final class XpRules {
 
   /// Guess-the-place by clues used (1 → 50, 2 → 40, 3 → 30, 4+ → 20).
   static int guessPlace(int cluesUsed) => switch (cluesUsed) {
-        <= 1 => 50,
-        2 => 40,
-        3 => 30,
-        _ => 20,
-      };
+    <= 1 => 50,
+    2 => 40,
+    3 => 30,
+    _ => 20,
+  };
 
   /// Trivia XP for one answer, respecting the daily cap.
   static int trivia({required bool correct, required int earnedTodayFromTrivia}) {
@@ -29,13 +29,13 @@ abstract final class XpRules {
   static int reviewXp({required bool alreadyAwardedForBooking}) => alreadyAwardedForBooking ? 0 : review;
 
   static int fixedFor(XpSource source) => switch (source) {
-        XpSource.checkIn => checkIn,
-        XpSource.review => review,
-        XpSource.trivia => triviaCorrect,
-        XpSource.referral => referralCompleted,
-        XpSource.greatGuest => greatGuest,
-        XpSource.guessPlace => 50,
-        XpSource.quest => 200,
-        XpSource.streak => 0,
-      };
+    XpSource.checkIn => checkIn,
+    XpSource.review => review,
+    XpSource.trivia => triviaCorrect,
+    XpSource.referral => referralCompleted,
+    XpSource.greatGuest => greatGuest,
+    XpSource.guessPlace => 50,
+    XpSource.quest => 200,
+    XpSource.streak => 0,
+  };
 }

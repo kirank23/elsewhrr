@@ -20,12 +20,7 @@ abstract final class StarHostRules {
   static const int maxReplyMinutes = 10;
   static const int minGuests = 3000;
 
-  static List<StarCriterion> criteria({
-    required double ratingAvg,
-    required int cancellationRateBps,
-    required int replyMinutesAvg,
-    required int guestsHosted,
-  }) {
+  static List<StarCriterion> criteria({required double ratingAvg, required int cancellationRateBps, required int replyMinutesAvg, required int guestsHosted}) {
     double clamp(double v) => v < 0 ? 0 : (v > 1 ? 1 : v);
     return <StarCriterion>[
       StarCriterion(
@@ -49,13 +44,7 @@ abstract final class StarHostRules {
         currentLabel: '$replyMinutesAvg min',
         progress: replyMinutesAvg <= maxReplyMinutes ? 1 : clamp(maxReplyMinutes / replyMinutesAvg),
       ),
-      StarCriterion(
-        key: 'guests',
-        label: 'Guests hosted',
-        targetLabel: '$minGuests',
-        currentLabel: '$guestsHosted',
-        progress: clamp(guestsHosted / minGuests),
-      ),
+      StarCriterion(key: 'guests', label: 'Guests hosted', targetLabel: '$minGuests', currentLabel: '$guestsHosted', progress: clamp(guestsHosted / minGuests)),
     ];
   }
 

@@ -5,7 +5,13 @@ import 'payment_gateway.dart';
 
 /// A payment row with its booking context (Payments and invoices).
 class PaymentHistoryVm {
-  const PaymentHistoryVm({required this.payment, required this.experienceTitle, required this.bookingCode, required this.bookingId, this.refunds = const <Refund>[]});
+  const PaymentHistoryVm({
+    required this.payment,
+    required this.experienceTitle,
+    required this.bookingCode,
+    required this.bookingId,
+    this.refunds = const <Refund>[],
+  });
 
   final Payment payment;
   final String experienceTitle;

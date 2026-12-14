@@ -14,6 +14,7 @@ import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
 import '../common/payment_flow.dart';
 
@@ -614,6 +615,10 @@ class _Breakdown extends StatelessWidget {
             if (p.promoDiscountPaise > 0) KeyValueRow(label: 'Promo discount', value: '−${Money.format(p.promoDiscountPaise)}', valueColor: AppColors.success),
             const Divider(color: AppColors.line, height: AppSpacing.xl),
             KeyValueRow(label: 'Total', value: Money.format(p.totalPaise), emphasis: true),
+            Align(
+              alignment: Alignment.centerRight,
+              child: CurrencyEstimate(paise: p.totalPaise, suffix: ' · charged in INR'),
+            ),
             if (p.isSplit) ...<Widget>[
               KeyValueRow(label: 'Your share', value: Money.format(p.organiserSharePaise)),
               KeyValueRow(label: '$friends ${friends == 1 ? 'friend pays' : 'friends pay'} by link', value: '${Money.format(p.friendSharePaise)} each'),

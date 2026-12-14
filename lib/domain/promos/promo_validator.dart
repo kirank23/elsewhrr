@@ -47,13 +47,9 @@ class PromoContext {
 
 /// Result of validating a code: a discount, or a specific failure.
 class PromoCheck {
-  const PromoCheck.ok(this.discountPaise, this.fundedBy)
-      : failure = null,
-        detail = null;
+  const PromoCheck.ok(this.discountPaise, this.fundedBy) : failure = null, detail = null;
 
-  const PromoCheck.fail(this.failure, [this.detail])
-      : discountPaise = 0,
-        fundedBy = null;
+  const PromoCheck.fail(this.failure, [this.detail]) : discountPaise = 0, fundedBy = null;
 
   final Paise discountPaise;
   final FundedBy? fundedBy;

@@ -9,10 +9,7 @@ part 'review_votes.g.dart';
 @freezed
 abstract class ReviewVote with _$ReviewVote {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory ReviewVote({
-    required String reviewId,
-    required String userId,
-  }) = _ReviewVote;
+  const factory ReviewVote({required String reviewId, required String userId}) = _ReviewVote;
 
   const ReviewVote._();
 

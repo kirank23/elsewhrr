@@ -78,11 +78,12 @@ class SubmitListingFn extends MockFunction {
         .where((r) => (r.level == ReviewLevel.auto || r.level == ReviewLevel.spotCheck) && db.experiences.get(r.experienceId)?.hostId == host.id)
         .length;
     final decision = ReviewLevelDecider.decide(kind: kind, hostHasApprovedListing: approved, isStarHost: host.isStarHost, sampleCounter: autoCount);
-    final peers = db.experiences
-        .where((e) => e.cityId == next.cityId && e.categoryId == next.categoryId && e.id != next.id && e.status == ExperienceStatus.live)
-        .map((e) => e.pricePaise)
-        .toList()
-      ..sort();
+    final peers =
+        db.experiences
+            .where((e) => e.cityId == next.cityId && e.categoryId == next.categoryId && e.id != next.id && e.status == ExperienceStatus.live)
+            .map((e) => e.pricePaise)
+            .toList()
+          ..sort();
     final flags = ReviewLevelDecider.preCheck(
       whatToBring: next.whatToBring,
       cancellationHours: next.cancellationHours,
@@ -95,7 +96,13 @@ class SubmitListingFn extends MockFunction {
     return db.transaction(() async {
       final versionNo = db.experienceVersions.where((v) => v.experienceId == next.id).fold<int>(0, (a, v) => v.version > a ? v.version : a) + 1;
       final version = ExperienceVersion(
-          id: Ids.uuid(), experienceId: next.id, version: versionNo, snapshot: next.toJson(), changeKind: kind.dbValue, createdAt: now);
+        id: Ids.uuid(),
+        experienceId: next.id,
+        version: versionNo,
+        snapshot: next.toJson(),
+        changeKind: kind.dbValue,
+        createdAt: now,
+      );
       var saved = next;
       if (decision.liveImmediately) {
         saved = next.copyWith(status: ExperienceStatus.live, liveVersionId: version.id);
@@ -113,19 +120,22 @@ class SubmitListingFn extends MockFunction {
         db.listingReviews.put(r.copyWith(status: ListingReviewStatus.rejected, rejectReason: 'Superseded by a newer version', decidedAt: now));
       }
       if (decision.level != ReviewLevel.auto) {
-        db.listingReviews.put(ListingReview(
-            id: Ids.uuid(), experienceId: saved.id, versionId: version.id, level: decision.level, aiFlags: flags, submittedAt: now));
+        db.listingReviews.put(
+          ListingReview(id: Ids.uuid(), experienceId: saved.id, versionId: version.id, level: decision.level, aiFlags: flags, submittedAt: now),
+        );
       } else {
-        db.listingReviews.put(ListingReview(
-          id: Ids.uuid(),
-          experienceId: saved.id,
-          versionId: version.id,
-          level: ReviewLevel.auto,
-          status: ListingReviewStatus.approved,
-          aiFlags: flags,
-          decidedAt: now,
-          submittedAt: now,
-        ));
+        db.listingReviews.put(
+          ListingReview(
+            id: Ids.uuid(),
+            experienceId: saved.id,
+            versionId: version.id,
+            level: ReviewLevel.auto,
+            status: ListingReviewStatus.approved,
+            aiFlags: flags,
+            decidedAt: now,
+            submittedAt: now,
+          ),
+        );
       }
       if (!(host.onboardingSteps['first_listing'] ?? false)) {
         db.hosts.put(host.copyWith(onboardingSteps: <String, bool>{...host.onboardingSteps, 'first_listing': true}));
@@ -148,13 +158,9 @@ class AdminReviewListingFn extends MockFunction {
     final e = db.experiences.require(r.experienceId);
     final host = db.hosts.require(e.hostId);
     await db.transaction(() async {
-      db.listingReviews.put(r.copyWith(
-        status: decision,
-        requestedChanges: changes ?? r.requestedChanges,
-        rejectReason: reason,
-        reviewerId: backend.meId,
-        decidedAt: now,
-      ));
+      db.listingReviews.put(
+        r.copyWith(status: decision, requestedChanges: changes ?? r.requestedChanges, rejectReason: reason, reviewerId: backend.meId, decidedAt: now),
+      );
       switch (decision) {
         case ListingReviewStatus.approved:
           final v = db.experienceVersions.require(r.versionId);
@@ -221,25 +227,32 @@ class CreateDealFn extends MockFunction {
         for (final old in db.slotDiscounts.where((d) => d.slotId == slot.id && d.isActive)) {
           db.slotDiscounts.put(old.copyWith(isActive: false, endsAt: now));
         }
-        db.slotDiscounts.put(SlotDiscount(
-          id: Ids.uuid(),
-          slotId: slot.id,
-          percentOff: percent,
-          referencePricePaise: e.value.referencePricePaise,
-          dealPricePaise: e.value.dealPricePaise,
-          startsAt: now,
-          endsAt: slot.startsAt,
-          createdBy: host.userId,
-        ));
+        db.slotDiscounts.put(
+          SlotDiscount(
+            id: Ids.uuid(),
+            slotId: slot.id,
+            percentOff: percent,
+            referencePricePaise: e.value.referencePricePaise,
+            dealPricePaise: e.value.dealPricePaise,
+            startsAt: now,
+            endsAt: slot.startsAt,
+            createdBy: host.userId,
+          ),
+        );
         final exp = db.experiences.require(slot.experienceId);
         // Deal alerts to people who wishlisted it (max 1/day per user).
         for (final w in db.wishlists.where((w) => w.experienceId == exp.id)) {
-          final today = db.notifications.where((n) =>
-              n.userId == w.userId && n.type == NotificationType.deal && n.createdAt.isAfter(now.subtract(const Duration(days: 1))));
+          final today = db.notifications.where(
+            (n) => n.userId == w.userId && n.type == NotificationType.deal && n.createdAt.isAfter(now.subtract(const Duration(days: 1))),
+          );
           if (today.length >= backend.configInt('deal_alerts_per_day', 1)) continue;
-          notify(w.userId, NotificationType.deal, '$percent% off ${exp.title}',
-              '${slot.startsAt.dayTime} is now ${Money.format(e.value.dealPricePaise)} (was ${Money.format(e.value.referencePricePaise)}). ${backend.slotVm(slot).seatsLeft} seats left.',
-              'wanderture://experience/${exp.slug}');
+          notify(
+            w.userId,
+            NotificationType.deal,
+            '$percent% off ${exp.title}',
+            '${slot.startsAt.dayTime} is now ${Money.format(e.value.dealPricePaise)} (was ${Money.format(e.value.referencePricePaise)}). ${backend.slotVm(slot).seatsLeft} seats left.',
+            'wanderture://experience/${exp.slug}',
+          );
         }
       }
     });
@@ -272,7 +285,12 @@ class UpdateCommissionRuleFn extends MockFunction {
     final current = family.where((r) => CommissionResolver.isEffective(r, effectiveFrom.subtract(const Duration(seconds: 1)))).toList();
     final oldRate = current.isEmpty ? (family.isEmpty ? 0 : family.last.rateBps) : current.last.rateBps;
     final err = CommissionResolver.validateChange(
-        oldRateBps: oldRate, newRateBps: rateBps, effectiveFrom: effectiveFrom, now: now, noticeDays: backend.configInt('commission_notice_days', 30));
+      oldRateBps: oldRate,
+      newRateBps: rateBps,
+      effectiveFrom: effectiveFrom,
+      now: now,
+      noticeDays: backend.configInt('commission_notice_days', 30),
+    );
     if (err != null) throw AppFailure.validation(err);
     if (family.any((r) => r.effectiveFrom.isAfter(now) && r.effectiveFrom != effectiveFrom)) {
       throw const AppFailure.conflict('There’s already a scheduled change for this rule. Cancel it first.');
@@ -304,13 +322,32 @@ class UpdateCommissionRuleFn extends MockFunction {
         _ => db.hosts.all,
       };
       for (final h in affected) {
-        db.commissionNotices.put(CommissionNotice(
-            id: Ids.uuid(), ruleId: rule.id, hostId: h.id, oldRateBps: oldRate, newRateBps: rateBps, effectiveFrom: effectiveFrom, notifiedAt: now));
-        notify(h.userId, NotificationType.host, 'Commission ${rateBps > oldRate ? 'increase' : 'change'} on ${effectiveFrom.longDate}',
-            '${Money.formatBps(oldRate)} → ${Money.formatBps(rateBps)}. $reason', '/host/commission');
+        db.commissionNotices.put(
+          CommissionNotice(
+            id: Ids.uuid(),
+            ruleId: rule.id,
+            hostId: h.id,
+            oldRateBps: oldRate,
+            newRateBps: rateBps,
+            effectiveFrom: effectiveFrom,
+            notifiedAt: now,
+          ),
+        );
+        notify(
+          h.userId,
+          NotificationType.host,
+          'Commission ${rateBps > oldRate ? 'increase' : 'change'} on ${effectiveFrom.longDate}',
+          '${Money.formatBps(oldRate)} → ${Money.formatBps(rateBps)}. $reason',
+          '/host/commission',
+        );
       }
-      audit('commission.schedule', 'commission_rules', rule.id,
-          before: <String, dynamic>{'rate_bps': oldRate}, after: <String, dynamic>{'rate_bps': rateBps, 'effective_from': effectiveFrom.toIso8601String()});
+      audit(
+        'commission.schedule',
+        'commission_rules',
+        rule.id,
+        before: <String, dynamic>{'rate_bps': oldRate},
+        after: <String, dynamic>{'rate_bps': rateBps, 'effective_from': effectiveFrom.toIso8601String()},
+      );
       return rule;
     });
   }
@@ -333,7 +370,13 @@ class UpdateCommissionRuleFn extends MockFunction {
       for (final n in db.commissionNotices.where((n) => n.ruleId == rule.id)) {
         db.commissionNotices.put(n.copyWith(cancelledAt: now));
         final h = db.hosts.require(n.hostId);
-        notify(h.userId, NotificationType.host, 'Commission change cancelled', 'The change planned for ${rule.effectiveFrom.longDate} won’t happen.', '/host/commission');
+        notify(
+          h.userId,
+          NotificationType.host,
+          'Commission change cancelled',
+          'The change planned for ${rule.effectiveFrom.longDate} won’t happen.',
+          '/host/commission',
+        );
       }
       audit('commission.cancel', 'commission_rules', rule.id, before: <String, dynamic>{'rate_bps': rule.rateBps});
     });
@@ -364,8 +407,13 @@ class SendFriendRequestFn extends MockFunction {
       }
       final existing = db.friendRequests.firstWhere((r) => r.fromUserId == me && r.toUserId == toUserId);
       db.friendRequests.put(FriendRequest(id: existing?.id ?? Ids.uuid(), fromUserId: me, toUserId: toUserId, createdAt: now));
-      notify(toUserId, NotificationType.friend, '${backend.displayName(me).split(' ').first} wants to be friends',
-          '${backend.displayName(me)} sent you a friend request.', '/social/friends?tab=requests');
+      notify(
+        toUserId,
+        NotificationType.friend,
+        '${backend.displayName(me).split(' ').first} wants to be friends',
+        '${backend.displayName(me)} sent you a friend request.',
+        '/social/friends?tab=requests',
+      );
     });
   }
 }
@@ -383,9 +431,7 @@ class MatchContactsFn extends MockFunction {
   List<Profile> call(List<String> hashes) {
     final set = hashes.toSet();
     final me = backend.meIdOrNull;
-    return db.profiles
-        .where((p) => p.id != me && p.phoneE164 != null && p.findableByPhone && !p.isDeleted && set.contains(hasher(p.phoneE164!)))
-        .toList();
+    return db.profiles.where((p) => p.id != me && p.phoneE164 != null && p.findableByPhone && !p.isDeleted && set.contains(hasher(p.phoneE164!))).toList();
   }
 }
 
@@ -400,17 +446,21 @@ class RequestDataExportFn extends MockFunction {
     final me = backend.meId;
     final req = DataExportRequest(id: Ids.uuid(), userId: me, createdAt: now);
     db.dataExportRequests.put(req);
-    unawaited(Future<void>.delayed(const Duration(seconds: 2), () {
-      final r = db.dataExportRequests.get(req.id);
-      if (r == null) return;
-      db.dataExportRequests.put(r.copyWith(status: ExportStatus.processing));
-      Future<void>.delayed(const Duration(seconds: 3), () {
-        final r2 = db.dataExportRequests.get(req.id);
-        if (r2 == null) return;
-        db.dataExportRequests.put(r2.copyWith(status: ExportStatus.ready, fileUrl: 'wanderture-export-${req.id.substring(0, 8)}.json', completedAt: backend.now));
-        notify(me, NotificationType.system, 'Your data is ready', 'Your Wanderture data export is ready to download.', '/account/privacy');
-      });
-    }));
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 2), () {
+        final r = db.dataExportRequests.get(req.id);
+        if (r == null) return;
+        db.dataExportRequests.put(r.copyWith(status: ExportStatus.processing));
+        Future<void>.delayed(const Duration(seconds: 3), () {
+          final r2 = db.dataExportRequests.get(req.id);
+          if (r2 == null) return;
+          db.dataExportRequests.put(
+            r2.copyWith(status: ExportStatus.ready, fileUrl: 'wanderture-export-${req.id.substring(0, 8)}.json', completedAt: backend.now),
+          );
+          notify(me, NotificationType.system, 'Your data is ready', 'Your Wanderture data export is ready to download.', '/account/privacy');
+        });
+      }),
+    );
     return req;
   }
 }
@@ -427,8 +477,9 @@ class RequestAccountDeletionFn extends MockFunction {
 
   Future<DeletionRequest> call({String? reason}) async {
     final me = backend.meId;
-    final upcoming = db.bookings.where((b) =>
-        b.userId == me && (b.status == BookingStatus.confirmed || b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment));
+    final upcoming = db.bookings.where(
+      (b) => b.userId == me && (b.status == BookingStatus.confirmed || b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment),
+    );
     for (final b in upcoming) {
       await cancelBooking(me, b.id, reason: 'Account deletion');
     }

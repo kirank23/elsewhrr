@@ -29,7 +29,13 @@ class AwardXpFn extends MockFunction {
     final level = LevelRules.levelFor(xp, db.levels.all);
     db.profiles.put(p.copyWith(xp: xp, levelId: level.id, updatedAt: now));
     if (level.id > p.levelId) {
-      notify(userId, NotificationType.system, 'Welcome to Level ${level.id}', 'You’re now ${_article(level.name)} ${level.name}. See your new perks.', '/passport/levels');
+      notify(
+        userId,
+        NotificationType.system,
+        'Welcome to Level ${level.id}',
+        'You’re now ${_article(level.name)} ${level.name}. See your new perks.',
+        '/passport/levels',
+      );
     }
     return amount;
   }
@@ -92,26 +98,17 @@ class CheckInGuestFn extends MockFunction {
       if (others.isEmpty) db.bookings.put(booking.copyWith(status: BookingStatus.completed, updatedAt: now));
       final h = db.hosts.require(booking.hostId);
       db.hosts.put(h.copyWith(guestsHosted: h.guestsHosted + 1));
-      return CheckInResult(
-          guestName: guest.name, xpAwarded: xp, questName: questName, questProgress: questProgressLabel, badgeEarnedId: badgeId);
+      return CheckInResult(guestName: guest.name, xpAwarded: xp, questName: questName, questProgress: questProgressLabel, badgeEarnedId: badgeId);
     });
   }
 
   void _streak(String userId) {
     final s = db.streaks.get(userId);
-    final state = StreakState(
-      currentMonths: s?.currentMonths ?? 0,
-      bestMonths: s?.bestMonths ?? 0,
-      lastMonth: s?.lastMonth,
-      freezesLeft: s?.freezesLeft ?? 1,
-    );
+    final state = StreakState(currentMonths: s?.currentMonths ?? 0, bestMonths: s?.bestMonths ?? 0, lastMonth: s?.lastMonth, freezesLeft: s?.freezesLeft ?? 1);
     final next = StreakRules.onCheckIn(state, now);
-    db.streaks.put(Streak(
-        userId: userId,
-        currentMonths: next.currentMonths,
-        bestMonths: next.bestMonths,
-        lastMonth: next.lastMonth,
-        freezesLeft: next.freezesLeft));
+    db.streaks.put(
+      Streak(userId: userId, currentMonths: next.currentMonths, bestMonths: next.bestMonths, lastMonth: next.lastMonth, freezesLeft: next.freezesLeft),
+    );
   }
 
   void _neighbourhood(String userId, Experience e) {
@@ -148,12 +145,14 @@ class CheckInGuestFn extends MockFunction {
         alreadyCompleted: existing?.completedAt != null,
       );
       if (!res.advanced) continue;
-      db.userQuestProgress.put(UserQuestProgress(
-        userId: userId,
-        questId: q.id,
-        completedExperienceIds: res.completedIds,
-        completedAt: res.justCompleted ? now : existing?.completedAt,
-      ));
+      db.userQuestProgress.put(
+        UserQuestProgress(
+          userId: userId,
+          questId: q.id,
+          completedExperienceIds: res.completedIds,
+          completedAt: res.justCompleted ? now : existing?.completedAt,
+        ),
+      );
       final target = QuestProgress.target(rule: q.rule, requiredCount: q.requiredCount, itemCount: items.length);
       name = q.name;
       label = '${res.completedIds.length > target ? target : res.completedIds.length}/$target';
@@ -165,8 +164,7 @@ class CheckInGuestFn extends MockFunction {
           db.userBadges.put(UserBadge(userId: userId, badgeId: q.badgeId, earnedAt: now));
         }
         badge = q.badgeId;
-        notify(userId, NotificationType.quest, 'Quest complete: ${q.name}', 'You earned the ${db.badges.require(q.badgeId).name} badge.',
-            '/quest/${q.id}');
+        notify(userId, NotificationType.quest, 'Quest complete: ${q.name}', 'You earned the ${db.badges.require(q.badgeId).name} badge.', '/quest/${q.id}');
       } else {
         notify(userId, NotificationType.quest, '${q.name}: $label', 'Nice! ${res.completedIds.length} of $target done.', '/quest/${q.id}');
       }
@@ -289,19 +287,23 @@ class SubmitGuessFn extends MockFunction {
     final already = db.guessAttempts.where((a) => a.gameId == gameId && a.userId == userId && a.isCorrect).isNotEmpty;
     final correct = matches(guess, <String>[game.answer, ...game.acceptedAnswers]);
     final xp = correct && !already ? awardXp(userId, XpSource.guessPlace, XpRules.guessPlace(cluesUsed), refId: gameId) : 0;
-    db.guessAttempts.put(GuessAttempt(
-        id: Ids.uuid(), gameId: gameId, userId: userId, guess: guess, cluesUsed: cluesUsed, isCorrect: correct, xpAwarded: xp, createdAt: now));
+    db.guessAttempts.put(
+      GuessAttempt(id: Ids.uuid(), gameId: gameId, userId: userId, guess: guess, cluesUsed: cluesUsed, isCorrect: correct, xpAwarded: xp, createdAt: now),
+    );
     var credit = 0;
     if (correct && !already && cluesUsed <= 1) {
       credit = game.prizeCreditPaise;
-      db.creditLedger.put(CreditLedger(
+      db.creditLedger.put(
+        CreditLedger(
           id: Ids.uuid(),
           userId: userId,
           amountPaise: credit,
           reason: CreditReason.prize,
           note: 'Guess the place: solved with one clue',
           expiresAt: now.add(const Duration(days: 60)),
-          createdAt: now));
+          createdAt: now,
+        ),
+      );
     }
     return GuessResult(correct: correct, xp: xp, creditPaise: credit, answer: correct ? game.answer : '');
   }

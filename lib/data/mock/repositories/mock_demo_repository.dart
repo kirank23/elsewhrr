@@ -33,11 +33,11 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
 
   @override
   List<DemoAccount> get accounts => <DemoAccount>[
-        DemoAccount(userId: SeedIds.rohan, name: 'Rohan Mehta', role: 'Customer', phone: SeedIds.rohanPhone),
-        DemoAccount(userId: SeedIds.ravi, name: 'Ravi Patil', role: 'Host', phone: SeedIds.raviPhone),
-        DemoAccount(userId: SeedIds.asha, name: 'Asha Kulkarni', role: 'Admin · finance', phone: SeedIds.ashaPhone),
-        DemoAccount(userId: SeedIds.kabir, name: 'Kabir Singh', role: 'New user', phone: SeedIds.kabirPhone),
-      ];
+    DemoAccount(userId: SeedIds.rohan, name: 'Rohan Mehta', role: 'Customer', phone: SeedIds.rohanPhone),
+    DemoAccount(userId: SeedIds.ravi, name: 'Ravi Patil', role: 'Host', phone: SeedIds.raviPhone),
+    DemoAccount(userId: SeedIds.asha, name: 'Asha Kulkarni', role: 'Admin · finance', phone: SeedIds.ashaPhone),
+    DemoAccount(userId: SeedIds.kabir, name: 'Kabir Singh', role: 'New user', phone: SeedIds.kabirPhone),
+  ];
 
   DemoClock? get _clock => backend.clock is DemoClock ? backend.clock as DemoClock : null;
 
@@ -53,19 +53,20 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
 
   @override
   Future<AppResult<DateTime>> travelToNextExperienceMorning() => run(() async {
-        final userId = backend.meIdOrNull ?? SeedIds.rohan;
-        final upcoming = db.bookings
+    final userId = backend.meIdOrNull ?? SeedIds.rohan;
+    final upcoming =
+        db.bookings
             .where((b) => b.userId == userId && (b.status == BookingStatus.confirmed || b.status == BookingStatus.awaitingFriends))
             .map((b) => db.slots.require(b.slotId))
             .where((s) => s.startsAt.isAfter(now))
             .toList()
           ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-        if (upcoming.isEmpty) throw const AppFailure.notFound('No upcoming booking to travel to.');
-        final target = upcoming.first.startsAt.subtract(const Duration(minutes: 15));
-        _clock?.setTo(target);
-        backend.clockChanged();
-        return target;
-      }, latency: false);
+    if (upcoming.isEmpty) throw const AppFailure.notFound('No upcoming booking to travel to.');
+    final target = upcoming.first.startsAt.subtract(const Duration(minutes: 15));
+    _clock?.setTo(target);
+    backend.clockChanged();
+    return target;
+  }, latency: false);
 
   @override
   Future<void> resetClock() async {
@@ -78,25 +79,25 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
 
   @override
   Future<AppResult<String>> trigger(DemoEvent event) => run(() async {
-        switch (event) {
-          case DemoEvent.friendPays:
-            return _friendsPay(all: false);
-          case DemoEvent.allFriendsPay:
-            return _friendsPay(all: true);
-          case DemoEvent.splitHoldExpires:
-            return _expireSplit();
-          case DemoEvent.hostChecksInRohan:
-            return _checkInRohan();
-          case DemoEvent.hostCancelsSession:
-            return _hostCancels();
-          case DemoEvent.newDealOnWishlist:
-            return _wishlistDeal();
-          case DemoEvent.listingApproved:
-            return _approveListing();
-          case DemoEvent.supportReply:
-            return _supportReply();
-        }
-      }, latency: false);
+    switch (event) {
+      case DemoEvent.friendPays:
+        return _friendsPay(all: false);
+      case DemoEvent.allFriendsPay:
+        return _friendsPay(all: true);
+      case DemoEvent.splitHoldExpires:
+        return _expireSplit();
+      case DemoEvent.hostChecksInRohan:
+        return _checkInRohan();
+      case DemoEvent.hostCancelsSession:
+        return _hostCancels();
+      case DemoEvent.newDealOnWishlist:
+        return _wishlistDeal();
+      case DemoEvent.listingApproved:
+        return _approveListing();
+      case DemoEvent.supportReply:
+        return _supportReply();
+    }
+  }, latency: false);
 
   List<Booking> _splitBookings() {
     final userId = backend.meIdOrNull ?? SeedIds.rohan;
@@ -144,12 +145,15 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
 
   Future<String> _checkInRohan() async {
     final rohan = SeedIds.rohan;
-    final guests = db.bookingGuests.where((g) {
-      if (g.userId != rohan || g.status != GuestStatus.booked) return false;
-      final b = db.bookings.get(g.bookingId);
-      return b != null && b.status == BookingStatus.confirmed;
-    }).toList()
-      ..sort((a, b) => db.slots.require(db.bookings.require(a.bookingId).slotId).startsAt.compareTo(db.slots.require(db.bookings.require(b.bookingId).slotId).startsAt));
+    final guests =
+        db.bookingGuests.where((g) {
+          if (g.userId != rohan || g.status != GuestStatus.booked) return false;
+          final b = db.bookings.get(g.bookingId);
+          return b != null && b.status == BookingStatus.confirmed;
+        }).toList()..sort(
+          (a, b) =>
+              db.slots.require(db.bookings.require(a.bookingId).slotId).startsAt.compareTo(db.slots.require(db.bookings.require(b.bookingId).slotId).startsAt),
+        );
     if (guests.isEmpty) throw const AppFailure.notFound('Rohan has no confirmed booking to check in. Pay all shares first.');
     final r = await fns.checkInGuest(guestId: guests.first.id, allowEarly: true);
     return 'Checked in Rohan: +${r.xpAwarded} XP${r.questName != null ? ', ${r.questName} ${r.questProgress}' : ''}.';
@@ -157,26 +161,33 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
 
   Future<String> _hostCancels() async {
     final rohan = SeedIds.rohan;
-    final candidates = db.bookings
-        .where((b) =>
-            b.userId == rohan &&
-            b.status == BookingStatus.confirmed &&
-            db.bookingGuests.where((g) => g.bookingId == b.id && g.checkedInAt != null).isEmpty)
-        .map((b) => db.slots.require(b.slotId))
-        .where((s) => s.startsAt.isAfter(now))
-        .toList()
-      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final candidates =
+        db.bookings
+            .where(
+              (b) =>
+                  b.userId == rohan &&
+                  b.status == BookingStatus.confirmed &&
+                  db.bookingGuests.where((g) => g.bookingId == b.id && g.checkedInAt != null).isEmpty,
+            )
+            .map((b) => db.slots.require(b.slotId))
+            .where((s) => s.startsAt.isAfter(now))
+            .toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     final slot = candidates.isNotEmpty
         ? candidates.first
         : (db.slots
-                .where((s) =>
-                    s.startsAt.isAfter(now) &&
-                    s.seatsBooked > 0 &&
-                    s.status != SlotStatus.cancelled &&
-                    db.bookings.where((b) => b.slotId == s.id && db.bookingGuests.where((g) => g.bookingId == b.id && g.checkedInAt != null).isNotEmpty).isEmpty)
-                .toList()
-              ..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
-            .firstOrNull;
+                  .where(
+                    (s) =>
+                        s.startsAt.isAfter(now) &&
+                        s.seatsBooked > 0 &&
+                        s.status != SlotStatus.cancelled &&
+                        db.bookings
+                            .where((b) => b.slotId == s.id && db.bookingGuests.where((g) => g.bookingId == b.id && g.checkedInAt != null).isNotEmpty)
+                            .isEmpty,
+                  )
+                  .toList()
+                ..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
+              .firstOrNull;
     if (slot == null) throw const AppFailure.notFound('No upcoming session with bookings.');
     final n = await fns.hostCancelSession(slot.id, 'Heavy rain warning for the area');
     return 'Host cancelled ${db.experiences.require(slot.experienceId).title} (${slot.startsAt.dayTime}); $n booking${n == 1 ? '' : 's'} refunded.';
@@ -191,18 +202,25 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
         if (!check.isOk) continue;
         final e = db.experiences.require(w.experienceId);
         await db.transaction(() {
-          db.slotDiscounts.put(SlotDiscount(
-            id: Ids.uuid(),
-            slotId: s.slot.id,
-            percentOff: 25,
-            referencePricePaise: check.referencePricePaise,
-            dealPricePaise: check.dealPricePaise,
-            startsAt: now,
-            endsAt: s.slot.startsAt,
-            createdBy: db.hosts.require(e.hostId).userId,
-          ));
-          fns.createDeal.notify(userId, NotificationType.deal, '25% off ${e.title}',
-              '${s.slot.startsAt.dayTime} is now ${Money.format(check.dealPricePaise)} (was ${Money.format(check.referencePricePaise)}).', 'wanderture://experience/${e.slug}');
+          db.slotDiscounts.put(
+            SlotDiscount(
+              id: Ids.uuid(),
+              slotId: s.slot.id,
+              percentOff: 25,
+              referencePricePaise: check.referencePricePaise,
+              dealPricePaise: check.dealPricePaise,
+              startsAt: now,
+              endsAt: s.slot.startsAt,
+              createdBy: db.hosts.require(e.hostId).userId,
+            ),
+          );
+          fns.createDeal.notify(
+            userId,
+            NotificationType.deal,
+            '25% off ${e.title}',
+            '${s.slot.startsAt.dayTime} is now ${Money.format(check.dealPricePaise)} (was ${Money.format(check.referencePricePaise)}).',
+            'wanderture://experience/${e.slug}',
+          );
         });
         return 'New 25% deal on ${e.title} (${s.slot.startsAt.dayTime}).';
       }
@@ -211,8 +229,7 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
   }
 
   Future<String> _approveListing() async {
-    final pending = db.listingReviews.where((r) => r.status == ListingReviewStatus.pending).toList()
-      ..sort((a, b) => a.submittedAt.compareTo(b.submittedAt));
+    final pending = db.listingReviews.where((r) => r.status == ListingReviewStatus.pending).toList()..sort((a, b) => a.submittedAt.compareTo(b.submittedAt));
     if (pending.isEmpty) throw const AppFailure.notFound('No listings are waiting for review.');
     final ravi = db.hosts.firstWhere((h) => h.userId == SeedIds.ravi);
     final pick = pending.firstWhere((r) => db.experiences.get(r.experienceId)?.hostId == ravi?.id, orElse: () => pending.first);
@@ -229,14 +246,17 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
     final convo = db.conversations.firstWhere((c) => c.ticketId == t.id);
     if (convo == null) throw const AppFailure.notFound('No open support chat.');
     await db.transaction(() {
-      db.messages.put(Message(
-        id: Ids.uuid(),
-        conversationId: convo.id,
-        senderType: MessageSenderType.agent,
-        senderId: SeedIds.priya,
-        body: 'Hi ${backend.displayName(userId).split(' ').first}, Priya here from Wanderture support. I’ve checked this for you and it’s sorted. Anything else I can help with?',
-        createdAt: now,
-      ));
+      db.messages.put(
+        Message(
+          id: Ids.uuid(),
+          conversationId: convo.id,
+          senderType: MessageSenderType.agent,
+          senderId: SeedIds.priya,
+          body:
+              'Hi ${backend.displayName(userId).split(' ').first}, Priya here from Wanderture support. I’ve checked this for you and it’s sorted. Anything else I can help with?',
+          createdAt: now,
+        ),
+      );
       db.conversations.put(convo.copyWith(lastMessageAt: now));
       db.supportTickets.put(t.copyWith(status: TicketStatus.waitingOnUser, assignedTo: SeedIds.priya));
       fns.createDeal.notify(userId, NotificationType.system, 'Support replied', 'Priya from Wanderture support replied to your chat.', '/help/chat/${t.id}');

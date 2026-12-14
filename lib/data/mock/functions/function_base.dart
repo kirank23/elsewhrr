@@ -19,29 +19,23 @@ abstract class MockFunction {
 
   /// Inserts a notification (the real backend would also push it).
   AppNotification notify(String userId, NotificationType type, String title, String body, String deepLink) {
-    final n = AppNotification(
-      id: Ids.uuid(),
-      userId: userId,
-      type: type,
-      title: title,
-      body: body,
-      deepLink: deepLink,
-      createdAt: now,
-    );
+    final n = AppNotification(id: Ids.uuid(), userId: userId, type: type, title: title, body: body, deepLink: deepLink, createdAt: now);
     db.notifications.put(n);
     return n;
   }
 
   void audit(String action, String targetType, String targetId, {Map<String, dynamic>? before, Map<String, dynamic>? after}) {
-    db.adminAuditLog.put(AdminAuditLog(
-      id: Ids.uuid(),
-      adminId: backend.meId,
-      action: action,
-      targetType: targetType,
-      targetId: targetId,
-      before: before,
-      after: after,
-      createdAt: now,
-    ));
+    db.adminAuditLog.put(
+      AdminAuditLog(
+        id: Ids.uuid(),
+        adminId: backend.meId,
+        action: action,
+        targetType: targetType,
+        targetId: targetId,
+        before: before,
+        after: after,
+        createdAt: now,
+      ),
+    );
   }
 }

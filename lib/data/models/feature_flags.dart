@@ -9,11 +9,7 @@ part 'feature_flags.g.dart';
 @freezed
 abstract class FeatureFlag with _$FeatureFlag {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory FeatureFlag({
-    required String key,
-    required bool enabled,
-    String? description,
-  }) = _FeatureFlag;
+  const factory FeatureFlag({required String key, required bool enabled, String? description}) = _FeatureFlag;
 
   const FeatureFlag._();
 

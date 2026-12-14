@@ -21,15 +21,10 @@ import 'session_store.dart';
 /// Everything the mock repositories share: the database, the clock, the
 /// fault injector and the current session. One instance per app run.
 class MockBackend {
-  MockBackend({
-    required this.clock,
-    MockStore? store,
-    SessionStore? sessionStore,
-    FaultSettings faults = const FaultSettings(),
-    this.backgroundJobs = true,
-  })  : db = MockDatabase(store: store ?? MemoryMockStore()),
-        sessionStore = sessionStore ?? SessionStore(useSecureStorage: false),
-        fault = FaultInjector(initial: faults);
+  MockBackend({required this.clock, MockStore? store, SessionStore? sessionStore, FaultSettings faults = const FaultSettings(), this.backgroundJobs = true})
+    : db = MockDatabase(store: store ?? MemoryMockStore()),
+      sessionStore = sessionStore ?? SessionStore(useSecureStorage: false),
+      fault = FaultInjector(initial: faults);
 
   final MockDatabase db;
   final Clock clock;
@@ -136,8 +131,7 @@ class MockBackend {
   // ------------------------------------------------------------ plumbing
 
   /// Wraps a repository call with latency + faults.
-  Future<AppResult<T>> run<T>(FutureOr<T> Function() body, {bool latency = true}) =>
-      fault.run<T>(() async => AppResult<T>.ok(await body()), latency: latency);
+  Future<AppResult<T>> run<T>(FutureOr<T> Function() body, {bool latency = true}) => fault.run<T>(() async => AppResult<T>.ok(await body()), latency: latency);
 
   /// A stream that recomputes whenever any of [tables] (or the session or
   /// the clock) changes. Streams read the local cache, so they keep working
@@ -195,12 +189,11 @@ class MockBackend {
   }
 
   List<Experience> visibleExperiences({String? cityId}) => <Experience>[
-        for (final e in db.experiences.all)
-          if (cityId == null || e.cityId == cityId) ?visibleExperience(e),
-      ];
+    for (final e in db.experiences.all)
+      if (cityId == null || e.cityId == cityId) ?visibleExperience(e),
+  ];
 
-  Experience? experienceByIdOrSlug(String idOrSlug) =>
-      db.experiences.get(idOrSlug) ?? db.experiences.firstWhere((e) => e.slug == idOrSlug);
+  Experience? experienceByIdOrSlug(String idOrSlug) => db.experiences.get(idOrSlug) ?? db.experiences.firstWhere((e) => e.slug == idOrSlug);
 
   String coverImage(String experienceId) {
     final photos = db.experiencePhotos.where((p) => p.experienceId == experienceId)..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -219,9 +212,7 @@ class MockBackend {
 
   /// Upcoming bookable sessions (not cancelled, starting after now).
   List<SlotVm> upcomingSlots(String experienceId) {
-    final list = db.slots
-        .where((s) => s.experienceId == experienceId && s.startsAt.isAfter(now) && s.status != SlotStatus.cancelled)
-        .toList()
+    final list = db.slots.where((s) => s.experienceId == experienceId && s.startsAt.isAfter(now) && s.status != SlotStatus.cancelled).toList()
       ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     return list.map(slotVm).toList();
   }
@@ -320,7 +311,8 @@ class MockBackend {
       hostProfile: db.profiles.require(host.userId),
       coverImage: coverImage(e.id),
       guests: db.bookingGuests.where((g) => g.bookingId == b.id).toList()..sort((a, c) => (c.isOrganiser ? 1 : 0).compareTo(a.isOrganiser ? 1 : 0)),
-      shares: db.paymentShares.where((s) => s.bookingId == b.id).toList()..sort((a, c) => (a.paymentLinkUrl == null ? 0 : 1).compareTo(c.paymentLinkUrl == null ? 0 : 1)),
+      shares: db.paymentShares.where((s) => s.bookingId == b.id).toList()
+        ..sort((a, c) => (a.paymentLinkUrl == null ? 0 : 1).compareTo(c.paymentLinkUrl == null ? 0 : 1)),
       payments: db.payments.where((p) => p.bookingId == b.id).toList()..sort((a, c) => a.createdAt.compareTo(c.createdAt)),
       refunds: db.refunds.where((r) => r.bookingId == b.id).toList(),
       promoCode: b.promoCodeId == null ? null : db.promoCodes.get(b.promoCodeId!)?.code,
@@ -338,10 +330,9 @@ class MockBackend {
   List<Booking> completedBookingsOf(String userId) => db.bookings.where((b) => b.userId == userId && b.status == BookingStatus.completed);
 
   QuestProgressVm questVm(Quest q, String? userId) {
-    final items = (db.questItems.where((i) => i.questId == q.id)..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)))
-        .map((i) => db.experiences.get(i.experienceId))
-        .whereType<Experience>()
-        .toList();
+    final items = (db.questItems.where(
+      (i) => i.questId == q.id,
+    )..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))).map((i) => db.experiences.get(i.experienceId)).whereType<Experience>().toList();
     final progress = userId == null ? null : db.userQuestProgress.get('$userId|${q.id}');
     final target = q.rule == QuestRule.all ? items.length : q.requiredCount;
     return QuestProgressVm(

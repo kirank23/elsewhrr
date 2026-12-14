@@ -12,8 +12,7 @@ export 'table_registry.dart' show MockTables, Tables;
 /// In-memory tables keyed by primary key (composite keys joined with `|`),
 /// persisted as JSON, with transactions and per-table change streams.
 class MockDatabase {
-  MockDatabase({MockStore? store, this.saveDebounce = const Duration(milliseconds: 400)})
-      : store = store ?? MemoryMockStore() {
+  MockDatabase({MockStore? store, this.saveDebounce = const Duration(milliseconds: 400)}) : store = store ?? MemoryMockStore() {
     for (final spec in allTableSpecs) {
       _specs[spec.name] = spec;
       _data[spec.name] = <String, Object?>{};
@@ -69,9 +68,7 @@ class MockDatabase {
   /// is emitted. Nested calls join the outer transaction.
   Future<R> transaction<R>(FutureOr<R> Function() fn) async {
     if (_txTouched != null) return await fn();
-    final snapshot = <String, Map<String, Object?>>{
-      for (final e in _data.entries) e.key: Map<String, Object?>.of(e.value),
-    };
+    final snapshot = <String, Map<String, Object?>>{for (final e in _data.entries) e.key: Map<String, Object?>.of(e.value)};
     final metaSnapshot = Map<String, dynamic>.of(meta);
     _txTouched = <String>{};
     try {
@@ -102,13 +99,12 @@ class MockDatabase {
   void markMetaChanged() => _scheduleSave();
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'schemaVersion': schemaVersion,
-        'meta': meta,
-        'tables': <String, dynamic>{
-          for (final e in _data.entries)
-            e.key: <dynamic>[for (final row in e.value.values) _specs[e.key]!.encode(row)],
-        },
-      };
+    'schemaVersion': schemaVersion,
+    'meta': meta,
+    'tables': <String, dynamic>{
+      for (final e in _data.entries) e.key: <dynamic>[for (final row in e.value.values) _specs[e.key]!.encode(row)],
+    },
+  };
 
   Future<void> save() async {
     if (_disposed) return;

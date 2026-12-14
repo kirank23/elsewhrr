@@ -9,12 +9,7 @@ part 'user_badges.g.dart';
 @freezed
 abstract class UserBadge with _$UserBadge {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory UserBadge({
-    required String userId,
-    required String badgeId,
-    required DateTime earnedAt,
-    @Default(false) bool seenCelebration,
-  }) = _UserBadge;
+  const factory UserBadge({required String userId, required String badgeId, required DateTime earnedAt, @Default(false) bool seenCelebration}) = _UserBadge;
 
   const UserBadge._();
 

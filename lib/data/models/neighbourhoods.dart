@@ -9,12 +9,7 @@ part 'neighbourhoods.g.dart';
 @freezed
 abstract class Neighbourhood with _$Neighbourhood {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory Neighbourhood({
-    required String id,
-    required String cityId,
-    required String name,
-    required List<List<double>> polygon,
-  }) = _Neighbourhood;
+  const factory Neighbourhood({required String id, required String cityId, required String name, required List<List<double>> polygon}) = _Neighbourhood;
 
   const Neighbourhood._();
 

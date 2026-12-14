@@ -9,12 +9,7 @@ part 'consents.g.dart';
 @freezed
 abstract class Consent with _$Consent {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory Consent({
-    required String userId,
-    required String key,
-    required bool granted,
-    required DateTime updatedAt,
-  }) = _Consent;
+  const factory Consent({required String userId, required String key, required bool granted, required DateTime updatedAt}) = _Consent;
 
   const Consent._();
 

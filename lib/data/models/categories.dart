@@ -9,13 +9,8 @@ part 'categories.g.dart';
 @freezed
 abstract class ExperienceCategory with _$ExperienceCategory {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory ExperienceCategory({
-    required String id,
-    required String name,
-    required String icon,
-    @Default(0) int minPricePaise,
-    @Default(0) int sortOrder,
-  }) = _ExperienceCategory;
+  const factory ExperienceCategory({required String id, required String name, required String icon, @Default(0) int minPricePaise, @Default(0) int sortOrder}) =
+      _ExperienceCategory;
 
   const ExperienceCategory._();
 

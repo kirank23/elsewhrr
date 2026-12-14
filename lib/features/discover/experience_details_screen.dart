@@ -12,6 +12,7 @@ import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
 import '../common/experience_tile.dart';
 
@@ -571,15 +572,31 @@ class _HostCard extends StatelessWidget {
           ),
           if (h.bio != null && h.bio!.isNotEmpty) ...<Widget>[const SizedBox(height: AppSpacing.md), Text(h.bio!, style: AppText.small)],
           const SizedBox(height: AppSpacing.md),
-          Row(
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
             children: <Widget>[
-              const Icon(Icons.bolt_rounded, size: AppSizes.iconSm, color: AppColors.muted),
-              const SizedBox(width: AppSpacing.xs),
-              Text(h.responseMinutesAvg == null ? 'Replies within a day' : 'Usually replies in ${h.responseMinutesAvg} min', style: AppText.caption),
-              const SizedBox(width: AppSpacing.md),
-              const Icon(Icons.verified_rounded, size: AppSizes.iconSm, color: AppColors.success),
-              const SizedBox(width: AppSpacing.xs),
-              const Flexible(child: Text('Verified with a trial visit', style: AppText.caption)),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Icon(Icons.bolt_rounded, size: AppSizes.iconSm, color: AppColors.muted),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      h.responseMinutesAvg == null ? 'Replies within a day' : 'Usually replies in ${h.responseMinutesAvg} min',
+                      style: AppText.caption,
+                    ),
+                  ),
+                ],
+              ),
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(Icons.verified_rounded, size: AppSizes.iconSm, color: AppColors.success),
+                  SizedBox(width: AppSpacing.xs),
+                  Flexible(child: Text('Verified with a trial visit', style: AppText.caption)),
+                ],
+              ),
             ],
           ),
         ],
@@ -804,6 +821,7 @@ class _BookBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       PriceText(paise: s?.deal?.dealPricePaise ?? experience.pricePaise, referencePaise: s?.deal?.referencePricePaise, suffix: ' / person'),
+                      CurrencyEstimate(paise: s?.deal?.dealPricePaise ?? experience.pricePaise, suffix: ' / person'),
                       Text(s == null ? 'Pick a date' : s.slot.startsAt.dayTime, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ],
                   ),

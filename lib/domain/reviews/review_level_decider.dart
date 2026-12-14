@@ -76,12 +76,7 @@ abstract final class ReviewLevelDecider {
 
   /// [sampleCounter] is the Star Host's running count of auto-reviewed
   /// changes; every 5th is sampled to spot_check.
-  static ReviewDecision decide({
-    required ChangeKind kind,
-    required bool hostHasApprovedListing,
-    required bool isStarHost,
-    required int sampleCounter,
-  }) {
+  static ReviewDecision decide({required ChangeKind kind, required bool hostHasApprovedListing, required bool isStarHost, required int sampleCounter}) {
     if (!hostHasApprovedListing) {
       return const ReviewDecision(
         level: ReviewLevel.full,
@@ -102,16 +97,25 @@ abstract final class ReviewLevelDecider {
     switch (kind) {
       case ChangeKind.isNew:
         return const ReviewDecision(
-            level: ReviewLevel.quick, liveImmediately: false, keepsOldVersionLive: false, etaLabel: 'In review · usually under 12 hours');
+          level: ReviewLevel.quick,
+          liveImmediately: false,
+          keepsOldVersionLive: false,
+          etaLabel: 'In review · usually under 12 hours',
+        );
       case ChangeKind.bigEdit:
         return const ReviewDecision(
-            level: ReviewLevel.quick,
-            liveImmediately: false,
-            keepsOldVersionLive: true,
-            etaLabel: 'In review · usually under 12 hours. Your current version stays live.');
+          level: ReviewLevel.quick,
+          liveImmediately: false,
+          keepsOldVersionLive: true,
+          etaLabel: 'In review · usually under 12 hours. Your current version stays live.',
+        );
       case ChangeKind.smallEdit:
         return const ReviewDecision(
-            level: ReviewLevel.auto, liveImmediately: true, keepsOldVersionLive: false, etaLabel: 'Live · small edits go live instantly');
+          level: ReviewLevel.auto,
+          liveImmediately: true,
+          keepsOldVersionLive: false,
+          etaLabel: 'Live · small edits go live instantly',
+        );
     }
   }
 

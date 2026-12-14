@@ -22,30 +22,28 @@ class AppSession {
   bool get isFinanceAdmin => roles.contains(AppRole.adminFinance);
 
   AppSession copyWith({Set<AppRole>? roles, bool? needsProfileSetup, bool? hostMode}) => AppSession(
-        userId: userId,
-        phoneE164: phoneE164,
-        roles: roles ?? this.roles,
-        needsProfileSetup: needsProfileSetup ?? this.needsProfileSetup,
-        hostMode: hostMode ?? this.hostMode,
-      );
+    userId: userId,
+    phoneE164: phoneE164,
+    roles: roles ?? this.roles,
+    needsProfileSetup: needsProfileSetup ?? this.needsProfileSetup,
+    hostMode: hostMode ?? this.hostMode,
+  );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'user_id': userId,
-        'phone': phoneE164,
-        'roles': roles.map((r) => r.dbValue).toList(),
-        'needs_setup': needsProfileSetup,
-        'host_mode': hostMode,
-      };
+    'user_id': userId,
+    'phone': phoneE164,
+    'roles': roles.map((r) => r.dbValue).toList(),
+    'needs_setup': needsProfileSetup,
+    'host_mode': hostMode,
+  };
 
   factory AppSession.fromJson(Map<String, dynamic> j) => AppSession(
-        userId: j['user_id'] as String,
-        phoneE164: j['phone'] as String?,
-        roles: <AppRole>{
-          for (final r in (j['roles'] as List<dynamic>? ?? const <dynamic>[])) AppRole.values.firstWhere((x) => x.dbValue == r),
-        },
-        needsProfileSetup: j['needs_setup'] == true,
-        hostMode: j['host_mode'] == true,
-      );
+    userId: j['user_id'] as String,
+    phoneE164: j['phone'] as String?,
+    roles: <AppRole>{for (final r in (j['roles'] as List<dynamic>? ?? const <dynamic>[])) AppRole.values.firstWhere((x) => x.dbValue == r)},
+    needsProfileSetup: j['needs_setup'] == true,
+    hostMode: j['host_mode'] == true,
+  );
 }
 
 /// An OTP that was sent.

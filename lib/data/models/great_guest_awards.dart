@@ -9,12 +9,7 @@ part 'great_guest_awards.g.dart';
 @freezed
 abstract class GreatGuestAward with _$GreatGuestAward {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory GreatGuestAward({
-    required String id,
-    required String bookingGuestId,
-    required String hostId,
-    required DateTime createdAt,
-  }) = _GreatGuestAward;
+  const factory GreatGuestAward({required String id, required String bookingGuestId, required String hostId, required DateTime createdAt}) = _GreatGuestAward;
 
   const GreatGuestAward._();
 

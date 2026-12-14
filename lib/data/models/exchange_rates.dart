@@ -9,11 +9,7 @@ part 'exchange_rates.g.dart';
 @freezed
 abstract class ExchangeRate with _$ExchangeRate {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory ExchangeRate({
-    required String currency,
-    required double inrPerUnit,
-    required DateTime updatedAt,
-  }) = _ExchangeRate;
+  const factory ExchangeRate({required String currency, required double inrPerUnit, required DateTime updatedAt}) = _ExchangeRate;
 
   const ExchangeRate._();
 

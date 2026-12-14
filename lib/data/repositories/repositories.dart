@@ -4,6 +4,7 @@ export 'booking_repository.dart';
 export 'city_repository.dart';
 export 'commission_repository.dart';
 export 'config_repository.dart';
+export 'contacts_repository.dart';
 export 'credit_repository.dart';
 export 'demo_repository.dart';
 export 'experience_repository.dart';

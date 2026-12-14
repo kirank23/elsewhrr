@@ -40,7 +40,14 @@ class PassportVm {
 }
 
 class LevelsVm {
-  const LevelsVm({required this.progress, required this.levels, required this.perks, required this.streak, required this.recentXp, required this.displayStreak});
+  const LevelsVm({
+    required this.progress,
+    required this.levels,
+    required this.perks,
+    required this.streak,
+    required this.recentXp,
+    required this.displayStreak,
+  });
 
   final LevelProgress progress;
   final List<Level> levels;
@@ -118,7 +125,14 @@ class LeaderboardEntry {
 }
 
 class SquadVm {
-  const SquadVm({required this.squad, required this.members, required this.questDone, required this.questTarget, required this.friendsBoard, required this.neighbourhoodBoard});
+  const SquadVm({
+    required this.squad,
+    required this.members,
+    required this.questDone,
+    required this.questTarget,
+    required this.friendsBoard,
+    required this.neighbourhoodBoard,
+  });
 
   final Squad squad;
   final List<Profile> members;

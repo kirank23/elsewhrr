@@ -1,19 +1,14 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
-
+import '../../../core/phone_hash.dart';
 import '../mock_ai.dart';
 import '../mock_backend.dart';
 import 'booking_functions.dart';
 import 'gamification_functions.dart';
 import 'platform_functions.dart';
 
+export '../../../core/phone_hash.dart' show hashPhone;
 export 'booking_functions.dart';
 export 'gamification_functions.dart';
 export 'platform_functions.dart';
-
-/// SHA-256 of an E.164 phone number (what devices send for contact matching).
-String hashPhone(String phoneE164) => sha256.convert(utf8.encode(phoneE164)).toString();
 
 /// All mock Edge Functions, wired together.
 class MockFunctions {

@@ -105,11 +105,14 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     final payouts = db.payouts.where((p) => p.hostId == h.id);
     final scheduled = payouts.where((p) => p.status == PayoutStatus.scheduled).toList()..sort((a, b) => a.releaseAt.compareTo(b.releaseAt));
     final nextAt = scheduled.isEmpty ? null : scheduled.first.releaseAt;
-    final nextSum = scheduled.where((p) => p.releaseAt.ist.day == nextAt?.ist.day && p.releaseAt.ist.month == nextAt?.ist.month).fold<int>(0, (a, p) => a + p.amountPaise);
-    final upcoming = db.slots
-        .where((s) => db.experiences.get(s.experienceId)?.hostId == h.id && s.endsAt.isAfter(now) && s.status != SlotStatus.cancelled && s.seatsBooked > 0)
-        .toList()
-      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final nextSum = scheduled
+        .where((p) => p.releaseAt.ist.day == nextAt?.ist.day && p.releaseAt.ist.month == nextAt?.ist.month)
+        .fold<int>(0, (a, p) => a + p.amountPaise);
+    final upcoming =
+        db.slots
+            .where((s) => db.experiences.get(s.experienceId)?.hostId == h.id && s.endsAt.isAfter(now) && s.status != SlotStatus.cancelled && s.seatsBooked > 0)
+            .toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     final next = upcoming.isEmpty ? null : upcoming.first;
     final reviews = db.reviews.where((r) => db.experiences.get(r.experienceId)?.hostId == h.id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return HostDashboardVm(
@@ -137,90 +140,92 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
   Stream<HostDashboardVm?> watchDashboard() => watch(<String>{..._bookingTables, Tables.hosts, Tables.commissionRules}, _dashboard);
 
   String _statusLabel(Experience e, ListingReview? pending) => switch (e.status) {
-        ExperienceStatus.live => 'Live',
-        ExperienceStatus.draft => 'Draft',
-        ExperienceStatus.inReview => switch (pending?.level) {
-            ReviewLevel.full => 'In review · usually 2–5 days',
-            _ => e.liveVersionId != null ? 'Edit in review · old version live' : 'In review · usually under 12 hours',
-          },
-        ExperienceStatus.changesRequested => 'Changes requested',
-        ExperienceStatus.paused => 'Paused',
-        ExperienceStatus.rejected => 'Not approved',
-        ExperienceStatus.archived => 'Archived',
-      };
+    ExperienceStatus.live => 'Live',
+    ExperienceStatus.draft => 'Draft',
+    ExperienceStatus.inReview => switch (pending?.level) {
+      ReviewLevel.full => 'In review · usually 2–5 days',
+      _ => e.liveVersionId != null ? 'Edit in review · old version live' : 'In review · usually under 12 hours',
+    },
+    ExperienceStatus.changesRequested => 'Changes requested',
+    ExperienceStatus.paused => 'Paused',
+    ExperienceStatus.rejected => 'Not approved',
+    ExperienceStatus.archived => 'Archived',
+  };
 
   @override
   Stream<List<ListingVm>> watchListings() => watch(<String>{Tables.experiences, Tables.listingReviews, Tables.slots}, () {
-        final h = backend.myHost;
-        if (h == null) return const <ListingVm>[];
-        final weekEnd = now.add(const Duration(days: 7));
-        return (db.experiences.where((e) => e.hostId == h.id).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))).map((e) {
-          final pending = db.listingReviews.firstWhere((r) => r.experienceId == e.id && (r.status == ListingReviewStatus.pending || r.status == ListingReviewStatus.changesRequested));
-          final slots = backend.upcomingSlots(e.id);
-          return ListingVm(
-            experience: e,
-            statusLabel: _statusLabel(e, pending),
-            coverImage: backend.coverImage(e.id),
-            pendingReview: pending,
-            upcomingSlots: slots.length,
-            seatsBookedNext7Days: slots.where((s) => s.slot.startsAt.isBefore(weekEnd)).fold<int>(0, (a, s) => a + s.slot.seatsBooked),
-          );
-        }).toList();
-      });
+    final h = backend.myHost;
+    if (h == null) return const <ListingVm>[];
+    final weekEnd = now.add(const Duration(days: 7));
+    return (db.experiences.where((e) => e.hostId == h.id).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))).map((e) {
+      final pending = db.listingReviews.firstWhere(
+        (r) => r.experienceId == e.id && (r.status == ListingReviewStatus.pending || r.status == ListingReviewStatus.changesRequested),
+      );
+      final slots = backend.upcomingSlots(e.id);
+      return ListingVm(
+        experience: e,
+        statusLabel: _statusLabel(e, pending),
+        coverImage: backend.coverImage(e.id),
+        pendingReview: pending,
+        upcomingSlots: slots.length,
+        seatsBookedNext7Days: slots.where((s) => s.slot.startsAt.isBefore(weekEnd)).fold<int>(0, (a, s) => a + s.slot.seatsBooked),
+      );
+    }).toList();
+  });
 
   @override
   Future<AppResult<ListingDraft>> draftFor(String? experienceId) => run(() {
-        final h = host;
-        if (experienceId == null) {
-          return ListingDraft(
-            title: '',
-            summary: '',
-            description: '',
-            categoryId: mainCategory(h),
-            cityId: h.cityId,
-            inclusions: const <String>[],
-            whatToBring: const <String>[],
-            tags: const <String>[],
-            durationMinutes: 180,
-            difficulty: DifficultyLevel.easy.dbValue,
-            maxGroupSize: 10,
-            pricePaise: db.categories.get(mainCategory(h))?.minPricePaise ?? 50000,
-            meetingPointName: '',
-            cancellationHours: 24,
-            beginnerFriendly: true,
-            goodForSolo: true,
-          );
-        }
-        final e = ownExperience(experienceId);
-        return ListingDraft(
-          experienceId: e.id,
-          title: e.title,
-          summary: e.summary,
-          description: e.description,
-          categoryId: e.categoryId,
-          cityId: e.cityId,
-          neighbourhoodId: e.neighbourhoodId,
-          inclusions: e.inclusions,
-          whatToBring: e.whatToBring,
-          tags: e.tags,
-          durationMinutes: e.durationMinutes,
-          difficulty: e.difficulty.dbValue,
-          minAge: e.minAge,
-          maxGroupSize: e.maxGroupSize,
-          pricePaise: e.pricePaise,
-          meetingPointName: e.meetingPointName,
-          cancellationHours: e.cancellationHours,
-          beginnerFriendly: e.beginnerFriendly,
-          goodForSolo: e.goodForSolo,
-        );
-      });
+    final h = host;
+    if (experienceId == null) {
+      return ListingDraft(
+        title: '',
+        summary: '',
+        description: '',
+        categoryId: mainCategory(h),
+        cityId: h.cityId,
+        inclusions: const <String>[],
+        whatToBring: const <String>[],
+        tags: const <String>[],
+        durationMinutes: 180,
+        difficulty: DifficultyLevel.easy.dbValue,
+        maxGroupSize: 10,
+        pricePaise: db.categories.get(mainCategory(h))?.minPricePaise ?? 50000,
+        meetingPointName: '',
+        cancellationHours: 24,
+        beginnerFriendly: true,
+        goodForSolo: true,
+      );
+    }
+    final e = ownExperience(experienceId);
+    return ListingDraft(
+      experienceId: e.id,
+      title: e.title,
+      summary: e.summary,
+      description: e.description,
+      categoryId: e.categoryId,
+      cityId: e.cityId,
+      neighbourhoodId: e.neighbourhoodId,
+      inclusions: e.inclusions,
+      whatToBring: e.whatToBring,
+      tags: e.tags,
+      durationMinutes: e.durationMinutes,
+      difficulty: e.difficulty.dbValue,
+      minAge: e.minAge,
+      maxGroupSize: e.maxGroupSize,
+      pricePaise: e.pricePaise,
+      meetingPointName: e.meetingPointName,
+      cancellationHours: e.cancellationHours,
+      beginnerFriendly: e.beginnerFriendly,
+      goodForSolo: e.goodForSolo,
+    );
+  });
 
   @override
   Future<AppResult<ListingSuggestion>> writeListing(String roughNotes, {String? categoryId}) => run(() async {
-        if (roughNotes.trim().length < 20) throw const AppFailure.validation('Write a few sentences about your experience first.');
-        await Future<void>.delayed(const Duration(milliseconds: 1200));
-        return ai.writeListing(roughNotes, categoryId: categoryId);
-      });
+    if (roughNotes.trim().length < 20) throw const AppFailure.validation('Write a few sentences about your experience first.');
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    return ai.writeListing(roughNotes, categoryId: categoryId);
+  });
 
   void _validateDraft(ListingDraft d, {bool forSubmit = false}) {
     if (d.title.trim().length < 5) throw const AppFailure.validation('Give your experience a title (at least 5 characters).');
@@ -238,116 +243,117 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
 
   @override
   Future<AppResult<Experience>> saveDraft(ListingDraft draft) => tx(() {
-        _validateDraft(draft);
-        final base = draft.experienceId == null ? null : ownExperience(draft.experienceId!);
-        if (base != null && (base.status == ExperienceStatus.live || base.status == ExperienceStatus.inReview || base.status == ExperienceStatus.paused)) {
-          throw const AppFailure.validation('Changes to a live listing go through “Submit for review”.');
-        }
-        final e = fns.submitListing.applyDraft(base, draft, host);
-        db.experiences.put(e);
-        return e;
-      });
+    _validateDraft(draft);
+    final base = draft.experienceId == null ? null : ownExperience(draft.experienceId!);
+    if (base != null && (base.status == ExperienceStatus.live || base.status == ExperienceStatus.inReview || base.status == ExperienceStatus.paused)) {
+      throw const AppFailure.validation('Changes to a live listing go through “Submit for review”.');
+    }
+    final e = fns.submitListing.applyDraft(base, draft, host);
+    db.experiences.put(e);
+    return e;
+  });
 
   @override
   Future<AppResult<SubmitResult>> submit(ListingDraft draft) => run(() {
-        _validateDraft(draft, forSubmit: true);
-        if (draft.experienceId != null) ownExperience(draft.experienceId!);
-        return fns.submitListing(draft);
-      });
+    _validateDraft(draft, forSubmit: true);
+    if (draft.experienceId != null) ownExperience(draft.experienceId!);
+    return fns.submitListing(draft);
+  });
 
   @override
   Stream<List<SlotVm>> watchCalendar(String experienceId) => watch(<String>{Tables.slots, Tables.slotDiscounts}, () {
-        final ist = now.ist;
-        final today = fromIst(ist.year, ist.month, ist.day);
-        return (db.slots.where((s) => s.experienceId == experienceId && !s.startsAt.isBefore(today)).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
-            .map(backend.slotVm)
-            .toList();
-      });
+    final ist = now.ist;
+    final today = fromIst(ist.year, ist.month, ist.day);
+    return (db.slots.where((s) => s.experienceId == experienceId && !s.startsAt.isBefore(today)).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
+        .map(backend.slotVm)
+        .toList();
+  });
 
   @override
-  Future<AppResult<int>> addSlots({required String experienceId, required DateTime startsAt, required int capacity, bool repeatWeekly = false, int weeks = 1}) =>
-      tx(() {
-        final e = ownExperience(experienceId);
-        if (!startsAt.isAfter(now)) throw const AppFailure.validation('Pick a time in the future.');
-        if (capacity < 1 || capacity > e.maxGroupSize) throw AppFailure.validation('Capacity must be between 1 and ${e.maxGroupSize}.');
-        final count = repeatWeekly ? weeks.clamp(1, 12) : 1;
-        var added = 0;
-        for (int i = 0; i < count; i++) {
-          final start = startsAt.add(Duration(days: 7 * i));
-          final end = start.add(Duration(minutes: e.durationMinutes));
-          final clash = db.slots.where((s) => s.experienceId == e.id && s.status != SlotStatus.cancelled && s.startsAt.isBefore(end) && start.isBefore(s.endsAt));
-          if (clash.isNotEmpty) continue;
-          db.slots.put(Slot(
-            id: Ids.uuid(),
-            experienceId: e.id,
-            startsAt: start,
-            endsAt: end,
-            capacity: capacity,
-            repeatRule: repeatWeekly ? 'weekly' : null,
-            createdAt: now,
-          ));
-          added++;
-        }
-        if (added == 0) throw const AppFailure.conflict('You already have a session at that time.');
-        return added;
-      });
+  Future<AppResult<int>> addSlots({
+    required String experienceId,
+    required DateTime startsAt,
+    required int capacity,
+    bool repeatWeekly = false,
+    int weeks = 1,
+  }) => tx(() {
+    final e = ownExperience(experienceId);
+    if (!startsAt.isAfter(now)) throw const AppFailure.validation('Pick a time in the future.');
+    if (capacity < 1 || capacity > e.maxGroupSize) throw AppFailure.validation('Capacity must be between 1 and ${e.maxGroupSize}.');
+    final count = repeatWeekly ? weeks.clamp(1, 12) : 1;
+    var added = 0;
+    for (int i = 0; i < count; i++) {
+      final start = startsAt.add(Duration(days: 7 * i));
+      final end = start.add(Duration(minutes: e.durationMinutes));
+      final clash = db.slots.where((s) => s.experienceId == e.id && s.status != SlotStatus.cancelled && s.startsAt.isBefore(end) && start.isBefore(s.endsAt));
+      if (clash.isNotEmpty) continue;
+      db.slots.put(
+        Slot(id: Ids.uuid(), experienceId: e.id, startsAt: start, endsAt: end, capacity: capacity, repeatRule: repeatWeekly ? 'weekly' : null, createdAt: now),
+      );
+      added++;
+    }
+    if (added == 0) throw const AppFailure.conflict('You already have a session at that time.');
+    return added;
+  });
 
   @override
   Future<AppResult<int>> blockDay(String experienceId, DateTime day) => tx(() {
-        ownExperience(experienceId);
-        final d = day.ist;
-        final from = fromIst(d.year, d.month, d.day);
-        final to = from.add(const Duration(days: 1));
-        final slots = db.slots.where((s) => s.experienceId == experienceId && !s.startsAt.isBefore(from) && s.startsAt.isBefore(to) && s.status != SlotStatus.cancelled);
-        final withGuests = slots.where((s) => s.seatsBooked + s.seatsHeld > 0).length;
-        if (slots.isNotEmpty && withGuests == slots.length) {
-          throw const AppFailure.conflict('Every session that day has guests. Cancel them one by one so guests get refunds.');
-        }
-        var n = 0;
-        for (final s in slots.where((s) => s.seatsBooked + s.seatsHeld == 0)) {
-          db.slots.put(s.copyWith(status: SlotStatus.cancelled));
-          n++;
-        }
-        return n;
-      });
+    ownExperience(experienceId);
+    final d = day.ist;
+    final from = fromIst(d.year, d.month, d.day);
+    final to = from.add(const Duration(days: 1));
+    final slots = db.slots.where(
+      (s) => s.experienceId == experienceId && !s.startsAt.isBefore(from) && s.startsAt.isBefore(to) && s.status != SlotStatus.cancelled,
+    );
+    final withGuests = slots.where((s) => s.seatsBooked + s.seatsHeld > 0).length;
+    if (slots.isNotEmpty && withGuests == slots.length) {
+      throw const AppFailure.conflict('Every session that day has guests. Cancel them one by one so guests get refunds.');
+    }
+    var n = 0;
+    for (final s in slots.where((s) => s.seatsBooked + s.seatsHeld == 0)) {
+      db.slots.put(s.copyWith(status: SlotStatus.cancelled));
+      n++;
+    }
+    return n;
+  });
 
   @override
   Future<AppResult<int>> cancelSession(String slotId, String reason) => run(() {
-        final s = db.slots.require(slotId);
-        ownExperience(s.experienceId);
-        if (!s.startsAt.isAfter(now)) throw const AppFailure.conflict('This session has already started.');
-        if (reason.trim().isEmpty) throw const AppFailure.validation('Tell guests why you’re cancelling.');
-        return fns.hostCancelSession(slotId, reason.trim());
-      });
+    final s = db.slots.require(slotId);
+    ownExperience(s.experienceId);
+    if (!s.startsAt.isAfter(now)) throw const AppFailure.conflict('This session has already started.');
+    if (reason.trim().isEmpty) throw const AppFailure.validation('Tell guests why you’re cancelling.');
+    return fns.hostCancelSession(slotId, reason.trim());
+  });
 
   @override
   Future<AppResult<List<DealPreview>>> previewDeals(List<String> slotIds, int percentOff) => run(() {
-        final h = host;
-        return <DealPreview>[
-          for (final id in slotIds)
-            if (db.slots.get(id) case final s?)
-              () {
-                final e = ownExperience(s.experienceId);
-                final check = fns.createDeal.check(id, percentOff);
-                final rate = resolveFor(h, categoryId: e.categoryId, isDeal: true).rateBps;
-                return DealPreview(
-                  slot: backend.slotVm(s),
-                  check: check,
-                  earningPerSeatPaise: check.isOk ? DealRules.hostEarningPerSeat(check.dealPricePaise, rate) : 0,
-                  rateBps: rate,
-                );
-              }(),
-        ];
-      }, latency: false);
+    final h = host;
+    return <DealPreview>[
+      for (final id in slotIds)
+        if (db.slots.get(id) case final s?)
+          () {
+            final e = ownExperience(s.experienceId);
+            final check = fns.createDeal.check(id, percentOff);
+            final rate = resolveFor(h, categoryId: e.categoryId, isDeal: true).rateBps;
+            return DealPreview(
+              slot: backend.slotVm(s),
+              check: check,
+              earningPerSeatPaise: check.isOk ? DealRules.hostEarningPerSeat(check.dealPricePaise, rate) : 0,
+              rateBps: rate,
+            );
+          }(),
+    ];
+  }, latency: false);
 
   @override
   Future<AppResult<int>> createDeals(List<String> slotIds, int percentOff) => run(() {
-        if (slotIds.isEmpty) throw const AppFailure.validation('Pick at least one session.');
-        for (final id in slotIds) {
-          ownExperience(db.slots.require(id).experienceId);
-        }
-        return fns.createDeal(slotIds, percentOff);
-      });
+    if (slotIds.isEmpty) throw const AppFailure.validation('Pick at least one session.');
+    for (final id in slotIds) {
+      ownExperience(db.slots.require(id).experienceId);
+    }
+    return fns.createDeal(slotIds, percentOff);
+  });
 
   @override
   Future<AppResult<List<SlotVm>>> emptySeatSlots() => run(() => _emptySeatSlots(host));
@@ -355,117 +361,138 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
   SessionVm _session(Slot s) {
     final bookings = db.bookings.where((b) => b.slotId == s.id && _activeBooking(b));
     final awarded = db.greatGuestAwards.all.map((a) => a.bookingGuestId).toSet();
-    final guests = <SessionGuestVm>[
-      for (final b in bookings)
-        for (final g in db.bookingGuests.where((g) => g.bookingId == b.id && g.status != GuestStatus.cancelled))
-          SessionGuestVm(guest: g, booking: b, greatGuest: awarded.contains(g.id)),
-    ]..sort((a, b) {
-        if (a.booking.id != b.booking.id) return a.booking.createdAt.compareTo(b.booking.createdAt);
-        return (b.guest.isOrganiser ? 1 : 0).compareTo(a.guest.isOrganiser ? 1 : 0);
-      });
+    final guests =
+        <SessionGuestVm>[
+          for (final b in bookings)
+            for (final g in db.bookingGuests.where((g) => g.bookingId == b.id && g.status != GuestStatus.cancelled))
+              SessionGuestVm(guest: g, booking: b, greatGuest: awarded.contains(g.id)),
+        ]..sort((a, b) {
+          if (a.booking.id != b.booking.id) return a.booking.createdAt.compareTo(b.booking.createdAt);
+          return (b.guest.isOrganiser ? 1 : 0).compareTo(a.guest.isOrganiser ? 1 : 0);
+        });
     return SessionVm(slot: s, experience: db.experiences.require(s.experienceId), guests: guests, deal: backend.activeDeal(s.id));
   }
 
   @override
   Stream<List<SessionVm>> watchSessions({DateTime? day}) => watch(_bookingTables, () {
-        final h = backend.myHost;
-        if (h == null) return const <SessionVm>[];
-        final d = (day ?? now).ist;
-        final from = fromIst(d.year, d.month, d.day);
-        final to = from.add(const Duration(days: 1));
-        final mine = db.experiences.where((e) => e.hostId == h.id).map((e) => e.id).toSet();
-        return (db.slots.where((s) => mine.contains(s.experienceId) && !s.startsAt.isBefore(from) && s.startsAt.isBefore(to) && s.status != SlotStatus.cancelled).toList()
-              ..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
-            .map(_session)
-            .toList();
-      });
+    final h = backend.myHost;
+    if (h == null) return const <SessionVm>[];
+    final d = (day ?? now).ist;
+    final from = fromIst(d.year, d.month, d.day);
+    final to = from.add(const Duration(days: 1));
+    final mine = db.experiences.where((e) => e.hostId == h.id).map((e) => e.id).toSet();
+    return (db.slots
+            .where((s) => mine.contains(s.experienceId) && !s.startsAt.isBefore(from) && s.startsAt.isBefore(to) && s.status != SlotStatus.cancelled)
+            .toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
+        .map(_session)
+        .toList();
+  });
 
   @override
   Stream<SessionVm?> watchSession(String slotId) => watch(_bookingTables, () {
-        final s = db.slots.get(slotId);
-        return s == null ? null : _session(s);
-      });
+    final s = db.slots.get(slotId);
+    return s == null ? null : _session(s);
+  });
 
   @override
   Future<AppResult<CheckInResult>> checkIn({String? qrToken, String? guestId}) => run(() => fns.checkInGuest(qrToken: qrToken, guestId: guestId));
 
   @override
   Future<AppResult<void>> markNoShow(String guestId) => tx(() {
-        final g = db.bookingGuests.require(guestId);
-        final b = db.bookings.require(g.bookingId);
-        if (b.hostId != host.id) throw const AppFailure.unauthorized();
-        final s = db.slots.require(b.slotId);
-        if (now.isBefore(s.startsAt.add(const Duration(minutes: 30)))) {
-          throw const AppFailure.validation('You can mark a no-show 30 minutes after the start.');
-        }
-        if (g.status != GuestStatus.booked) throw const AppFailure.conflict('This guest is already checked in or cancelled.');
-        db.bookingGuests.put(g.copyWith(status: GuestStatus.noShow));
-        final rest = db.bookingGuests.where((x) => x.bookingId == b.id && x.status == GuestStatus.booked);
-        if (rest.isEmpty) db.bookings.put(b.copyWith(status: BookingStatus.completed, updatedAt: now));
-      });
+    final g = db.bookingGuests.require(guestId);
+    final b = db.bookings.require(g.bookingId);
+    if (b.hostId != host.id) throw const AppFailure.unauthorized();
+    final s = db.slots.require(b.slotId);
+    if (now.isBefore(s.startsAt.add(const Duration(minutes: 30)))) {
+      throw const AppFailure.validation('You can mark a no-show 30 minutes after the start.');
+    }
+    if (g.status != GuestStatus.booked) throw const AppFailure.conflict('This guest is already checked in or cancelled.');
+    db.bookingGuests.put(g.copyWith(status: GuestStatus.noShow));
+    final rest = db.bookingGuests.where((x) => x.bookingId == b.id && x.status == GuestStatus.booked);
+    if (rest.isEmpty) db.bookings.put(b.copyWith(status: BookingStatus.completed, updatedAt: now));
+  });
 
   @override
   Future<AppResult<void>> giveGreatGuest(String guestId) => tx(() {
-        final g = db.bookingGuests.require(guestId);
-        final b = db.bookings.require(g.bookingId);
-        final h = host;
-        if (b.hostId != h.id) throw const AppFailure.unauthorized();
-        if (g.status != GuestStatus.checkedIn) throw const AppFailure.validation('Check the guest in first.');
-        if (db.greatGuestAwards.firstWhere((a) => a.bookingGuestId == g.id) != null) throw const AppFailure.conflict('Already given.');
-        db.greatGuestAwards.put(GreatGuestAward(id: Ids.uuid(), bookingGuestId: g.id, hostId: h.id, createdAt: now));
-        if (g.userId != null) {
-          fns.awardXp(g.userId!, XpSource.greatGuest, XpRules.greatGuest, refId: g.id);
-          fns.awardXp.notify(g.userId!, NotificationType.trip, 'You’re a Great Guest!', '${h.displayName} gave you a Great Guest award. +${XpRules.greatGuest} XP.', '/passport/levels');
-        }
-      });
+    final g = db.bookingGuests.require(guestId);
+    final b = db.bookings.require(g.bookingId);
+    final h = host;
+    if (b.hostId != h.id) throw const AppFailure.unauthorized();
+    if (g.status != GuestStatus.checkedIn) throw const AppFailure.validation('Check the guest in first.');
+    if (db.greatGuestAwards.firstWhere((a) => a.bookingGuestId == g.id) != null) throw const AppFailure.conflict('Already given.');
+    db.greatGuestAwards.put(GreatGuestAward(id: Ids.uuid(), bookingGuestId: g.id, hostId: h.id, createdAt: now));
+    if (g.userId != null) {
+      fns.awardXp(g.userId!, XpSource.greatGuest, XpRules.greatGuest, refId: g.id);
+      fns.awardXp.notify(
+        g.userId!,
+        NotificationType.trip,
+        'You’re a Great Guest!',
+        '${h.displayName} gave you a Great Guest award. +${XpRules.greatGuest} XP.',
+        '/passport/levels',
+      );
+    }
+  });
 
   @override
   Stream<EarningsVm> watchEarnings() => watch(<String>{Tables.payouts, Tables.bookings, Tables.refunds}, () {
-        final h = backend.myHost;
-        if (h == null) return const EarningsVm(nextPayoutPaise: 0, onHoldPaise: 0, paidThisMonthPaise: 0, grossThisMonthPaise: 0, commissionThisMonthPaise: 0, refundsDeductedPaise: 0, history: <PayoutVm>[]);
-        final (from, to) = _thisMonth();
-        final payouts = db.payouts.where((p) => p.hostId == h.id);
-        final scheduled = payouts.where((p) => p.status == PayoutStatus.scheduled).toList()..sort((a, b) => a.releaseAt.compareTo(b.releaseAt));
-        final month = db.bookings.where((b) {
-          if (b.hostId != h.id || !_activeBooking(b)) return false;
-          final s = db.slots.require(b.slotId).startsAt;
-          return !s.isBefore(from) && s.isBefore(to);
-        });
-        final reversed = payouts.where((p) => p.status == PayoutStatus.reversed);
-        final history = (payouts.toList()..sort((a, b) => b.releaseAt.compareTo(a.releaseAt))).map((p) {
-          final b = db.bookings.require(p.bookingId);
-          return PayoutVm(payout: p, booking: b, experienceTitle: db.experiences.require(b.experienceId).title);
-        }).toList();
-        return EarningsVm(
-          nextPayoutPaise: scheduled.fold<int>(0, (a, p) => a + p.amountPaise),
-          nextPayoutAt: scheduled.isEmpty ? null : scheduled.first.releaseAt,
-          onHoldPaise: payouts.where((p) => p.status == PayoutStatus.onHold).fold<int>(0, (a, p) => a + p.amountPaise),
-          paidThisMonthPaise: payouts.where((p) => p.status == PayoutStatus.paid && p.paidAt != null && !p.paidAt!.isBefore(from)).fold<int>(0, (a, p) => a + p.amountPaise),
-          grossThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionBasePaise),
-          commissionThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionPaise),
-          refundsDeductedPaise: reversed.fold<int>(0, (a, p) => a + p.amountPaise),
-          history: history,
-        );
-      });
+    final h = backend.myHost;
+    if (h == null) {
+      return const EarningsVm(
+        nextPayoutPaise: 0,
+        onHoldPaise: 0,
+        paidThisMonthPaise: 0,
+        grossThisMonthPaise: 0,
+        commissionThisMonthPaise: 0,
+        refundsDeductedPaise: 0,
+        history: <PayoutVm>[],
+      );
+    }
+    final (from, to) = _thisMonth();
+    final payouts = db.payouts.where((p) => p.hostId == h.id);
+    final scheduled = payouts.where((p) => p.status == PayoutStatus.scheduled).toList()..sort((a, b) => a.releaseAt.compareTo(b.releaseAt));
+    final month = db.bookings.where((b) {
+      if (b.hostId != h.id || !_activeBooking(b)) return false;
+      final s = db.slots.require(b.slotId).startsAt;
+      return !s.isBefore(from) && s.isBefore(to);
+    });
+    final reversed = payouts.where((p) => p.status == PayoutStatus.reversed);
+    final history = (payouts.toList()..sort((a, b) => b.releaseAt.compareTo(a.releaseAt))).map((p) {
+      final b = db.bookings.require(p.bookingId);
+      return PayoutVm(payout: p, booking: b, experienceTitle: db.experiences.require(b.experienceId).title);
+    }).toList();
+    return EarningsVm(
+      nextPayoutPaise: scheduled.fold<int>(0, (a, p) => a + p.amountPaise),
+      nextPayoutAt: scheduled.isEmpty ? null : scheduled.first.releaseAt,
+      onHoldPaise: payouts.where((p) => p.status == PayoutStatus.onHold).fold<int>(0, (a, p) => a + p.amountPaise),
+      paidThisMonthPaise: payouts
+          .where((p) => p.status == PayoutStatus.paid && p.paidAt != null && !p.paidAt!.isBefore(from))
+          .fold<int>(0, (a, p) => a + p.amountPaise),
+      grossThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionBasePaise),
+      commissionThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionPaise),
+      refundsDeductedPaise: reversed.fold<int>(0, (a, p) => a + p.amountPaise),
+      history: history,
+    );
+  });
 
   @override
   Future<AppResult<StarHostVm>> starHost() => run(() {
-        final h = host;
-        final criteria = StarHostRules.criteria(
-          ratingAvg: h.ratingAvg,
-          cancellationRateBps: h.cancellationRateBps,
-          replyMinutesAvg: h.responseMinutesAvg ?? 60,
-          guestsHosted: h.guestsHosted,
-        );
-        final star = db.commissionRules.where((r) => r.scope == CommissionScope.starHost && CommissionResolver.isEffective(r, now));
-        return StarHostVm(
-          host: h,
-          criteria: criteria,
-          overall: StarHostRules.overall(criteria),
-          currentRateBps: resolveFor(h).rateBps,
-          starRateBps: star.isEmpty ? 1500 : star.first.rateBps,
-        );
-      });
+    final h = host;
+    final criteria = StarHostRules.criteria(
+      ratingAvg: h.ratingAvg,
+      cancellationRateBps: h.cancellationRateBps,
+      replyMinutesAvg: h.responseMinutesAvg ?? 60,
+      guestsHosted: h.guestsHosted,
+    );
+    final star = db.commissionRules.where((r) => r.scope == CommissionScope.starHost && CommissionResolver.isEffective(r, now));
+    return StarHostVm(
+      host: h,
+      criteria: criteria,
+      overall: StarHostRules.overall(criteria),
+      currentRateBps: resolveFor(h).rateBps,
+      starRateBps: star.isEmpty ? 1500 : star.first.rateBps,
+    );
+  });
 
   @override
   Future<AppResult<HostApplication>> apply({
@@ -476,41 +503,42 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     String? instagramUrl,
     String? websiteUrl,
     required String about,
-  }) =>
-      run(() {
-        if (businessName.trim().length < 2) throw const AppFailure.validation('Add your name or business name.');
-        if (categories.isEmpty) throw const AppFailure.validation('Pick at least one category.');
-        if (about.trim().length < 40) throw const AppFailure.validation('Tell us a bit more (at least 40 characters).');
-        final existing = db.hostApplications.firstWhere((a) => a.userId == me && (a.status == HostApplicationStatus.submitted || a.status == HostApplicationStatus.trialScheduled));
-        if (existing != null) throw const AppFailure.conflict('Your application is already being reviewed.');
-        final a = HostApplication(
-          id: Ids.uuid(),
-          userId: me,
-          businessName: businessName.trim(),
-          cityId: cityId,
-          categories: categories,
-          yearsRunning: yearsRunning,
-          instagramUrl: instagramUrl,
-          websiteUrl: websiteUrl,
-          about: about.trim(),
-          createdAt: now,
-        );
-        db.hostApplications.put(a);
-        return a;
-      });
+  }) => run(() {
+    if (businessName.trim().length < 2) throw const AppFailure.validation('Add your name or business name.');
+    if (categories.isEmpty) throw const AppFailure.validation('Pick at least one category.');
+    if (about.trim().length < 40) throw const AppFailure.validation('Tell us a bit more (at least 40 characters).');
+    final existing = db.hostApplications.firstWhere(
+      (a) => a.userId == me && (a.status == HostApplicationStatus.submitted || a.status == HostApplicationStatus.trialScheduled),
+    );
+    if (existing != null) throw const AppFailure.conflict('Your application is already being reviewed.');
+    final a = HostApplication(
+      id: Ids.uuid(),
+      userId: me,
+      businessName: businessName.trim(),
+      cityId: cityId,
+      categories: categories,
+      yearsRunning: yearsRunning,
+      instagramUrl: instagramUrl,
+      websiteUrl: websiteUrl,
+      about: about.trim(),
+      createdAt: now,
+    );
+    db.hostApplications.put(a);
+    return a;
+  });
 
   @override
   Stream<HostApplication?> watchMyApplication() => watch(<String>{Tables.hostApplications}, () {
-        final id = backend.meIdOrNull;
-        final apps = db.hostApplications.where((a) => a.userId == id)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return apps.isEmpty ? null : apps.first;
-      });
+    final id = backend.meIdOrNull;
+    final apps = db.hostApplications.where((a) => a.userId == id)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return apps.isEmpty ? null : apps.first;
+  });
 
   @override
   Future<AppResult<void>> completeOnboardingStep(String step) => run(() {
-        final h = host;
-        db.hosts.put(h.copyWith(onboardingSteps: <String, bool>{...h.onboardingSteps, step: true}));
-      }, latency: false);
+    final h = host;
+    db.hosts.put(h.copyWith(onboardingSteps: <String, bool>{...h.onboardingSteps, step: true}));
+  }, latency: false);
 }
 
 // ----------------------------------------------------------- listing reviews
@@ -540,41 +568,46 @@ class MockListingReviewRepository extends MockRepo implements ListingReviewRepos
   @override
   Stream<List<ListingReviewVm>> watchQueue({ListingQueueFilter filter = ListingQueueFilter.all}) =>
       watch(<String>{Tables.listingReviews, Tables.experiences}, () {
-        final rows = db.listingReviews.where((r) => r.status == ListingReviewStatus.pending).map(_vm).where((vm) => switch (filter) {
-              ListingQueueFilter.all => true,
-              ListingQueueFilter.newListing => vm.liveVersion == null && vm.review.level != ReviewLevel.spotCheck,
-              ListingQueueFilter.bigEdit => vm.liveVersion != null && vm.review.level == ReviewLevel.quick,
-              ListingQueueFilter.spotCheck => vm.review.level == ReviewLevel.spotCheck,
-            });
+        final rows = db.listingReviews
+            .where((r) => r.status == ListingReviewStatus.pending)
+            .map(_vm)
+            .where(
+              (vm) => switch (filter) {
+                ListingQueueFilter.all => true,
+                ListingQueueFilter.newListing => vm.liveVersion == null && vm.review.level != ReviewLevel.spotCheck,
+                ListingQueueFilter.bigEdit => vm.liveVersion != null && vm.review.level == ReviewLevel.quick,
+                ListingQueueFilter.spotCheck => vm.review.level == ReviewLevel.spotCheck,
+              },
+            );
         return rows.toList()..sort((a, b) => b.waiting.compareTo(a.waiting));
       });
 
   @override
   Stream<List<ListingReviewVm>> watchDecided() => watch(<String>{Tables.listingReviews}, () {
-        final rows = db.listingReviews.where((r) => r.status != ListingReviewStatus.pending && r.decidedAt != null).toList()
-          ..sort((a, b) => b.decidedAt!.compareTo(a.decidedAt!));
-        return rows.take(30).map(_vm).toList();
-      });
+    final rows = db.listingReviews.where((r) => r.status != ListingReviewStatus.pending && r.decidedAt != null).toList()
+      ..sort((a, b) => b.decidedAt!.compareTo(a.decidedAt!));
+    return rows.take(30).map(_vm).toList();
+  });
 
   @override
   Future<AppResult<void>> approve(String reviewId) => run(() {
-        _requireAdmin();
-        return fns.adminReviewListing(reviewId, ListingReviewStatus.approved);
-      });
+    _requireAdmin();
+    return fns.adminReviewListing(reviewId, ListingReviewStatus.approved);
+  });
 
   @override
   Future<AppResult<void>> requestChanges(String reviewId, List<Map<String, dynamic>> changes) => run(() {
-        _requireAdmin();
-        if (changes.isEmpty) throw const AppFailure.validation('Add at least one change for the host.');
-        return fns.adminReviewListing(reviewId, ListingReviewStatus.changesRequested, changes: changes);
-      });
+    _requireAdmin();
+    if (changes.isEmpty) throw const AppFailure.validation('Add at least one change for the host.');
+    return fns.adminReviewListing(reviewId, ListingReviewStatus.changesRequested, changes: changes);
+  });
 
   @override
   Future<AppResult<void>> reject(String reviewId, String reason) => run(() {
-        _requireAdmin();
-        if (reason.trim().isEmpty) throw const AppFailure.validation('Give the host a reason.');
-        return fns.adminReviewListing(reviewId, ListingReviewStatus.rejected, reason: reason.trim());
-      });
+    _requireAdmin();
+    if (reason.trim().isEmpty) throw const AppFailure.validation('Give the host a reason.');
+    return fns.adminReviewListing(reviewId, ListingReviewStatus.rejected, reason: reason.trim());
+  });
 }
 
 // --------------------------------------------------------------- commission
@@ -584,52 +617,52 @@ class MockCommissionRepository extends MockRepo with _HostHelpers implements Com
 
   @override
   Stream<List<CommissionRule>> watchRules() => watch(<String>{Tables.commissionRules}, () {
-        return db.commissionRules.all
-          ..sort((a, b) {
-            final s = a.scope.index.compareTo(b.scope.index);
-            if (s != 0) return s;
-            final t = '${a.categoryId ?? ''}${a.hostId ?? ''}'.compareTo('${b.categoryId ?? ''}${b.hostId ?? ''}');
-            return t != 0 ? t : b.version.compareTo(a.version);
-          });
-      });
+    return db.commissionRules.all..sort((a, b) {
+      final s = a.scope.index.compareTo(b.scope.index);
+      if (s != 0) return s;
+      final t = '${a.categoryId ?? ''}${a.hostId ?? ''}'.compareTo('${b.categoryId ?? ''}${b.hostId ?? ''}');
+      return t != 0 ? t : b.version.compareTo(a.version);
+    });
+  });
 
   @override
   Future<AppResult<HostCommissionVm>> forMyHost() => run(() {
-        final h = host;
-        final cat = mainCategory(h);
-        final current = resolveFor(h, categoryId: cat);
-        final future = db.commissionRules.where((r) => r.effectiveFrom.isAfter(now)).map((r) => r.effectiveFrom).toList()..sort();
-        ResolvedCommission? scheduled;
-        for (final at in future) {
-          final r = resolveFor(h, categoryId: cat, at: at);
-          if (r.rateBps != current.rateBps || r.ruleId != current.ruleId) {
-            scheduled = r;
-            break;
-          }
-        }
-        final cats = db.experiences.where((e) => e.hostId == h.id).map((e) => e.categoryId).toSet();
-        final history = db.commissionRules.where((r) => switch (r.scope) {
-              CommissionScope.standard => true,
-              CommissionScope.starHost => true,
-              CommissionScope.deal => true,
-              CommissionScope.category => cats.contains(r.categoryId),
-              CommissionScope.host => r.hostId == h.id,
-            })
-          ..sort((a, b) => b.effectiveFrom.compareTo(a.effectiveFrom));
-        final notices = db.commissionNotices.where((n) => n.hostId == h.id && n.cancelledAt == null && n.effectiveFrom.isAfter(now)).toList()
-          ..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
-        final star = db.commissionRules.where((r) => r.scope == CommissionScope.starHost && CommissionResolver.isEffective(r, now));
-        return HostCommissionVm(
-          current: current,
-          scheduled: scheduled,
-          gatewayFeesPaidBy: backend.configString('gateway_fee_payer', 'platform') == 'host' ? 'You' : 'Wanderture',
-          history: history,
-          exampleBasePaise: 100000,
-          isStarHost: h.isStarHost,
-          starRateBps: star.isEmpty ? 1500 : star.first.rateBps,
-          notice: notices.isEmpty ? null : notices.first,
-        );
-      });
+    final h = host;
+    final cat = mainCategory(h);
+    final current = resolveFor(h, categoryId: cat);
+    final future = db.commissionRules.where((r) => r.effectiveFrom.isAfter(now)).map((r) => r.effectiveFrom).toList()..sort();
+    ResolvedCommission? scheduled;
+    for (final at in future) {
+      final r = resolveFor(h, categoryId: cat, at: at);
+      if (r.rateBps != current.rateBps || r.ruleId != current.ruleId) {
+        scheduled = r;
+        break;
+      }
+    }
+    final cats = db.experiences.where((e) => e.hostId == h.id).map((e) => e.categoryId).toSet();
+    final history = db.commissionRules.where(
+      (r) => switch (r.scope) {
+        CommissionScope.standard => true,
+        CommissionScope.starHost => true,
+        CommissionScope.deal => true,
+        CommissionScope.category => cats.contains(r.categoryId),
+        CommissionScope.host => r.hostId == h.id,
+      },
+    )..sort((a, b) => b.effectiveFrom.compareTo(a.effectiveFrom));
+    final notices = db.commissionNotices.where((n) => n.hostId == h.id && n.cancelledAt == null && n.effectiveFrom.isAfter(now)).toList()
+      ..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
+    final star = db.commissionRules.where((r) => r.scope == CommissionScope.starHost && CommissionResolver.isEffective(r, now));
+    return HostCommissionVm(
+      current: current,
+      scheduled: scheduled,
+      gatewayFeesPaidBy: backend.configString('gateway_fee_payer', 'platform') == 'host' ? 'You' : 'Wanderture',
+      history: history,
+      exampleBasePaise: 100000,
+      isStarHost: h.isStarHost,
+      starRateBps: star.isEmpty ? 1500 : star.first.rateBps,
+      notice: notices.isEmpty ? null : notices.first,
+    );
+  });
 
   @override
   Future<AppResult<CommissionRule>> scheduleChange({
@@ -640,34 +673,44 @@ class MockCommissionRepository extends MockRepo with _HostHelpers implements Com
     required DateTime effectiveFrom,
     DateTime? effectiveTo,
     required String reason,
-  }) =>
-      run(() {
-        if (rateBps < 0 || rateBps > 5000) throw const AppFailure.validation('Rates must be between 0% and 50%.');
-        if (reason.trim().isEmpty) throw const AppFailure.validation('Add a reason hosts will see.');
-        if (scope == CommissionScope.category && categoryId == null) throw const AppFailure.validation('Pick a category.');
-        if (scope == CommissionScope.host && hostId == null) throw const AppFailure.validation('Pick a host.');
-        if (effectiveTo != null && !effectiveTo.isAfter(effectiveFrom)) throw const AppFailure.validation('The end date must be after the start.');
-        return fns.updateCommissionRule(
-            scope: scope, categoryId: categoryId, hostId: hostId, rateBps: rateBps, effectiveFrom: effectiveFrom, effectiveTo: effectiveTo, reason: reason.trim());
-      });
+  }) => run(() {
+    if (rateBps < 0 || rateBps > 5000) throw const AppFailure.validation('Rates must be between 0% and 50%.');
+    if (reason.trim().isEmpty) throw const AppFailure.validation('Add a reason hosts will see.');
+    if (scope == CommissionScope.category && categoryId == null) throw const AppFailure.validation('Pick a category.');
+    if (scope == CommissionScope.host && hostId == null) throw const AppFailure.validation('Pick a host.');
+    if (effectiveTo != null && !effectiveTo.isAfter(effectiveFrom)) throw const AppFailure.validation('The end date must be after the start.');
+    return fns.updateCommissionRule(
+      scope: scope,
+      categoryId: categoryId,
+      hostId: hostId,
+      rateBps: rateBps,
+      effectiveFrom: effectiveFrom,
+      effectiveTo: effectiveTo,
+      reason: reason.trim(),
+    );
+  });
 
   @override
   Future<AppResult<void>> cancelScheduled(String ruleId) => run(() => fns.updateCommissionRule.cancel(ruleId));
 
   @override
   Future<AppResult<BookingCommissionCheck>> checkBooking(String code) => run(() {
-        final b = backend.bookingByIdOrCode(code.trim().toUpperCase());
-        if (b == null) throw const AppFailure.notFound('No booking with that code.');
-        final rule = db.commissionRules.get(b.commissionVersionId);
-        if (rule == null) throw const AppFailure.notFound('The rule for this booking was removed.');
-        return BookingCommissionCheck(
-            booking: b, rule: rule, experienceTitle: db.experiences.require(b.experienceId).title, hostName: db.hosts.require(b.hostId).displayName);
-      });
+    final b = backend.bookingByIdOrCode(code.trim().toUpperCase());
+    if (b == null) throw const AppFailure.notFound('No booking with that code.');
+    final rule = db.commissionRules.get(b.commissionVersionId);
+    if (rule == null) throw const AppFailure.notFound('The rule for this booking was removed.');
+    return BookingCommissionCheck(
+      booking: b,
+      rule: rule,
+      experienceTitle: db.experiences.require(b.experienceId).title,
+      hostName: db.hosts.require(b.hostId).displayName,
+    );
+  });
 
   @override
   Stream<List<CommissionNotice>> watchNotices() => watch(<String>{Tables.commissionNotices}, () {
-        final h = backend.myHost;
-        if (h == null) return const <CommissionNotice>[];
-        return db.commissionNotices.where((n) => n.hostId == h.id)..sort((a, b) => b.effectiveFrom.compareTo(a.effectiveFrom));
-      });
+    final h = backend.myHost;
+    if (h == null) return const <CommissionNotice>[];
+    return db.commissionNotices.where((n) => n.hostId == h.id)..sort((a, b) => b.effectiveFrom.compareTo(a.effectiveFrom));
+  });
 }

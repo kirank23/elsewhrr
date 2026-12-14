@@ -3,7 +3,14 @@ import '../models/models.dart';
 
 /// "Me" plus a few derived facts for the profile screen.
 class MeVm {
-  const MeVm({required this.profile, required this.level, required this.nextLevel, required this.badgeCount, required this.tripsCompleted, required this.cityName});
+  const MeVm({
+    required this.profile,
+    required this.level,
+    required this.nextLevel,
+    required this.badgeCount,
+    required this.tripsCompleted,
+    required this.cityName,
+  });
 
   final Profile profile;
   final Level level;

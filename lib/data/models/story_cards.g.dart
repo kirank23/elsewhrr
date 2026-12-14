@@ -14,11 +14,10 @@ _StoryCard _$StoryCardFromJson(Map<String, dynamic> json) => _StoryCard(
   imageUrl: json['image_url'] as String?,
 );
 
-Map<String, dynamic> _$StoryCardToJson(_StoryCard instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'experience_id': instance.experienceId,
-      'title': instance.title,
-      'body': instance.body,
-      'image_url': instance.imageUrl,
-    };
+Map<String, dynamic> _$StoryCardToJson(_StoryCard instance) => <String, dynamic>{
+  'id': instance.id,
+  'experience_id': instance.experienceId,
+  'title': instance.title,
+  'body': instance.body,
+  'image_url': instance.imageUrl,
+};

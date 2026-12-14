@@ -119,6 +119,11 @@ final messagingRepositoryProvider = Provider<MessagingRepository>((ref) {
   return MockMessagingRepository(b, f);
 });
 
+final contactsRepositoryProvider = Provider<ContactsRepository>((ref) {
+  final (b, f) = _mock(ref);
+  return MockContactsRepository(b, f);
+});
+
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
   final (b, f) = _mock(ref);
   return MockNotificationRepository(b, f);

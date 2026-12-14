@@ -9,13 +9,8 @@ part 'experience_photos.g.dart';
 @freezed
 abstract class ExperiencePhoto with _$ExperiencePhoto {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory ExperiencePhoto({
-    required String id,
-    required String experienceId,
-    required String url,
-    @Default(0) int sortOrder,
-    String? alt,
-  }) = _ExperiencePhoto;
+  const factory ExperiencePhoto({required String id, required String experienceId, required String url, @Default(0) int sortOrder, String? alt}) =
+      _ExperiencePhoto;
 
   const ExperiencePhoto._();
 

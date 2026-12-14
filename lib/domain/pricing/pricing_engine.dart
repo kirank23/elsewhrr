@@ -110,12 +110,10 @@ class PriceQuote {
 abstract final class PricingEngine {
   /// Is the deal live at [at]? A deal that ends while a customer pays is
   /// honoured if the order was created before it ended.
-  static bool dealActive(SlotDiscount? d, DateTime at) =>
-      d != null && d.isActive && !at.isBefore(d.startsAt) && at.isBefore(d.endsAt);
+  static bool dealActive(SlotDiscount? d, DateTime at) => d != null && d.isActive && !at.isBefore(d.startsAt) && at.isBefore(d.endsAt);
 
   /// Step 1: seat price.
-  static Paise seatPrice(Paise experiencePrice, SlotDiscount? deal, DateTime at) =>
-      dealActive(deal, at) ? deal!.dealPricePaise : experiencePrice;
+  static Paise seatPrice(Paise experiencePrice, SlotDiscount? deal, DateTime at) => dealActive(deal, at) ? deal!.dealPricePaise : experiencePrice;
 
   /// Step 5: split. Friends pay floorToRupee(total / payers); the organiser
   /// pays the remainder, so shares always sum to total.
@@ -126,8 +124,7 @@ abstract final class PricingEngine {
   }
 
   /// Step 7: commission = roundToRupee(base × rate / 10000), half up.
-  static Paise commission(Paise base, int rateBps) =>
-      Money.divRoundHalfUp(base * rateBps, 10000 * Money.paisePerRupee) * Money.paisePerRupee;
+  static Paise commission(Paise base, int rateBps) => Money.divRoundHalfUp(base * rateBps, 10000 * Money.paisePerRupee) * Money.paisePerRupee;
 
   /// Commission base: host-funded promo → total; otherwise subtotal
   /// (platform-funded promos and credits never reduce the host's base).
@@ -148,9 +145,7 @@ abstract final class PricingEngine {
     final discount = promo == null ? 0 : (promo.discountPaise > subtotal ? subtotal : promo.discountPaise);
     final total = subtotal - discount;
     final (organiserShare, friendShare) = split(total, i.payers);
-    final credits = i.useCredits
-        ? (i.organiserCreditsAvailablePaise < organiserShare ? i.organiserCreditsAvailablePaise : organiserShare)
-        : 0;
+    final credits = i.useCredits ? (i.organiserCreditsAvailablePaise < organiserShare ? i.organiserCreditsAvailablePaise : organiserShare) : 0;
     final base = commissionBase(subtotal: subtotal, total: total, promoFundedBy: promo?.fundedBy);
     final commissionPaise = commission(base, i.commission.rateBps);
     return PriceQuote(

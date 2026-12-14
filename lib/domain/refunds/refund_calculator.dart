@@ -71,8 +71,7 @@ abstract final class RefundCalculator {
     return RefundQuote(
       eligible: eligible,
       payerRefunds: <PayerRefund>[
-        for (final p in payers)
-          PayerRefund(payer: p, cashPaise: eligible ? p.cashPaise : 0, creditsPaise: eligible ? p.creditsPaise : 0),
+        for (final p in payers) PayerRefund(payer: p, cashPaise: eligible ? p.cashPaise : 0, creditsPaise: eligible ? p.creditsPaise : 0),
       ],
       goodwillCreditPaise: byHost ? hostCancelGoodwillPaise : 0,
       lostDiscountPaise: 0,
@@ -80,8 +79,8 @@ abstract final class RefundCalculator {
       reason: byHost
           ? 'Host cancelled: full refund plus ${Money.format(hostCancelGoodwillPaise)} credit'
           : eligible
-              ? 'Cancelled at least $cancellationHours h before start: full refund'
-              : 'Cancelled less than $cancellationHours h before start: no refund',
+          ? 'Cancelled at least $cancellationHours h before start: full refund'
+          : 'Cancelled less than $cancellationHours h before start: no refund',
     );
   }
 

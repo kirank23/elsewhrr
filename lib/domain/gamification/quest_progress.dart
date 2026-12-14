@@ -23,8 +23,7 @@ abstract final class QuestProgress {
     }
   }
 
-  static int target({required QuestRule rule, required int requiredCount, required int itemCount}) =>
-      rule == QuestRule.all ? itemCount : requiredCount;
+  static int target({required QuestRule rule, required int requiredCount, required int itemCount}) => rule == QuestRule.all ? itemCount : requiredCount;
 
   static QuestProgressResult onCheckIn({
     required String experienceId,

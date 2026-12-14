@@ -82,4 +82,13 @@ abstract final class Money {
     final f = frac % 10 == 0 ? (frac ~/ 10).toString() : frac.toString().padLeft(2, '0');
     return '$whole.$f%';
   }
+
+  static const Map<String, String> _symbols = <String, String>{'USD': r'US$', 'EUR': '€', 'GBP': '£', 'AED': 'AED ', 'SGD': r'S$', 'AUD': r'A$'};
+
+  /// Display-only estimate of [paise] in a foreign currency, e.g. `≈ US$34.52`.
+  /// Never used for charging: everything is billed in INR.
+  static String estimate(int paise, String currency, double inrPerUnit) {
+    final v = paise / 100 / inrPerUnit;
+    return '≈ ${_symbols[currency] ?? '$currency '}${v.toStringAsFixed(2)}';
+  }
 }

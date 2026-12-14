@@ -9,11 +9,7 @@ part 'legal_acceptances.g.dart';
 @freezed
 abstract class LegalAcceptance with _$LegalAcceptance {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory LegalAcceptance({
-    required String userId,
-    required String documentId,
-    required DateTime acceptedAt,
-  }) = _LegalAcceptance;
+  const factory LegalAcceptance({required String userId, required String documentId, required DateTime acceptedAt}) = _LegalAcceptance;
 
   const LegalAcceptance._();
 

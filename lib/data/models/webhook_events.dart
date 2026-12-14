@@ -9,12 +9,7 @@ part 'webhook_events.g.dart';
 @freezed
 abstract class WebhookEvent with _$WebhookEvent {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory WebhookEvent({
-    required String id,
-    required String type,
-    required Map<String, dynamic> payload,
-    required DateTime processedAt,
-  }) = _WebhookEvent;
+  const factory WebhookEvent({required String id, required String type, required Map<String, dynamic> payload, required DateTime processedAt}) = _WebhookEvent;
 
   const WebhookEvent._();
 

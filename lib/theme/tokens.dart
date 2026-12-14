@@ -102,12 +102,8 @@ abstract final class AppRadii {
 /// Shadows.
 abstract final class AppShadows {
   /// `0 6 20 rgba(20,40,80,0.06)`
-  static const List<BoxShadow> card = <BoxShadow>[
-    BoxShadow(color: AppColors.shadow, offset: Offset(0, 6), blurRadius: 20),
-  ];
-  static const List<BoxShadow> raised = <BoxShadow>[
-    BoxShadow(color: AppColors.shadowStrong, offset: Offset(0, 10), blurRadius: 30),
-  ];
+  static const List<BoxShadow> card = <BoxShadow>[BoxShadow(color: AppColors.shadow, offset: Offset(0, 6), blurRadius: 20)];
+  static const List<BoxShadow> raised = <BoxShadow>[BoxShadow(color: AppColors.shadowStrong, offset: Offset(0, 10), blurRadius: 30)];
   static const List<BoxShadow> none = <BoxShadow>[];
 }
 

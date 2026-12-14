@@ -9,12 +9,7 @@ part 'level_perks.g.dart';
 @freezed
 abstract class LevelPerk with _$LevelPerk {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory LevelPerk({
-    required String id,
-    required int levelId,
-    required String title,
-    required String description,
-  }) = _LevelPerk;
+  const factory LevelPerk({required String id, required int levelId, required String title, required String description}) = _LevelPerk;
 
   const LevelPerk._();
 

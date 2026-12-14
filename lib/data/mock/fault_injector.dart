@@ -8,9 +8,7 @@ import '../repositories/demo_repository.dart';
 
 /// Latency, errors and offline mode for showing every state in the demo.
 class FaultInjector {
-  FaultInjector({FaultSettings initial = const FaultSettings(), Random? random})
-      : _settings = initial,
-        _random = random ?? Random();
+  FaultInjector({FaultSettings initial = const FaultSettings(), Random? random}) : _settings = initial, _random = random ?? Random();
 
   FaultSettings _settings;
   final Random _random;
@@ -25,10 +23,10 @@ class FaultInjector {
   }
 
   Duration nextLatency() => switch (_settings.latency) {
-        LatencyMode.off => Duration.zero,
-        LatencyMode.normal => Duration(milliseconds: 300 + _random.nextInt(601)),
-        LatencyMode.slow => const Duration(seconds: 3),
-      };
+    LatencyMode.off => Duration.zero,
+    LatencyMode.normal => Duration(milliseconds: 300 + _random.nextInt(601)),
+    LatencyMode.slow => const Duration(seconds: 3),
+  };
 
   /// Wraps a repository call: waits, then fails if offline / an error is
   /// queued, else runs [op]. Exceptions become friendly failures.

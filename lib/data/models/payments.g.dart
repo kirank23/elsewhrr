@@ -15,14 +15,10 @@ _Payment _$PaymentFromJson(Map<String, dynamic> json) => _Payment(
   gatewayPaymentId: json['gateway_payment_id'] as String?,
   method: $enumDecodeNullable(_$PaymentMethodTypeEnumMap, json['method']),
   amountPaise: (json['amount_paise'] as num).toInt(),
-  status:
-      $enumDecodeNullable(_$PaymentStatusEnumMap, json['status']) ??
-      PaymentStatus.created,
+  status: $enumDecodeNullable(_$PaymentStatusEnumMap, json['status']) ?? PaymentStatus.created,
   failureReason: json['failure_reason'] as String?,
   createdAt: DateTime.parse(json['created_at'] as String),
-  capturedAt: json['captured_at'] == null
-      ? null
-      : DateTime.parse(json['captured_at'] as String),
+  capturedAt: json['captured_at'] == null ? null : DateTime.parse(json['captured_at'] as String),
 );
 
 Map<String, dynamic> _$PaymentToJson(_Payment instance) => <String, dynamic>{

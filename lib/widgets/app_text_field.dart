@@ -61,8 +61,7 @@ class AppTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(label, style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: AppSpacing.xs),
+        if (label.isNotEmpty) ...<Widget>[Text(label, style: AppText.small.copyWith(fontWeight: FontWeight.w700)), const SizedBox(height: AppSpacing.xs)],
         TextFormField(
           controller: controller,
           initialValue: controller == null ? initialValue : null,

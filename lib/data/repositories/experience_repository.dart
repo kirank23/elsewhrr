@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show setEquals;
+
 import '../../core/result.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
@@ -56,20 +57,19 @@ class ExperienceQuery {
     bool? soloOnly,
     bool? dealsOnly,
     ExperienceSort? sort,
-  }) =>
-      ExperienceQuery(
-        cityId: cityId ?? this.cityId,
-        text: text ?? this.text,
-        categoryIds: categoryIds ?? this.categoryIds,
-        maxPricePaise: maxPricePaise != null ? maxPricePaise() : this.maxPricePaise,
-        difficulties: difficulties ?? this.difficulties,
-        from: from != null ? from() : this.from,
-        to: to != null ? to() : this.to,
-        beginnerOnly: beginnerOnly ?? this.beginnerOnly,
-        soloOnly: soloOnly ?? this.soloOnly,
-        dealsOnly: dealsOnly ?? this.dealsOnly,
-        sort: sort ?? this.sort,
-      );
+  }) => ExperienceQuery(
+    cityId: cityId ?? this.cityId,
+    text: text ?? this.text,
+    categoryIds: categoryIds ?? this.categoryIds,
+    maxPricePaise: maxPricePaise != null ? maxPricePaise() : this.maxPricePaise,
+    difficulties: difficulties ?? this.difficulties,
+    from: from != null ? from() : this.from,
+    to: to != null ? to() : this.to,
+    beginnerOnly: beginnerOnly ?? this.beginnerOnly,
+    soloOnly: soloOnly ?? this.soloOnly,
+    dealsOnly: dealsOnly ?? this.dealsOnly,
+    sort: sort ?? this.sort,
+  );
 
   ExperienceQuery cleared() => ExperienceQuery(cityId: cityId, text: text, sort: sort);
 
@@ -89,8 +89,19 @@ class ExperienceQuery {
       other.sort == sort;
 
   @override
-  int get hashCode => Object.hash(cityId, text, Object.hashAllUnordered(categoryIds), maxPricePaise, Object.hashAllUnordered(difficulties), from, to,
-      beginnerOnly, soloOnly, dealsOnly, sort);
+  int get hashCode => Object.hash(
+    cityId,
+    text,
+    Object.hashAllUnordered(categoryIds),
+    maxPricePaise,
+    Object.hashAllUnordered(difficulties),
+    from,
+    to,
+    beginnerOnly,
+    soloOnly,
+    dealsOnly,
+    sort,
+  );
 }
 
 /// Home screen sections in one call.
@@ -167,7 +178,14 @@ enum PlanVibe { chill, adventurous, foodie, culture, outdoors }
 
 /// Plan my weekend input.
 class PlanRequest {
-  const PlanRequest({required this.cityId, this.who = PlanWho.friends, this.when = PlanWhen.thisWeekend, this.budgetPaise = 300000, this.vibe = PlanVibe.adventurous, this.freeText = ''});
+  const PlanRequest({
+    required this.cityId,
+    this.who = PlanWho.friends,
+    this.when = PlanWhen.thisWeekend,
+    this.budgetPaise = 300000,
+    this.vibe = PlanVibe.adventurous,
+    this.freeText = '',
+  });
 
   final String cityId;
   final PlanWho who;

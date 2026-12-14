@@ -56,13 +56,11 @@ abstract final class CreditAllocator {
     ];
   }
 
-  static Paise balance(Iterable<CreditLedger> ledger, DateTime now) =>
-      buckets(ledger, now).fold(0, (a, b) => a + b.remainingPaise);
+  static Paise balance(Iterable<CreditLedger> ledger, DateTime now) => buckets(ledger, now).fold(0, (a, b) => a + b.remainingPaise);
 
   /// Credit expiring within [within] (e.g. 14 days) — "₹200 expiring in 9 days".
-  static Paise expiringSoon(Iterable<CreditLedger> ledger, DateTime now, Duration within) => buckets(ledger, now)
-      .where((b) => b.expiresAt != null && b.expiresAt!.isBefore(now.add(within)))
-      .fold(0, (a, b) => a + b.remainingPaise);
+  static Paise expiringSoon(Iterable<CreditLedger> ledger, DateTime now, Duration within) =>
+      buckets(ledger, now).where((b) => b.expiresAt != null && b.expiresAt!.isBefore(now.add(within))).fold(0, (a, b) => a + b.remainingPaise);
 
   static DateTime? nextExpiry(Iterable<CreditLedger> ledger, DateTime now) {
     final withExpiry = buckets(ledger, now).where((b) => b.expiresAt != null).toList();

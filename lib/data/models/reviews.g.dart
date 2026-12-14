@@ -12,20 +12,12 @@ _Review _$ReviewFromJson(Map<String, dynamic> json) => _Review(
   experienceId: json['experience_id'] as String,
   userId: json['user_id'] as String,
   rating: (json['rating'] as num).toInt(),
-  tags:
-      (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
-      const <String>[],
+  tags: (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const <String>[],
   body: json['body'] as String?,
-  photoUrls:
-      (json['photo_urls'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList() ??
-      const <String>[],
+  photoUrls: (json['photo_urls'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const <String>[],
   showName: json['show_name'] as bool? ?? true,
   hostReply: json['host_reply'] as String?,
-  hostRepliedAt: json['host_replied_at'] == null
-      ? null
-      : DateTime.parse(json['host_replied_at'] as String),
+  hostRepliedAt: json['host_replied_at'] == null ? null : DateTime.parse(json['host_replied_at'] as String),
   helpfulCount: (json['helpful_count'] as num?)?.toInt() ?? 0,
   createdAt: DateTime.parse(json['created_at'] as String),
   updatedAt: DateTime.parse(json['updated_at'] as String),

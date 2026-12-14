@@ -16,14 +16,16 @@ List<BadgeFact> badgeFacts(MockDatabase db, String userId) {
     if (e == null || slot == null) continue;
     final guests = db.bookingGuests.where((x) => x.bookingId == b.id && x.status != GuestStatus.cancelled);
     final squadOnBooking = b.status == BookingStatus.completed ? guests.where((x) => x.userId != null && squadMates.contains(x.userId)).length : 0;
-    out.add(BadgeFact(
-      categoryId: e.categoryId,
-      cityId: e.cityId,
-      tags: e.tags,
-      startsAtIst: slot.startsAt.ist,
-      wasSplit: b.isSplit,
-      squadMembersOnBooking: squadOnBooking,
-    ));
+    out.add(
+      BadgeFact(
+        categoryId: e.categoryId,
+        cityId: e.cityId,
+        tags: e.tags,
+        startsAtIst: slot.startsAt.ist,
+        wasSplit: b.isSplit,
+        squadMembersOnBooking: squadOnBooking,
+      ),
+    );
   }
   return out;
 }

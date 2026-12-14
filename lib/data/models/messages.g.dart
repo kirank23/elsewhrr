@@ -15,9 +15,7 @@ _Message _$MessageFromJson(Map<String, dynamic> json) => _Message(
   attachmentUrl: json['attachment_url'] as String?,
   isFlagged: json['is_flagged'] as bool? ?? false,
   flagReason: json['flag_reason'] as String?,
-  readAt: json['read_at'] == null
-      ? null
-      : DateTime.parse(json['read_at'] as String),
+  readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 

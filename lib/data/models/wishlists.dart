@@ -9,11 +9,7 @@ part 'wishlists.g.dart';
 @freezed
 abstract class Wishlist with _$Wishlist {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory Wishlist({
-    required String userId,
-    required String experienceId,
-    required DateTime createdAt,
-  }) = _Wishlist;
+  const factory Wishlist({required String userId, required String experienceId, required DateTime createdAt}) = _Wishlist;
 
   const Wishlist._();
 

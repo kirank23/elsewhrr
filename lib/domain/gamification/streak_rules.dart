@@ -55,12 +55,7 @@ abstract final class StreakRules {
     } else {
       current = 1;
     }
-    return StreakState(
-      currentMonths: current,
-      bestMonths: current > s.bestMonths ? current : s.bestMonths,
-      lastMonth: month,
-      freezesLeft: freezes,
-    );
+    return StreakState(currentMonths: current, bestMonths: current > s.bestMonths ? current : s.bestMonths, lastMonth: month, freezesLeft: freezes);
   }
 
   /// The streak as displayed at [now]: broken if more than one month has

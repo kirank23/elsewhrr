@@ -50,7 +50,14 @@ class ListingDraft {
 
 /// AI listing writer output.
 class ListingSuggestion {
-  const ListingSuggestion({required this.title, required this.summary, required this.description, required this.inclusions, required this.tags, required this.missing});
+  const ListingSuggestion({
+    required this.title,
+    required this.summary,
+    required this.description,
+    required this.inclusions,
+    required this.tags,
+    required this.missing,
+  });
 
   final String title;
   final String summary;
@@ -63,7 +70,14 @@ class ListingSuggestion {
 }
 
 class ListingVm {
-  const ListingVm({required this.experience, required this.statusLabel, required this.coverImage, this.pendingReview, this.upcomingSlots = 0, this.seatsBookedNext7Days = 0});
+  const ListingVm({
+    required this.experience,
+    required this.statusLabel,
+    required this.coverImage,
+    this.pendingReview,
+    this.upcomingSlots = 0,
+    this.seatsBookedNext7Days = 0,
+  });
 
   final Experience experience;
   final String statusLabel;
@@ -105,7 +119,14 @@ class SessionVm {
 
 /// The effects of a check-in, for the celebration flow.
 class CheckInResult {
-  const CheckInResult({required this.guestName, required this.xpAwarded, this.questName, this.questProgress, this.badgeEarnedId, this.alreadyCheckedIn = false});
+  const CheckInResult({
+    required this.guestName,
+    required this.xpAwarded,
+    this.questName,
+    this.questProgress,
+    this.badgeEarnedId,
+    this.alreadyCheckedIn = false,
+  });
 
   final String guestName;
   final int xpAwarded;

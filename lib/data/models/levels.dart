@@ -9,11 +9,7 @@ part 'levels.g.dart';
 @freezed
 abstract class Level with _$Level {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory Level({
-    required int id,
-    required String name,
-    required int minXp,
-  }) = _Level;
+  const factory Level({required int id, required String name, required int minXp}) = _Level;
 
   const Level._();
 

@@ -25,48 +25,39 @@ _PromoCode _$PromoCodeFromJson(Map<String, dynamic> json) => _PromoCode(
   perUserLimit: (json['per_user_limit'] as num?)?.toInt() ?? 1,
   totalLimit: (json['total_limit'] as num?)?.toInt(),
   usedCount: (json['used_count'] as num?)?.toInt() ?? 0,
-  fundedBy:
-      $enumDecodeNullable(_$FundedByEnumMap, json['funded_by']) ??
-      FundedBy.platform,
+  fundedBy: $enumDecodeNullable(_$FundedByEnumMap, json['funded_by']) ?? FundedBy.platform,
   budgetPaise: (json['budget_paise'] as num?)?.toInt(),
   startsAt: DateTime.parse(json['starts_at'] as String),
   endsAt: DateTime.parse(json['ends_at'] as String),
   isActive: json['is_active'] as bool? ?? true,
 );
 
-Map<String, dynamic> _$PromoCodeToJson(_PromoCode instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'code': instance.code,
-      'title': instance.title,
-      'description': instance.description,
-      'type': _$PromoTypeEnumMap[instance.type]!,
-      'percent_off': instance.percentOff,
-      'max_discount_paise': instance.maxDiscountPaise,
-      'amount_off_paise': instance.amountOffPaise,
-      'min_order_paise': instance.minOrderPaise,
-      'min_guests': instance.minGuests,
-      'first_booking_only': instance.firstBookingOnly,
-      'stacks_with_deals': instance.stacksWithDeals,
-      'city_id': instance.cityId,
-      'category_id': instance.categoryId,
-      'quest_id': instance.questId,
-      'per_user_limit': instance.perUserLimit,
-      'total_limit': instance.totalLimit,
-      'used_count': instance.usedCount,
-      'funded_by': _$FundedByEnumMap[instance.fundedBy]!,
-      'budget_paise': instance.budgetPaise,
-      'starts_at': instance.startsAt.toIso8601String(),
-      'ends_at': instance.endsAt.toIso8601String(),
-      'is_active': instance.isActive,
-    };
-
-const _$PromoTypeEnumMap = {
-  PromoType.percent: 'percent',
-  PromoType.fixed: 'fixed',
+Map<String, dynamic> _$PromoCodeToJson(_PromoCode instance) => <String, dynamic>{
+  'id': instance.id,
+  'code': instance.code,
+  'title': instance.title,
+  'description': instance.description,
+  'type': _$PromoTypeEnumMap[instance.type]!,
+  'percent_off': instance.percentOff,
+  'max_discount_paise': instance.maxDiscountPaise,
+  'amount_off_paise': instance.amountOffPaise,
+  'min_order_paise': instance.minOrderPaise,
+  'min_guests': instance.minGuests,
+  'first_booking_only': instance.firstBookingOnly,
+  'stacks_with_deals': instance.stacksWithDeals,
+  'city_id': instance.cityId,
+  'category_id': instance.categoryId,
+  'quest_id': instance.questId,
+  'per_user_limit': instance.perUserLimit,
+  'total_limit': instance.totalLimit,
+  'used_count': instance.usedCount,
+  'funded_by': _$FundedByEnumMap[instance.fundedBy]!,
+  'budget_paise': instance.budgetPaise,
+  'starts_at': instance.startsAt.toIso8601String(),
+  'ends_at': instance.endsAt.toIso8601String(),
+  'is_active': instance.isActive,
 };
 
-const _$FundedByEnumMap = {
-  FundedBy.platform: 'platform',
-  FundedBy.host: 'host',
-};
+const _$PromoTypeEnumMap = {PromoType.percent: 'percent', PromoType.fixed: 'fixed'};
+
+const _$FundedByEnumMap = {FundedBy.platform: 'platform', FundedBy.host: 'host'};

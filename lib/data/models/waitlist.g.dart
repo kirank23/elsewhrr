@@ -11,9 +11,7 @@ _Waitlist _$WaitlistFromJson(Map<String, dynamic> json) => _Waitlist(
   slotId: json['slot_id'] as String,
   userId: json['user_id'] as String,
   seats: (json['seats'] as num?)?.toInt() ?? 1,
-  notifiedAt: json['notified_at'] == null
-      ? null
-      : DateTime.parse(json['notified_at'] as String),
+  notifiedAt: json['notified_at'] == null ? null : DateTime.parse(json['notified_at'] as String),
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 

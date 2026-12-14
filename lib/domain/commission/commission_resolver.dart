@@ -15,17 +15,14 @@ class ResolvedCommission {
 /// Priority: active special host rule → star_host (if Star Host) → category
 /// → default. For deal-priced slots, a deal rule (if set) replaces the result.
 abstract final class CommissionResolver {
-  static bool isEffective(CommissionRule r, DateTime at) =>
-      !at.isBefore(r.effectiveFrom) && (r.effectiveTo == null || at.isBefore(r.effectiveTo!));
+  static bool isEffective(CommissionRule r, DateTime at) => !at.isBefore(r.effectiveFrom) && (r.effectiveTo == null || at.isBefore(r.effectiveTo!));
 
   /// Latest effective version for a scope/target at [at].
   static CommissionRule? _pick(Iterable<CommissionRule> rules, DateTime at, bool Function(CommissionRule r) where) {
     CommissionRule? best;
     for (final r in rules) {
       if (!where(r) || !isEffective(r, at)) continue;
-      if (best == null ||
-          r.effectiveFrom.isAfter(best.effectiveFrom) ||
-          (r.effectiveFrom == best.effectiveFrom && r.version > best.version)) {
+      if (best == null || r.effectiveFrom.isAfter(best.effectiveFrom) || (r.effectiveFrom == best.effectiveFrom && r.version > best.version)) {
         best = r;
       }
     }

@@ -70,11 +70,7 @@ abstract final class AppTheme {
         titleTextStyle: AppText.h3,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
       ),
-      textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: AppColors.ink,
-        selectionColor: AppColors.sunLight,
-        selectionHandleColor: AppColors.ink,
-      ),
+      textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.ink, selectionColor: AppColors.sunLight, selectionHandleColor: AppColors.ink),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
@@ -94,35 +90,23 @@ abstract final class AppTheme {
         focusedErrorBorder: inputBorder.copyWith(borderSide: const BorderSide(color: AppColors.danger, width: 1.5)),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          textStyle: AppText.button,
-          minimumSize: const Size(AppSizes.tapTarget, AppSizes.tapTarget),
-        ),
+        style: TextButton.styleFrom(foregroundColor: AppColors.ink, textStyle: AppText.button, minimumSize: const Size(AppSizes.tapTarget, AppSizes.tapTarget)),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          minimumSize: const Size(AppSizes.tapTarget, AppSizes.tapTarget),
-        ),
+        style: IconButton.styleFrom(foregroundColor: AppColors.ink, minimumSize: const Size(AppSizes.tapTarget, AppSizes.tapTarget)),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? AppColors.ink : AppColors.surface),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.ink : AppColors.surface),
         checkColor: const WidgetStatePropertyAll(AppColors.onInk),
         side: const BorderSide(color: AppColors.muted, width: 1.5),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(6))),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: const WidgetStatePropertyAll(AppColors.surface),
-        trackColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? AppColors.success : AppColors.locked),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.success : AppColors.locked),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
-      radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? AppColors.ink : AppColors.muted),
-      ),
+      radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.ink : AppColors.muted)),
       sliderTheme: const SliderThemeData(
         activeTrackColor: AppColors.ink,
         inactiveTrackColor: AppColors.line,

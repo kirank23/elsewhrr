@@ -9,11 +9,7 @@ part 'friendships.g.dart';
 @freezed
 abstract class Friendship with _$Friendship {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory Friendship({
-    required String userA,
-    required String userB,
-    required DateTime createdAt,
-  }) = _Friendship;
+  const factory Friendship({required String userA, required String userB, required DateTime createdAt}) = _Friendship;
 
   const Friendship._();
 

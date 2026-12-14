@@ -155,7 +155,9 @@ class KeyValueRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            Flexible(child: Text(value, style: vs, textAlign: TextAlign.end)),
+            Flexible(
+              child: Text(value, style: vs, textAlign: TextAlign.end),
+            ),
           ],
         ),
       ),

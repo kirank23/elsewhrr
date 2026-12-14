@@ -13,10 +13,9 @@ _UserBadge _$UserBadgeFromJson(Map<String, dynamic> json) => _UserBadge(
   seenCelebration: json['seen_celebration'] as bool? ?? false,
 );
 
-Map<String, dynamic> _$UserBadgeToJson(_UserBadge instance) =>
-    <String, dynamic>{
-      'user_id': instance.userId,
-      'badge_id': instance.badgeId,
-      'earned_at': instance.earnedAt.toIso8601String(),
-      'seen_celebration': instance.seenCelebration,
-    };
+Map<String, dynamic> _$UserBadgeToJson(_UserBadge instance) => <String, dynamic>{
+  'user_id': instance.userId,
+  'badge_id': instance.badgeId,
+  'earned_at': instance.earnedAt.toIso8601String(),
+  'seen_celebration': instance.seenCelebration,
+};

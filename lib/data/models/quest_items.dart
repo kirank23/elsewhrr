@@ -9,11 +9,7 @@ part 'quest_items.g.dart';
 @freezed
 abstract class QuestItem with _$QuestItem {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory QuestItem({
-    required String questId,
-    required String experienceId,
-    @Default(0) int sortOrder,
-  }) = _QuestItem;
+  const factory QuestItem({required String questId, required String experienceId, @Default(0) int sortOrder}) = _QuestItem;
 
   const QuestItem._();
 

@@ -13,6 +13,7 @@ import '../../../domain/gamification/streak_rules.dart';
 import '../../../domain/pricing/pricing_engine.dart';
 import '../../../domain/promos/promo_validator.dart';
 import '../../../domain/reviews/review_level_decider.dart';
+import '../../../domain/reviews/review_tags.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../mock_database.dart';
@@ -82,9 +83,7 @@ const List<_UserSeed> _users = <_UserSeed>[
 /// Builds the whole demo world relative to [now]. Deterministic for a given
 /// day (fixed random seed), so ids and stories stay stable.
 class SeedBuilder {
-  SeedBuilder(this.db, DateTime now)
-      : now = now.toUtc(),
-        _r = Random(20261214);
+  SeedBuilder(this.db, DateTime now) : now = now.toUtc(), _r = Random(20261214);
 
   final MockDatabase db;
   final DateTime now;
@@ -231,8 +230,16 @@ class SeedBuilder {
     return out;
   }
 
-  Profile _profile(String key, String name, String username, String citySlug,
-      {String? phone, List<String> interests = const <String>[], int daysAgo = 300, String? about}) {
+  Profile _profile(
+    String key,
+    String name,
+    String username,
+    String citySlug, {
+    String? phone,
+    List<String> interests = const <String>[],
+    int daysAgo = 300,
+    String? about,
+  }) {
     final p = Profile(
       id: SeedIds.user(key),
       fullName: name,
@@ -291,35 +298,41 @@ class SeedBuilder {
     final rohanId = SeedIds.rohan;
     db.paymentMethods.putAll(<PaymentMethod>[
       PaymentMethod(
-          id: Ids.seed('pm:rohan:upi'),
-          userId: rohanId,
-          type: PaymentMethodType.upiId,
-          label: 'rohan.m@okhdfcbank',
-          gatewayToken: 'tok_mock_upi_rohan',
-          upiHandle: 'rohan.m@okhdfcbank',
-          isDefault: true,
-          createdAt: now.subtract(const Duration(days: 200))),
+        id: Ids.seed('pm:rohan:upi'),
+        userId: rohanId,
+        type: PaymentMethodType.upiId,
+        label: 'rohan.m@okhdfcbank',
+        gatewayToken: 'tok_mock_upi_rohan',
+        upiHandle: 'rohan.m@okhdfcbank',
+        isDefault: true,
+        createdAt: now.subtract(const Duration(days: 200)),
+      ),
       PaymentMethod(
-          id: Ids.seed('pm:rohan:card'),
-          userId: rohanId,
-          type: PaymentMethodType.card,
-          label: 'HDFC Visa',
-          gatewayToken: 'tok_mock_card_rohan4242',
-          cardBrand: 'Visa',
-          cardLast4: '4242',
-          cardExpiry: '08/29',
-          createdAt: now.subtract(const Duration(days: 150))),
+        id: Ids.seed('pm:rohan:card'),
+        userId: rohanId,
+        type: PaymentMethodType.card,
+        label: 'HDFC Visa',
+        gatewayToken: 'tok_mock_card_rohan4242',
+        cardBrand: 'Visa',
+        cardLast4: '4242',
+        cardExpiry: '08/29',
+        createdAt: now.subtract(const Duration(days: 150)),
+      ),
     ]);
-    db.emergencyContacts.put(EmergencyContact(
+    db.emergencyContacts.put(
+      EmergencyContact(
         id: Ids.seed('ec:rohan:1'),
         userId: rohanId,
         name: 'Sunita Mehta',
         phoneE164: '+919820011111',
         relation: 'Mother',
         shareTripPlans: true,
-        createdAt: now.subtract(const Duration(days: 300))));
-    db.devices.put(Device(
-        id: Ids.seed('device:rohan'), userId: rohanId, platform: 'android', pushToken: 'mock_push_rohan', appVersion: '1.0.0', lastSeenAt: now));
+        createdAt: now.subtract(const Duration(days: 300)),
+      ),
+    );
+    db.devices.put(
+      Device(id: Ids.seed('device:rohan'), userId: rohanId, platform: 'android', pushToken: 'mock_push_rohan', appVersion: '1.0.0', lastSeenAt: now),
+    );
   }
 
   // ======================================================================
@@ -333,8 +346,15 @@ class SeedBuilder {
     var n = 40;
     for (final h in hostSeeds) {
       n++;
-      final p = _profile(h.key, h.name, h.name.toLowerCase().replaceAll(' ', '.'), h.city,
-          phone: h.key == 'ravi' ? SeedIds.raviPhone : _phone(n), daysAgo: h.daysSinceJoined, about: h.bio);
+      final p = _profile(
+        h.key,
+        h.name,
+        h.name.toLowerCase().replaceAll(' ', '.'),
+        h.city,
+        phone: h.key == 'ravi' ? SeedIds.raviPhone : _phone(n),
+        daysAgo: h.daysSinceJoined,
+        about: h.bio,
+      );
       db.userRoles.put(UserRole(userId: p.id, role: AppRole.host, grantedAt: p.createdAt));
       final host = Host(
         id: SeedIds.host(h.key),
@@ -357,26 +377,31 @@ class SeedBuilder {
       );
       _hosts[h.key] = host;
       db.hosts.put(host);
-      db.starHostProgress.put(StarHostProgress(
+      db.starHostProgress.put(
+        StarHostProgress(
           hostId: host.id,
           ratingAvg: h.rating,
           cancellationRateBps: h.cancellationBps,
           replyMinutesAvg: h.responseMinutes,
           guestsHosted: h.guests,
-          updatedAt: now.subtract(const Duration(hours: 3))));
-      db.hostApplications.put(HostApplication(
-        id: Ids.seed('app:${h.key}'),
-        userId: p.id,
-        businessName: h.displayName,
-        cityId: SeedIds.city(h.city),
-        categories: const <String>['walks'],
-        about: h.bio,
-        yearsRunning: h.onboarding ? 1 : 5,
-        status: HostApplicationStatus.approved,
-        decidedBy: SeedIds.asha,
-        decidedAt: p.createdAt,
-        createdAt: p.createdAt.subtract(const Duration(days: 7)),
-      ));
+          updatedAt: now.subtract(const Duration(hours: 3)),
+        ),
+      );
+      db.hostApplications.put(
+        HostApplication(
+          id: Ids.seed('app:${h.key}'),
+          userId: p.id,
+          businessName: h.displayName,
+          cityId: SeedIds.city(h.city),
+          categories: const <String>['walks'],
+          about: h.bio,
+          yearsRunning: h.onboarding ? 1 : 5,
+          status: HostApplicationStatus.approved,
+          decidedBy: SeedIds.asha,
+          decidedAt: p.createdAt,
+          createdAt: p.createdAt.subtract(const Duration(days: 7)),
+        ),
+      );
     }
     // Two pending applications.
     db.hostApplications.putAll(<HostApplication>[
@@ -388,7 +413,8 @@ class SeedBuilder {
         categories: const <String>['walks', 'wellness'],
         yearsRunning: 3,
         instagramUrl: 'https://instagram.com/bombaybicycleclubrides',
-        about: 'Sunday-morning heritage rides through South Bombay on vintage cycles, with breakfast at an Irani cafe. 3 years of community rides, 1,200+ riders.',
+        about:
+            'Sunday-morning heritage rides through South Bombay on vintage cycles, with breakfast at an Irani cafe. 3 years of community rides, 1,200+ riders.',
         createdAt: now.subtract(const Duration(days: 2)),
       ),
       HostApplication(
@@ -409,14 +435,14 @@ class SeedBuilder {
   }
 
   ExperienceStatus _status(String s) => switch (s) {
-        'live' => ExperienceStatus.live,
-        'in_review_new' || 'in_review_big_edit' => ExperienceStatus.inReview,
-        'changes_requested' => ExperienceStatus.changesRequested,
-        'draft' => ExperienceStatus.draft,
-        'paused' => ExperienceStatus.paused,
-        'rejected' => ExperienceStatus.rejected,
-        _ => ExperienceStatus.live,
-      };
+    'live' => ExperienceStatus.live,
+    'in_review_new' || 'in_review_big_edit' => ExperienceStatus.inReview,
+    'changes_requested' => ExperienceStatus.changesRequested,
+    'draft' => ExperienceStatus.draft,
+    'paused' => ExperienceStatus.paused,
+    'rejected' => ExperienceStatus.rejected,
+    _ => ExperienceStatus.live,
+  };
 
   void _experiences() {
     for (final s in experienceSeeds) {
@@ -457,38 +483,43 @@ class SeedBuilder {
       // Version 1 (live for everything that has been approved before).
       final v1Id = Ids.seed('version:${s.slug}:1');
       final hasLiveVersion = s.status == 'live' || s.status == 'in_review_big_edit' || s.status == 'paused';
-      db.experienceVersions.put(ExperienceVersion(
-          id: v1Id, experienceId: id, version: 1, snapshot: e.toJson(), changeKind: ChangeKind.isNew.dbValue, createdAt: created));
+      db.experienceVersions.put(
+        ExperienceVersion(id: v1Id, experienceId: id, version: 1, snapshot: e.toJson(), changeKind: ChangeKind.isNew.dbValue, createdAt: created),
+      );
       if (hasLiveVersion) e = e.copyWith(liveVersionId: v1Id);
       if (s.status == 'in_review_big_edit') {
         // The edit moves the meeting point and makes it a night trek.
         final edited = e.copyWith(
           title: 'Sinhagad night trek',
           meetingPointName: 'Kalyan Darwaja trailhead, Sinhagad Ghat road',
-          description:
-              '${e.description} New: we now start at midnight for a full night trek, with a river crossing at the base in monsoon.',
+          description: '${e.description} New: we now start at midnight for a full night trek, with a river crossing at the base in monsoon.',
           updatedAt: now.subtract(const Duration(hours: 9)),
         );
-        db.experienceVersions.put(ExperienceVersion(
+        db.experienceVersions.put(
+          ExperienceVersion(
             id: Ids.seed('version:${s.slug}:2'),
             experienceId: id,
             version: 2,
             snapshot: edited.copyWith(liveVersionId: v1Id).toJson(),
             changeKind: ChangeKind.bigEdit.dbValue,
-            createdAt: now.subtract(const Duration(hours: 9))));
+            createdAt: now.subtract(const Duration(hours: 9)),
+          ),
+        );
         e = edited;
       }
       _exp[s.slug] = e;
       _expSeed[s.slug] = s;
       db.experiences.put(e);
       for (int i = 0; i < 3; i++) {
-        db.experiencePhotos.put(ExperiencePhoto(
-          id: Ids.seed('photo:${s.slug}:$i'),
-          experienceId: id,
-          url: 'assets/images/experiences/${s.slug}${i == 0 ? '' : '-${i + 1}'}.jpg',
-          sortOrder: i,
-          alt: i == 0 ? s.title : '${s.title}, photo ${i + 1}',
-        ));
+        db.experiencePhotos.put(
+          ExperiencePhoto(
+            id: Ids.seed('photo:${s.slug}:$i'),
+            experienceId: id,
+            url: 'assets/images/experiences/${s.slug}${i == 0 ? '' : '-${i + 1}'}.jpg',
+            sortOrder: i,
+            alt: i == 0 ? s.title : '${s.title}, photo ${i + 1}',
+          ),
+        );
       }
       // Price history: constant for 45 days, except Dharavi (raised 20 days ago).
       if (s.slug == 'dharavi-makers-tour') {
@@ -497,8 +528,9 @@ class SeedBuilder {
           PriceHistory(id: Ids.seed('ph:${s.slug}:1'), experienceId: id, pricePaise: e.pricePaise, effectiveFrom: now.subtract(const Duration(days: 20))),
         ]);
       } else {
-        db.priceHistory.put(PriceHistory(
-            id: Ids.seed('ph:${s.slug}:0'), experienceId: id, pricePaise: e.pricePaise, effectiveFrom: now.subtract(const Duration(days: 200))));
+        db.priceHistory.put(
+          PriceHistory(id: Ids.seed('ph:${s.slug}:0'), experienceId: id, pricePaise: e.pricePaise, effectiveFrom: now.subtract(const Duration(days: 200))),
+        );
       }
     }
   }
@@ -508,21 +540,29 @@ class SeedBuilder {
 
   void _commission() {
     final asha = SeedIds.asha;
-    CommissionRule rule(String key, CommissionScope scope, int bps, int version, DateTime from, DateTime? to,
-            {String? category, String? host, String? reason}) =>
-        CommissionRule(
-          id: Ids.seed('rule:$key'),
-          scope: scope,
-          categoryId: category,
-          hostId: host,
-          rateBps: bps,
-          reason: reason,
-          version: version,
-          effectiveFrom: from,
-          effectiveTo: to,
-          createdBy: asha,
-          createdAt: from.subtract(const Duration(days: 31)),
-        );
+    CommissionRule rule(
+      String key,
+      CommissionScope scope,
+      int bps,
+      int version,
+      DateTime from,
+      DateTime? to, {
+      String? category,
+      String? host,
+      String? reason,
+    }) => CommissionRule(
+      id: Ids.seed('rule:$key'),
+      scope: scope,
+      categoryId: category,
+      hostId: host,
+      rateBps: bps,
+      reason: reason,
+      version: version,
+      effectiveFrom: from,
+      effectiveTo: to,
+      createdBy: asha,
+      createdAt: from.subtract(const Duration(days: 31)),
+    );
     final d400 = now.subtract(const Duration(days: 400));
     final d180 = now.subtract(const Duration(days: 180));
     final d90 = now.subtract(const Duration(days: 90));
@@ -535,89 +575,152 @@ class SeedBuilder {
       rule('star:1', CommissionScope.starHost, 1500, 1, d400, null, reason: 'Star Host reward'),
       rule('cat:treks:1', CommissionScope.category, 1500, 1, d400, null, category: 'treks', reason: 'Higher safety costs for treks'),
       rule('cat:workshops:1', CommissionScope.category, 2000, 1, d400, null, category: 'workshops', reason: 'Materials handled by platform partners'),
-      rule('host:omkar:1', CommissionScope.host, 1000, 1, now.subtract(const Duration(days: 100)), at(60, 0),
-          host: SeedIds.host('omkar'), reason: 'Launch offer for new Pune hosts'),
+      rule(
+        'host:omkar:1',
+        CommissionScope.host,
+        1000,
+        1,
+        now.subtract(const Duration(days: 100)),
+        at(60, 0),
+        host: SeedIds.host('omkar'),
+        reason: 'Launch offer for new Pune hosts',
+      ),
     ];
     db.commissionRules.putAll(rules);
     final increase = rules.firstWhere((r) => r.version == 4 && r.scope == CommissionScope.standard);
     for (final h in _hosts.values) {
-      db.commissionNotices.put(CommissionNotice(
-        id: Ids.seed('notice:${h.id}'),
-        ruleId: increase.id,
-        hostId: h.id,
-        oldRateBps: 1800,
-        newRateBps: 1900,
-        effectiveFrom: increase.effectiveFrom,
-        notifiedAt: now.subtract(const Duration(days: 1)),
-      ));
+      db.commissionNotices.put(
+        CommissionNotice(
+          id: Ids.seed('notice:${h.id}'),
+          ruleId: increase.id,
+          hostId: h.id,
+          oldRateBps: 1800,
+          newRateBps: 1900,
+          effectiveFrom: increase.effectiveFrom,
+          notifiedAt: now.subtract(const Duration(days: 1)),
+        ),
+      );
     }
   }
 
   void _promos() {
-    PromoCode promo(String code, String title, PromoType type,
-            {int? percent,
-            int? capRupees,
-            int? amountRupees,
-            int minOrderRupees = 0,
-            int minGuests = 1,
-            bool firstOnly = false,
-            String? city,
-            String? category,
-            int perUser = 1,
-            int? total,
-            int used = 0,
-            FundedBy fundedBy = FundedBy.platform,
-            int? budgetRupees,
-            required DateTime from,
-            required DateTime to,
-            String? description}) =>
-        PromoCode(
-          id: SeedIds.promo(code),
-          code: code,
-          title: title,
-          description: description,
-          type: type,
-          percentOff: percent,
-          maxDiscountPaise: capRupees == null ? null : Money.rupees(capRupees),
-          amountOffPaise: amountRupees == null ? null : Money.rupees(amountRupees),
-          minOrderPaise: Money.rupees(minOrderRupees),
-          minGuests: minGuests,
-          firstBookingOnly: firstOnly,
-          cityId: city == null ? null : SeedIds.city(city),
-          categoryId: category,
-          perUserLimit: perUser,
-          totalLimit: total,
-          usedCount: used,
-          fundedBy: fundedBy,
-          budgetPaise: budgetRupees == null ? null : Money.rupees(budgetRupees),
-          startsAt: from,
-          endsAt: to,
-        );
+    PromoCode promo(
+      String code,
+      String title,
+      PromoType type, {
+      int? percent,
+      int? capRupees,
+      int? amountRupees,
+      int minOrderRupees = 0,
+      int minGuests = 1,
+      bool firstOnly = false,
+      String? city,
+      String? category,
+      int perUser = 1,
+      int? total,
+      int used = 0,
+      FundedBy fundedBy = FundedBy.platform,
+      int? budgetRupees,
+      required DateTime from,
+      required DateTime to,
+      String? description,
+    }) => PromoCode(
+      id: SeedIds.promo(code),
+      code: code,
+      title: title,
+      description: description,
+      type: type,
+      percentOff: percent,
+      maxDiscountPaise: capRupees == null ? null : Money.rupees(capRupees),
+      amountOffPaise: amountRupees == null ? null : Money.rupees(amountRupees),
+      minOrderPaise: Money.rupees(minOrderRupees),
+      minGuests: minGuests,
+      firstBookingOnly: firstOnly,
+      cityId: city == null ? null : SeedIds.city(city),
+      categoryId: category,
+      perUserLimit: perUser,
+      totalLimit: total,
+      usedCount: used,
+      fundedBy: fundedBy,
+      budgetPaise: budgetRupees == null ? null : Money.rupees(budgetRupees),
+      startsAt: from,
+      endsAt: to,
+    );
     db.promoCodes.putAll(<PromoCode>[
-      promo('MONSOON20', '20% off Mumbai Monsoon Trail', PromoType.percent,
-          percent: 20, capRupees: 750, city: 'mumbai', perUser: 3, used: 412, budgetRupees: 500000,
-          from: now.subtract(const Duration(days: 150)), to: at(60, 23, 59),
-          description: 'Reward for the Mumbai Monsoon Trail quest. Up to ₹750 off any Mumbai experience. Not valid with deals.'),
-      promo('WELCOME150', '₹150 off your first booking', PromoType.fixed,
-          amountRupees: 150, minOrderRupees: 500, firstOnly: true, used: 3120,
-          from: now.subtract(const Duration(days: 365)), to: at(365, 0),
-          description: 'For your first Wanderture booking of ₹500 or more.'),
-      promo('GROUP4', '10% off groups of 4+', PromoType.percent,
-          percent: 10, capRupees: 400, minGuests: 4, perUser: 5, used: 860,
-          from: now.subtract(const Duration(days: 120)), to: at(90, 0),
-          description: 'Bring the gang: 10% off (up to ₹400) when you book 4 or more seats.'),
-      promo('POTTERY100', '₹100 off workshops by Studio Mitti', PromoType.fixed,
-          amountRupees: 100, category: 'workshops', fundedBy: FundedBy.host, used: 75, perUser: 2,
-          from: now.subtract(const Duration(days: 30)), to: at(30, 0),
-          description: 'Host-funded: ₹100 off any workshop.'),
-      promo('DIWALI25', '25% off for Diwali', PromoType.percent,
-          percent: 25, capRupees: 500, used: 2210,
-          from: now.subtract(const Duration(days: 75)), to: now.subtract(const Duration(days: 45)),
-          description: 'Festive offer (ended).'),
-      promo('FIRST50', '₹50 off, first 500 users', PromoType.fixed,
-          amountRupees: 50, total: 500, used: 500,
-          from: now.subtract(const Duration(days: 60)), to: at(30, 0),
-          description: 'Launch offer, fully claimed.'),
+      promo(
+        'MONSOON20',
+        '20% off Mumbai Monsoon Trail',
+        PromoType.percent,
+        percent: 20,
+        capRupees: 750,
+        city: 'mumbai',
+        perUser: 3,
+        used: 412,
+        budgetRupees: 500000,
+        from: now.subtract(const Duration(days: 150)),
+        to: at(60, 23, 59),
+        description: 'Reward for the Mumbai Monsoon Trail quest. Up to ₹750 off any Mumbai experience. Not valid with deals.',
+      ),
+      promo(
+        'WELCOME150',
+        '₹150 off your first booking',
+        PromoType.fixed,
+        amountRupees: 150,
+        minOrderRupees: 500,
+        firstOnly: true,
+        used: 3120,
+        from: now.subtract(const Duration(days: 365)),
+        to: at(365, 0),
+        description: 'For your first Wanderture booking of ₹500 or more.',
+      ),
+      promo(
+        'GROUP4',
+        '10% off groups of 4+',
+        PromoType.percent,
+        percent: 10,
+        capRupees: 400,
+        minGuests: 4,
+        perUser: 5,
+        used: 860,
+        from: now.subtract(const Duration(days: 120)),
+        to: at(90, 0),
+        description: 'Bring the gang: 10% off (up to ₹400) when you book 4 or more seats.',
+      ),
+      promo(
+        'POTTERY100',
+        '₹100 off workshops by Studio Mitti',
+        PromoType.fixed,
+        amountRupees: 100,
+        category: 'workshops',
+        fundedBy: FundedBy.host,
+        used: 75,
+        perUser: 2,
+        from: now.subtract(const Duration(days: 30)),
+        to: at(30, 0),
+        description: 'Host-funded: ₹100 off any workshop.',
+      ),
+      promo(
+        'DIWALI25',
+        '25% off for Diwali',
+        PromoType.percent,
+        percent: 25,
+        capRupees: 500,
+        used: 2210,
+        from: now.subtract(const Duration(days: 75)),
+        to: now.subtract(const Duration(days: 45)),
+        description: 'Festive offer (ended).',
+      ),
+      promo(
+        'FIRST50',
+        '₹50 off, first 500 users',
+        PromoType.fixed,
+        amountRupees: 50,
+        total: 500,
+        used: 500,
+        from: now.subtract(const Duration(days: 60)),
+        to: at(30, 0),
+        description: 'Launch offer, fully claimed.',
+      ),
     ]);
   }
 
@@ -672,7 +775,9 @@ class SeedBuilder {
 
   Slot _ensureSoonSlot(String slug) {
     final list = _slotsByExp[slug]!;
-    final existing = list.where((s) => s.startsAt.isAfter(now.add(const Duration(hours: 6))) && s.startsAt.isBefore(now.add(const Duration(hours: 60)))).toList();
+    final existing = list
+        .where((s) => s.startsAt.isAfter(now.add(const Duration(hours: 6))) && s.startsAt.isBefore(now.add(const Duration(hours: 60))))
+        .toList();
     if (existing.isNotEmpty) return existing.first;
     final seed = _expSeed[slug]!;
     final (h, m) = seed.pattern.times.first;
@@ -751,26 +856,41 @@ class SeedBuilder {
     }
     AppBadge badge(String slug, String name, BadgeCategory c, BadgeTier t, String desc, {String? city, bool hidden = false, DateTime? from, DateTime? to}) {
       final b = AppBadge(
-          id: Ids.seed('badge:$slug'),
-          slug: slug,
-          name: name,
-          category: c,
-          tier: t,
-          cityId: city == null ? null : SeedIds.city(city),
-          description: desc,
-          isHidden: hidden,
-          availableFrom: from,
-          availableTo: to);
+        id: Ids.seed('badge:$slug'),
+        slug: slug,
+        name: name,
+        category: c,
+        tier: t,
+        cityId: city == null ? null : SeedIds.city(city),
+        description: desc,
+        isHidden: hidden,
+        availableFrom: from,
+        availableTo: to,
+      );
       _badges[slug] = b;
       db.badges.put(b);
       return b;
     }
 
     final year = _today.year;
-    badge('monsoon-starter', 'Monsoon Starter', BadgeCategory.monsoon, BadgeTier.bronze, 'Do any experience during the monsoon (June to September).',
-        from: fromIst(year, 6, 1), to: fromIst(year, 9, 30, 23, 59));
+    badge(
+      'monsoon-starter',
+      'Monsoon Starter',
+      BadgeCategory.monsoon,
+      BadgeTier.bronze,
+      'Do any experience during the monsoon (June to September).',
+      from: fromIst(year, 6, 1),
+      to: fromIst(year, 9, 30, 23, 59),
+    );
     badge('rain-chaser', 'Rain Chaser', BadgeCategory.monsoon, BadgeTier.silver, 'Do 3 monsoon-tagged experiences.');
-    badge('mumbai-monsoon-trail', 'Mumbai Monsoon Trail', BadgeCategory.monsoon, BadgeTier.gold, 'Complete all four Mumbai Monsoon Trail experiences.', city: 'mumbai');
+    badge(
+      'mumbai-monsoon-trail',
+      'Mumbai Monsoon Trail',
+      BadgeCategory.monsoon,
+      BadgeTier.gold,
+      'Complete all four Mumbai Monsoon Trail experiences.',
+      city: 'mumbai',
+    );
     badge('first-bite', 'First Bite', BadgeCategory.food, BadgeTier.bronze, 'Complete your first food experience.');
     badge('street-food-scholar', 'Street Food Scholar', BadgeCategory.food, BadgeTier.silver, 'Complete 3 food experiences.');
     badge('spice-route', 'Spice Route', BadgeCategory.food, BadgeTier.gold, 'Complete food experiences in 3 different cities.');
@@ -784,8 +904,18 @@ class SeedBuilder {
     badge('squad-goals', 'Squad Goals', BadgeCategory.social, BadgeTier.silver, 'Complete 3 experiences with your squad.');
     badge('night-owl', 'Night Owl', BadgeCategory.social, BadgeTier.gold, 'A secret badge. Keep exploring after dark…', hidden: true);
 
-    Quest quest(String key, String name, String city, String desc, QuestRule rule, List<String> slugs, String badgeSlug,
-        {int? required, String? rewardPromo, int xp = 200}) {
+    Quest quest(
+      String key,
+      String name,
+      String city,
+      String desc,
+      QuestRule rule,
+      List<String> slugs,
+      String badgeSlug, {
+      int? required,
+      String? rewardPromo,
+      int xp = 200,
+    }) {
       final q = Quest(
         id: SeedIds.quest(key),
         name: name,
@@ -806,59 +936,101 @@ class SeedBuilder {
       return q;
     }
 
-    quest('monsoon-trail', 'Mumbai Monsoon Trail', 'mumbai', 'Four experiences that show Mumbai at its wettest and wildest. Finish all four for the gold Monsoon badge and 20% off your next trip.',
-        QuestRule.all, <String>['koli-village-sunrise-walk', 'kalavantin-sunrise-trek', 'waterfall-rappel-karjat', 'monsoon-food-crawl-mohammed-ali-road'], 'mumbai-monsoon-trail',
-        rewardPromo: 'MONSOON20', xp: 300);
-    quest('old-bombay', 'Old Bombay', 'mumbai', 'Art Deco facades, wadi lanes and the makers of Dharavi: the city before it became Mumbai.', QuestRule.all,
-        <String>['art-deco-kala-ghoda-walk', 'girgaon-wadis-heritage-walk', 'dharavi-makers-tour'], 'old-bombay');
-    quest('sahyadri-forts', 'Sahyadri Forts', 'pune', 'Any two of Pune’s fort experiences.', QuestRule.anyN,
-        <String>['sinhagad-night-trek', 'peshwa-heritage-walk-shaniwar-wada', 'rajmachi-firefly-camping'], 'sahyadri-forts', required: 2);
-    quest('susegad-goa', 'Susegad Goa', 'goa', 'Slow down: walk Fontainhas, cycle Divar and paddle Chorao’s mangroves.', QuestRule.all,
-        <String>['fontainhas-latin-quarter-walk', 'divar-island-cycling', 'chorao-mangrove-kayaking'], 'susegad-goa', xp: 250);
+    quest(
+      'monsoon-trail',
+      'Mumbai Monsoon Trail',
+      'mumbai',
+      'Four experiences that show Mumbai at its wettest and wildest. Finish all four for the gold Monsoon badge and 20% off your next trip.',
+      QuestRule.all,
+      <String>['koli-village-sunrise-walk', 'kalavantin-sunrise-trek', 'waterfall-rappel-karjat', 'monsoon-food-crawl-mohammed-ali-road'],
+      'mumbai-monsoon-trail',
+      rewardPromo: 'MONSOON20',
+      xp: 300,
+    );
+    quest(
+      'old-bombay',
+      'Old Bombay',
+      'mumbai',
+      'Art Deco facades, wadi lanes and the makers of Dharavi: the city before it became Mumbai.',
+      QuestRule.all,
+      <String>['art-deco-kala-ghoda-walk', 'girgaon-wadis-heritage-walk', 'dharavi-makers-tour'],
+      'old-bombay',
+    );
+    quest(
+      'sahyadri-forts',
+      'Sahyadri Forts',
+      'pune',
+      'Any two of Pune’s fort experiences.',
+      QuestRule.anyN,
+      <String>['sinhagad-night-trek', 'peshwa-heritage-walk-shaniwar-wada', 'rajmachi-firefly-camping'],
+      'sahyadri-forts',
+      required: 2,
+    );
+    quest(
+      'susegad-goa',
+      'Susegad Goa',
+      'goa',
+      'Slow down: walk Fontainhas, cycle Divar and paddle Chorao’s mangroves.',
+      QuestRule.all,
+      <String>['fontainhas-latin-quarter-walk', 'divar-island-cycling', 'chorao-mangrove-kayaking'],
+      'susegad-goa',
+      xp: 250,
+    );
     db.promoCodes.update(SeedIds.promo('MONSOON20'), (p) => p.copyWith(questId: SeedIds.quest('monsoon-trail')));
 
     // Trivia, story cards, phrases.
     for (final e in triviaSeeds.entries) {
       for (int i = 0; i < e.value.length; i++) {
         final t = e.value[i];
-        db.triviaQuestions.put(TriviaQuestion(
+        db.triviaQuestions.put(
+          TriviaQuestion(
             id: Ids.seed('trivia:${e.key}:$i'),
             experienceId: SeedIds.experience(e.key),
             question: t.question,
             options: _shuffleOptions(t.options, t.correct, '${e.key}$i').$1,
             correctIndex: _shuffleOptions(t.options, t.correct, '${e.key}$i').$2,
-            explanation: t.explanation));
+            explanation: t.explanation,
+          ),
+        );
       }
     }
     for (final e in storySeeds.entries) {
-      db.storyCards.put(StoryCard(
+      db.storyCards.put(
+        StoryCard(
           id: Ids.seed('story:${e.key}'),
           experienceId: SeedIds.experience(e.key),
           title: e.value.title,
           body: e.value.body,
-          imageUrl: 'assets/images/experiences/${e.key}-2.jpg'));
-      db.phrases.put(Phrase(
+          imageUrl: 'assets/images/experiences/${e.key}-2.jpg',
+        ),
+      );
+      db.phrases.put(
+        Phrase(
           id: Ids.seed('phrase:${e.key}'),
           experienceId: SeedIds.experience(e.key),
           phrase: e.value.phrase,
           language: e.value.language,
-          meaning: e.value.meaning));
+          meaning: e.value.meaning,
+        ),
+      );
     }
     final weekStart = _today.subtract(Duration(days: _today.weekday - 1));
-    db.guessGames.put(GuessGame(
-      id: Ids.seed('guess:${weekStart.toIso8601String()}'),
-      cityId: SeedIds.mumbai,
-      imageUrl: 'assets/images/experiences/girgaon-wadis-heritage-walk-3.jpg',
-      answer: 'Banganga Tank',
-      acceptedAnswers: const <String>['banganga', 'banganga tank', 'banganga talao', 'walkeshwar tank'],
-      clues: const <String>[
-        'It’s a water tank older than most of the city around it.',
-        'Legend says Lord Ram shot an arrow here to bring up water.',
-        'It sits in Walkeshwar, near Malabar Hill.',
-        'Its name means “the Ganga brought by an arrow”.',
-      ],
-      weekStart: weekStart,
-    ));
+    db.guessGames.put(
+      GuessGame(
+        id: Ids.seed('guess:${weekStart.toIso8601String()}'),
+        cityId: SeedIds.mumbai,
+        imageUrl: 'assets/images/experiences/girgaon-wadis-heritage-walk-3.jpg',
+        answer: 'Banganga Tank',
+        acceptedAnswers: const <String>['banganga', 'banganga tank', 'banganga talao', 'walkeshwar tank'],
+        clues: const <String>[
+          'It’s a water tank older than most of the city around it.',
+          'Legend says Lord Ram shot an arrow here to bring up water.',
+          'It sits in Walkeshwar, near Malabar Hill.',
+          'Its name means “the Ganga brought by an arrow”.',
+        ],
+        weekStart: weekStart,
+      ),
+    );
   }
 
   (List<String>, int) _shuffleOptions(List<String> options, int correct, String seed) {
@@ -907,17 +1079,19 @@ class SeedBuilder {
       promo = db.promoCodes.require(SeedIds.promo(promoCode));
       promoCheck = PromoCheck.ok(PromoValidator.discountFor(promo, e.pricePaise * guestNames.length), promo.fundedBy);
     }
-    final quote = PricingEngine.quote(PricingInput(
-      experiencePricePaise: e.pricePaise,
-      guests: guestNames.length,
-      at: createdAt,
-      deal: deal,
-      promo: promoCheck,
-      payers: 1 + friends.length,
-      organiserCreditsAvailablePaise: creditsUsed,
-      useCredits: creditsUsed > 0,
-      commission: commission,
-    ));
+    final quote = PricingEngine.quote(
+      PricingInput(
+        experiencePricePaise: e.pricePaise,
+        guests: guestNames.length,
+        at: createdAt,
+        deal: deal,
+        promo: promoCheck,
+        payers: 1 + friends.length,
+        organiserCreditsAvailablePaise: creditsUsed,
+        useCredits: creditsUsed > 0,
+        commission: commission,
+      ),
+    );
     final past = slot.startsAt.isBefore(now);
     final allPaid = friends.every((f) => f.$3);
     final st = status ?? (past ? BookingStatus.completed : (allPaid ? BookingStatus.confirmed : BookingStatus.awaitingFriends));
@@ -958,19 +1132,21 @@ class SeedBuilder {
     for (int i = 0; i < guestNames.length; i++) {
       final checked = st == BookingStatus.completed && checkIn;
       final guestUser = i == 0 ? userKey : (i < guestUserKeys.length ? guestUserKeys[i] : null);
-      db.bookingGuests.put(BookingGuest(
-        id: Ids.seed('guest:$id:$i'),
-        bookingId: id,
-        userId: guestUser == null ? null : SeedIds.user(guestUser),
-        name: guestNames[i],
-        isOrganiser: i == 0,
-        note: notes[i],
-        status: st == BookingStatus.cancelledByUser
-            ? GuestStatus.cancelled
-            : (checked ? GuestStatus.checkedIn : (st == BookingStatus.completed ? GuestStatus.noShow : GuestStatus.booked)),
-        checkedInAt: checked ? slot.startsAt.add(Duration(minutes: 5 + i)) : null,
-        qrToken: 'qr_${sha1.convert(utf8.encode('$id:$i')).toString().substring(0, 20)}',
-      ));
+      db.bookingGuests.put(
+        BookingGuest(
+          id: Ids.seed('guest:$id:$i'),
+          bookingId: id,
+          userId: guestUser == null ? null : SeedIds.user(guestUser),
+          name: guestNames[i],
+          isOrganiser: i == 0,
+          note: notes[i],
+          status: st == BookingStatus.cancelledByUser
+              ? GuestStatus.cancelled
+              : (checked ? GuestStatus.checkedIn : (st == BookingStatus.completed ? GuestStatus.noShow : GuestStatus.booked)),
+          checkedInAt: checked ? slot.startsAt.add(Duration(minutes: 5 + i)) : null,
+          qrToken: 'qr_${sha1.convert(utf8.encode('$id:$i')).toString().substring(0, 20)}',
+        ),
+      );
     }
 
     // Payments / shares.
@@ -983,81 +1159,97 @@ class SeedBuilder {
         final (name, uk, paid) = payers[i];
         final shareId = Ids.seed('share:$id:$i');
         final credits = i == 0 ? quote.creditsUsedPaise : 0;
-        db.paymentShares.put(PaymentShare(
-          id: shareId,
-          bookingId: id,
-          payerUserId: uk == null ? null : SeedIds.user(uk),
-          payerName: name,
-          amountPaise: shares[i],
-          creditsUsedPaise: credits,
-          status: paid ? ShareStatus.paid : ShareStatus.pending,
-          paymentLinkUrl: i == 0 ? null : 'https://wanderture.in/pay/${Ids.seed('link:$shareId').substring(0, 13)}',
-          paidAt: paid ? createdAt.add(Duration(minutes: 3 + i * 17)) : null,
-          reminderSentAt: !paid ? createdAt.add(const Duration(hours: 1)) : null,
-        ));
-        if (paid && shares[i] - credits > 0) {
-          db.payments.put(Payment(
-            id: Ids.seed('payment:$shareId'),
+        db.paymentShares.put(
+          PaymentShare(
+            id: shareId,
             bookingId: id,
-            shareId: shareId,
-            gatewayOrderId: 'order_mock_${shareId.substring(0, 12)}',
-            gatewayPaymentId: 'pay_mock_${shareId.substring(24)}',
-            method: methodType(method()),
-            amountPaise: shares[i] - credits,
-            status: PaymentStatus.captured,
-            createdAt: createdAt.add(Duration(minutes: 2 + i * 17)),
-            capturedAt: createdAt.add(Duration(minutes: 3 + i * 17)),
-          ));
+            payerUserId: uk == null ? null : SeedIds.user(uk),
+            payerName: name,
+            amountPaise: shares[i],
+            creditsUsedPaise: credits,
+            status: paid ? ShareStatus.paid : ShareStatus.pending,
+            paymentLinkUrl: i == 0 ? null : 'https://wanderture.in/pay/${Ids.seed('link:$shareId').substring(0, 13)}',
+            paidAt: paid ? createdAt.add(Duration(minutes: 3 + i * 17)) : null,
+            reminderSentAt: !paid ? createdAt.add(const Duration(hours: 1)) : null,
+          ),
+        );
+        if (paid && shares[i] - credits > 0) {
+          db.payments.put(
+            Payment(
+              id: Ids.seed('payment:$shareId'),
+              bookingId: id,
+              shareId: shareId,
+              gatewayOrderId: 'order_mock_${shareId.substring(0, 12)}',
+              gatewayPaymentId: 'pay_mock_${shareId.substring(24)}',
+              method: methodType(method()),
+              amountPaise: shares[i] - credits,
+              status: PaymentStatus.captured,
+              createdAt: createdAt.add(Duration(minutes: 2 + i * 17)),
+              capturedAt: createdAt.add(Duration(minutes: 3 + i * 17)),
+            ),
+          );
         }
       }
     } else if (quote.organiserCashPaise > 0) {
-      db.payments.put(Payment(
-        id: Ids.seed('payment:$id'),
-        bookingId: id,
-        gatewayOrderId: 'order_mock_${id.substring(0, 12)}',
-        gatewayPaymentId: 'pay_mock_${id.substring(24)}',
-        method: methodType(method()),
-        amountPaise: quote.organiserCashPaise,
-        status: st == BookingStatus.cancelledByUser ? PaymentStatus.refunded : PaymentStatus.captured,
-        createdAt: createdAt.subtract(const Duration(minutes: 1)),
-        capturedAt: createdAt,
-      ));
+      db.payments.put(
+        Payment(
+          id: Ids.seed('payment:$id'),
+          bookingId: id,
+          gatewayOrderId: 'order_mock_${id.substring(0, 12)}',
+          gatewayPaymentId: 'pay_mock_${id.substring(24)}',
+          method: methodType(method()),
+          amountPaise: quote.organiserCashPaise,
+          status: st == BookingStatus.cancelledByUser ? PaymentStatus.refunded : PaymentStatus.captured,
+          createdAt: createdAt.subtract(const Duration(minutes: 1)),
+          capturedAt: createdAt,
+        ),
+      );
     }
     if (quote.creditsUsedPaise > 0) {
-      db.creditLedger.put(CreditLedger(
+      db.creditLedger.put(
+        CreditLedger(
           id: Ids.seed('credit:use:$id'),
           userId: SeedIds.user(userKey),
           amountPaise: -quote.creditsUsedPaise,
           reason: CreditReason.bookingUse,
           bookingId: id,
           note: 'Used on ${e.title}',
-          createdAt: createdAt));
+          createdAt: createdAt,
+        ),
+      );
     }
     if (promo != null) {
-      db.promoRedemptions.put(PromoRedemption(
-          id: Ids.seed('redeem:$id'), promoCodeId: promo.id, userId: SeedIds.user(userKey), bookingId: id, discountPaise: quote.promoDiscountPaise, createdAt: createdAt));
+      db.promoRedemptions.put(
+        PromoRedemption(
+          id: Ids.seed('redeem:$id'),
+          promoCodeId: promo.id,
+          userId: SeedIds.user(userKey),
+          bookingId: id,
+          discountPaise: quote.promoDiscountPaise,
+          createdAt: createdAt,
+        ),
+      );
     }
 
     // Seats and payouts.
     if (st != BookingStatus.cancelledByUser) {
       final s = db.slots.require(slot.id);
       final held = st == BookingStatus.awaitingFriends;
-      db.slots.put(s.copyWith(
-        seatsBooked: s.seatsBooked + (held ? 0 : guestNames.length),
-        seatsHeld: s.seatsHeld + (held ? guestNames.length : 0),
-      ));
+      db.slots.put(s.copyWith(seatsBooked: s.seatsBooked + (held ? 0 : guestNames.length), seatsHeld: s.seatsHeld + (held ? guestNames.length : 0)));
       final release = slot.endsAt.add(const Duration(hours: 24));
       final completed = st == BookingStatus.completed;
-      db.payouts.put(Payout(
-        id: Ids.seed('payout:$id'),
-        hostId: e.hostId,
-        bookingId: id,
-        amountPaise: quote.hostSharePaise,
-        status: completed ? (release.isBefore(now) ? PayoutStatus.paid : PayoutStatus.scheduled) : PayoutStatus.onHold,
-        releaseAt: release,
-        gatewayTransferId: completed && release.isBefore(now) ? 'trf_mock_${id.substring(0, 10)}' : null,
-        paidAt: completed && release.isBefore(now) ? release : null,
-      ));
+      db.payouts.put(
+        Payout(
+          id: Ids.seed('payout:$id'),
+          hostId: e.hostId,
+          bookingId: id,
+          amountPaise: quote.hostSharePaise,
+          status: completed ? (release.isBefore(now) ? PayoutStatus.paid : PayoutStatus.scheduled) : PayoutStatus.onHold,
+          releaseAt: release,
+          gatewayTransferId: completed && release.isBefore(now) ? 'trf_mock_${id.substring(0, 10)}' : null,
+          paidAt: completed && release.isBefore(now) ? release : null,
+        ),
+      );
     }
     return booking;
   }
@@ -1081,13 +1273,19 @@ class SeedBuilder {
     );
     // Other guests on the same slot (3 seats → 5 left of 12).
     _book(
-        userKey: 'arjun',
-        slot: koli,
-        guestNames: const <String>['Arjun Nair', 'Meghna Nair'],
-        createdAt: now.subtract(const Duration(days: 5)),
-        notes: const <int, String>{1: 'Vegetarian, please skip the fish tasting for me'});
-    _book(userKey: 'pooja', slot: koli, guestNames: const <String>['Pooja Desai'], createdAt: now.subtract(const Duration(days: 2)),
-        notes: const <int, String>{0: 'First time in Mumbai!'});
+      userKey: 'arjun',
+      slot: koli,
+      guestNames: const <String>['Arjun Nair', 'Meghna Nair'],
+      createdAt: now.subtract(const Duration(days: 5)),
+      notes: const <int, String>{1: 'Vegetarian, please skip the fish tasting for me'},
+    );
+    _book(
+      userKey: 'pooja',
+      slot: koli,
+      guestNames: const <String>['Pooja Desai'],
+      createdAt: now.subtract(const Duration(days: 2)),
+      notes: const <int, String>{0: 'First time in Mumbai!'},
+    );
 
     // ---- NYE camping, 3 guests, 2 friends still to pay, hold in 1h20m.
     final nyeSlot = _slotsByExp['new-years-eve-camping-pawna']!.first;
@@ -1102,11 +1300,21 @@ class SeedBuilder {
     );
     // 14 going (incl. Rohan's 3): 6 solo + a pair + a trio.
     for (final k in <String>['zoya', 'tanvi', 'harsh', 'riya', 'nikhil', 'divya']) {
-      _book(userKey: k, slot: nyeSlot, guestNames: <String>[_profiles[k]!.fullName], createdAt: now.subtract(Duration(days: 3 + _r.nextInt(10))),
-          notes: const <int, String>{0: 'Coming solo'});
+      _book(
+        userKey: k,
+        slot: nyeSlot,
+        guestNames: <String>[_profiles[k]!.fullName],
+        createdAt: now.subtract(Duration(days: 3 + _r.nextInt(10))),
+        notes: const <int, String>{0: 'Coming solo'},
+      );
     }
     _book(userKey: 'vikrams', slot: nyeSlot, guestNames: const <String>['Vikram Shetty', 'Anjali Shetty'], createdAt: now.subtract(const Duration(days: 8)));
-    _book(userKey: 'fatima', slot: nyeSlot, guestNames: const <String>['Fatima Sheikh', 'Sana Sheikh', 'Imran Sheikh'], createdAt: now.subtract(const Duration(days: 12)));
+    _book(
+      userKey: 'fatima',
+      slot: nyeSlot,
+      guestNames: const <String>['Fatima Sheikh', 'Sana Sheikh', 'Imran Sheikh'],
+      createdAt: now.subtract(const Duration(days: 12)),
+    );
 
     // ---- Completed: 7 experiences across 5 consecutive months.
     final kayakStart = at(-24, 7);
@@ -1155,53 +1363,59 @@ class SeedBuilder {
       createdAt: starSlot.startsAt.subtract(const Duration(days: 9)),
       status: BookingStatus.cancelledByUser,
     );
-    db.refunds.put(Refund(
-      id: Ids.seed('refund:${cancelled.id}'),
-      bookingId: cancelled.id,
-      paymentId: Ids.seed('payment:${cancelled.id}'),
-      amountPaise: cancelled.totalPaise,
-      reason: 'Cancelled by guest more than ${_exp['stargazing-camp-karjat']!.cancellationHours} h before start',
-      status: RefundStatus.processed,
-      gatewayRefundId: 'rfnd_mock_${cancelled.id.substring(0, 10)}',
-      createdAt: cancelled.cancelledAt!,
-      processedAt: cancelled.cancelledAt!.add(const Duration(seconds: 2)),
-    ));
+    db.refunds.put(
+      Refund(
+        id: Ids.seed('refund:${cancelled.id}'),
+        bookingId: cancelled.id,
+        paymentId: Ids.seed('payment:${cancelled.id}'),
+        amountPaise: cancelled.totalPaise,
+        reason: 'Cancelled by guest more than ${_exp['stargazing-camp-karjat']!.cancellationHours} h before start',
+        status: RefundStatus.processed,
+        gatewayRefundId: 'rfnd_mock_${cancelled.id.substring(0, 10)}',
+        createdAt: cancelled.cancelledAt!,
+        processedAt: cancelled.cancelledAt!.add(const Duration(seconds: 2)),
+      ),
+    );
 
     // ---- Credits: ₹600, ₹200 expiring in 9 days.
     final rohanId = SeedIds.rohan;
     db.creditLedger.putAll(<CreditLedger>[
       CreditLedger(
-          id: Ids.seed('credit:rohan:welcome'),
-          userId: rohanId,
-          amountPaise: 10000,
-          reason: CreditReason.welcome,
-          note: 'Welcome to Wanderture',
-          expiresAt: now.subtract(const Duration(days: 20)),
-          createdAt: now.subtract(const Duration(days: 400))),
+        id: Ids.seed('credit:rohan:welcome'),
+        userId: rohanId,
+        amountPaise: 10000,
+        reason: CreditReason.welcome,
+        note: 'Welcome to Wanderture',
+        expiresAt: now.subtract(const Duration(days: 20)),
+        createdAt: now.subtract(const Duration(days: 400)),
+      ),
       CreditLedger(
-          id: Ids.seed('credit:rohan:ref-aditi'),
-          userId: rohanId,
-          amountPaise: 20000,
-          reason: CreditReason.referral,
-          note: 'Aditi completed her first trip',
-          expiresAt: now.add(const Duration(days: 9)),
-          createdAt: now.subtract(const Duration(days: 80))),
+        id: Ids.seed('credit:rohan:ref-aditi'),
+        userId: rohanId,
+        amountPaise: 20000,
+        reason: CreditReason.referral,
+        note: 'Aditi completed her first trip',
+        expiresAt: now.add(const Duration(days: 9)),
+        createdAt: now.subtract(const Duration(days: 80)),
+      ),
       CreditLedger(
-          id: Ids.seed('credit:rohan:ref-neha'),
-          userId: rohanId,
-          amountPaise: 20000,
-          reason: CreditReason.referral,
-          note: 'Neha completed her first trip',
-          expiresAt: now.add(const Duration(days: 120)),
-          createdAt: now.subtract(const Duration(days: 50))),
+        id: Ids.seed('credit:rohan:ref-neha'),
+        userId: rohanId,
+        amountPaise: 20000,
+        reason: CreditReason.referral,
+        note: 'Neha completed her first trip',
+        expiresAt: now.add(const Duration(days: 120)),
+        createdAt: now.subtract(const Duration(days: 50)),
+      ),
       CreditLedger(
-          id: Ids.seed('credit:rohan:prize'),
-          userId: rohanId,
-          amountPaise: 20000,
-          reason: CreditReason.prize,
-          note: 'Guess the place winner',
-          expiresAt: now.add(const Duration(days: 60)),
-          createdAt: now.subtract(const Duration(days: 30))),
+        id: Ids.seed('credit:rohan:prize'),
+        userId: rohanId,
+        amountPaise: 20000,
+        reason: CreditReason.prize,
+        note: 'Guess the place winner',
+        expiresAt: now.add(const Duration(days: 60)),
+        createdAt: now.subtract(const Duration(days: 30)),
+      ),
     ]);
     // Fix up the booking_use row date so it consumes the welcome bucket.
     final use = db.creditLedger.firstWhere((c) => c.userId == rohanId && c.reason == CreditReason.bookingUse);
@@ -1240,11 +1454,18 @@ class SeedBuilder {
         final items = db.questItems.where((i) => i.questId == q.id).map((i) => i.experienceId).toList();
         final done = questProgress[q.id] ?? <String>[];
         final res = QuestProgress.onCheckIn(
-            experienceId: e.id, questExperienceIds: items, completedIds: done, rule: q.rule, requiredCount: q.requiredCount, alreadyCompleted: false);
+          experienceId: e.id,
+          questExperienceIds: items,
+          completedIds: done,
+          rule: q.rule,
+          requiredCount: q.requiredCount,
+          alreadyCompleted: false,
+        );
         if (res.advanced) {
           questProgress[q.id] = res.completedIds;
-          db.userQuestProgress.put(UserQuestProgress(
-              userId: rohanId, questId: q.id, completedExperienceIds: res.completedIds, completedAt: res.justCompleted ? when : null));
+          db.userQuestProgress.put(
+            UserQuestProgress(userId: rohanId, questId: q.id, completedExperienceIds: res.completedIds, completedAt: res.justCompleted ? when : null),
+          );
           if (res.justCompleted) {
             xpEvent(XpSource.quest, q.xpReward, q.id, when, 'quest:${q.id}');
             db.userBadges.put(UserBadge(userId: rohanId, badgeId: q.badgeId, earnedAt: when, seenCelebration: true));
@@ -1257,8 +1478,7 @@ class SeedBuilder {
       }
     }
     // First-of-category badges.
-    DateTime firstOf(String cat) =>
-        sorted.firstWhere((x) => _exp[x.$2]!.categoryId == cat).$1.createdAt.add(const Duration(days: 5));
+    DateTime firstOf(String cat) => sorted.firstWhere((x) => _exp[x.$2]!.categoryId == cat).$1.createdAt.add(const Duration(days: 5));
     db.userBadges.putAll(<UserBadge>[
       UserBadge(userId: rohanId, badgeId: _badges['story-seeker']!.id, earnedAt: firstOf('walks'), seenCelebration: true),
       UserBadge(userId: rohanId, badgeId: _badges['first-bite']!.id, earnedAt: firstOf('food'), seenCelebration: true),
@@ -1269,13 +1489,9 @@ class SeedBuilder {
     xpEvent(XpSource.guessPlace, 50, null, now.subtract(const Duration(days: 30)), 'guess:1');
     xpEvent(XpSource.referral, 100, null, now.subtract(const Duration(days: 80)), 'referral:aditi');
 
-    db.streaks.put(Streak(
-      userId: rohanId,
-      currentMonths: streak.currentMonths,
-      bestMonths: streak.bestMonths,
-      lastMonth: streak.lastMonth,
-      freezesLeft: streak.freezesLeft,
-    ));
+    db.streaks.put(
+      Streak(userId: rohanId, currentMonths: streak.currentMonths, bestMonths: streak.bestMonths, lastMonth: streak.lastMonth, freezesLeft: streak.freezesLeft),
+    );
     final rohan = db.profiles.require(rohanId);
     final level = db.levels.all.where((l) => l.minXp <= xp).fold<Level>(db.levels.require('1'), (a, b) => b.minXp > a.minXp ? b : a);
     db.profiles.put(rohan.copyWith(xp: xp, levelId: level.id));
@@ -1286,12 +1502,15 @@ class SeedBuilder {
       final p = db.profiles.require(SeedIds.user(e.key));
       final lvl = db.levels.all.where((l) => l.minXp <= e.value).fold<Level>(db.levels.require('1'), (a, b) => b.minXp > a.minXp ? b : a);
       db.profiles.put(p.copyWith(xp: e.value, levelId: lvl.id));
-      db.xpEvents.put(XpEvent(
+      db.xpEvents.put(
+        XpEvent(
           id: Ids.seed('xp:${e.key}:month'),
           userId: p.id,
           source: XpSource.checkIn,
           amount: (e.value ~/ 5) ~/ 10 * 10,
-          createdAt: now.subtract(Duration(days: 1 + _r.nextInt(10)))));
+          createdAt: now.subtract(Duration(days: 1 + _r.nextInt(10))),
+        ),
+      );
     }
   }
 
@@ -1345,9 +1564,7 @@ class SeedBuilder {
       _review(b, 5 - (i == 3 ? 1 : 0), i++, withReply: true);
     }
     // 144 more from completed filler bookings, spread across experiences.
-    final completed = db.bookings
-        .where((b) => b.status == BookingStatus.completed && b.userId != SeedIds.rohan && authors.containsKey(b.userId))
-        .toList()
+    final completed = db.bookings.where((b) => b.status == BookingStatus.completed && b.userId != SeedIds.rohan && authors.containsKey(b.userId)).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final byExp = <String, List<Booking>>{};
     for (final b in completed) {
@@ -1381,21 +1598,23 @@ class SeedBuilder {
       _ => reviewBodies3[seed % reviewBodies3.length],
     };
     final tags = <String>{reviewTags[seed % reviewTags.length], if (rating == 5) reviewTags[(seed * 3 + 1) % reviewTags.length]}.toList();
-    db.reviews.put(Review(
-      id: Ids.seed('review:${b.id}'),
-      bookingId: b.id,
-      experienceId: b.experienceId,
-      userId: b.userId,
-      rating: rating,
-      tags: tags,
-      body: body,
-      showName: seed % 9 != 0,
-      hostReply: withReply ? hostReplies[seed % hostReplies.length] : null,
-      hostRepliedAt: withReply ? created.add(const Duration(hours: 6)) : null,
-      helpfulCount: (seed * 7) % 23,
-      createdAt: created,
-      updatedAt: created,
-    ));
+    db.reviews.put(
+      Review(
+        id: Ids.seed('review:${b.id}'),
+        bookingId: b.id,
+        experienceId: b.experienceId,
+        userId: b.userId,
+        rating: rating,
+        tags: tags,
+        body: body,
+        showName: seed % 9 != 0,
+        hostReply: withReply ? hostReplies[seed % hostReplies.length] : null,
+        hostRepliedAt: withReply ? created.add(const Duration(hours: 6)) : null,
+        helpfulCount: (seed * 7) % 23,
+        createdAt: created,
+        updatedAt: created,
+      ),
+    );
   }
 
   // ======================================================================
@@ -1406,7 +1625,13 @@ class SeedBuilder {
     String a(String k) => SeedIds.user(k);
     void friends(String x, String y, int daysAgo) {
       final ids = <String>[a(x), a(y)]..sort();
-      db.friendships.put(Friendship(userA: ids[0], userB: ids[1], createdAt: now.subtract(Duration(days: daysAgo))));
+      db.friendships.put(
+        Friendship(
+          userA: ids[0],
+          userB: ids[1],
+          createdAt: now.subtract(Duration(days: daysAgo)),
+        ),
+      );
     }
 
     friends('rohan', 'aditi', 300);
@@ -1418,9 +1643,21 @@ class SeedBuilder {
     db.friendRequests.putAll(<FriendRequest>[
       FriendRequest(id: Ids.seed('fr:ishaan'), fromUserId: a('ishaan'), toUserId: rohan, createdAt: now.subtract(const Duration(hours: 5))),
       FriendRequest(id: Ids.seed('fr:meera'), fromUserId: a('meera'), toUserId: rohan, createdAt: now.subtract(const Duration(days: 1))),
-      FriendRequest(id: Ids.seed('fr:aditi-old'), fromUserId: a('aditi'), toUserId: rohan, status: FriendRequestStatus.accepted, createdAt: now.subtract(const Duration(days: 301))),
+      FriendRequest(
+        id: Ids.seed('fr:aditi-old'),
+        fromUserId: a('aditi'),
+        toUserId: rohan,
+        status: FriendRequestStatus.accepted,
+        createdAt: now.subtract(const Duration(days: 301)),
+      ),
     ]);
-    final squad = Squad(id: Ids.seed('squad:weekend-wanderers'), name: 'Weekend Wanderers', ownerId: rohan, emoji: '🌧️', createdAt: now.subtract(const Duration(days: 200)));
+    final squad = Squad(
+      id: Ids.seed('squad:weekend-wanderers'),
+      name: 'Weekend Wanderers',
+      ownerId: rohan,
+      emoji: '🌧️',
+      createdAt: now.subtract(const Duration(days: 200)),
+    );
     db.squads.put(squad);
     for (final k in <String>['rohan', 'aditi', 'sahil', 'neha']) {
       db.squadMembers.put(SquadMember(squadId: squad.id, userId: a(k), joinedAt: squad.createdAt));
@@ -1432,22 +1669,26 @@ class SeedBuilder {
       Referral(id: Ids.seed('ref:neha'), referrerId: rohan, inviteeId: a('neha'), status: 'rewarded', createdAt: now.subtract(const Duration(days: 260))),
       Referral(id: Ids.seed('ref:ishaan'), referrerId: rohan, inviteeId: a('ishaan'), status: 'joined', createdAt: now.subtract(const Duration(days: 12))),
       Referral(
-          id: Ids.seed('ref:pending1'),
-          referrerId: rohan,
-          inviteePhoneHash: hash('+919820044556'),
-          status: 'invited',
-          remindedAt: now.subtract(const Duration(days: 2)),
-          createdAt: now.subtract(const Duration(days: 6))),
+        id: Ids.seed('ref:pending1'),
+        referrerId: rohan,
+        inviteePhoneHash: hash('+919820044556'),
+        status: 'invited',
+        remindedAt: now.subtract(const Duration(days: 2)),
+        createdAt: now.subtract(const Duration(days: 6)),
+      ),
     ]);
     // A report and a block for admin.
-    db.reports.put(Report(
+    db.reports.put(
+      Report(
         id: Ids.seed('report:1'),
         reporterId: a('zoya'),
         targetType: ReportTarget.review,
         targetId: db.reviews.all.first.id,
         reason: 'Spam',
         details: 'Looks like a copy-paste review.',
-        createdAt: now.subtract(const Duration(hours: 20))));
+        createdAt: now.subtract(const Duration(hours: 20)),
+      ),
+    );
   }
 
   // ======================================================================
@@ -1457,19 +1698,24 @@ class SeedBuilder {
     for (int i = 0; i < faqSeeds.length; i++) {
       final f = faqSeeds[i];
       final topicStart = faqSeeds.indexWhere((x) => x.topic == f.topic);
-      db.faqArticles.put(FaqArticle(
-        id: Ids.seed('faq:$i'),
-        topic: f.topic,
-        title: f.title,
-        bodyMd: f.body,
-        actionLabel: f.action,
-        actionDeepLink: f.link,
-        relatedIds: <String>[for (int j = topicStart; j < topicStart + 5 && j < faqSeeds.length; j++) if (j != i && faqSeeds[j].topic == f.topic) Ids.seed('faq:$j')].take(3).toList(),
-        isPopular: f.popular,
-        helpfulYes: 20 + (i * 13) % 90,
-        helpfulNo: (i * 7) % 9,
-        updatedAt: now.subtract(Duration(days: 10 + i)),
-      ));
+      db.faqArticles.put(
+        FaqArticle(
+          id: Ids.seed('faq:$i'),
+          topic: f.topic,
+          title: f.title,
+          bodyMd: f.body,
+          actionLabel: f.action,
+          actionDeepLink: f.link,
+          relatedIds: <String>[
+            for (int j = topicStart; j < topicStart + 5 && j < faqSeeds.length; j++)
+              if (j != i && faqSeeds[j].topic == f.topic) Ids.seed('faq:$j'),
+          ].take(3).toList(),
+          isPopular: f.popular,
+          helpfulYes: 20 + (i * 13) % 90,
+          helpfulNo: (i * 7) % 9,
+          updatedAt: now.subtract(Duration(days: 10 + i)),
+        ),
+      );
     }
     for (final l in legalSeeds) {
       final doc = LegalDocument(
@@ -1493,75 +1739,170 @@ class SeedBuilder {
     final nye = db.bookings.firstWhere((b) => b.userId == rohan && b.experienceId == SeedIds.experience('new-years-eve-camping-pawna'))!;
     final kayak = _rohanCompleted.firstWhere((x) => x.$2 == 'kayaking-powai-lake').$1;
     final notes = <(NotificationType, String, String, String, int, bool)>[
-      (NotificationType.payment, 'Waiting on 2 friends', 'Aditi and Sahil haven’t paid for New Year’s Eve camping yet. The hold ends soon.', '/booking/${nye.code}', 30, false),
-      (NotificationType.trip, 'Tomorrow: Koli village sunrise walk', 'Meet Ravi at Worli Koliwada main gate at 6:00 am. Bring shoes that can get wet.', '/booking/${koliBooking.code}', 60, false),
-      (NotificationType.deal, '30% off a walk on your wishlist', 'Koli village sunrise walk tomorrow at 6 am is now ₹629 (was ₹899). 5 seats left.', 'wanderture://experience/koli-village-sunrise-walk', 120, false),
-      (NotificationType.payment, 'Aditi paid her share', 'Aditi Rao paid ₹719 for the Koli village sunrise walk.', '/booking/${koliBooking.code}', 60 * 24 * 2, true),
+      (
+        NotificationType.payment,
+        'Waiting on 2 friends',
+        'Aditi and Sahil haven’t paid for New Year’s Eve camping yet. The hold ends soon.',
+        '/booking/${nye.code}',
+        30,
+        false,
+      ),
+      (
+        NotificationType.trip,
+        'Tomorrow: Koli village sunrise walk',
+        'Meet Ravi at Worli Koliwada main gate at 6:00 am. Bring shoes that can get wet.',
+        '/booking/${koliBooking.code}',
+        60,
+        false,
+      ),
+      (
+        NotificationType.deal,
+        '30% off a walk on your wishlist',
+        'Koli village sunrise walk tomorrow at 6 am is now ₹629 (was ₹899). 5 seats left.',
+        'wanderture://experience/koli-village-sunrise-walk',
+        120,
+        false,
+      ),
+      (
+        NotificationType.payment,
+        'Aditi paid her share',
+        'Aditi Rao paid ₹719 for the Koli village sunrise walk.',
+        '/booking/${koliBooking.code}',
+        60 * 24 * 2,
+        true,
+      ),
       (NotificationType.friend, 'Ishaan wants to be friends', 'Ishaan Verma sent you a friend request.', '/social/friends?tab=requests', 300, false),
       (NotificationType.friend, 'Meera wants to be friends', 'Meera Joshi sent you a friend request.', '/social/friends?tab=requests', 60 * 24, false),
-      (NotificationType.quest, 'You’re halfway there', 'Mumbai Monsoon Trail: 2 of 4 done. Next up: Koli village sunrise walk.', '/quest/${SeedIds.quest('monsoon-trail')}', 60 * 24 * 3, true),
+      (
+        NotificationType.quest,
+        'You’re halfway there',
+        'Mumbai Monsoon Trail: 2 of 4 done. Next up: Koli village sunrise walk.',
+        '/quest/${SeedIds.quest('monsoon-trail')}',
+        60 * 24 * 3,
+        true,
+      ),
       (NotificationType.trip, 'How was kayaking?', 'Rate Kayaking at Powai lake and earn 30 XP.', '/trips/review/${kayak.code}', 60 * 24 * 23, false),
       (NotificationType.deal, 'Weekend drop: monsoon treks', 'Three new treks near Mumbai this weekend. Seats are going fast.', '/deals', 60 * 24 * 4, true),
-      (NotificationType.system, 'Your credits are expiring', '₹200 of your credit expires in 9 days. Use it on your next booking.', '/account/credits', 60 * 24, false),
+      (
+        NotificationType.system,
+        'Your credits are expiring',
+        '₹200 of your credit expires in 9 days. Use it on your next booking.',
+        '/account/credits',
+        60 * 24,
+        false,
+      ),
       (NotificationType.friend, 'Neha earned a badge', 'Neha unlocked Story Seeker on the Girgaon wadis walk.', '/friend/neha.iyer', 60 * 24 * 5, true),
-      (NotificationType.quest, 'New quest in Goa', 'Susegad Goa: walk Fontainhas, cycle Divar, paddle Chorao.', '/quest/${SeedIds.quest('susegad-goa')}', 60 * 24 * 6, true),
-      (NotificationType.payment, 'Refund processed', 'Your refund for Stargazing camp, Karjat has been processed to your UPI.', '/account/payments', 60 * 24 * 7, true),
-      (NotificationType.trip, 'Your trivia is ready', 'Answer 3 questions about Kayaking at Powai lake for up to 30 XP.', '/trips/trivia/${kayak.code}', 60 * 24 * 23, true),
+      (
+        NotificationType.quest,
+        'New quest in Goa',
+        'Susegad Goa: walk Fontainhas, cycle Divar, paddle Chorao.',
+        '/quest/${SeedIds.quest('susegad-goa')}',
+        60 * 24 * 6,
+        true,
+      ),
+      (
+        NotificationType.payment,
+        'Refund processed',
+        'Your refund for Stargazing camp, Karjat has been processed to your UPI.',
+        '/account/payments',
+        60 * 24 * 7,
+        true,
+      ),
+      (
+        NotificationType.trip,
+        'Your trivia is ready',
+        'Answer 3 questions about Kayaking at Powai lake for up to 30 XP.',
+        '/trips/trivia/${kayak.code}',
+        60 * 24 * 23,
+        true,
+      ),
       (NotificationType.system, 'Guess the place is live', 'This week’s photo is from South Mumbai. Win ₹50 credit.', '/passport/guess', 60 * 24 * 2, true),
       (NotificationType.friend, 'Sahil joined Weekend Wanderers', 'Your squad now has 4 members.', '/social/squad', 60 * 24 * 100, true),
-      (NotificationType.deal, 'Pottery is 20% off', 'Pottery wheel in Bandra has a last-minute deal this week.', 'wanderture://experience/pottery-wheel-bandra', 60 * 24, true),
-      (NotificationType.system, 'Streak: 5 months!', 'You’ve explored something every month for 5 months. Keep it going.', '/passport/levels', 60 * 24 * 10, true),
-      (NotificationType.trip, 'Booking confirmed', 'Koli village sunrise walk, 4 guests. Booking code ${koliBooking.code}.', '/booking/${koliBooking.code}', 60 * 24 * 3, true),
+      (
+        NotificationType.deal,
+        'Pottery is 20% off',
+        'Pottery wheel in Bandra has a last-minute deal this week.',
+        'wanderture://experience/pottery-wheel-bandra',
+        60 * 24,
+        true,
+      ),
+      (
+        NotificationType.system,
+        'Streak: 5 months!',
+        'You’ve explored something every month for 5 months. Keep it going.',
+        '/passport/levels',
+        60 * 24 * 10,
+        true,
+      ),
+      (
+        NotificationType.trip,
+        'Booking confirmed',
+        'Koli village sunrise walk, 4 guests. Booking code ${koliBooking.code}.',
+        '/booking/${koliBooking.code}',
+        60 * 24 * 3,
+        true,
+      ),
       (NotificationType.system, 'Welcome to Level 3', 'You’re now an Explorer. New perk: free date swaps.', '/passport/levels', 60 * 24 * 30, true),
     ];
     for (int i = 0; i < notes.length; i++) {
       final (type, title, body, link, minsAgo, read) = notes[i];
       final created = now.subtract(Duration(minutes: minsAgo));
-      db.notifications.put(AppNotification(
-        id: Ids.seed('notif:rohan:$i'),
-        userId: rohan,
-        type: type,
-        title: title,
-        body: body,
-        deepLink: link,
-        readAt: read ? created.add(const Duration(minutes: 30)) : null,
-        createdAt: created,
-      ));
+      db.notifications.put(
+        AppNotification(
+          id: Ids.seed('notif:rohan:$i'),
+          userId: rohan,
+          type: type,
+          title: title,
+          body: body,
+          deepLink: link,
+          readAt: read ? created.add(const Duration(minutes: 30)) : null,
+          createdAt: created,
+        ),
+      );
     }
     // A couple for Ravi.
     final raviUser = _hosts['ravi']!.userId;
     db.notifications.putAll(<AppNotification>[
       AppNotification(
-          id: Ids.seed('notif:ravi:1'),
-          userId: raviUser,
-          type: NotificationType.host,
-          title: 'New booking: 4 guests tomorrow',
-          body: 'Rohan Mehta booked the Koli village sunrise walk for 4.',
-          deepLink: '/host',
-          createdAt: now.subtract(const Duration(days: 3))),
+        id: Ids.seed('notif:ravi:1'),
+        userId: raviUser,
+        type: NotificationType.host,
+        title: 'New booking: 4 guests tomorrow',
+        body: 'Rohan Mehta booked the Koli village sunrise walk for 4.',
+        deepLink: '/host',
+        createdAt: now.subtract(const Duration(days: 3)),
+      ),
       AppNotification(
-          id: Ids.seed('notif:ravi:2'),
-          userId: raviUser,
-          type: NotificationType.host,
-          title: 'Commission change in 30 days',
-          body: 'The standard rate changes from 18% to 19%. See what it means for you.',
-          deepLink: '/host/commission',
-          createdAt: now.subtract(const Duration(days: 1))),
+        id: Ids.seed('notif:ravi:2'),
+        userId: raviUser,
+        type: NotificationType.host,
+        title: 'Commission change in 30 days',
+        body: 'The standard rate changes from 18% to 19%. See what it means for you.',
+        deepLink: '/host/commission',
+        createdAt: now.subtract(const Duration(days: 1)),
+      ),
       AppNotification(
-          id: Ids.seed('notif:ravi:3'),
-          userId: raviUser,
-          type: NotificationType.host,
-          title: 'Listing in review',
-          body: 'Sassoon Dock fish market at dawn is in review. Usually under 12 hours.',
-          deepLink: '/host/listings',
-          createdAt: now.subtract(const Duration(hours: 3))),
+        id: Ids.seed('notif:ravi:3'),
+        userId: raviUser,
+        type: NotificationType.host,
+        title: 'Listing in review',
+        body: 'Sassoon Dock fish market at dawn is in review. Usually under 12 hours.',
+        deepLink: '/host/listings',
+        createdAt: now.subtract(const Duration(hours: 3)),
+      ),
     ]);
 
     // Conversations and messages.
     final ravi = _hosts['ravi']!;
     Conversation convo(String key, {String? bookingId, String? hostId, required String userId, String? ticketId}) {
       final c = Conversation(
-          id: Ids.seed('conv:$key'), bookingId: bookingId, hostId: hostId, userId: userId, ticketId: ticketId, createdAt: now.subtract(const Duration(days: 3)));
+        id: Ids.seed('conv:$key'),
+        bookingId: bookingId,
+        hostId: hostId,
+        userId: userId,
+        ticketId: ticketId,
+        createdAt: now.subtract(const Duration(days: 3)),
+      );
       db.conversations.put(c);
       return c;
     }
@@ -1569,7 +1910,8 @@ class SeedBuilder {
     var mi = 0;
     void msg(Conversation c, MessageSenderType t, String? sender, String body, int minsAgo, {bool flagged = false, String? flagReason, bool read = true}) {
       final created = now.subtract(Duration(minutes: minsAgo));
-      db.messages.put(Message(
+      db.messages.put(
+        Message(
           id: Ids.seed('msg:${c.id}:${mi++}'),
           conversationId: c.id,
           senderType: t,
@@ -1578,7 +1920,9 @@ class SeedBuilder {
           isFlagged: flagged,
           flagReason: flagReason,
           readAt: read ? created.add(const Duration(minutes: 2)) : null,
-          createdAt: created));
+          createdAt: created,
+        ),
+      );
       final latest = db.conversations.require(c.id);
       if (latest.lastMessageAt == null || created.isAfter(latest.lastMessageAt!)) {
         db.conversations.put(latest.copyWith(lastMessageAt: created));
@@ -1587,7 +1931,13 @@ class SeedBuilder {
 
     final c1 = convo('rohan-ravi', bookingId: koliBooking.id, hostId: ravi.id, userId: rohan);
     msg(c1, MessageSenderType.user, rohan, 'Hi Ravi! We’re 4 for tomorrow. Is it okay to bring a tripod?', 60 * 26);
-    msg(c1, MessageSenderType.host, ravi.userId, 'Of course! Sunrise from the fort is perfect for it. Wear shoes that can get wet, the jetty is slippery.', 60 * 25);
+    msg(
+      c1,
+      MessageSenderType.host,
+      ravi.userId,
+      'Of course! Sunrise from the fort is perfect for it. Wear shoes that can get wet, the jetty is slippery.',
+      60 * 25,
+    );
     msg(c1, MessageSenderType.user, rohan, 'Perfect, see you at the gate at 6!', 60 * 24);
     msg(c1, MessageSenderType.host, ravi.userId, 'See you! I’ll be in a yellow Wanderture cap.', 60 * 3, read: false);
 
@@ -1598,75 +1948,118 @@ class SeedBuilder {
 
     final poojaBooking = db.bookings.firstWhere((b) => b.userId == SeedIds.user('pooja') && b.slotId == _koliTomorrow.id)!;
     final c3 = convo('pooja-ravi', bookingId: poojaBooking.id, hostId: ravi.id, userId: SeedIds.user('pooja'));
-    msg(c3, MessageSenderType.user, SeedIds.user('pooja'), 'Hi! First time in Mumbai. Can I pay you directly on GPay next time? My number is 98200 33445', 60 * 5,
-        flagged: true, flagReason: 'Phone number and off-platform payment request', read: false);
-    msg(c3, MessageSenderType.system, null,
-        'For your safety, please keep payments and contact details on Wanderture. Payments outside the app aren’t covered by our refund guarantee.', 60 * 5 - 1);
+    msg(
+      c3,
+      MessageSenderType.user,
+      SeedIds.user('pooja'),
+      'Hi! First time in Mumbai. Can I pay you directly on GPay next time? My number is 98200 33445',
+      60 * 5,
+      flagged: true,
+      flagReason: 'Phone number and off-platform payment request',
+      read: false,
+    );
+    msg(
+      c3,
+      MessageSenderType.system,
+      null,
+      'For your safety, please keep payments and contact details on Wanderture. Payments outside the app aren’t covered by our refund guarantee.',
+      60 * 5 - 1,
+    );
 
     // Support tickets.
     final t1 = SupportTicket(
-        id: Ids.seed('ticket:1'),
-        userId: rohan,
-        bookingId: db.bookings.firstWhere((b) => b.userId == rohan && b.status == BookingStatus.cancelledByUser)!.id,
-        topic: 'Refund for Stargazing camp',
-        status: TicketStatus.resolved,
-        assignedTo: SeedIds.priya,
-        createdAt: now.subtract(const Duration(days: 8)),
-        resolvedAt: now.subtract(const Duration(days: 7)));
+      id: Ids.seed('ticket:1'),
+      userId: rohan,
+      bookingId: db.bookings.firstWhere((b) => b.userId == rohan && b.status == BookingStatus.cancelledByUser)!.id,
+      topic: 'Refund for Stargazing camp',
+      status: TicketStatus.resolved,
+      assignedTo: SeedIds.priya,
+      createdAt: now.subtract(const Duration(days: 8)),
+      resolvedAt: now.subtract(const Duration(days: 7)),
+    );
     final t2 = SupportTicket(
-        id: Ids.seed('ticket:2'),
-        userId: rohan,
-        topic: 'Change name on invoice',
-        status: TicketStatus.waitingOnAgent,
-        createdAt: now.subtract(const Duration(hours: 6)));
+      id: Ids.seed('ticket:2'),
+      userId: rohan,
+      topic: 'Change name on invoice',
+      status: TicketStatus.waitingOnAgent,
+      createdAt: now.subtract(const Duration(hours: 6)),
+    );
     final t3 = SupportTicket(
-        id: Ids.seed('ticket:3'),
-        userId: SeedIds.user('zoya'),
-        topic: 'Trek leader left part of the group behind',
-        priority: TicketPriority.safety,
-        status: TicketStatus.open,
-        createdAt: now.subtract(const Duration(minutes: 35)));
+      id: Ids.seed('ticket:3'),
+      userId: SeedIds.user('zoya'),
+      topic: 'Trek leader left part of the group behind',
+      priority: TicketPriority.safety,
+      status: TicketStatus.open,
+      createdAt: now.subtract(const Duration(minutes: 35)),
+    );
     db.supportTickets.putAll(<SupportTicket>[t1, t2, t3]);
     final s1 = convo('ticket1', userId: rohan, ticketId: t1.id);
     msg(s1, MessageSenderType.user, rohan, 'Hi, I cancelled my stargazing camp. When will the refund arrive?', 60 * 24 * 8);
-    msg(s1, MessageSenderType.assistant, null, 'Your refund of ${Money.format(db.refunds.all.first.amountPaise)} was processed to your UPI. UPI refunds usually arrive within 2 working days.', 60 * 24 * 8 - 1);
-    msg(s1, MessageSenderType.agent, SeedIds.priya, 'Hi Rohan, Priya here. I can see the refund reached your bank this morning. Anything else I can help with?', 60 * 24 * 7);
+    msg(
+      s1,
+      MessageSenderType.assistant,
+      null,
+      'Your refund of ${Money.format(db.refunds.all.first.amountPaise)} was processed to your UPI. UPI refunds usually arrive within 2 working days.',
+      60 * 24 * 8 - 1,
+    );
+    msg(
+      s1,
+      MessageSenderType.agent,
+      SeedIds.priya,
+      'Hi Rohan, Priya here. I can see the refund reached your bank this morning. Anything else I can help with?',
+      60 * 24 * 7,
+    );
     final s2 = convo('ticket2', userId: rohan, ticketId: t2.id);
     msg(s2, MessageSenderType.user, rohan, 'Can I get my company name on the invoice for the Koli walk?', 60 * 6);
     msg(s2, MessageSenderType.assistant, null, 'I’ve passed this to our team. Someone will reply here shortly.', 60 * 6 - 1);
     final s3 = convo('ticket3', userId: SeedIds.user('zoya'), ticketId: t3.id);
-    msg(s3, MessageSenderType.user, SeedIds.user('zoya'), 'On today’s trek the leader went ahead and 3 of us were left behind for 40 minutes without network.', 35);
+    msg(
+      s3,
+      MessageSenderType.user,
+      SeedIds.user('zoya'),
+      'On today’s trek the leader went ahead and 3 of us were left behind for 40 minutes without network.',
+      35,
+    );
     msg(s3, MessageSenderType.system, null, 'Safety report received. A person from our team will reply within 15 minutes.', 34);
 
     // Admin audit log.
     db.adminAuditLog.putAll(<AdminAuditLog>[
       AdminAuditLog(
-          id: Ids.seed('audit:1'),
-          adminId: SeedIds.asha,
-          action: 'commission.schedule',
-          targetType: 'commission_rules',
-          targetId: Ids.seed('rule:default:4'),
-          before: const <String, dynamic>{'rate_bps': 1800},
-          after: const <String, dynamic>{'rate_bps': 1900},
-          createdAt: now.subtract(const Duration(days: 1))),
+        id: Ids.seed('audit:1'),
+        adminId: SeedIds.asha,
+        action: 'commission.schedule',
+        targetType: 'commission_rules',
+        targetId: Ids.seed('rule:default:4'),
+        before: const <String, dynamic>{'rate_bps': 1800},
+        after: const <String, dynamic>{'rate_bps': 1900},
+        createdAt: now.subtract(const Duration(days: 1)),
+      ),
       AdminAuditLog(
-          id: Ids.seed('audit:2'),
-          adminId: SeedIds.asha,
-          action: 'listing.reject',
-          targetType: 'experiences',
-          targetId: SeedIds.experience('amber-elephant-ride'),
-          createdAt: now.subtract(const Duration(days: 4))),
+        id: Ids.seed('audit:2'),
+        adminId: SeedIds.asha,
+        action: 'listing.reject',
+        targetType: 'experiences',
+        targetId: SeedIds.experience('amber-elephant-ride'),
+        createdAt: now.subtract(const Duration(days: 4)),
+      ),
       AdminAuditLog(
-          id: Ids.seed('audit:3'),
-          adminId: SeedIds.asha,
-          action: 'host_application.schedule_trial',
-          targetType: 'host_applications',
-          targetId: Ids.seed('app:dev'),
-          createdAt: now.subtract(const Duration(days: 2))),
+        id: Ids.seed('audit:3'),
+        adminId: SeedIds.asha,
+        action: 'host_application.schedule_trial',
+        targetType: 'host_applications',
+        targetId: Ids.seed('app:dev'),
+        createdAt: now.subtract(const Duration(days: 2)),
+      ),
     ]);
 
     // Wishlist for Rohan.
-    for (final slug in <String>['koli-village-sunrise-walk', 'waterfall-rappel-karjat', 'pottery-wheel-bandra', 'fontainhas-latin-quarter-walk', 'old-delhi-food-walk']) {
+    for (final slug in <String>[
+      'koli-village-sunrise-walk',
+      'waterfall-rappel-karjat',
+      'pottery-wheel-bandra',
+      'fontainhas-latin-quarter-walk',
+      'old-delhi-food-walk',
+    ]) {
       db.wishlists.put(Wishlist(userId: rohan, experienceId: SeedIds.experience(slug), createdAt: now.subtract(const Duration(days: 20))));
     }
   }
@@ -1674,11 +2067,12 @@ class SeedBuilder {
   void _listingReviews() {
     String vid(String slug, int v) => Ids.seed('version:$slug:$v');
     List<Map<String, dynamic>> flagsFor(Experience e) {
-      final medianPool = db.experiences
-          .where((x) => x.cityId == e.cityId && x.categoryId == e.categoryId && x.id != e.id && x.status == ExperienceStatus.live)
-          .map((x) => x.pricePaise)
-          .toList()
-        ..sort();
+      final medianPool =
+          db.experiences
+              .where((x) => x.cityId == e.cityId && x.categoryId == e.categoryId && x.id != e.id && x.status == ExperienceStatus.live)
+              .map((x) => x.pricePaise)
+              .toList()
+            ..sort();
       final median = medianPool.isEmpty ? null : medianPool[medianPool.length ~/ 2];
       return ReviewLevelDecider.preCheck(
         whatToBring: e.whatToBring,
@@ -1697,61 +2091,67 @@ class SeedBuilder {
     final pottery = _exp['pottery-wheel-bandra']!;
     // Star Host small edit sampled for spot check.
     final potteryV2 = ExperienceVersion(
-        id: vid(pottery.slug, 2),
-        experienceId: pottery.id,
-        version: 2,
-        snapshot: pottery.copyWith(summary: '${pottery.summary} Now with an evening slot on Fridays.').toJson(),
-        changeKind: ChangeKind.smallEdit.dbValue,
-        createdAt: now.subtract(const Duration(hours: 2)));
+      id: vid(pottery.slug, 2),
+      experienceId: pottery.id,
+      version: 2,
+      snapshot: pottery.copyWith(summary: '${pottery.summary} Now with an evening slot on Fridays.').toJson(),
+      changeKind: ChangeKind.smallEdit.dbValue,
+      createdAt: now.subtract(const Duration(hours: 2)),
+    );
     db.experienceVersions.put(potteryV2);
     db.listingReviews.putAll(<ListingReview>[
       ListingReview(
-          id: Ids.seed('lr:fish'),
-          experienceId: fish.id,
-          versionId: vid(fish.slug, 1),
-          level: ReviewLevel.quick,
-          aiFlags: flagsFor(fish),
-          submittedAt: now.subtract(const Duration(hours: 3))),
+        id: Ids.seed('lr:fish'),
+        experienceId: fish.id,
+        versionId: vid(fish.slug, 1),
+        level: ReviewLevel.quick,
+        aiFlags: flagsFor(fish),
+        submittedAt: now.subtract(const Duration(hours: 3)),
+      ),
       ListingReview(
-          id: Ids.seed('lr:sinhagad'),
-          experienceId: sinhagad.id,
-          versionId: vid(sinhagad.slug, 2),
-          level: ReviewLevel.quick,
-          aiFlags: flagsFor(sinhagad),
-          submittedAt: now.subtract(const Duration(hours: 9))),
+        id: Ids.seed('lr:sinhagad'),
+        experienceId: sinhagad.id,
+        versionId: vid(sinhagad.slug, 2),
+        level: ReviewLevel.quick,
+        aiFlags: flagsFor(sinhagad),
+        submittedAt: now.subtract(const Duration(hours: 9)),
+      ),
       ListingReview(
-          id: Ids.seed('lr:pottery'),
-          experienceId: pottery.id,
-          versionId: potteryV2.id,
-          level: ReviewLevel.spotCheck,
-          aiFlags: flagsFor(pottery),
-          submittedAt: now.subtract(const Duration(hours: 2))),
+        id: Ids.seed('lr:pottery'),
+        experienceId: pottery.id,
+        versionId: potteryV2.id,
+        level: ReviewLevel.spotCheck,
+        aiFlags: flagsFor(pottery),
+        submittedAt: now.subtract(const Duration(hours: 2)),
+      ),
       ListingReview(
-          id: Ids.seed('lr:beer'),
-          experienceId: beer.id,
-          versionId: vid(beer.slug, 1),
-          level: ReviewLevel.full,
-          status: ListingReviewStatus.changesRequested,
-          aiFlags: flagsFor(beer),
-          requestedChanges: const <Map<String, dynamic>>[
-            <String, dynamic>{'field': 'meeting_point_name', 'note': 'Add the exact meeting point.'},
-            <String, dynamic>{'field': 'what_to_bring', 'note': 'Add “Government ID (21+)” to what to bring.'},
-            <String, dynamic>{'field': 'description', 'note': 'Describe how you make sure guests get home safely.'},
-          ],
-          reviewerId: SeedIds.asha,
-          decidedAt: now.subtract(const Duration(days: 1)),
-          submittedAt: now.subtract(const Duration(days: 2))),
+        id: Ids.seed('lr:beer'),
+        experienceId: beer.id,
+        versionId: vid(beer.slug, 1),
+        level: ReviewLevel.full,
+        status: ListingReviewStatus.changesRequested,
+        aiFlags: flagsFor(beer),
+        requestedChanges: const <Map<String, dynamic>>[
+          <String, dynamic>{'field': 'meeting_point_name', 'note': 'Add the exact meeting point.'},
+          <String, dynamic>{'field': 'what_to_bring', 'note': 'Add “Government ID (21+)” to what to bring.'},
+          <String, dynamic>{'field': 'description', 'note': 'Describe how you make sure guests get home safely.'},
+        ],
+        reviewerId: SeedIds.asha,
+        decidedAt: now.subtract(const Duration(days: 1)),
+        submittedAt: now.subtract(const Duration(days: 2)),
+      ),
       ListingReview(
-          id: Ids.seed('lr:elephant'),
-          experienceId: elephant.id,
-          versionId: vid(elephant.slug, 1),
-          level: ReviewLevel.quick,
-          status: ListingReviewStatus.rejected,
-          aiFlags: flagsFor(elephant),
-          reviewerId: SeedIds.asha,
-          rejectReason: 'We don’t list animal rides. Elephant rides harm animal welfare and break our community rules.',
-          decidedAt: now.subtract(const Duration(days: 4)),
-          submittedAt: now.subtract(const Duration(days: 5))),
+        id: Ids.seed('lr:elephant'),
+        experienceId: elephant.id,
+        versionId: vid(elephant.slug, 1),
+        level: ReviewLevel.quick,
+        status: ListingReviewStatus.rejected,
+        aiFlags: flagsFor(elephant),
+        reviewerId: SeedIds.asha,
+        rejectReason: 'We don’t list animal rides. Elephant rides harm animal welfare and break our community rules.',
+        decidedAt: now.subtract(const Duration(days: 4)),
+        submittedAt: now.subtract(const Duration(days: 5)),
+      ),
     ]);
   }
 

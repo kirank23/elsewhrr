@@ -13,20 +13,14 @@ _Host _$HostFromJson(Map<String, dynamic> json) => _Host(
   bio: json['bio'] as String?,
   cityId: json['city_id'] as String,
   isStarHost: json['is_star_host'] as bool? ?? false,
-  starHostSince: json['star_host_since'] == null
-      ? null
-      : DateTime.parse(json['star_host_since'] as String),
+  starHostSince: json['star_host_since'] == null ? null : DateTime.parse(json['star_host_since'] as String),
   ratingAvg: (json['rating_avg'] as num?)?.toDouble() ?? 0.0,
   ratingCount: (json['rating_count'] as num?)?.toInt() ?? 0,
   responseMinutesAvg: (json['response_minutes_avg'] as num?)?.toInt(),
   cancellationRateBps: (json['cancellation_rate_bps'] as num?)?.toInt() ?? 0,
   guestsHosted: (json['guests_hosted'] as num?)?.toInt() ?? 0,
   payoutAccountRef: json['payout_account_ref'] as String?,
-  onboardingSteps:
-      (json['onboarding_steps'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(k, e as bool),
-      ) ??
-      const <String, bool>{},
+  onboardingSteps: (json['onboarding_steps'] as Map<String, dynamic>?)?.map((k, e) => MapEntry(k, e as bool)) ?? const <String, bool>{},
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 

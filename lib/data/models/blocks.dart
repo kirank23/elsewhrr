@@ -9,11 +9,7 @@ part 'blocks.g.dart';
 @freezed
 abstract class Block with _$Block {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory Block({
-    required String blockerId,
-    required String blockedId,
-    required DateTime createdAt,
-  }) = _Block;
+  const factory Block({required String blockerId, required String blockedId, required DateTime createdAt}) = _Block;
 
   const Block._();
 

@@ -9,11 +9,7 @@ part 'app_config.g.dart';
 @freezed
 abstract class AppConfig with _$AppConfig {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory AppConfig({
-    required String key,
-    required Object value,
-    required DateTime updatedAt,
-  }) = _AppConfig;
+  const factory AppConfig({required String key, required Object value, required DateTime updatedAt}) = _AppConfig;
 
   const AppConfig._();
 

@@ -9,13 +9,7 @@ part 'story_cards.g.dart';
 @freezed
 abstract class StoryCard with _$StoryCard {
   @JsonSerializable(fieldRename: FieldRename.snake)
-  const factory StoryCard({
-    required String id,
-    required String experienceId,
-    required String title,
-    required String body,
-    String? imageUrl,
-  }) = _StoryCard;
+  const factory StoryCard({required String id, required String experienceId, required String title, required String body, String? imageUrl}) = _StoryCard;
 
   const StoryCard._();
 

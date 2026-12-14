@@ -1,16 +1,318 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../app/routes.dart';
+import '../../core/validators.dart';
+import '../../data/models/models.dart';
+import '../../data/providers.dart';
+import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/customer_providers.dart';
 
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const AppScaffold(
-      topBar: TopBar(title: 'Edit profile'),
-      body: SizedBox.shrink(),
+    final me = ref.watch(meProvider);
+    return AppScaffold(
+      topBar: const TopBar(title: 'Edit profile', fallbackRoute: Routes.profile),
+      body: AsyncView<MeVm?>(
+        value: me,
+        onRetry: () => ref.invalidate(meProvider),
+        isEmpty: (m) => m == null,
+        empty: const EmptyState(icon: Icons.person_off_rounded, title: 'Not signed in', message: 'Log in to edit your profile.'),
+        builder: (context, m) => _Form(profile: m!.profile),
+      ),
+    );
+  }
+}
+
+class _Form extends ConsumerStatefulWidget {
+  const _Form({required this.profile});
+
+  final Profile profile;
+
+  @override
+  ConsumerState<_Form> createState() => _FormState();
+}
+
+class _FormState extends ConsumerState<_Form> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.profile.fullName);
+  late final _username = TextEditingController(text: widget.profile.username);
+  late final _about = TextEditingController(text: widget.profile.about ?? '');
+  late final _email = TextEditingController(text: widget.profile.email ?? '');
+  late final Set<String> _interests = <String>{...widget.profile.interests};
+  late String? _avatar = widget.profile.avatarUrl;
+  Timer? _debounce;
+  bool? _usernameFree;
+  bool _checking = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _name.dispose();
+    _username.dispose();
+    _about.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _onUsername(String v) {
+    _debounce?.cancel();
+    final u = v.trim().toLowerCase();
+    if (u == widget.profile.username || Validators.username(u) != null) {
+      setState(() {
+        _usernameFree = null;
+        _checking = false;
+      });
+      return;
+    }
+    setState(() => _checking = true);
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      final r = await ref.read(profileRepositoryProvider).isUsernameAvailable(u);
+      if (!mounted || _username.text.trim().toLowerCase() != u) return;
+      setState(() {
+        _checking = false;
+        _usernameFree = r.valueOrNull;
+      });
+    });
+  }
+
+  Future<void> _pickPhoto() async {
+    if (kIsWeb) {
+      Toast.show(context, 'Photo upload works in the mobile app.');
+      return;
+    }
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
+      if (file == null || !mounted) return;
+      setState(() => _avatar = Uri.file(file.path).toString());
+    } on PlatformException {
+      if (mounted) Toast.show(context, 'Allow photo access in Settings to choose a picture.', kind: ToastKind.error);
+    }
+  }
+
+  Future<void> _changePhone() async {
+    final done = await BottomSheetX.show<bool>(context, title: 'Change phone number', builder: (_) => const _PhoneChange());
+    if (done == true && mounted) Toast.show(context, 'Phone number updated', kind: ToastKind.success);
+  }
+
+  Future<void> _save() async {
+    if (!(_form.currentState?.validate() ?? false)) return;
+    if (_usernameFree == false) {
+      Toast.show(context, 'That username is taken', kind: ToastKind.error);
+      return;
+    }
+    setState(() => _saving = true);
+    final r = await ref
+        .read(profileRepositoryProvider)
+        .update(
+          fullName: _name.text.trim(),
+          username: _username.text.trim().toLowerCase(),
+          about: _about.text.trim(),
+          email: _email.text.trim(),
+          avatarUrl: _avatar,
+          interests: _interests.toList(),
+        );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    r.fold((_) {
+      Toast.show(context, 'Profile saved', kind: ToastKind.success);
+      context.canPop() ? context.pop() : context.go(Routes.profile);
+    }, (f) => Toast.show(context, f.message, kind: ToastKind.error));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[];
+    final p = widget.profile;
+    Widget? usernameSuffix;
+    if (_checking) {
+      usernameSuffix = const Padding(
+        padding: EdgeInsets.all(AppSpacing.md),
+        child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.muted)),
+      );
+    } else if (_usernameFree == true) {
+      usernameSuffix = const Icon(Icons.check_circle_rounded, color: AppColors.success, semanticLabel: 'Available');
+    } else if (_usernameFree == false) {
+      usernameSuffix = const Icon(Icons.error_rounded, color: AppColors.danger, semanticLabel: 'Taken');
+    }
+    return Form(
+      key: _form,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+        children: <Widget>[
+          ContentWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Stack(
+                    children: <Widget>[
+                      Avatar(name: _name.text, url: _avatar, size: AppSizes.avatarXl),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: AppIconButton(icon: Icons.photo_camera_rounded, label: 'Change photo', filled: true, onPressed: _pickPhoto),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_avatar != null)
+                  Center(
+                    child: AppButton.ghost(label: 'Remove photo', size: AppButtonSize.small, onPressed: () => setState(() => _avatar = null)),
+                  ),
+                const SizedBox(height: AppSpacing.xl),
+                AppTextField(
+                  label: 'Name',
+                  controller: _name,
+                  validator: Validators.name,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField(
+                  label: 'Username',
+                  controller: _username,
+                  prefixText: '@',
+                  validator: Validators.username,
+                  onChanged: _onUsername,
+                  suffix: usernameSuffix,
+                  errorText: _usernameFree == false ? 'Taken. Try adding a number.' : null,
+                  helper: _usernameFree == true ? 'Available' : 'Friends find you with this. Lowercase letters, numbers, dots, underscores.',
+                  inputFormatters: <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9_.]')), LengthLimitingTextInputFormatter(20)],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField(label: 'About you', controller: _about, hint: 'Weekend trekker, chai enthusiast…', maxLines: 3, minLines: 2, maxLength: 160),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField(
+                  label: 'Email (for invoices)',
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: Validators.email,
+                  autofillHints: const <String>[AutofillHints.email],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text('Phone', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: AppSpacing.xs),
+                AppCard(
+                  shadow: false,
+                  border: Border.all(color: AppColors.line),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(child: Text(p.phoneE164 ?? 'No phone number', style: AppText.body)),
+                      AppButton.ghost(label: 'Change', size: AppButtonSize.small, onPressed: _changePhone),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text('Interests', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: <Widget>[
+                    for (final c in categories)
+                      AppChip(
+                        label: c.name,
+                        icon: AppIcons.of(c.icon),
+                        selected: _interests.contains(c.id),
+                        onTap: () => setState(() => _interests.contains(c.id) ? _interests.remove(c.id) : _interests.add(c.id)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                AppButton(label: 'Save', loading: _saving, onPressed: _saving ? null : _save),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhoneChange extends ConsumerStatefulWidget {
+  const _PhoneChange();
+
+  @override
+  ConsumerState<_PhoneChange> createState() => _PhoneChangeState();
+}
+
+class _PhoneChangeState extends ConsumerState<_PhoneChange> {
+  final _form = GlobalKey<FormState>();
+  final _phone = TextEditingController();
+  bool _codeSent = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify(String code) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await ref.read(profileRepositoryProvider).changePhone(newPhone: _phone.text, otp: code);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    r.fold((_) => Navigator.of(context).pop(true), (f) => setState(() => _error = f.message));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.md, AppSpacing.xxl, AppSpacing.xl),
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (!_codeSent) ...<Widget>[
+                AppTextField(
+                  label: 'New mobile number',
+                  controller: _phone,
+                  prefixText: '+91  ',
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  validator: Validators.phone,
+                  autofocus: true,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                AppButton(
+                  label: 'Send code',
+                  onPressed: () {
+                    if (_form.currentState?.validate() ?? false) setState(() => _codeSent = true);
+                  },
+                ),
+              ] else ...<Widget>[
+                Text('Enter the code we sent to +91 ${_phone.text}. (Demo: 123456)', style: AppText.bodyMuted),
+                const SizedBox(height: AppSpacing.lg),
+                OtpField(onCompleted: _verify, hasError: _error != null, enabled: !_busy),
+                if (_error != null) ...<Widget>[const SizedBox(height: AppSpacing.sm), Text(_error!, style: AppText.small.copyWith(color: AppColors.danger))],
+                const SizedBox(height: AppSpacing.lg),
+                AppButton.ghost(label: 'Use a different number', expand: true, onPressed: () => setState(() => _codeSent = false)),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

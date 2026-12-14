@@ -216,7 +216,12 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           onToggle: () => setState(() => _expanded = _expanded == 'bank' ? null : 'bank'),
           child: Column(
             children: <Widget>[
-              for (final b in _banks) _Row(label: b, icon: Icons.account_balance_outlined, onTap: () => _pay(_Method(PaymentMethodType.netbanking, b, Icons.account_balance_outlined))),
+              for (final b in _banks)
+                _Row(
+                  label: b,
+                  icon: Icons.account_balance_outlined,
+                  onTap: () => _pay(_Method(PaymentMethodType.netbanking, b, Icons.account_balance_outlined)),
+                ),
             ],
           ),
         ),
@@ -227,7 +232,8 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           onToggle: () => setState(() => _expanded = _expanded == 'wallet' ? null : 'wallet'),
           child: Column(
             children: <Widget>[
-              for (final w in _wallets) _Row(label: w, icon: Icons.wallet_outlined, onTap: () => _pay(_Method(PaymentMethodType.wallet, w, Icons.wallet_outlined))),
+              for (final w in _wallets)
+                _Row(label: w, icon: Icons.wallet_outlined, onTap: () => _pay(_Method(PaymentMethodType.wallet, w, Icons.wallet_outlined))),
             ],
           ),
         ),
@@ -237,7 +243,9 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           children: <Widget>[
             Icon(Icons.lock_outline, size: AppSizes.iconSm, color: AppColors.muted),
             SizedBox(width: AppSpacing.xs),
-            Flexible(child: Text('Test mode · no real money moves', style: AppText.smallMuted, textAlign: TextAlign.center)),
+            Flexible(
+              child: Text('Test mode · no real money moves', style: AppText.smallMuted, textAlign: TextAlign.center),
+            ),
           ],
         ),
       ],
@@ -263,7 +271,12 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
         const SizedBox(height: AppSpacing.xl),
         AppButton(key: const Key('gateway_success'), label: 'Success', icon: Icons.check_circle_outline, onPressed: () => _finish(PaymentOutcomeKind.success)),
         const SizedBox(height: AppSpacing.md),
-        AppButton.secondary(key: const Key('gateway_pending'), label: 'Pending', icon: Icons.hourglass_bottom, onPressed: () => _finish(PaymentOutcomeKind.pending)),
+        AppButton.secondary(
+          key: const Key('gateway_pending'),
+          label: 'Pending',
+          icon: Icons.hourglass_bottom,
+          onPressed: () => _finish(PaymentOutcomeKind.pending),
+        ),
         const SizedBox(height: AppSpacing.md),
         AppButton(
           key: const Key('gateway_failure'),
@@ -295,7 +308,8 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
         AppButton(
           label: 'Close',
           variant: AppButtonVariant.ghost,
-          onPressed: () => Navigator.of(context).pop(PaymentOutcome(PaymentOutcomeKind.failure, method: _method?.type.dbValue, failureReason: 'Payment declined by bank')),
+          onPressed: () =>
+              Navigator.of(context).pop(PaymentOutcome(PaymentOutcomeKind.failure, method: _method?.type.dbValue, failureReason: 'Payment declined by bank')),
         ),
       ],
     );
@@ -350,7 +364,11 @@ class _Processing extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const SizedBox(width: 56, height: 56, child: CircularProgressIndicator(strokeWidth: 4, color: AppColors.ink, backgroundColor: AppColors.line)),
+            const SizedBox(
+              width: 56,
+              height: 56,
+              child: CircularProgressIndicator(strokeWidth: 4, color: AppColors.ink, backgroundColor: AppColors.line),
+            ),
             const SizedBox(height: AppSpacing.xl),
             const Text('Processing payment…', style: AppText.h3, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.xs),
@@ -376,7 +394,10 @@ class _Tile extends StatelessWidget {
       label: 'Pay with $label',
       child: Material(
         color: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdR, side: BorderSide(color: AppColors.line)),
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.mdR,
+          side: BorderSide(color: AppColors.line),
+        ),
         child: InkWell(
           borderRadius: AppRadii.mdR,
           onTap: onTap,
@@ -431,7 +452,12 @@ class _Section extends StatelessWidget {
         AnimatedSize(
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state,
           curve: AppDurations.enter,
-          child: expanded ? Padding(padding: const EdgeInsets.only(bottom: AppSpacing.lg), child: child) : const SizedBox(width: double.infinity),
+          child: expanded
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  child: child,
+                )
+              : const SizedBox(width: double.infinity),
         ),
         const Divider(height: 1, color: AppColors.line),
       ],

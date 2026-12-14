@@ -66,11 +66,9 @@ class MockAi {
       if (items.isEmpty) break;
       items.sort((a, b) => a.slot.slot.startsAt.compareTo(b.slot.slot.startsAt));
       final total = items.fold<int>(0, (a, i) => a + (i.slot.deal?.dealPricePaise ?? i.card.experience.pricePaise));
-      plans.add(WeekendPlan(
-        title: titles[p],
-        summary: '${items.map((i) => i.card.experience.title).join(' + ')} · ${Money.format(total)} per person',
-        items: items,
-      ));
+      plans.add(
+        WeekendPlan(title: titles[p], summary: '${items.map((i) => i.card.experience.title).join(' + ')} · ${Money.format(total)} per person', items: items),
+      );
     }
     return plans;
   }
@@ -121,7 +119,10 @@ class MockAi {
       'art': 'art',
       'night': 'evening',
     };
-    final tags = <String>{for (final e in keywordTags.entries) if (lower.contains(e.key)) e.value}.toList();
+    final tags = <String>{
+      for (final e in keywordTags.entries)
+        if (lower.contains(e.key)) e.value,
+    }.toList();
     if (categoryId != null && !tags.contains(categoryId)) tags.add(categoryId);
     final inclusions = <String>[
       'Local host',
@@ -162,7 +163,36 @@ class MockAi {
   }
 
   static const Set<String> _stop = <String>{
-    'the', 'a', 'an', 'is', 'are', 'my', 'i', 'to', 'of', 'and', 'for', 'in', 'on', 'it', 'can', 'how', 'what', 'do', 'does', 'with', 'me', 'when', 'why', 'will', 'be', 'was', 'have', 'has', 'you', 'your',
+    'the',
+    'a',
+    'an',
+    'is',
+    'are',
+    'my',
+    'i',
+    'to',
+    'of',
+    'and',
+    'for',
+    'in',
+    'on',
+    'it',
+    'can',
+    'how',
+    'what',
+    'do',
+    'does',
+    'with',
+    'me',
+    'when',
+    'why',
+    'will',
+    'be',
+    'was',
+    'have',
+    'has',
+    'you',
+    'your',
   };
 
   Set<String> _tokens(String s) => s
