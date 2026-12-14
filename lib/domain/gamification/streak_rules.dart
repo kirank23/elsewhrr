@@ -46,7 +46,7 @@ abstract final class StreakRules {
     final gap = monthsBetween(s.lastMonth!, month);
     if (gap <= 0) return s; // same month (or out-of-order event)
     int current;
-    var freezes = s.freezesLeft;
+    var freezes = _freezesIn(s, month);
     if (gap == 1) {
       current = s.currentMonths + 1;
     } else if (gap == 2 && freezes > 0) {
@@ -55,8 +55,6 @@ abstract final class StreakRules {
     } else {
       current = 1;
     }
-    // A fresh freeze each January.
-    if (month.month == 1 && s.lastMonth!.year < month.year) freezes = freezes < 1 ? 1 : freezes;
     return StreakState(
       currentMonths: current,
       bestMonths: current > s.bestMonths ? current : s.bestMonths,
@@ -71,7 +69,13 @@ abstract final class StreakRules {
     if (s.lastMonth == null) return 0;
     final gap = monthsBetween(s.lastMonth!, monthOf(now));
     if (gap <= 1) return s.currentMonths;
-    if (gap == 2 && s.freezesLeft > 0) return s.currentMonths;
+    if (gap == 2 && _freezesIn(s, monthOf(now)) > 0) return s.currentMonths;
     return 0;
+  }
+
+  /// Freezes available in [month]'s calendar year: one fresh freeze per year.
+  static int _freezesIn(StreakState s, DateTime month) {
+    if (s.lastMonth != null && month.year > s.lastMonth!.year && s.freezesLeft < 1) return 1;
+    return s.freezesLeft;
   }
 }

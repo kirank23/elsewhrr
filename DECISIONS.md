@@ -61,3 +61,10 @@ jaipur-bazaar-food-trail.jpg           amber-elephant-ride.jpg
 fontainhas-latin-quarter-walk.jpg      divar-island-cycling.jpg
 chorao-mangrove-kayaking.jpg           goan-home-cooking-assagao.jpg
 ```
+
+## Milestone 2: Domain logic
+
+- **Streak freezes refresh per calendar year.** Each year you get one fresh freeze, applied when the next check-in or display falls in a later year than the last check-in. Before this fix, a freeze could only be restored by a January check-in, so a Dec → Feb gap broke the streak even though the year's freeze was unused.
+- **Seasonal badge window** is checked on IST month (June–September) instead of exact dates, so the seed's monsoon dates stay valid every year.
+- **Partial-cancellation refunds go to the organiser** (cash first, then credits). When a promo stops qualifying, the lost discount is shown before confirming. Friends who already paid keep their shares; the organiser absorbs the change.
+- **Domain tests share fixtures** (`test/domain/fixtures.dart`) that build models with sensible defaults, so each test states only what it is about.
