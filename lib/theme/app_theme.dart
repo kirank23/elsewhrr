@@ -54,6 +54,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: AppText.family,
+      fontFamilyFallback: AppText.fallback,
       textTheme: textTheme,
       primaryTextTheme: textTheme,
       scaffoldBackgroundColor: AppColors.background,

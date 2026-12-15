@@ -1,17 +1,47 @@
-# experiences
+# Wanderture
 
-A new Flutter project.
+A Flutter marketplace for offbeat local experiences in India: customer app, host mode and admin panel in one codebase. This is an investor demo. It runs fully offline on mock data and a mock payment gateway.
 
-## Getting Started
+## Run it
 
-This project is a starting point for a Flutter application.
+```sh
+flutter pub get
+dart run build_runner build -d
+flutter run                 # add -d chrome for web
+```
 
-A few resources to get you started if this is your first Flutter project:
+Built with Flutter 3.47.2. Use the Dart SDK that ships with Flutter.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- **Sign in:** any 10-digit mobile number, OTP `123456`.
+- **Demo controls:** long-press the version line in Profile three times, or open `/demo`. Switch user, time travel, trigger events, simulate errors, reset data.
+- **Walkthrough:** [DEMO_SCRIPT.md](DEMO_SCRIPT.md), about 7 minutes.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Test
+
+```sh
+flutter analyze
+flutter test                                    # everything, including goldens (macOS)
+flutter test --exclude-tags golden              # other operating systems
+flutter test --update-goldens --tags golden     # regenerate goldens
+flutter test integration_test/demo_flow_test.dart -d DEVICE_ID
+flutter drive --profile --driver=test_driver/integration_test.dart \
+  --target=integration_test/performance_test.dart -d DEVICE_ID    # frame times
+```
+
+## Release builds
+
+```sh
+flutter build apk --release
+flutter build web --release --no-web-resources-cdn
+```
+
+`--no-web-resources-cdn` serves CanvasKit from the build itself, so the web app makes no outside requests.
+
+## Where things are
+
+- [BUILD_PROMPT.md](BUILD_PROMPT.md): the full spec
+- [DECISIONS.md](DECISIONS.md): decisions and deviations, by milestone
+- [docs/screenshots/](docs/screenshots): 10 key screens on phone and tablet
+- `lib/domain/`: business rules in pure Dart
+- `lib/data/providers.dart`: the only place that binds repositories to their mock implementations
+- `supabase/migrations/`: the Postgres schema the models are generated from (`python3 tool/gen_models.py`)

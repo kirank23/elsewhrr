@@ -62,14 +62,14 @@ class ExperienceCard extends StatelessWidget {
       child: Semantics(
         button: true,
         label: _semantic,
-        child: Material(
-          color: AppColors.surface,
-          borderRadius: AppRadii.cardR,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Ink(
-              decoration: const BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
+          child: Material(
+            color: AppColors.surface,
+            borderRadius: AppRadii.cardR,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
               child: LayoutBuilder(
                 builder: (context, c) {
                   // In a fixed-height strip or grid cell the image absorbs the
@@ -156,75 +156,77 @@ class ExperienceCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: _semantic,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardR,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Ink(
-            decoration: const BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                SizedBox(
-                  width: 104,
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: ExperienceImage(
-                      url: vm.coverImage,
-                      categoryId: vm.category.id,
-                      alt: e.title,
-                      heroTag: experienceHeroTag(e.id, heroScope),
-                      borderRadius: AppRadii.mdR,
-                      cacheWidth: 320,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: AppRadii.cardR,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SizedBox(
+                    width: 104,
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: ExperienceImage(
+                        url: vm.coverImage,
+                        categoryId: vm.category.id,
+                        alt: e.title,
+                        heroTag: experienceHeroTag(e.id, heroScope),
+                        borderRadius: AppRadii.mdR,
+                        cacheWidth: 320,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        if (vm.percentOff != null || vm.questName != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                            child: Wrap(
-                              spacing: AppSpacing.xs,
-                              runSpacing: AppSpacing.xs,
-                              children: <Widget>[
-                                if (vm.percentOff != null) StatusPill(label: '${vm.percentOff}% off', color: AppColors.sun, icon: Icons.bolt_rounded),
-                                if (vm.questName != null) StatusPill(label: vm.questName!, color: AppColors.skyLight, icon: Icons.flag_rounded),
-                              ],
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          if (vm.percentOff != null || vm.questName != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                              child: Wrap(
+                                spacing: AppSpacing.xs,
+                                runSpacing: AppSpacing.xs,
+                                children: <Widget>[
+                                  if (vm.percentOff != null) StatusPill(label: '${vm.percentOff}% off', color: AppColors.sun, icon: Icons.bolt_rounded),
+                                  if (vm.questName != null) StatusPill(label: vm.questName!, color: AppColors.skyLight, icon: Icons.flag_rounded),
+                                ],
+                              ),
                             ),
+                          Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(_when, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise),
+                              ),
+                              if (e.ratingCount > 0) RatingStars(rating: e.ratingAvg, size: 12),
+                            ],
                           ),
-                        Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(_when, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: AppSpacing.xs),
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise),
-                            ),
-                            if (e.ratingCount > 0) RatingStars(rating: e.ratingAvg, size: 12),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (onWishlist != null)
-                  AppIconButton(
-                    icon: vm.isWishlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    color: vm.isWishlisted ? AppColors.danger : AppColors.ink,
-                    label: vm.isWishlisted ? 'Remove from wishlist' : 'Save to wishlist',
-                    onPressed: onWishlist,
-                  ),
-              ],
+                  if (onWishlist != null)
+                    AppIconButton(
+                      icon: vm.isWishlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      color: vm.isWishlisted ? AppColors.danger : AppColors.ink,
+                      label: vm.isWishlisted ? 'Remove from wishlist' : 'Save to wishlist',
+                      onPressed: onWishlist,
+                    ),
+                ],
+              ),
             ),
           ),
         ),

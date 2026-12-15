@@ -159,6 +159,11 @@ void main() {
     expect(db.hostApplications.where((a) => a.status == HostApplicationStatus.submitted || a.status == HostApplicationStatus.trialScheduled).length, 2);
   });
 
+  test('nothing was booked or paid in the future', () {
+    expect(db.bookings.where((x) => x.createdAt.isAfter(b.now)), isEmpty);
+    expect(db.payments.where((x) => x.createdAt.isAfter(b.now)), isEmpty);
+  });
+
   test('slot seat counts match bookings', () {
     for (final s in db.slots.all) {
       final booked = db.bookings

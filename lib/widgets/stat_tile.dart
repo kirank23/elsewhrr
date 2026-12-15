@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'app_card.dart';
 
 /// KPI tile: label, big value, optional caption and icon.
 class StatTile extends StatelessWidget {
@@ -17,35 +18,28 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
-      child: Material(
+      child: AppCard(
         color: color,
-        borderRadius: AppRadii.cardR,
-        child: InkWell(
-          borderRadius: AppRadii.cardR,
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: const BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+        onTap: onTap,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    if (icon != null) ...<Widget>[Icon(icon, size: AppSizes.iconSm, color: AppColors.muted), const SizedBox(width: AppSpacing.xs)],
-                    Expanded(child: Text(label, style: AppText.caption, maxLines: 2)),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(value, style: AppText.stat),
-                ),
-                if (caption != null) ...<Widget>[const SizedBox(height: AppSpacing.xs), Text(caption!, style: AppText.caption.copyWith(color: captionColor))],
+                if (icon != null) ...<Widget>[Icon(icon, size: AppSizes.iconSm, color: AppColors.muted), const SizedBox(width: AppSpacing.xs)],
+                Expanded(child: Text(label, style: AppText.caption, maxLines: 2)),
               ],
             ),
-          ),
+            const SizedBox(height: AppSpacing.sm),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: AppText.stat),
+            ),
+            if (caption != null) ...<Widget>[const SizedBox(height: AppSpacing.xs), Text(caption!, style: AppText.caption.copyWith(color: captionColor))],
+          ],
         ),
       ),
     );

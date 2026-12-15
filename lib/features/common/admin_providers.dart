@@ -68,3 +68,7 @@ final adminLegalProvider = FutureProvider.autoDispose<List<LegalDocument>>(
 final cityExperiencesProvider = FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>(
   (ref, cityId) => fetchCached(ref, 'city-exp:$cityId', () => ref.read(experienceRepositoryProvider).search(ExperienceQuery(cityId: cityId))),
 );
+
+final hostNamesProvider = FutureProvider.autoDispose<Map<String, String>>(
+  (ref) => fetchCached(ref, 'host-names', () => ref.read(adminRepositoryProvider).hostNames()),
+);

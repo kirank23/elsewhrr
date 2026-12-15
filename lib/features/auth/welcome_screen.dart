@@ -39,7 +39,9 @@ class WelcomeScreen extends StatelessWidget {
                         child: const Icon(Icons.explore_rounded, color: AppColors.sun),
                       ),
                       const SizedBox(width: AppSpacing.md),
-                      Text(l.appName, style: AppText.h2),
+                      Flexible(
+                        child: Text(l.appName, style: AppText.h2, overflow: TextOverflow.ellipsis),
+                      ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xxl),

@@ -179,6 +179,8 @@ void main() {
     await signIn(b, SeedIds.asha);
     final a = MockAdminRepository(b, f);
     final o = await ok(a.overview());
+    expect(o.gmvDaily.fold<int>(0, (t, p) => t + p.value), o.gmv30dPaise, reason: 'GMV tile matches its chart');
+    expect(o.bookingsDaily.fold<int>(0, (t, p) => t + p.value), o.bookings30d, reason: 'bookings tile matches its chart');
     expect(o.pendingReviews, 3);
     expect(o.gmvDaily.length, 30);
     expect(await first(a.watchApplications()), isNotEmpty);

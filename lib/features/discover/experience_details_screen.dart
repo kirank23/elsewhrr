@@ -563,7 +563,10 @@ class _HostCard extends StatelessWidget {
                   children: <Widget>[
                     Text('Hosted by ${h.displayName}', style: AppText.title),
                     const SizedBox(height: AppSpacing.xxs),
-                    Text('${h.ratingAvg.toStringAsFixed(2)} ★ · ${h.ratingCount} reviews · ${h.guestsHosted} guests', style: AppText.caption),
+                    Text(
+                      '${h.ratingAvg.toStringAsFixed(1)} ★ · ${Money.groupIndian(h.ratingCount)} reviews · ${Money.groupIndian(h.guestsHosted)} guests',
+                      style: AppText.caption,
+                    ),
                     if (h.isStarHost) ...<Widget>[const SizedBox(height: AppSpacing.xs), const StatusPill(label: 'Star Host', icon: Icons.star_rounded)],
                   ],
                 ),

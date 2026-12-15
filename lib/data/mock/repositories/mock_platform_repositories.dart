@@ -441,12 +441,13 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   @override
   Future<AppResult<AdminOverviewVm>> overview() => run(() {
     _admin();
-    final from = now.subtract(const Duration(days: 30));
-    final recent = db.bookings.where((b) => _paid(b) && b.createdAt.isAfter(from));
-    final gmv = recent.fold<int>(0, (a, b) => a + b.totalPaise);
-    final commission = recent.fold<int>(0, (a, b) => a + b.commissionPaise);
+    // 30 whole IST days including today, so the totals match the daily charts.
     final ist = now.ist;
     final today = fromIst(ist.year, ist.month, ist.day);
+    final from = today.subtract(const Duration(days: 29));
+    final recent = db.bookings.where((b) => _paid(b) && !b.createdAt.isBefore(from) && !b.createdAt.isAfter(now)).toList();
+    final gmv = recent.fold<int>(0, (a, b) => a + b.totalPaise);
+    final commission = recent.fold<int>(0, (a, b) => a + b.commissionPaise);
     final gmvDaily = <KpiPoint>[];
     final countDaily = <KpiPoint>[];
     for (int i = 29; i >= 0; i--) {
@@ -782,6 +783,12 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     }
     _audit('broadcast.send', 'cities', cityId, after: <String, dynamic>{'title': title.trim(), 'recipients': users.length});
     return users.length;
+  });
+
+  @override
+  Future<AppResult<Map<String, String>>> hostNames() => run(() {
+    _admin();
+    return <String, String>{for (final h in db.hosts.all) h.id: h.displayName};
   });
 
   @override

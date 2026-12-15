@@ -1539,7 +1539,7 @@ class SeedBuilder {
             userKey: k,
             slot: slot,
             guestNames: names,
-            createdAt: slot.startsAt.subtract(Duration(days: 1 + _r.nextInt(12), hours: _r.nextInt(12))),
+            createdAt: _bookedBefore(slot.startsAt, Duration(days: 1 + _r.nextInt(12), hours: _r.nextInt(12))),
             checkIn: _r.nextDouble() > 0.04,
             promoCode: !past ? null : (_r.nextDouble() < 0.06 && g >= 4 ? 'GROUP4' : null),
           );
@@ -1551,6 +1551,13 @@ class SeedBuilder {
         }
       }
     }
+  }
+
+  /// When a booking was made: [lead] before the session, but never in the
+  /// future. Sessions weeks away were booked [lead] ago instead.
+  DateTime _bookedBefore(DateTime start, Duration lead) {
+    final at = start.subtract(lead);
+    return at.isAfter(now) ? now.subtract(lead) : at;
   }
 
   static const List<String> _guestFirstNames = <String>['Aarav', 'Ishita', 'Kunal', 'Sana', 'Rhea', 'Yash', 'Mira', 'Tara', 'Omar', 'Kiara', 'Nakul', 'Esha'];

@@ -7,35 +7,60 @@ abstract class Clock {
   DateTime now();
 }
 
+/// A clock the demo can move (Demo controls → Time travel).
+abstract interface class TimeTravel {
+  /// How far the clock has travelled from its base time.
+  Duration get offset;
+  void travel(Duration by);
+
+  /// Moves the clock so that `now()` returns [target].
+  void setTo(DateTime target);
+  void reset();
+}
+
 /// Real wall clock plus an adjustable offset (demo time travel).
-class DemoClock implements Clock {
+class DemoClock implements Clock, TimeTravel {
   DemoClock({this.offset = Duration.zero, DateTime Function()? source}) : _source = source ?? DateTime.now;
 
-  /// How far the demo has travelled from real time.
+  @override
   Duration offset;
   final DateTime Function() _source;
 
   @override
   DateTime now() => _source().toUtc().add(offset);
 
+  @override
   void travel(Duration by) => offset += by;
 
-  /// Moves the clock so that [now] returns [target].
+  @override
   void setTo(DateTime target) => offset += target.toUtc().difference(now());
 
+  @override
   void reset() => offset = Duration.zero;
 }
 
-/// A clock frozen at a fixed instant (tests).
-class FixedClock implements Clock {
-  FixedClock(DateTime at) : _at = at.toUtc();
+/// A clock frozen at a fixed instant (tests). Time travel moves it too.
+class FixedClock implements Clock, TimeTravel {
+  FixedClock(DateTime at) : _base = at.toUtc();
 
-  DateTime _at;
+  final DateTime _base;
 
   @override
-  DateTime now() => _at;
+  Duration offset = Duration.zero;
 
-  void advance(Duration d) => _at = _at.add(d);
+  @override
+  DateTime now() => _base.add(offset);
+
+  void advance(Duration d) => offset += d;
+
+  @override
+  void travel(Duration by) => offset += by;
+
+  @override
+  void setTo(DateTime target) => offset = target.toUtc().difference(_base);
+
+  @override
+  void reset() => offset = Duration.zero;
 }
 
 /// The app-wide clock. Overridden in tests with [FixedClock].

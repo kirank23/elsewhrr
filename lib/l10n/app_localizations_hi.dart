@@ -40,7 +40,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get welcomeTitle => 'स्थानीय लोगों के साथ अनोखे अनुभव';
 
   @override
-  String get welcomeSubtitle => 'सूर्योदय की सैर, मानसून ट्रेक, घर का खाना और भारत की छिपी गलियाँ।';
+  String get welcomeSubtitle =>
+      'सूर्योदय की सैर, मानसून ट्रेक, घर का खाना और भारत की छिपी गलियाँ।';
 
   @override
   String get getStarted => 'शुरू करें';
@@ -90,7 +91,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String seatsLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count सीटें बची हैं', one: '1 सीट बची है');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count सीटें बची हैं',
+      one: '1 सीट बची है',
+    );
     return '$_temp0';
   }
 

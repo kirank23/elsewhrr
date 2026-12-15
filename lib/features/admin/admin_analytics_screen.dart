@@ -43,7 +43,10 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Top experiences by GMV', padding: EdgeInsets.zero),
+              const SectionHeader(
+                title: 'Top experiences by GMV',
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               AppCard(
                 child: Column(
                   children: <Widget>[
@@ -74,7 +77,10 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Loss-making bookings', padding: EdgeInsets.zero),
+              const SectionHeader(
+                title: 'Loss-making bookings',
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               const Text('Where promo and credits cost more than the commission earned.', style: AppText.caption),
               const SizedBox(height: AppSpacing.sm),
               if (a.lossMaking.isEmpty)
@@ -89,7 +95,10 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                     onTap: () => context.push(Routes.adminBooking(b.booking.id)),
                   ),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Listings leaning on deals', padding: EdgeInsets.zero),
+              const SectionHeader(
+                title: 'Listings leaning on deals',
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               const Text('More than half their recent bookings came from last-minute deals.', style: AppText.caption),
               const SizedBox(height: AppSpacing.sm),
               if (a.overusingDeals.isEmpty)

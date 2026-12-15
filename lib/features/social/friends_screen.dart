@@ -112,12 +112,18 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             if (list.isNotEmpty) ...<Widget>[
-                              const SectionHeader(title: 'Waiting for you', padding: EdgeInsets.zero),
+                              const SectionHeader(
+                                title: 'Waiting for you',
+                                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                              ),
                               for (final p in list) PersonTile(key: ValueKey<String>('in-${p.profile.id}'), person: p),
                               const SizedBox(height: AppSpacing.lg),
                             ],
                             if (outgoing.isNotEmpty) ...<Widget>[
-                              const SectionHeader(title: 'Sent', padding: EdgeInsets.zero),
+                              const SectionHeader(
+                                title: 'Sent',
+                                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                              ),
                               for (final p in outgoing) PersonTile(key: ValueKey<String>('out-${p.profile.id}'), person: p),
                             ],
                           ],

@@ -177,7 +177,10 @@ class _DetailState extends ConsumerState<_Detail> {
           ),
         ],
         const SizedBox(height: AppSpacing.xl),
-        SectionHeader(title: live == null ? 'Submitted listing' : 'Changes (${changed.length})', padding: EdgeInsets.zero),
+        SectionHeader(
+          title: live == null ? 'Submitted listing' : 'Changes (${changed.length})',
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        ),
         AppCard(
           padding: EdgeInsets.zero,
           child: Column(

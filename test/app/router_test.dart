@@ -104,7 +104,7 @@ void main() {
     expect(await visit(tester, router, 'wanderture://experience/koli-village-sunrise-walk'), Routes.experience('koli-village-sunrise-walk'));
     expect(Routes.fromDeepLink('https://wanderture.in/pay/abc'), '/pay/abc');
     expect(await visit(tester, router, '/no/such/page'), '/no/such/page');
-    expect(find.text('Not found'), findsWidgets);
+    expect(find.text('This trail goes nowhere'), findsWidgets);
   });
 
   testWidgets('host routes all render (Ravi)', (tester) async {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -151,7 +152,7 @@ class _BoardRow extends StatelessWidget {
               Expanded(
                 child: Text(entry.isMe ? 'You' : entry.profile.fullName, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              Text('${entry.xp} XP', style: AppText.bodyStrong),
+              Text('${Money.groupIndian(entry.xp)} XP', style: AppText.bodyStrong),
             ],
           ),
         ),

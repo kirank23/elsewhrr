@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../core/app_info.dart';
+import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
@@ -118,7 +119,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: StatTile(label: 'XP', value: '${p.xp}', onTap: () => context.push(Routes.levels)),
+                          child: StatTile(label: 'XP', value: Money.groupIndian(p.xp), onTap: () => context.push(Routes.levels)),
                         ),
                       ],
                     ),

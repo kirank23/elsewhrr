@@ -147,5 +147,8 @@ abstract interface class AdminRepository {
   Future<AppResult<int>> broadcast({required String cityId, required String title, required String body, required String deepLink});
 
   Future<AppResult<AnalyticsVm>> analytics();
+
+  /// Host id → display name, for labelling host-specific rows.
+  Future<AppResult<Map<String, String>>> hostNames();
   Stream<List<AuditVm>> watchAudit();
 }

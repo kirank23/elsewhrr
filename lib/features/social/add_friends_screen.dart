@@ -142,7 +142,10 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                const SectionHeader(title: 'People you went with', padding: EdgeInsets.zero),
+                const SectionHeader(
+                  title: 'People you went with',
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                ),
                 AsyncView<List<PersonVm>>(
                   value: wentWith,
                   onRetry: () => ref.invalidate(peopleYouWentWithProvider),

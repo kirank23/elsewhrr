@@ -157,7 +157,12 @@ class _ListingCard extends StatelessWidget {
                 Wrap(
                   children: <Widget>[
                     if (canSchedule)
-                      AppButton.ghost(label: 'Calendar', icon: Icons.calendar_month_rounded, size: AppButtonSize.small, onPressed: () => context.push(Routes.calendar(e.id))),
+                      AppButton.ghost(
+                        label: 'Calendar',
+                        icon: Icons.calendar_month_rounded,
+                        size: AppButtonSize.small,
+                        onPressed: () => context.push(Routes.calendar(e.id)),
+                      ),
                     AppButton.ghost(label: 'Edit', size: AppButtonSize.small, onPressed: () => context.push(Routes.editListing(e.id))),
                   ],
                 ),

@@ -140,3 +140,17 @@ chorao-mangrove-kayaking.jpg           goan-home-cooking-assagao.jpg
   - An agent reply is stored and audited.
 
   Fixed along the way: overflows at 320 dp on the Listings card footer, the host applications header and checklist, and the payouts action row.
+
+## Milestone 7: Demo polish
+
+- **The web build is fully offline.** Flutter web normally fetches CanvasKit and missing glyphs from Google. Release builds use `--no-web-resources-cdn`, and the app bundles Noto Sans Devanagari (Hindi, Marathi) plus small subsets for the Tamil, Telugu, Kannada and Bengali language names and the few emoji we show (all OFL). A walk through 13 screens in Chrome with every outside host blocked made no outside requests. If copy adds a new emoji or script, extend the subset in `assets/fonts/` and `AppText.fallback`.
+- **Seed bookings are never dated in the future.** Bookings for sessions weeks away used to get a `created_at` after "now", so the Overview GMV tile and its chart disagreed. The tiles and charts now use the same 30 IST days, and tests check both.
+- **Card shadows sit behind the card.** `StatTile` and `ExperienceCard` painted their shadow on top of their own white surface, which made them look grey. The header glow now fades out instead of ending in a hard line.
+- **`TimeTravel`** is an interface that both `DemoClock` and the tests' `FixedClock` implement, so demo flows behave the same in tests.
+- **"Friend pays"** acts on the newest split booking, the one just made in the demo.
+- **Error boundary:** `ErrorWidget.builder` shows a quiet placeholder instead of the red box. Uncaught errors are logged.
+- **Deep links:** `wanderture://` is registered on Android and iOS, and `https://wanderture.in` on Android. Verified web links need `assetlinks.json` / `apple-app-site-association` hosted on the real domain.
+- **App ids:** Android is `in.wanderture.app`. iOS and macOS keep the template id until there is an Apple developer team. Release APKs are signed with the debug key, which is fine for sideloading but not for the Play Store.
+- **Goldens** are generated on macOS. CI runs them on a macOS runner and everything else on Linux.
+- **Performance:** `integration_test/performance_test.dart` records frame times while scrolling Explore, Experience, Passport and Search. On a Pixel 6a emulator in profile mode, the 90th percentile UI build time was 3.9–5.0 ms (budget 16.7 ms). The emulator renders in software, so raster time, and therefore 60 fps, still needs checking on a real mid-range phone.
+- **Screenshots** of 10 key screens on a 360 × 800 phone and an 820 × 1180 tablet are in `docs/screenshots/`, taken from the web release build.

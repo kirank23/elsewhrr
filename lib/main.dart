@@ -11,15 +11,19 @@ import 'data/mock/mock_backend.dart';
 import 'data/mock/mock_store.dart';
 import 'data/mock/session_store.dart';
 import 'data/providers.dart';
+import 'features/states/app_error_screen.dart';
 
 Future<void> main() async {
   await runZonedGuarded<Future<void>>(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // Global error boundary: log every framework error and never show the
+      // red error box; a widget that fails to build shows a calm placeholder.
       FlutterError.onError = (details) {
         FlutterError.presentError(details);
         debugPrint('Flutter error: ${details.exceptionAsString()}');
       };
+      ErrorWidget.builder = (details) => const AppErrorView();
 
       await AssetCatalog.load();
 

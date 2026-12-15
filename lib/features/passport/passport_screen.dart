@@ -66,7 +66,8 @@ class _PassportBody extends StatelessWidget {
             children: <Widget>[
               AppCard(
                 onTap: () => context.push(Routes.levels),
-                semanticLabel: '${l.current.name}, ${l.xp} XP. ${l.xpToNext == null ? 'Top level' : '${l.xpToNext} XP to ${l.next!.name}'}. Open levels',
+                semanticLabel:
+                    '${l.current.name}, ${l.xp} XP. ${l.xpToNext == null ? 'Top level' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}'}. Open levels',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -79,7 +80,7 @@ class _PassportBody extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text('Level ${l.current.id} · ${l.current.name}', style: AppText.h3),
-                              Text('${l.xp} XP', style: AppText.bodyMuted),
+                              Text('${Money.groupIndian(l.xp)} XP', style: AppText.bodyMuted),
                             ],
                           ),
                         ),
@@ -89,7 +90,7 @@ class _PassportBody extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     ProgressBar(value: l.fraction.clamp(0, 1).toDouble()),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(l.next == null ? 'Top level reached. Legend!' : '${l.xpToNext} XP to ${l.next!.name}', style: AppText.caption),
+                    Text(l.next == null ? 'Top level reached. Legend!' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}', style: AppText.caption),
                   ],
                 ),
               ),
@@ -120,7 +121,10 @@ class _PassportBody extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Play', padding: EdgeInsets.zero),
+              const SectionHeader(
+                title: 'Play',
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               SizedBox(
                 height: 112,
                 child: ListView(
@@ -149,7 +153,11 @@ class _PassportBody extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              SectionHeader(title: 'Quests', subtitle: active.isEmpty ? null : '${active.length} in progress', padding: EdgeInsets.zero),
+              SectionHeader(
+                title: 'Quests',
+                subtitle: active.isEmpty ? null : '${active.length} in progress',
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               if (vm.quests.isEmpty)
                 const EmptyState(compact: true, icon: Icons.flag_outlined, title: 'No quests in your city yet', message: 'New quests drop every season.'),
               for (final q in active)
@@ -175,7 +183,11 @@ class _PassportBody extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: AppSpacing.xl),
-              SectionHeader(title: 'Badges', subtitle: '$earned earned', padding: EdgeInsets.zero),
+              SectionHeader(
+                title: 'Badges',
+                subtitle: '$earned earned',
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),

@@ -87,6 +87,7 @@ flutter:
   assets:
     - assets/images/experiences/
     - assets/lottie/
+    - DEMO_SCRIPT.md
   fonts:
     - family: PlusJakartaSans
       fonts:
@@ -100,3 +101,26 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+    # Fallbacks so no glyph is ever fetched at runtime (Flutter web would
+    # otherwise download Noto fonts). Subsets hold only the glyphs we show.
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
+          weight: 700
+    - family: NotoSansTamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil-Subset.ttf
+    - family: NotoSansTelugu
+      fonts:
+        - asset: assets/fonts/NotoSansTelugu-Subset.ttf
+    - family: NotoSansKannada
+      fonts:
+        - asset: assets/fonts/NotoSansKannada-Subset.ttf
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali-Subset.ttf
+    - family: NotoColorEmoji
+      fonts:
+        - asset: assets/fonts/NotoColorEmoji-Subset.ttf

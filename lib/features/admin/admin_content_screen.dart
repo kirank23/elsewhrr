@@ -91,7 +91,10 @@ class _AdminContentScreenState extends ConsumerState<AdminContentScreen> {
       builder: (context, h) => AdminBody(
         children: <Widget>[
           for (final e in h.topics.entries) ...<Widget>[
-            SectionHeader(title: e.key, padding: EdgeInsets.zero),
+            SectionHeader(
+              title: e.key,
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            ),
             for (final a in e.value)
               AdminRow(
                 title: a.title,

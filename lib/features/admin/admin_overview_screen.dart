@@ -33,7 +33,7 @@ class AdminOverviewScreen extends ConsumerWidget {
             AdminGrid(
               children: <Widget>[
                 StatTile(label: 'GMV', value: Money.compact(o.gmv30dPaise), icon: Icons.currency_rupee_rounded),
-                StatTile(label: 'Bookings', value: '${o.bookings30d}', icon: Icons.confirmation_number_outlined),
+                StatTile(label: 'Bookings', value: Money.groupIndian(o.bookings30d), icon: Icons.confirmation_number_outlined),
                 StatTile(
                   label: 'Commission',
                   value: Money.compact(o.commission30dPaise),
@@ -44,7 +44,10 @@ class AdminOverviewScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
-            const SectionHeader(title: 'Needs attention', padding: EdgeInsets.zero),
+            const SectionHeader(
+              title: 'Needs attention',
+              padding: EdgeInsets.only(bottom: AppSpacing.sm),
+            ),
             AdminGrid(
               children: <Widget>[
                 _QueueTile(
@@ -73,7 +76,7 @@ class AdminOverviewScreen extends ConsumerWidget {
               minTileWidth: 420,
               children: <Widget>[
                 _ChartCard(title: 'GMV per day', points: o.gmvDaily, format: (v) => Money.compact(v), color: AppColors.link),
-                _ChartCard(title: 'Bookings per day', points: o.bookingsDaily, format: (v) => '$v', color: AppColors.success),
+                _ChartCard(title: 'Bookings per day', points: o.bookingsDaily, format: Money.groupIndian, color: AppColors.success),
               ],
             ),
           ],

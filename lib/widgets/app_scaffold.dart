@@ -27,6 +27,17 @@ class HeaderGradient extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: RadialGradient(center: Alignment(0.6, 1.1), radius: 0.9, colors: <Color>[AppColors.glow, Color(0x00FFC83D)]),
             ),
+            // Fades the glow into the page, so the header has no hard edge.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[Color(0x00F6F8FB), AppColors.background],
+                  stops: <double>[0.55, 1],
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/money.dart';
 import '../../core/result.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -122,7 +123,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                     Row(
                       children: <Widget>[
                         Expanded(
-                          child: StatTile(label: 'XP', value: '${pr.xp}'),
+                          child: StatTile(label: 'XP', value: Money.groupIndian(pr.xp)),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
@@ -166,7 +167,10 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    const SectionHeader(title: 'Recent trips', padding: EdgeInsets.zero),
+                    const SectionHeader(
+                      title: 'Recent trips',
+                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                    ),
                     if (!v.tripsVisible)
                       EmptyState(compact: true, icon: Icons.lock_outline_rounded, title: 'Trips are private', message: '$first only shares trips with friends.')
                     else if (v.recentTrips.isEmpty)

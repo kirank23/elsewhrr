@@ -41,6 +41,7 @@ class AdminCommissionScreen extends ConsumerWidget {
     final finance = ref.watch(sessionProvider).value?.isFinanceAdmin ?? false;
     final now = ref.watch(clockProvider).now();
     final cats = <String, String>{for (final c in ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[]) c.id: c.name};
+    final hosts = ref.watch(hostNamesProvider).value ?? const <String, String>{};
     return AdminPage(
       title: 'Commission and fees',
       actions: <Widget>[if (finance) AppIconButton(icon: Icons.add_rounded, label: 'Schedule a rate change', onPressed: () => _schedule(context, ref))],
@@ -51,7 +52,7 @@ class AdminCommissionScreen extends ConsumerWidget {
         builder: (context, all) {
           String target(CommissionRule r) => switch (r.scope) {
             CommissionScope.category => cats[r.categoryId] ?? 'Category',
-            CommissionScope.host => 'Host ${r.hostId?.substring(0, 6) ?? ''}',
+            CommissionScope.host => hosts[r.hostId] ?? 'Host-specific',
             _ => scopeLabel(r.scope),
           };
           bool effective(CommissionRule r) => !now.isBefore(r.effectiveFrom) && (r.effectiveTo == null || now.isBefore(r.effectiveTo!));
@@ -78,7 +79,10 @@ class AdminCommissionScreen extends ConsumerWidget {
                 ),
               const _CheckBooking(),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'In effect now', padding: EdgeInsets.zero),
+              const SectionHeader(
+                title: 'In effect now',
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               AdminGrid(
                 children: <Widget>[
                   for (final r in current)
@@ -91,7 +95,10 @@ class AdminCommissionScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Scheduled', padding: EdgeInsets.zero),
+              const SectionHeader(
+                title: 'Scheduled',
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               if (scheduled.isEmpty)
                 const Text('No changes scheduled.', style: AppText.bodyMuted)
               else
@@ -121,7 +128,10 @@ class AdminCommissionScreen extends ConsumerWidget {
                   ),
               if (past.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),
-                const SectionHeader(title: 'Previous versions', padding: EdgeInsets.zero),
+                const SectionHeader(
+                  title: 'Previous versions',
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                ),
                 for (final r in past.take(12))
                   AdminRow(
                     leading: const Icon(Icons.history_rounded, color: AppColors.muted),

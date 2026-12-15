@@ -174,7 +174,8 @@ class _Tiles<T> extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           LayoutBuilder(
             builder: (context, c) {
-              final cols = c.maxWidth >= 520 ? options.length.clamp(1, 5) : 2;
+              final minTile = MediaQuery.textScalerOf(context).scale(150);
+              final cols = (c.maxWidth ~/ minTile).clamp(2, options.length);
               final w = (c.maxWidth - AppSpacing.sm * (cols - 1)) / cols;
               return Wrap(
                 spacing: AppSpacing.sm,
@@ -203,9 +204,13 @@ class _Tiles<T> extends StatelessWidget {
                                 Icon(icon, color: AppColors.ink, size: AppSizes.iconMd),
                                 const SizedBox(width: AppSpacing.sm),
                                 Expanded(
-                                  child: Text(
-                                    label,
-                                    style: AppText.small.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      label,
+                                      style: AppText.small.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink),
+                                    ),
                                   ),
                                 ),
                               ],

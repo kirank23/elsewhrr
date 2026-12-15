@@ -34,12 +34,12 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
   @override
   List<DemoAccount> get accounts => <DemoAccount>[
     DemoAccount(userId: SeedIds.rohan, name: 'Rohan Mehta', role: 'Customer', phone: SeedIds.rohanPhone),
-    DemoAccount(userId: SeedIds.ravi, name: 'Ravi Patil', role: 'Host', phone: SeedIds.raviPhone),
-    DemoAccount(userId: SeedIds.asha, name: 'Asha Kulkarni', role: 'Admin · finance', phone: SeedIds.ashaPhone),
+    DemoAccount(userId: SeedIds.ravi, name: 'Ravi Tandel', role: 'Host', phone: SeedIds.raviPhone),
+    DemoAccount(userId: SeedIds.asha, name: 'Asha Menon', role: 'Admin · finance', phone: SeedIds.ashaPhone),
     DemoAccount(userId: SeedIds.kabir, name: 'Kabir Singh', role: 'New user', phone: SeedIds.kabirPhone),
   ];
 
-  DemoClock? get _clock => backend.clock is DemoClock ? backend.clock as DemoClock : null;
+  TimeTravel? get _clock => backend.clock is TimeTravel ? backend.clock as TimeTravel : null;
 
   @override
   Duration get clockOffset => _clock?.offset ?? Duration.zero;
@@ -104,7 +104,9 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
     return db.bookings
         .where((b) => b.userId == userId && b.isSplit && (b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment))
         .toList()
-      ..sort((a, b) => db.slots.require(a.slotId).startsAt.compareTo(db.slots.require(b.slotId).startsAt));
+      // Newest first: in a live demo "friend pays" should act on the booking
+      // that was just made.
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   Future<String> _friendsPay({required bool all}) async {

@@ -74,6 +74,10 @@ class AdminShell extends StatelessWidget {
   final Widget child;
   final String location;
 
+  /// The shell's own Scaffold (the one with the drawer); admin pages have
+  /// their own inner Scaffold, so `Scaffold.of` would find the wrong one.
+  static final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>(debugLabel: 'admin-shell');
+
   static const List<_AdminDestination> _items = <_AdminDestination>[
     _AdminDestination('Overview', Icons.insights_outlined, Routes.admin),
     _AdminDestination('Listing reviews', Icons.fact_check_outlined, Routes.adminListings),
@@ -182,6 +186,7 @@ class AdminShell extends StatelessWidget {
       );
     }
     return Scaffold(
+      key: scaffoldKey,
       backgroundColor: AppColors.background,
       drawer: Drawer(backgroundColor: AppColors.surface, child: _nav(context, inDrawer: true)),
       body: child,
@@ -195,8 +200,7 @@ class AdminMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scaffold = Scaffold.maybeOf(context);
-    if (scaffold == null || !scaffold.hasDrawer) return const SizedBox.shrink();
-    return AppIconButton(icon: Icons.menu, label: 'Open admin menu', onPressed: scaffold.openDrawer);
+    if (MediaQuery.sizeOf(context).width >= Breakpoints.expanded) return const SizedBox.shrink();
+    return AppIconButton(icon: Icons.menu, label: 'Open admin menu', onPressed: () => AdminShell.scaffoldKey.currentState?.openDrawer());
   }
 }

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/repositories.dart';
@@ -62,10 +63,13 @@ class LevelsStreakScreen extends ConsumerWidget {
                           const SizedBox(height: AppSpacing.md),
                           ProgressBar(
                             value: p.fraction.clamp(0, 1).toDouble(),
-                            semanticLabel: p.next == null ? 'Top level' : '${p.xpToNext} XP to ${p.next!.name}',
+                            semanticLabel: p.next == null ? 'Top level' : '${Money.groupIndian(p.xpToNext!)} XP to ${p.next!.name}',
                           ),
                           const SizedBox(height: AppSpacing.xs),
-                          Text(p.next == null ? 'You’ve reached the top level.' : '${p.xpToNext} XP to ${p.next!.name}', style: AppText.caption),
+                          Text(
+                            p.next == null ? 'You’ve reached the top level.' : '${Money.groupIndian(p.xpToNext!)} XP to ${p.next!.name}',
+                            style: AppText.caption,
+                          ),
                         ],
                       ),
                     ),
@@ -78,11 +82,17 @@ class LevelsStreakScreen extends ConsumerWidget {
                       now: now,
                     ),
                     const SizedBox(height: AppSpacing.xl),
-                    const SectionHeader(title: 'Levels and perks', padding: EdgeInsets.zero),
+                    const SectionHeader(
+                      title: 'Levels and perks',
+                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                    ),
                     for (final l in v.levels)
                       _LevelRow(level: l, perks: v.perks[l.id] ?? const <LevelPerk>[], reached: p.xp >= l.minXp, current: l.id == p.current.id),
                     const SizedBox(height: AppSpacing.xl),
-                    const SectionHeader(title: 'Recent XP', padding: EdgeInsets.zero),
+                    const SectionHeader(
+                      title: 'Recent XP',
+                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                    ),
                     if (v.recentXp.isEmpty)
                       const EmptyState(compact: true, icon: Icons.bolt_outlined, title: 'No XP yet', message: 'Check in on a trip for +100 XP.')
                     else
@@ -236,7 +246,7 @@ class _LevelRow extends StatelessWidget {
                       if (current) const StatusPill(label: 'You’re here'),
                     ],
                   ),
-                  Text('${level.minXp} XP', style: AppText.caption),
+                  Text('${Money.groupIndian(level.minXp)} XP', style: AppText.caption),
                   for (final perk in perks) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
                     Row(

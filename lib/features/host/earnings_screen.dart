@@ -115,7 +115,10 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                     onPressed: _exporting ? null : () => _statement(vm),
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  const SectionHeader(title: 'Payouts', padding: EdgeInsets.zero),
+                  const SectionHeader(
+                    title: 'Payouts',
+                    padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                  ),
                   if (vm.history.isEmpty)
                     const EmptyState(
                       compact: true,

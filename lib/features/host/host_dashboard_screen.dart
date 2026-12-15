@@ -104,7 +104,11 @@ class _Body extends ConsumerWidget {
             children: <Widget>[
               Text('Hi ${h.displayName.split(' ').first}', style: AppText.h1),
               Text(
-                <String>[if (h.isStarHost) '★ Star Host', '${h.ratingAvg.toStringAsFixed(2)} rating', '${h.guestsHosted} guests hosted'].join(' · '),
+                <String>[
+                  if (h.isStarHost) '★ Star Host',
+                  '${h.ratingAvg.toStringAsFixed(1)} rating',
+                  '${Money.groupIndian(h.guestsHosted)} guests hosted',
+                ].join(' · '),
                 style: AppText.bodyMuted,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -156,7 +160,10 @@ class _Body extends ConsumerWidget {
                 Text('${Money.format(vm.onHoldPaise)} on hold until 24 hours after each session.', style: AppText.caption),
               ],
               const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Quick actions', padding: EdgeInsets.zero),
+              const SectionHeader(
+                title: 'Quick actions',
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+              ),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
@@ -172,7 +179,12 @@ class _Body extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              SectionHeader(title: 'Next session', padding: EdgeInsets.zero, actionLabel: 'Calendar', onAction: () => context.go(Routes.hostListings)),
+              SectionHeader(
+                title: 'Next session',
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                actionLabel: 'Calendar',
+                onAction: () => context.go(Routes.hostListings),
+              ),
               if (next == null)
                 const EmptyState(
                   compact: true,
@@ -260,7 +272,10 @@ class _Body extends ConsumerWidget {
               ],
               if (vm.latestReview != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),
-                const SectionHeader(title: 'Latest review', padding: EdgeInsets.zero),
+                const SectionHeader(
+                  title: 'Latest review',
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                ),
                 ReviewTile(
                   vm: vm.latestReview!,
                   actions: vm.latestReview!.review.hostReply != null
