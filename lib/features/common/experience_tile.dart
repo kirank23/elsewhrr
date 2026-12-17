@@ -8,6 +8,7 @@ import '../../data/models/views/views.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import 'travel.dart';
 
 /// [ExperienceCard] wired to navigation and the live wishlist.
 class ExperienceTile extends ConsumerWidget {
@@ -38,6 +39,7 @@ class ExperienceTile extends ConsumerWidget {
       compact: compact,
       width: width,
       heroScope: heroScope,
+      travel: vm.travelLineFrom(ref.watch(travelFromProvider), short: true),
       onTap: () => context.push(Routes.experience(vm.experience.slug), extra: heroScope),
       onWishlist: () => toggleWishlist(context, ref, id, wasWished: wished),
     );

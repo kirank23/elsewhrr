@@ -9,6 +9,7 @@ import '../../../domain/discovery/ranking.dart';
 import '../../../domain/discovery/wrapped_window.dart';
 import '../../../domain/gamification/level_rules.dart';
 import '../../../domain/gamification/streak_rules.dart';
+import '../../../domain/travel/travel_time.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/city_repository.dart';
@@ -228,6 +229,22 @@ class MockCityRepository extends MockRepo implements CityRepository {
     db.markMetaChanged();
     db.notify(<String>{'city'});
   }
+
+  static const String _travelKey = 'travel_from';
+
+  /// A visitor's choice carries over until the account has its own.
+  @override
+  Stream<String?> watchTravelFrom() =>
+      watch(<String>{'travel', 'session'}, () => (db.meta['$_travelKey:${backend.meIdOrNull}'] ?? db.meta[_travelKey]) as String?);
+
+  @override
+  Future<void> setTravelFrom(String? stationId) async {
+    final id = backend.meIdOrNull;
+    final key = id == null ? _travelKey : '$_travelKey:$id';
+    stationId == null ? db.meta.remove(key) : db.meta[key] = stationId;
+    db.markMetaChanged();
+    db.notify(<String>{'travel'});
+  }
 }
 
 // -------------------------------------------------------------- experiences
@@ -390,7 +407,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
             responseMinutes: h.responseMinutesAvg,
             isStarHost: h.isStarHost,
             seats14d: seats[e.id] ?? 0,
-            km: position == null ? null : DiscoveryRanking.kmBetween(position.$1, position.$2, e.meetingLat, e.meetingLng),
+            km: position == null || e.isMystery ? null : DiscoveryRanking.kmBetween(position.$1, position.$2, e.meetingLat, e.meetingLng),
           );
         }(),
     };
@@ -557,6 +574,10 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     if (q.difficulties.isNotEmpty && !q.difficulties.contains(e.difficulty)) return null;
     if (q.beginnerOnly && !e.beginnerFriendly) return null;
     if (q.soloOnly && !e.goodForSolo) return null;
+    // Where the mystery meets stays secret, so no place filter may find it.
+    if (e.isMystery && (q.nearStation || q.neighbourhoodIds.isNotEmpty)) return null;
+    if (q.neighbourhoodIds.isNotEmpty && !q.neighbourhoodIds.contains(e.neighbourhoodId)) return null;
+    if (q.nearStation && !TravelTime.isNearStation(db.cities.require(e.cityId).slug, e.meetingLat, e.meetingLng)) return null;
     final words = q.text.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isNotEmpty) {
       final hay =

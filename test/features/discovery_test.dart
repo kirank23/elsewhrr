@@ -10,6 +10,7 @@ import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/models/models.dart';
 import 'package:elsewhrr/data/repositories/experience_repository.dart';
 import 'package:elsewhrr/domain/discovery/mood.dart';
+import 'package:elsewhrr/domain/discovery/rain_plan.dart';
 import 'package:elsewhrr/domain/discovery/ranking.dart';
 import 'package:elsewhrr/domain/discovery/wrapped_window.dart';
 import 'package:elsewhrr/features/common/customer_providers.dart';
@@ -58,7 +59,8 @@ void main() {
         final items = <DiscoverItem>[for (final p in pages) ...p.items];
         for (var i = 1; i < items.length; i++) {
           if (sort == DiscoverSort.price) expect(items[i].card.pricePaise, greaterThanOrEqualTo(items[i - 1].card.pricePaise));
-          if (sort == DiscoverSort.nearest) expect(items[i].distanceKm, greaterThanOrEqualTo(items[i - 1].distanceKm!));
+          // The mystery comes last, with no distance to give it away.
+          if (sort == DiscoverSort.nearest) expect(items[i].distanceKm ?? double.infinity, greaterThanOrEqualTo(items[i - 1].distanceKm!));
           if (sort == DiscoverSort.rating) expect(items[i].card.experience.ratingAvg, lessThanOrEqualTo(items[i - 1].card.experience.ratingAvg));
         }
       });
@@ -74,6 +76,26 @@ void main() {
       expect(cheap.sponsored, isNull);
       final trending = ok(await repo.discover(DiscoverRequest(rail: DiscoverRail.trending, cityId: mumbai)));
       expect(trending.sponsored, isNull);
+    });
+
+    test('place filters: neighbourhood, near a station, never the mystery', () async {
+      Future<List<Experience>> find(ExperienceQuery q) async => <Experience>[for (final c in ok(await repo.search(q.copyWith(cityId: mumbai)))) c.experience];
+      final all = await find(const ExperienceQuery());
+      expect(all.any((e) => e.isMystery), isTrue);
+      final hood = all.firstWhere((e) => e.slug == 'koli-village-sunrise-walk').neighbourhoodId!;
+      final worli = await find(ExperienceQuery(neighbourhoodIds: <String>{hood}));
+      expect(worli, isNotEmpty);
+      expect(worli.every((e) => e.neighbourhoodId == hood), isTrue);
+      final near = (await find(const ExperienceQuery(nearStation: true))).map((e) => e.slug).toSet();
+      expect(near, containsAll(<String>['kalavantin-sunrise-trek', 'waterfall-rappel-karjat', 'dharavi-makers-tour']));
+      expect(near, isNot(anyOf(contains('mystery-saturday-south-bombay'), contains('koli-village-sunrise-walk'), contains('karnala-fort-trek'))));
+      expect(const ExperienceQuery(nearStation: true, neighbourhoodIds: <String>{'x'}).activeFilterCount, 2);
+    });
+
+    test('every live outdoor listing says what happens if it rains', () {
+      for (final e in b.visibleExperiences(cityId: mumbai)) {
+        expect(RainPlan.isMissing(e.categoryId, e.rainPlan), isFalse, reason: e.slug);
+      }
     });
 
     test('a quest list leaves out what’s done', () async {
@@ -200,6 +222,60 @@ void main() {
       final km = shown().map((i) => i.distanceKm!).toList();
       expect(km, isNotEmpty);
       expect(km, orderedEquals(km.toList()..sort()));
+    });
+
+    testWidgets('a visitor picks a station and every card shows the time from it', (tester) async {
+      final h = await AppHarness.pump(tester, size: const Size(390, 4000));
+      Future<void> settle() async {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+
+      await h.visit(Routes.explore);
+      await settle();
+      final tiles = find.byType(DiscoverTile);
+      Finder inTiles(Pattern p) => find.descendant(of: tiles, matching: find.textContaining(p));
+      expect(inTiles(RegExp('^(Near .+ station|Nearest station: )')), findsNWidgets(ThisWeekend.short));
+      await tester.tap(find.text('See travel times from your station'));
+      await settle();
+      await tester.enterText(find.byType(TextField).last, 'bori');
+      await settle();
+      await tester.tap(find.text('Borivali'));
+      await settle();
+      expect(find.text('Estimated times from Borivali'), findsOneWidget);
+      expect(inTiles(RegExp(r'^~.+ (by train|by road|on foot) from Borivali$')), findsNWidgets(ThisWeekend.short));
+    });
+
+    testWidgets('the Experience screen gives the travel time and the rain plan; the mystery gives nothing away', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      Future<void> open(String slug) async {
+        await h.visit(Routes.experience(slug));
+        await tester.pump(const Duration(seconds: 2));
+      }
+
+      await open('kalavantin-sunrise-trek');
+      expect(find.textContaining(RegExp('^About .+ by train from Andheri')), findsOneWidget);
+      expect(find.text('MONSOON PLAN'), findsOneWidget);
+      expect(find.text('Your host moves the date'), findsOneWidget);
+      await open('pottery-wheel-bandra');
+      expect(find.text('If it rains'), findsNothing);
+      await open('mystery-saturday-south-bombay');
+      expect(find.textContaining('from Andheri'), findsNothing);
+    });
+
+    testWidgets('cards mention rain in the monsoon only', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      final rain = find.descendant(of: find.byType(DiscoverTile), matching: find.text('Goes ahead in the rain'));
+      await h.visit(Routes.seeAll('forYou'));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byType(DiscoverTile), findsWidgets);
+      expect(rain, findsNothing);
+      (h.backend.clock as TimeTravel).setTo(fromIst(2026, 7, 10, 10));
+      h.backend.db.notify(<String>{'clock'});
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      expect(rain, findsWidgets);
     });
 
     testWidgets('Wrapped is on Home only around the end of the month', (tester) async {

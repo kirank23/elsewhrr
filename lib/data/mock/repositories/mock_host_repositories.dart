@@ -5,6 +5,7 @@ import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/deals/deal_rules.dart';
+import '../../../domain/discovery/rain_plan.dart';
 import '../../../domain/gamification/xp_rules.dart';
 import '../../../domain/hosts/onboarding_steps.dart';
 import '../../../domain/hosts/star_host_rules.dart';
@@ -276,6 +277,7 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       if (!d.hasLiveVersion && d.photoUrls.length < ListingDraft.minPhotos) {
         throw const AppFailure.validation('Add at least ${ListingDraft.minPhotos} photos.');
       }
+      if (!d.hasLiveVersion && RainPlan.isMissing(d.categoryId, d.rainPlan)) throw const AppFailure.validation('Say what happens if it rains.');
     }
     final min = db.categories.get(d.categoryId)?.minPricePaise ?? 0;
     if (d.pricePaise < min) throw AppFailure.validation('The minimum price for this category is ₹${min ~/ 100}.');

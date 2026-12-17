@@ -12,9 +12,13 @@ abstract final class BottomSheetX {
     String? title,
     bool fullHeight = false,
     bool dismissible = true,
+
+    /// For long lists: covers the floating nav bar too.
+    bool overNav = false,
   }) {
     return showModalBottomSheet<T>(
       context: context,
+      useRootNavigator: overNav,
       isScrollControlled: true,
       useSafeArea: true,
       isDismissible: dismissible,

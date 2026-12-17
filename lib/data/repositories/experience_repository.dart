@@ -22,6 +22,8 @@ class ExperienceQuery {
     this.beginnerOnly = false,
     this.soloOnly = false,
     this.dealsOnly = false,
+    this.neighbourhoodIds = const <String>{},
+    this.nearStation = false,
     this.sort = ExperienceSort.recommended,
   });
 
@@ -35,6 +37,10 @@ class ExperienceQuery {
   final bool beginnerOnly;
   final bool soloOnly;
   final bool dealsOnly;
+  final Set<String> neighbourhoodIds;
+
+  /// The meeting point is a short walk from a railway station.
+  final bool nearStation;
   final ExperienceSort sort;
 
   int get activeFilterCount =>
@@ -44,7 +50,9 @@ class ExperienceQuery {
       (from != null || to != null ? 1 : 0) +
       (beginnerOnly ? 1 : 0) +
       (soloOnly ? 1 : 0) +
-      (dealsOnly ? 1 : 0);
+      (dealsOnly ? 1 : 0) +
+      (neighbourhoodIds.isNotEmpty ? 1 : 0) +
+      (nearStation ? 1 : 0);
 
   ExperienceQuery copyWith({
     String? cityId,
@@ -57,6 +65,8 @@ class ExperienceQuery {
     bool? beginnerOnly,
     bool? soloOnly,
     bool? dealsOnly,
+    Set<String>? neighbourhoodIds,
+    bool? nearStation,
     ExperienceSort? sort,
   }) => ExperienceQuery(
     cityId: cityId ?? this.cityId,
@@ -69,6 +79,8 @@ class ExperienceQuery {
     beginnerOnly: beginnerOnly ?? this.beginnerOnly,
     soloOnly: soloOnly ?? this.soloOnly,
     dealsOnly: dealsOnly ?? this.dealsOnly,
+    neighbourhoodIds: neighbourhoodIds ?? this.neighbourhoodIds,
+    nearStation: nearStation ?? this.nearStation,
     sort: sort ?? this.sort,
   );
 
@@ -87,6 +99,8 @@ class ExperienceQuery {
       other.beginnerOnly == beginnerOnly &&
       other.soloOnly == soloOnly &&
       other.dealsOnly == dealsOnly &&
+      setEquals(other.neighbourhoodIds, neighbourhoodIds) &&
+      other.nearStation == nearStation &&
       other.sort == sort;
 
   @override
@@ -101,6 +115,8 @@ class ExperienceQuery {
     beginnerOnly,
     soloOnly,
     dealsOnly,
+    Object.hashAllUnordered(neighbourhoodIds),
+    nearStation,
     sort,
   );
 }

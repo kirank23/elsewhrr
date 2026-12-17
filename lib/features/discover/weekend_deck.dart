@@ -12,6 +12,7 @@ import '../../domain/discovery/ranking.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/experience_tile.dart';
+import '../common/travel.dart';
 
 /// Mood chips and the cards to swipe. Left (or the cross) moves on, right goes
 /// back. Saving is only ever the heart, so a swipe can't do it by accident.
@@ -154,6 +155,7 @@ class _DeckCard extends ConsumerWidget {
     final when = '${slot.slot.startsAt.weekdayName} · ${slot.slot.startsAt.time}';
     final price = Money.format(c.pricePaise);
     final going = _goingLine(g);
+    final travel = c.travelLineFrom(ref.watch(travelFromProvider));
     final others = g.total - g.friends.length;
     final first = left <= 5
         ? Sticker('$left left', color: AppColors.coral, angle: 4)
@@ -166,7 +168,17 @@ class _DeckCard extends ConsumerWidget {
     return Semantics(
       button: true,
       onTap: open,
-      label: <String>[e.title, position, when, price, e.summary, going, if (left <= 5) '$left seats left', if (e.goodForSolo) 'Solo-friendly'].join('. '),
+      label: <String>[
+        e.title,
+        position,
+        when,
+        price,
+        ?travel,
+        e.summary,
+        going,
+        if (left <= 5) '$left seats left',
+        if (e.goodForSolo) 'Solo-friendly',
+      ].join('. '),
       excludeSemantics: true,
       child: Stack(
         clipBehavior: Clip.none,
@@ -246,6 +258,7 @@ class _DeckCard extends ConsumerWidget {
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (travel != null) ...<Widget>[const SizedBox(height: AppSpacing.sm), HintLine.travel(travel, color: AppColors.onInk)],
                           const SizedBox(height: AppSpacing.md),
                           Row(
                             children: <Widget>[

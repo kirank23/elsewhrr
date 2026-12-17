@@ -10,10 +10,12 @@ import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/travel/stations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/experience_tile.dart';
+import '../common/travel.dart';
 
 class SearchResultsScreen extends ConsumerStatefulWidget {
   const SearchResultsScreen({super.key, this.query, this.category});
@@ -217,7 +219,9 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[];
-    final count = widget.showCount ? ref.watch(searchResultsProvider(_q.copyWith(cityId: ref.watch(currentCityProvider).value?.id))).value?.length : null;
+    final city = ref.watch(currentCityProvider).value;
+    final hoods = city == null ? const <Neighbourhood>[] : ref.watch(neighbourhoodsProvider(city.id)).value ?? const <Neighbourhood>[];
+    final count = widget.showCount ? ref.watch(searchResultsProvider(_q.copyWith(cityId: city?.id))).value?.length : null;
     return Column(
       children: <Widget>[
         Expanded(
@@ -242,6 +246,36 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                     ),
                 ],
               ),
+              if (hoods.isNotEmpty) ...<Widget>[
+                _label('Where'),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: <Widget>[
+                    for (final n in hoods)
+                      AppChip(
+                        label: n.name,
+                        selected: _q.neighbourhoodIds.contains(n.id),
+                        onTap: () => setState(() {
+                          final next = <String>{..._q.neighbourhoodIds};
+                          next.contains(n.id) ? next.remove(n.id) : next.add(n.id);
+                          _q = _q.copyWith(neighbourhoodIds: next);
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              if (city != null && MumbaiTrains.of(city.slug).isNotEmpty) ...<Widget>[
+                ToggleRow(
+                  title: 'Near a station',
+                  subtitle: 'About 10 minutes’ walk or less',
+                  icon: Icons.directions_transit_rounded,
+                  value: _q.nearStation,
+                  onChanged: (v) => setState(() => _q = _q.copyWith(nearStation: v)),
+                ),
+                const TravelFromRow(),
+              ],
               _label('When'),
               Wrap(
                 spacing: AppSpacing.sm,
@@ -321,7 +355,7 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
               children: <Widget>[
                 Expanded(
                   child: AppButton.secondary(
-                    label: 'Clear all',
+                    label: 'Clear',
                     onPressed: () => setState(() {
                       _q = _q.cleared();
                       _range = _DateRange.any;

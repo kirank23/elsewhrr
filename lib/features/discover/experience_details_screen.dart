@@ -12,6 +12,7 @@ import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/discovery/rain_plan.dart';
 import '../../domain/refunds/cancellation_policy.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -19,6 +20,7 @@ import '../common/booking_widgets.dart';
 import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
 import '../common/experience_tile.dart';
+import '../common/travel.dart';
 
 /// Up to this many sessions are picked on the page itself.
 const int _sessionsShownHere = 2;
@@ -228,6 +230,9 @@ class _InfoColumn extends ConsumerWidget {
     final e = d.experience;
     final next = sessions.where((s) => !s.isFull).firstOrNull ?? sessions.firstOrNull;
     final where = <String>[?d.neighbourhoodName, d.city.name].join(', ');
+    final from = ref.watch(travelFromProvider);
+    final travel = travelLine(e, d.city, from: from, startsAt: (picked ?? next)?.slot.startsAt);
+    final rain = e.rainPlan == null ? null : RainPlan.explain(e.rainPlan!);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xl, AppSpacing.page, AppSpacing.xxl),
       child: Column(
@@ -240,6 +245,7 @@ class _InfoColumn extends ConsumerWidget {
               Sticker(d.category.name, color: AppColors.sky, icon: AppIcons.of(d.category.icon)),
               if (d.slots.any((s) => s.hasDeal)) const Sticker('Deal', color: AppColors.coral, angle: AppTilt.stickerAlt),
               if (e.beginnerFriendly) const Sticker('Beginner friendly', color: AppColors.greenLight, angle: -2),
+              if (rain != null) const Sticker('Monsoon plan', color: AppColors.sky, icon: Icons.umbrella_rounded),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -252,6 +258,25 @@ class _InfoColumn extends ConsumerWidget {
               Expanded(child: Text(where, style: AppText.smallMuted)),
             ],
           ),
+          if (travel != null)
+            Semantics(
+              button: true,
+              label: '$travel. Change station',
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: () => showStationPicker(context, ref),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(child: HintLine.travel(travel)),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(from == null ? 'Set your station' : 'Change', style: AppText.link),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: AppSpacing.sm),
           InkWell(
             onTap: () => context.push(Routes.experienceReviews(e.slug)),
@@ -289,6 +314,29 @@ class _InfoColumn extends ConsumerWidget {
           Text(e.summary, style: AppText.body),
           const SizedBox(height: AppSpacing.xl),
           _QuickFacts(experience: e),
+          if (rain case (final plan, final meaning)) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              color: AppColors.sky,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(Icons.umbrella_rounded, color: AppColors.ink),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text('If it rains', style: AppText.caption),
+                        Text(plan, style: AppText.bodyStrong),
+                        if (meaning != null) Text(meaning, style: AppText.small),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xxl),
           if (pickHere && sessions.isNotEmpty)
             Column(
@@ -363,11 +411,6 @@ class _InfoColumn extends ConsumerWidget {
             _Section(
               title: 'Safety',
               child: Text(e.safetyNotes!, style: AppText.body),
-            ),
-          if (e.rainPlan != null)
-            _Section(
-              title: 'If it rains',
-              child: _Bullets(items: <String>[e.rainPlan!], icon: Icons.umbrella_rounded),
             ),
           _Section(
             title: 'Cancellation policy',

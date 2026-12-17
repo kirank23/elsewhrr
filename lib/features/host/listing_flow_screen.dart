@@ -9,6 +9,7 @@ import '../../app/routes.dart';
 import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/discovery/rain_plan.dart';
 import '../../domain/hosts/onboarding_steps.dart';
 import '../../domain/pricing/pricing_engine.dart';
 import '../../domain/refunds/cancellation_policy.dart';
@@ -151,6 +152,7 @@ class _FlowState extends ConsumerState<_Flow> {
     2 when _summary.text.trim().isEmpty => 'Add a one-line summary.',
     2 when _description.text.trim().length < 60 => 'Describe it in a few sentences.',
     3 when !_initial.hasLiveVersion && _photos.length < ListingDraft.minPhotos => 'Add at least ${ListingDraft.minPhotos} photos. You have ${_photos.length}.',
+    3 when !_initial.hasLiveVersion && RainPlan.isMissing(_categoryId, _rain) => 'Say what happens if it rains.',
     4 when _pricePaise < _minPrice() => 'The lowest price here is ${Money.format(_minPrice())}.',
     _ => null,
   };
@@ -506,7 +508,6 @@ class _FlowState extends ConsumerState<_Flow> {
 
   List<Widget> _details() {
     const bring = <String>['Sneakers', 'Water', 'Cap', 'ID', 'Raincoat', 'Cash for snacks'];
-    const rain = <String>['We go ahead with a rain plan', 'We move the date', 'We cancel and refund'];
     return <Widget>[
       const _Label('Photos', 'At least ${ListingDraft.minPhotos}. The first is your cover. Tap one to move or remove it.'),
       LayoutBuilder(
@@ -583,7 +584,7 @@ class _FlowState extends ConsumerState<_Flow> {
       const SizedBox(height: AppSpacing.md),
       const _Label('If it rains'),
       _wrap(<Widget>[
-        for (final r in <String>{...rain, ?_rain}) AppChip(label: r, selected: _rain == r, onTap: () => _set(() => _rain = _rain == r ? null : r)),
+        for (final r in <String>{...RainPlan.choices, ?_rain}) AppChip(label: r, selected: _rain == r, onTap: () => _set(() => _rain = _rain == r ? null : r)),
       ]),
     ];
   }

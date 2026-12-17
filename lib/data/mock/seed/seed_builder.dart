@@ -124,6 +124,7 @@ class SeedBuilder {
     _moreMumbai();
     _ravisListings();
     _finalizeSlots();
+    db.meta['travel_from:${SeedIds.rohan}'] = 'andheri';
   }
 
   // ======================================================================
@@ -513,6 +514,8 @@ class SeedBuilder {
       final city = citySeeds.firstWhere((c) => c.slug == s.city);
       final id = SeedIds.experience(s.slug);
       final created = now.subtract(Duration(days: s.status == 'draft' ? 2 : (s.status == 'in_review_new' ? 1 : daysAgo)));
+      final jitterLat = (r.nextDouble() - 0.5) * 0.02;
+      final jitterLng = (r.nextDouble() - 0.5) * 0.02;
       var e = Experience(
         id: id,
         hostId: SeedIds.host(s.host),
@@ -532,8 +535,8 @@ class SeedBuilder {
         maxGroupSize: s.maxGroup,
         pricePaise: Money.rupees(s.priceRupees),
         meetingPointName: s.meetingPoint,
-        meetingLat: city.lat + s.latOffset + (r.nextDouble() - 0.5) * 0.02,
-        meetingLng: city.lng + s.lngOffset + (r.nextDouble() - 0.5) * 0.02,
+        meetingLat: s.at?.lat ?? city.lat + s.latOffset + jitterLat,
+        meetingLng: s.at?.lng ?? city.lng + s.lngOffset + jitterLng,
         cancellationHours: s.cancellationHours,
         lateRefundPercent: s.lateRefundPercent,
         safetyNotes: s.safety,

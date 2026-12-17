@@ -228,7 +228,7 @@ void main() {
   }
   // Discovery.
   for (final (name, height, location) in <(String, double, String)>[
-    ('home_full', 1740, Routes.explore),
+    ('home_full', 1960, Routes.explore),
     ('see_all', 1300, Routes.seeAll('forYou')),
     ('see_all_quest', 700, Routes.seeAll('quest', questId: SeedIds.quest('monsoon-trail'))),
   ]) {

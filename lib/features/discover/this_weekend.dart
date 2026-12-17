@@ -12,6 +12,7 @@ import '../../domain/discovery/mood.dart';
 import '../../domain/discovery/ranking.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/travel.dart';
 import 'discover_tile.dart';
 import 'see_all_screen.dart';
 import 'weekend_deck.dart';
@@ -150,7 +151,8 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
           AppChip(label: _locating ? 'Finding you' : 'Near me', icon: Icons.near_me_outlined, selected: _near, onTap: _toggleNear),
         ],
       ),
-      const SizedBox(height: AppSpacing.md),
+      const Padding(padding: AppSpacing.pageInsets, child: TravelFromRow()),
+      const SizedBox(height: AppSpacing.xs),
       Padding(
         padding: AppSpacing.pageInsets,
         child: AsyncView<DiscoverList>(

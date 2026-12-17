@@ -261,3 +261,13 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **"Broke but bored?" is gone** from Home: the Under ₹500 filter does the same. It is still a mood in the swipe view. Deals are now one card.
 - **Wrapped** shows only in the last 3 days of a month and the first 3 of the next (`WrappedWindow`), for months with a finished trip. Story cards stay in Passport.
 - **Backend:** nothing new. The list uses `discover()` with dates and a top price, plus the `p_sort` gap already noted in Step 4.
+
+### Feedback list, part 3: Mumbai info
+
+- **Travel time** is worked out on the phone (`lib/domain/travel`): typical train times between 49 stations, 8 minutes for each change, then a walk or an auto. A trip by road is used when it's quicker, or when trains aren't running (1 am to 4:15 am). No network, no live timings, so it always says "about" or "~", rounded to 5 minutes. The station positions and times are approximate: check them against a real timetable before launch.
+- **Guests pick their station** on Home, in Filters or on the Experience screen. It never asks for the location. Until they pick, cards name the nearest station. Rohan starts with Andheri. Cities without a station list show nothing.
+- **Filters:** neighbourhood, and "Near a station" (750 m in a straight line, about 10 minutes' walk). Both work in Search and every "See all" list.
+- **Mystery Saturday gives nothing away:** no travel time or distance, and place filters leave it out.
+- **Rain plan:** the Experience screen has a "Monsoon plan" tag and an "If it rains" box with what it means for the guest. Cards carry a short rain line from June to September only. New walks, treks, camping and water listings can't be submitted without a plan; live ones aren't blocked.
+- **Demo data:** Mumbai meeting points now have realistic positions (they were random offsets from the city centre) and outdoor listings have rain plans. Data version 7, so saved demo data starts fresh.
+- **Backend to carry over:** a `stations` table, `profiles.travel_from_station`, and `p_neighbourhood_ids` and `p_near_station` for `discover()` and search.

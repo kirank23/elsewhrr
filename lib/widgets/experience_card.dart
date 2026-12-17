@@ -15,7 +15,7 @@ String experienceHeroTag(String experienceId, [String scope = '']) => 'exp-$scop
 /// Tall photo card for an experience: image (Hero), stickers, title, date,
 /// price and rating. [compact] renders a horizontal row.
 class ExperienceCard extends StatelessWidget {
-  const ExperienceCard({super.key, required this.vm, required this.onTap, this.onWishlist, this.compact = false, this.width, this.heroScope = ''});
+  const ExperienceCard({super.key, required this.vm, required this.onTap, this.onWishlist, this.compact = false, this.width, this.heroScope = '', this.travel});
 
   final ExperienceCardVm vm;
   final VoidCallback onTap;
@@ -23,6 +23,9 @@ class ExperienceCard extends StatelessWidget {
   final bool compact;
   final double? width;
   final String heroScope;
+
+  /// "About 45 min from Andheri".
+  final String? travel;
 
   String get _when {
     final slot = vm.nextSlot;
@@ -34,7 +37,7 @@ class ExperienceCard extends StatelessWidget {
     final e = vm.experience;
     final deal = vm.percentOff == null ? '' : ', ${vm.percentOff}% off';
     final seats = vm.nextSlot == null ? '' : ', ${vm.nextSlot!.seatsLeft} seats left';
-    return '${e.title}, ${vm.city.name}. $_when$deal$seats. Rated ${e.ratingAvg.toStringAsFixed(1)}';
+    return '${e.title}, ${vm.city.name}. $_when$deal$seats. Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. $travel'}';
   }
 
   @override
@@ -107,6 +110,13 @@ class ExperienceCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (travel case final t?)
+                    Text(
+                      t.replaceFirst('About ', '~'),
+                      style: AppText.caption.copyWith(color: AppColors.onInk),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: <Widget>[
@@ -204,6 +214,7 @@ class ExperienceCard extends StatelessWidget {
                           Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                           const SizedBox(height: AppSpacing.xxs),
                           Text(_when, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          if (travel case final t?) Text(t, style: AppText.smallMuted),
                           const SizedBox(height: AppSpacing.xs),
                           Row(
                             children: <Widget>[

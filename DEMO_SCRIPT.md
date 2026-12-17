@@ -12,7 +12,7 @@ Everything runs offline on demo data. Nothing is charged.
 ## 1. A customer books a split-pay deal (2 min)
 
 1. **Switch user → Rohan.** You land on **Explore** in Mumbai.
-2. **This weekend** is a list with quick filters (**Today**, **Tomorrow**, **Under ₹500**, **Near me**); **Swipe** shows it as cards. Scroll down and tap **Last-minute deals**. The **Koli village sunrise walk** is 30% off tomorrow at 6:00 am, down from ₹899 to ₹629, with real seats left.
+2. **This weekend** is a list with quick filters (**Today**, **Tomorrow**, **Under ₹500**, **Near me**); **Swipe** shows it as cards. Each card has a travel time from Rohan’s station, Andheri; tap **Change** to try another. Scroll down and tap **Last-minute deals**. The **Koli village sunrise walk** is 30% off tomorrow at 6:00 am, down from ₹899 to ₹629, with real seats left.
 3. Open the walk. Point out the host card (Ravi, 4.9), what's included, and the honest seats-left count.
 4. Tap **Check dates**. Pick the next **full-price ₹899** session (one without a deal tag), so the golden numbers below match. Choose **4 guests** and tap **Continue**.
 5. Tap **Split with friends**, pick Aditi, Sahil and Neha, and tap **Split 4 ways**. Then tap **Promo code** and add **MONSOON20**. The total updates live. With golden numbers (4 × ₹899): ₹3,596 − ₹719 = **₹2,877**. Rohan pays ₹720 and each friend pays ₹719.

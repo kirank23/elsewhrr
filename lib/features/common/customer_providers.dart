@@ -13,6 +13,10 @@ final meProvider = StreamProvider<MeVm?>((ref) {
 
 final citiesProvider = FutureProvider<List<City>>((ref) => fetchCached(ref, 'cities', () => ref.read(cityRepositoryProvider).cities()));
 
+final neighbourhoodsProvider = FutureProvider.family<List<Neighbourhood>, String>(
+  (ref, cityId) => fetchCached(ref, 'hoods:$cityId', () => ref.read(cityRepositoryProvider).neighbourhoods(cityId)),
+);
+
 /// Selected city id with a safe fallback to the first live city.
 final currentCityProvider = FutureProvider<City>((ref) async {
   final selected = await ref.watch(selectedCityProvider.future);
