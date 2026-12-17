@@ -1,4 +1,6 @@
 import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/core/clock.dart';
+import 'package:elsewhrr/core/extensions/datetime_x.dart';
 import 'package:elsewhrr/core/result.dart';
 import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
@@ -9,10 +11,15 @@ import 'package:elsewhrr/data/models/models.dart';
 import 'package:elsewhrr/data/repositories/experience_repository.dart';
 import 'package:elsewhrr/domain/discovery/mood.dart';
 import 'package:elsewhrr/domain/discovery/ranking.dart';
+import 'package:elsewhrr/domain/discovery/wrapped_window.dart';
+import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/features/discover/discover_tile.dart';
 import 'package:elsewhrr/features/discover/see_all_screen.dart';
+import 'package:elsewhrr/features/discover/this_weekend.dart';
 import 'package:elsewhrr/features/discover/weekend_deck.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -105,8 +112,19 @@ void main() {
         b.db.profiles.put(p.copyWith(friendsCanSeeTrips: false));
       }
       expect(<String>[for (final w in ok(await repo.homeFeed(mumbai)).weekend) ...w.going.friends], isEmpty);
-      expect(feed.budget, isNotEmpty);
-      expect(feed.budget.every((i) => i.card.pricePaise < Mood.budgetPaise), isTrue);
+    });
+
+    test('the month is wrapped up in its last 3 days and the 3 after', () async {
+      expect(WrappedWindow.monthFor(fromIst(2025, 12, 28, 23)), isNull);
+      expect(WrappedWindow.monthFor(fromIst(2025, 12, 29)), fromIst(2025, 12, 1));
+      expect(WrappedWindow.monthFor(fromIst(2026, 1, 3, 23)), fromIst(2025, 12, 1));
+      expect(WrappedWindow.monthFor(fromIst(2026, 1, 4)), isNull);
+      expect(ok(await repo.homeFeed(mumbai)).wrapped, isNull);
+      final (jan, _, _) = await testBackend(at: fromIst(2026, 1, 2, 10));
+      await signIn(jan, SeedIds.rohan);
+      final w = ok(await MockExperienceRepository(jan, MockFunctions(jan)).homeFeed(mumbai)).wrapped!;
+      expect(w.month, fromIst(2025, 12, 1));
+      expect(w.trips, greaterThan(0));
     });
 
     test('a city without a mystery or quest has no cards for them', () async {
@@ -122,8 +140,7 @@ void main() {
       for (final (text, screen) in <(Finder, String)>[
         (find.textContaining('Mumbai Monsoon Trail ·'), '/see-all/quest'),
         (find.text('MYSTERY SATURDAY'), '/mystery'),
-        (find.textContaining('WRAPPED'), Routes.storyCards),
-        (find.text('See last-minute deals'), Routes.deals),
+        (find.text('LAST-MINUTE DEALS'), Routes.deals),
         (find.text('5 months'), Routes.levels),
       ]) {
         await h.visit(Routes.explore);
@@ -133,6 +150,76 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(h.router.state.uri.path, screen);
       }
+    });
+
+    testWidgets('This weekend is a list first; the quick filters narrow it', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      await h.visit(Routes.explore);
+      Future<void> settle() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+
+      Future<void> tap(String text) async {
+        await tester.ensureVisible(find.text(text));
+        await tester.tap(find.text(text));
+        await settle();
+      }
+
+      List<DiscoverItem> shown() => tester.widgetList<DiscoverTile>(find.byType(DiscoverTile)).map((t) => t.item).toList();
+      DateTime start(DiscoverItem i) => i.card.nextSlot!.slot.startsAt;
+
+      await settle();
+      final now = h.backend.now;
+      expect(find.text('This weekend'), findsOneWidget);
+      expect(find.byType(WeekendDeck), findsNothing);
+      expect(shown().length, ThisWeekend.short);
+      expect(shown().every((i) => const <String>{'Fri', 'Sat', 'Sun'}.contains(start(i).weekdayName)), isTrue);
+      await tester.tap(find.textContaining(RegExp('^Show (all|more)')));
+      await settle();
+      expect(shown().length, greaterThan(ThisWeekend.short));
+      expect(shown().any((i) => i.card.experience.isMystery), isFalse);
+
+      await tap('Tomorrow');
+      expect(shown(), isNotEmpty);
+      expect(shown().every((i) => start(i).isSameIstDay(now.add(const Duration(days: 1)))), isTrue);
+      await tap('Today');
+      expect(shown().every((i) => start(i).isSameIstDay(now) && start(i).isAfter(now)), isTrue);
+      await tester.tap(find.text('Today').last);
+      await settle();
+      expect(find.text('This weekend'), findsOneWidget, reason: 'a second tap takes the filter off');
+
+      await tap('Under ₹500');
+      expect(shown(), isNotEmpty);
+      expect(shown().every((i) => i.card.pricePaise < Mood.budgetPaise), isTrue);
+      await tap('Under ₹500');
+
+      expect(find.textContaining(' km'), findsNothing, reason: 'location is only asked for on tap');
+      await tap('Near me');
+      final km = shown().map((i) => i.distanceKm!).toList();
+      expect(km, isNotEmpty);
+      expect(km, orderedEquals(km.toList()..sort()));
+    });
+
+    testWidgets('Wrapped is on Home only around the end of the month', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      Future<void> open() async {
+        await h.visit(Routes.explore);
+        await tester.pump(const Duration(seconds: 2));
+      }
+
+      await open();
+      expect(find.textContaining('WRAPPED'), findsNothing);
+      (h.backend.clock as TimeTravel).setTo(fromIst(2025, 12, 2, 10));
+      await h.visit(Routes.trips);
+      ProviderScope.containerOf(tester.element(find.byType(AppScaffold).last)).invalidate(homeFeedProvider);
+      await open();
+      await tester.ensureVisible(find.textContaining('WRAPPED'));
+      await tester.tap(find.textContaining('WRAPPED'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(h.router.state.uri.path, Routes.storyCards);
     });
 
     testWidgets('a visitor sees what’s popular', (tester) async {
@@ -153,6 +240,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
 
+      await tester.tap(find.text('Swipe'));
+      await settle();
       final feed = tester.widget<WeekendDeck>(find.byType(WeekendDeck)).cards;
       await tester.ensureVisible(find.text('Low-key'));
       await settle();

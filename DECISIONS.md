@@ -251,3 +251,13 @@ Where this differs from the design in docs/, the newer feedback wins.
 ### Calmer headings (product owner's edit, 17 Dec)
 
 - Page titles have no highlighted word, headings are smaller and stickers sit straight by default. `TopBar.highlight` is kept but does nothing. This replaces the highlighted titles in the design. The tests find a title with or without the highlight.
+
+### Feedback list, part 2: Home for people who know what they want
+
+- **This weekend** opens as a list, with a List / Swipe switch. The choice lasts until the app closes. The moods belong to the swipe view.
+- **Quick filters:** Today, Tomorrow, Under ₹500 and Near me. Today and Tomorrow replace the weekend; the other two can be added to any of them. Near me means within 15 km, closest first, and is the only thing on Home that asks for the location.
+- The list shows 4, then "Show more" opens the rest in place, so the filters are kept.
+- **Order:** This weekend, Picked for you, Last-minute deals, Mystery Saturday, quest, Wrapped. "Picked for you" leaves out what the list already shows.
+- **"Broke but bored?" is gone** from Home: the Under ₹500 filter does the same. It is still a mood in the swipe view. Deals are now one card.
+- **Wrapped** shows only in the last 3 days of a month and the first 3 of the next (`WrappedWindow`), for months with a finished trip. Story cards stay in Passport.
+- **Backend:** nothing new. The list uses `discover()` with dates and a top price, plus the `p_sort` gap already noted in Step 4.

@@ -5,8 +5,8 @@ import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../core/validators.dart';
-import '../../../domain/discovery/mood.dart';
 import '../../../domain/discovery/ranking.dart';
+import '../../../domain/discovery/wrapped_window.dart';
 import '../../../domain/gamification/level_rules.dart';
 import '../../../domain/gamification/streak_rules.dart';
 import '../../enums/enums.dart';
@@ -486,33 +486,29 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
   List<Quest> _activeQuests(String cityId) =>
       db.quests.where((q) => q.cityId == cityId && q.isActive && q.endsAt.isAfter(now) && !q.startsAt.isAfter(now)).toList();
 
-  /// This month so far, or last month when nothing has happened yet.
   WrappedVm? _wrapped() {
     final me = backend.meIdOrNull;
-    if (me == null) return null;
-    final ist = now.ist;
-    for (final start in <DateTime>[fromIst(ist.year, ist.month, 1), fromIst(ist.year, ist.month - 1, 1)]) {
-      final end = fromIst(start.ist.year, start.ist.month + 1, 1);
-      final trips = <(DateTime, String?)>[
-        for (final b in db.bookings.where((b) => b.userId == me && b.status == BookingStatus.completed))
-          if (db.slots.require(b.slotId).startsAt case final at when !at.isBefore(start) && at.isBefore(end))
-            (at, db.experiences.get(b.experienceId)?.neighbourhoodId),
-      ];
-      if (trips.isEmpty) continue;
-      return WrappedVm(
-        month: start,
-        trips: trips.length,
-        neighbourhoods: <String>{for (final t in trips) ?t.$2}.length,
-        sunrises: trips.where((t) => t.$1.ist.hour >= 4 && t.$1.ist.hour < 7).length,
-      );
-    }
-    return null;
+    final start = WrappedWindow.monthFor(now);
+    if (me == null || start == null) return null;
+    final end = fromIst(start.ist.year, start.ist.month + 1, 1);
+    final trips = <(DateTime, String?)>[
+      for (final b in db.bookings.where((b) => b.userId == me && b.status == BookingStatus.completed))
+        if (db.slots.require(b.slotId).startsAt case final at when !at.isBefore(start) && at.isBefore(end))
+          (at, db.experiences.get(b.experienceId)?.neighbourhoodId),
+    ];
+    if (trips.isEmpty) return null;
+    return WrappedVm(
+      month: start,
+      trips: trips.length,
+      neighbourhoods: <String>{for (final t in trips) ?t.$2}.length,
+      sunrises: trips.where((t) => t.$1.ist.hour >= 4 && t.$1.ist.hour < 7).length,
+    );
   }
 
   @override
   Future<AppResult<HomeFeed>> homeFeed(String cityId) => run(() {
-    DiscoverPage row(DiscoverRail rail, {int limit = 10, String? questId, ExperienceQuery filters = const ExperienceQuery()}) => _discover(
-      DiscoverRequest(rail: rail, cityId: cityId, questId: questId, filters: filters),
+    DiscoverPage row(DiscoverRail rail, {int limit = 10, String? questId}) => _discover(
+      DiscoverRequest(rail: rail, cityId: cityId, questId: questId),
       limit: limit,
     );
     final personalised = !_viewer().isEmpty;
@@ -534,8 +530,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       ],
       picked: row(personalised ? DiscoverRail.forYou : DiscoverRail.trending).items,
       personalised: personalised,
-      budget: row(DiscoverRail.forYou, filters: const ExperienceQuery(maxPricePaise: Mood.budgetPaise - 1)).items,
-      hasDeals: _deals(cityId, now, now.add(const Duration(hours: 72))).isNotEmpty,
+      bestDealPercent: _deals(cityId, now, now.add(const Duration(hours: 72))).map((c) => c.percentOff).nonNulls.fold<int?>(null, (a, p) => max(a ?? 0, p)),
       activeQuest: questCount == 0 ? null : quest,
       questCount: questCount,
       mystery: mystery == null ? null : _mystery(mystery),

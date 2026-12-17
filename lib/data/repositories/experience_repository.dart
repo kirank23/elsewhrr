@@ -213,8 +213,7 @@ class HomeFeed {
     required this.weekend,
     required this.picked,
     required this.personalised,
-    required this.budget,
-    required this.hasDeals,
+    this.bestDealPercent,
     this.activeQuest,
     this.questCount = 0,
     this.mystery,
@@ -226,9 +225,8 @@ class HomeFeed {
   /// Everything open this weekend, best first. Home filters it by mood.
   final List<WeekendCardVm> weekend;
 
-  /// Under ₹500, best first.
-  final List<DiscoverItem> budget;
-  final bool hasDeals;
+  /// The biggest last-minute discount in the next 72 hours, if there is one.
+  final int? bestDealPercent;
 
   /// "Picked for you", or what's popular when [personalised] is false.
   final List<DiscoverItem> picked;
@@ -240,6 +238,8 @@ class HomeFeed {
 
   /// This city's mystery experience, if it has one.
   final MysteryVm? mystery;
+
+  /// Only around the end of a month with trips in it.
   final WrappedVm? wrapped;
 }
 

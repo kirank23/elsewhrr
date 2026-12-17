@@ -70,20 +70,13 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> {
         ChipRow(
           children: <Widget>[for (final m in Mood.values) AppChip(label: m.label, selected: _mood == m, onTap: () => _pick(m))],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Padding(
-          padding: AppSpacing.pageInsets,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: <Widget>[
-              Expanded(
-                child: Semantics(header: true, child: const Text('Swipe your weekend', style: AppText.h3)),
-              ),
-              if (current != null) Text('${_index + 1} of ${cards.length}', style: AppText.smallMuted),
-            ],
+        if (current != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Padding(
+            padding: AppSpacing.pageInsets,
+            child: Text('${_index + 1} of ${cards.length}', style: AppText.smallMuted, textAlign: TextAlign.end),
           ),
-        ),
+        ],
         const SizedBox(height: AppSpacing.md),
         if (cards.isEmpty)
           Padding(

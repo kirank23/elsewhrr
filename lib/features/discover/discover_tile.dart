@@ -33,10 +33,13 @@ class ReasonLine extends StatelessWidget {
 
 /// A listing in a "See all" list. Set [sponsoredLabel] for a paid card.
 class DiscoverTile extends StatelessWidget {
-  const DiscoverTile({super.key, required this.item, this.sponsoredLabel});
+  const DiscoverTile({super.key, required this.item, this.sponsoredLabel, this.scope = 'all'});
 
   final DiscoverItem item;
   final String? sponsoredLabel;
+
+  /// Keeps photo transitions apart when a listing is on a page twice.
+  final String scope;
 
   static const double photo = 96;
 
@@ -56,7 +59,7 @@ class DiscoverTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = item.card;
     final e = c.experience;
-    final scope = sponsoredLabel == null ? 'all' : 'ad';
+    final scope = sponsoredLabel == null ? this.scope : 'ad';
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       onTap: () => context.push(Routes.experience(e.slug), extra: scope),

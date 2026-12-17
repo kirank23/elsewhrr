@@ -10,14 +10,14 @@ import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
-import '../../domain/discovery/mood.dart';
 import '../../domain/discovery/ranking.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import 'discover_tile.dart';
-import 'weekend_deck.dart';
+import 'see_all_screen.dart';
+import 'this_weekend.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -29,7 +29,10 @@ class HomeScreen extends ConsumerWidget {
       hasFloatingNav: true,
       body: RefreshIndicator(
         color: AppColors.ink,
-        onRefresh: () => ref.refresh(homeFeedProvider.future),
+        onRefresh: () {
+          ref.invalidate(discoverListProvider);
+          return ref.refresh(homeFeedProvider.future);
+        },
         child: CustomScrollView(
           slivers: <Widget>[
             const SliverToBoxAdapter(child: _HomeHeader()),
@@ -111,7 +114,7 @@ class _HomeHeader extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           HighlightText('Go offbeat\nthis $day.', highlight: 'offbeat', style: AppText.display.copyWith(fontSize: 38, letterSpacing: -0.76)),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Pick a mood. Swipe till something feels right.', style: AppText.body),
+          const Text('See what’s open, or swipe for ideas.', style: AppText.body),
           const SizedBox(height: AppSpacing.md),
           SearchField(hint: l.searchHint, readOnly: true, onTap: () => context.push(Routes.search())),
         ],
@@ -275,6 +278,7 @@ Future<void> showCityPicker(BuildContext context, WidgetRef ref) async {
   if (picked != null) await ref.read(cityRepositoryProvider).selectCity(picked);
 }
 
+/// What to book comes first. Games sit at the end.
 class _HomeBody extends StatelessWidget {
   const _HomeBody({required this.feed});
 
@@ -282,164 +286,63 @@ class _HomeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    // Already at the top of the list.
+    final above = <String>{for (final w in feed.weekend.take(ThisWeekend.short)) w.card.experience.id};
+    final picked = feed.picked.where((i) => !above.contains(i.card.experience.id)).toList();
+    final cards = <Widget>[
+      if (feed.bestDealPercent case final p?) _DealsCard(percent: p),
+      if (feed.mystery case final m?) _MysteryCard(vm: m),
+      if (feed.activeQuest case final q?) _QuestCard(vm: q, count: feed.questCount),
+      if (feed.wrapped case final w?) _WrappedCard(vm: w),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const SizedBox(height: AppSpacing.lg),
-        WeekendDeck(key: ValueKey<String>(feed.city.id), cards: feed.weekend),
-        if (feed.picked.isNotEmpty) ...<Widget>[
+        ThisWeekend(key: ValueKey<String>(feed.city.id), city: feed.city, cards: feed.weekend),
+        if (picked.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.xxl),
           SectionHeader(
             title: feed.personalised ? 'Picked for you' : 'Popular in ${feed.city.name}',
             onAction: () => context.push(Routes.seeAll((feed.personalised ? DiscoverRail.forYou : DiscoverRail.trending).name)),
           ),
           const SizedBox(height: AppSpacing.md),
-          PickedStrip(items: feed.picked),
+          PickedStrip(items: picked),
         ],
-        if (feed.activeQuest case final q?) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxl),
+        const SizedBox(height: AppSpacing.md),
+        for (final c in cards)
           Padding(
-            padding: AppSpacing.pageInsets,
-            child: _QuestCard(vm: q, count: feed.questCount),
+            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.md),
+            child: c,
           ),
-        ],
-        if (feed.mystery case final m?) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          Padding(
-            padding: AppSpacing.pageInsets,
-            child: _MysteryCard(vm: m),
-          ),
-        ],
-        if (feed.budget.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxl),
-          _BudgetRow(items: feed.budget, hasDeals: feed.hasDeals),
-        ] else if (feed.hasDeals) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxl),
-          SectionHeader(title: l.lastMinuteDeals, subtitle: 'Tonight, tomorrow and this weekend', onAction: () => context.push(Routes.deals)),
-        ],
-        if (feed.wrapped case final w?) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxl),
-          Padding(
-            padding: AppSpacing.pageInsets,
-            child: _WrappedCard(vm: w),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// "Broke but bored?": small cards with the price as a sticker.
-class _BudgetRow extends ConsumerWidget {
-  const _BudgetRow({required this.items, required this.hasDeals});
+class _DealsCard extends StatelessWidget {
+  const _DealsCard({required this.percent});
 
-  final List<DiscoverItem> items;
-  final bool hasDeals;
-
-  static const double _width = 150;
-  static const List<(Color, double)> _stickers = <(Color, double)>[(AppColors.surface, -4), (AppColors.sun, 3), (AppColors.coral, -3)];
+  final int percent;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(clockProvider).now();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: AppSpacing.pageInsets,
-          child: Semantics(
-            header: true,
-            child: Text.rich(
-              TextSpan(
-                text: 'Broke but bored? ',
-                style: AppText.h3,
-                children: <InlineSpan>[
-                  TextSpan(
-                    text: 'Under ${Money.format(Mood.budgetPaise)}',
-                    style: const TextStyle(color: AppColors.royal),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (hasDeals)
-          Padding(
-            padding: AppSpacing.pageInsets,
-            child: InkWell(
-              onTap: () => context.push(Routes.deals),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-                child: const Align(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text('See last-minute deals', style: AppText.link),
-                ),
-              ),
-            ),
-          )
-        else
-          const SizedBox(height: AppSpacing.md),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: AppSpacing.pageInsets,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              for (final (i, item) in items.indexed) ...<Widget>[
-                if (i > 0) const SizedBox(width: AppSpacing.md),
-                SizedBox(width: _width, child: _card(context, item, _stickers[i % _stickers.length], now)),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _card(BuildContext context, DiscoverItem item, (Color, double) look, DateTime now) {
-    final c = item.card;
-    final e = c.experience;
-    final when = c.nextSlot?.slot.startsAt.shortTime(now) ?? 'No open dates';
-    final price = Money.format(c.pricePaise);
-    void open() => context.push(Routes.experience(e.slug), extra: 'budget');
-    return Semantics(
-      button: true,
-      label: '${e.title}. $when. $price',
-      excludeSemantics: true,
-      onTap: open,
-      child: InkWell(
-        borderRadius: AppRadii.mdR,
-        onTap: open,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Stack(
-              children: <Widget>[
-                ExperienceImage(
-                  url: c.coverImage,
-                  categoryId: c.category.id,
-                  alt: e.title,
-                  width: _width,
-                  height: 200,
-                  heroTag: experienceHeroTag(e.id, 'budget'),
-                  borderRadius: AppRadii.groupR,
-                  cacheWidth: 450,
-                ),
-                Positioned(
-                  top: AppSpacing.md,
-                  left: AppSpacing.md,
-                  child: Sticker(price, color: look.$1, angle: look.$2),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(e.title, style: AppText.bodyStrong, maxLines: 3, overflow: TextOverflow.ellipsis),
-            Text('$when · $inclTaxes', style: AppText.smallMuted),
-          ],
-        ),
+  Widget build(BuildContext context) {
+    final title = 'Up to $percent% off';
+    const line = 'Tonight, tomorrow and this weekend';
+    return AppCard(
+      onTap: () => context.push(Routes.deals),
+      semanticLabel: 'Last-minute deals. $title. $line.',
+      child: _RowCardBody(
+        icon: Icons.local_offer_rounded,
+        iconColor: AppColors.ink,
+        tile: AppColors.sunLight,
+        overline: 'LAST-MINUTE DEALS',
+        overlineColor: AppColors.muted,
+        title: title,
+        titleColor: AppColors.ink,
+        line: line,
+        lineColor: AppColors.muted,
+        chevron: AppColors.ink,
       ),
     );
   }
@@ -702,6 +605,8 @@ class _HomeSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SizedBox(height: AppSpacing.lg),
+          Padding(padding: AppSpacing.pageInsets, child: SkeletonBox(width: 180, height: 24)),
+          SizedBox(height: AppSpacing.lg),
           Padding(
             padding: AppSpacing.pageInsets,
             child: Wrap(
@@ -714,13 +619,8 @@ class _HomeSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: AppSpacing.xl),
-          Padding(padding: AppSpacing.pageInsets, child: SkeletonBox(width: 180, height: 24)),
           SizedBox(height: AppSpacing.md),
-          Padding(
-            padding: AppSpacing.pageInsets,
-            child: SkeletonBox(height: 470, radius: AppRadii.sheet),
-          ),
+          Padding(padding: AppSpacing.pageInsets, child: WeekendListSkeleton()),
         ],
       ),
     );
