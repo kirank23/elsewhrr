@@ -907,10 +907,17 @@ class MockLocationRepository extends MockRepo implements LocationRepository {
   @override
   Future<AppResult<DevicePosition>> current() => run(() {
     final id = backend.meIdOrNull;
-    final trips = db.bookings.where((b) => b.userId == id && b.status == BookingStatus.confirmed && db.slots.require(b.slotId).endsAt.isAfter(now))
-      ..sort((a, b) => db.slots.require(a.slotId).startsAt.compareTo(db.slots.require(b.slotId).startsAt));
-    final e = trips.isEmpty ? db.experiences.all.first : db.experiences.require(trips.first.experienceId);
+    // On trip day the person is at the meeting point. Otherwise at home, in
+    // Andheri West.
+    final trips =
+        db.bookings
+            .where((b) => b.userId == id && b.status == BookingStatus.confirmed)
+            .map((b) => (b, db.slots.require(b.slotId)))
+            .where((t) => t.$2.endsAt.isAfter(now) && t.$2.startsAt.isBefore(now.add(const Duration(hours: 3))))
+            .toList()
+          ..sort((a, b) => a.$2.startsAt.compareTo(b.$2.startsAt));
+    final e = trips.isEmpty ? null : db.experiences.require(trips.first.$1.experienceId);
     _step++;
-    return DevicePosition(lat: e.meetingLat + 0.0004 + (_step % 10) * 0.00005, lng: e.meetingLng - 0.0003, accuracyM: 12);
+    return DevicePosition(lat: (e?.meetingLat ?? 19.129) + 0.0004 + (_step % 10) * 0.00005, lng: (e?.meetingLng ?? 72.833) - 0.0003, accuracyM: 12);
   });
 }

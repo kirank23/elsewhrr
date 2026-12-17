@@ -124,7 +124,6 @@ class SeedBuilder {
     _moreMumbai();
     _ravisListings();
     _finalizeSlots();
-    db.meta['travel_from:${SeedIds.rohan}'] = 'andheri';
   }
 
   // ======================================================================
@@ -540,6 +539,7 @@ class SeedBuilder {
         cancellationHours: s.cancellationHours,
         lateRefundPercent: s.lateRefundPercent,
         safetyNotes: s.safety,
+        soloSafetyNotes: s.soloSafety,
         rainPlan: s.rain,
         draftStep: s.draftStep,
         beginnerFriendly: s.beginner,

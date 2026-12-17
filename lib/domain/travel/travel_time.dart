@@ -29,7 +29,7 @@ class TravelEstimate {
 }
 
 /// Door-to-door estimates worked out on the phone: typical train times, plus a
-/// walk or an auto at the end. Not live, so the app always says "about".
+/// walk or an auto at each end. Not live, so the app always says "about".
 abstract final class TravelTime {
   /// "Near a station": about 12 minutes on foot.
   static const double nearStationKm = 0.75;
@@ -59,28 +59,37 @@ abstract final class TravelTime {
 
   static bool isNearStation(String citySlug, double lat, double lng) => (nearest(citySlug, lat, lng)?.$2 ?? double.infinity) <= nearStationKm;
 
-  /// From [from] to a meeting point. With [arriveBy], trains only count when
-  /// they run early enough to get there.
-  static TravelEstimate estimate(Station from, double lat, double lng, {DateTime? arriveBy}) {
-    final direct = _km(from, lat, lng);
+  /// Between two points. With [arriveBy], trains only count when they run early
+  /// enough to get there.
+  static TravelEstimate estimate((double lat, double lng) from, double lat, double lng, {DateTime? arriveBy}) {
+    final direct = DiscoveryRanking.kmBetween(from.$1, from.$2, lat, lng);
     if (direct <= _walkKm) return TravelEstimate(_round(_walk(direct)), TravelMode.walk);
     final road = _road(direct);
-    final reach = _reach(from.id);
-    // People get off near the place. The nearest station isn't always the
-    // quickest, but a long auto ride from another line isn't "by train".
-    final closest = MumbaiTrains.stations.map((s) => _km(s, lat, lng)).fold<double>(double.infinity, math.min);
-    final train = MumbaiTrains.stations
-        .where((s) => s.id != from.id && reach.containsKey(s.id) && _km(s, lat, lng) <= closest + _nearbyKm)
-        .map((s) => _wait + reach[s.id]! + _lastStretch(_km(s, lat, lng)))
-        .fold<double>(double.infinity, math.min);
+    var train = double.infinity;
+    final ends = _stationsNear(lat, lng);
+    for (final (board, toBoard) in _stationsNear(from.$1, from.$2)) {
+      final reach = _reach(board.id);
+      for (final (alight, fromAlight) in ends) {
+        if (board.id == alight.id) continue;
+        train = math.min(train, _stretch(toBoard) + _wait + reach[alight.id]! + _stretch(fromAlight));
+      }
+    }
     final usesTrain = train <= road && (arriveBy == null || _trainsRun(arriveBy, train));
     return usesTrain ? TravelEstimate(_round(train), TravelMode.train) : TravelEstimate(_round(road), TravelMode.road);
+  }
+
+  /// The closest station, and others not much further. The nearest isn't always
+  /// the quickest, but a long auto ride to another line isn't "by train".
+  static List<(Station, double)> _stationsNear(double lat, double lng) {
+    final all = <(Station, double)>[for (final s in MumbaiTrains.stations) (s, _km(s, lat, lng))];
+    final closest = all.map((s) => s.$2).reduce(math.min);
+    return all.where((s) => s.$2 <= closest + _nearbyKm).toList();
   }
 
   static double _walk(double km) => km * _detour * _walkMinPerKm;
 
   /// On foot when it's short, else an auto.
-  static double _lastStretch(double km) => km <= _walkKm ? _walk(km) : 5 + km * _detour * 3.5;
+  static double _stretch(double km) => km <= _walkKm ? _walk(km) : 5 + km * _detour * 3.5;
 
   /// City traffic for the first 20 km, highway after that.
   static double _road(double km) {

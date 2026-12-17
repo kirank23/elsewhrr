@@ -35,6 +35,7 @@ class AdminListingReviewDetailScreen extends ConsumerWidget {
     'cancellation_hours': 'Cancellation window',
     'late_refund_percent': 'Refund after that (%)',
     'safety_notes': 'Safety notes',
+    'solo_safety_notes': 'For women and solo guests',
     'rain_plan': 'If it rains',
     'photos': 'Photos',
     'tags': 'Tags',

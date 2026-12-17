@@ -63,6 +63,7 @@ class _FlowState extends ConsumerState<_Flow> {
   late final _summary = TextEditingController(text: widget.initial.summary);
   late final _description = TextEditingController(text: widget.initial.description);
   late final _safety = TextEditingController(text: widget.initial.safetyNotes);
+  late final _soloSafety = TextEditingController(text: widget.initial.soloSafetyNotes);
   late final _price = TextEditingController(text: '${widget.initial.pricePaise ~/ Money.paisePerRupee}');
   final _notes = TextEditingController();
   late String _meeting = widget.initial.meetingPointName;
@@ -97,7 +98,7 @@ class _FlowState extends ConsumerState<_Flow> {
     _price.addListener(() => setState(() {}));
   }
 
-  List<TextEditingController> get _controllers => <TextEditingController>[_title, _summary, _description, _safety, _price];
+  List<TextEditingController> get _controllers => <TextEditingController>[_title, _summary, _description, _safety, _soloSafety, _price];
 
   @override
   void dispose() {
@@ -136,6 +137,7 @@ class _FlowState extends ConsumerState<_Flow> {
     beginnerFriendly: _beginner,
     goodForSolo: _solo,
     safetyNotes: _safety.text.trim(),
+    soloSafetyNotes: _soloSafety.text.trim(),
     rainPlan: _rain,
     photoUrls: _photos,
     draftStep: nextStep ?? _step,
@@ -578,6 +580,18 @@ class _FlowState extends ConsumerState<_Flow> {
         minLines: 2,
         maxLines: 5,
         maxLength: 500,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.newline,
+      ),
+      const SizedBox(height: AppSpacing.md),
+      AppTextField(
+        label: 'For women and solo guests',
+        controller: _soloSafety,
+        hint: 'e.g. We finish at the main road, and wait until everyone has a ride.',
+        helper: 'Guests see this next to your checks. Only write what you do every time.',
+        minLines: 2,
+        maxLines: 5,
+        maxLength: 300,
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.newline,
       ),

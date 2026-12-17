@@ -230,20 +230,16 @@ class MockCityRepository extends MockRepo implements CityRepository {
     db.notify(<String>{'city'});
   }
 
-  static const String _travelKey = 'travel_from';
-
-  /// A visitor's choice carries over until the account has its own.
-  @override
-  Stream<String?> watchTravelFrom() =>
-      watch(<String>{'travel', 'session'}, () => (db.meta['$_travelKey:${backend.meIdOrNull}'] ?? db.meta[_travelKey]) as String?);
+  String get _locationKey => 'uses_location:${backend.meIdOrNull ?? 'visitor'}';
 
   @override
-  Future<void> setTravelFrom(String? stationId) async {
-    final id = backend.meIdOrNull;
-    final key = id == null ? _travelKey : '$_travelKey:$id';
-    stationId == null ? db.meta.remove(key) : db.meta[key] = stationId;
+  Stream<bool> watchUsesLocation() => watch(<String>{'location', 'session'}, () => db.meta[_locationKey] == true);
+
+  @override
+  Future<void> setUsesLocation(bool value) async {
+    db.meta[_locationKey] = value;
     db.markMetaChanged();
-    db.notify(<String>{'travel'});
+    db.notify(<String>{'location'});
   }
 }
 

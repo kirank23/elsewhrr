@@ -9,7 +9,8 @@ abstract interface class CityRepository {
   Stream<City?> watchSelectedCity();
   Future<void> selectCity(String cityId);
 
-  /// The station the user starts from, for travel times. Null until they pick.
-  Stream<String?> watchTravelFrom();
-  Future<void> setTravelFrom(String? stationId);
+  /// Whether they chose to share where they are, for distances. The position
+  /// itself is never stored.
+  Stream<bool> watchUsesLocation();
+  Future<void> setUsesLocation(bool value);
 }

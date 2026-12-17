@@ -161,6 +161,7 @@ void main() {
       beginnerFriendly: d.beginnerFriendly,
       goodForSolo: d.goodForSolo,
       safetyNotes: d.safetyNotes,
+      soloSafetyNotes: d.soloSafetyNotes,
       rainPlan: d.rainPlan,
       photoUrls: photos ?? d.photoUrls,
       draftStep: step ?? d.draftStep,

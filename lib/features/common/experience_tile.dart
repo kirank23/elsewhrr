@@ -39,7 +39,7 @@ class ExperienceTile extends ConsumerWidget {
       compact: compact,
       width: width,
       heroScope: heroScope,
-      travel: vm.travelLineFrom(ref.watch(travelFromProvider), short: true),
+      travel: vm.travelLineFrom(ref.watch(sharedPositionProvider), short: true),
       onTap: () => context.push(Routes.experience(vm.experience.slug), extra: heroScope),
       onWishlist: () => toggleWishlist(context, ref, id, wasWished: wished),
     );

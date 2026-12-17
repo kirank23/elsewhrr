@@ -13,22 +13,9 @@ import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/fetch.dart';
 import '../common/gamification_providers.dart';
+import '../common/travel.dart';
 import 'discover_tile.dart';
 import 'search_results_screen.dart';
-
-/// Where the person is, kept for this session once they've sorted by distance.
-final sharedPositionProvider = NotifierProvider<SharedPosition, (double, double)?>(SharedPosition.new);
-
-class SharedPosition extends Notifier<(double, double)?> {
-  @override
-  (double, double)? build() => null;
-
-  /// Asks the phone. Returns what went wrong, or null.
-  Future<String?> find() async => (await ref.read(locationRepositoryProvider).current()).fold((p) {
-    state = (p.lat, p.lng);
-    return null;
-  }, (f) => f.message);
-}
 
 class DiscoverList {
   const DiscoverList({required this.items, this.nextCursor, this.sponsored, this.failed = false});

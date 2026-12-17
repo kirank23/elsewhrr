@@ -20,7 +20,7 @@ class MockDatabase {
   }
 
   /// Bump when the schema or seed shape changes; old files are re-seeded.
-  static const int schemaVersion = 7;
+  static const int schemaVersion = 8;
 
   final MockStore store;
   final Duration saveDebounce;

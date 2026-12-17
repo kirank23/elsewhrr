@@ -15,7 +15,6 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/experience_tile.dart';
-import '../common/travel.dart';
 
 class SearchResultsScreen extends ConsumerStatefulWidget {
   const SearchResultsScreen({super.key, this.query, this.category});
@@ -274,7 +273,6 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                   value: _q.nearStation,
                   onChanged: (v) => setState(() => _q = _q.copyWith(nearStation: v)),
                 ),
-                const TravelFromRow(),
               ],
               _label('When'),
               Wrap(

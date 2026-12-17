@@ -264,10 +264,19 @@ Where this differs from the design in docs/, the newer feedback wins.
 
 ### Feedback list, part 3: Mumbai info
 
-- **Travel time** is worked out on the phone (`lib/domain/travel`): typical train times between 49 stations, 8 minutes for each change, then a walk or an auto. A trip by road is used when it's quicker, or when trains aren't running (1 am to 4:15 am). No network, no live timings, so it always says "about" or "~", rounded to 5 minutes. The station positions and times are approximate: check them against a real timetable before launch.
-- **Guests pick their station** on Home, in Filters or on the Experience screen. It never asks for the location. Until they pick, cards name the nearest station. Rohan starts with Andheri. Cities without a station list show nothing.
+- **Distance and travel time** start from where the person is now (product owner's change, 17 Dec; it replaces picking a station). Cards say "12 km away · ~45 min by train". The distance is a straight line.
+- **Asking for the location:** only on a tap ("Use my location", "Near me", "Nearest", "See how far it is from you"). After that it's fetched each time the app opens and on pull to refresh. "Turn off" on Home stops it. Only the choice is stored, never the position. Until it's shared, cards name the nearest station.
+- **The position is simulated:** Andheri West, or the meeting point on trip day. `LocationRepository.current()` is the one place to add real GPS, with the iOS and Android permission texts.
+- **Times** are worked out on the phone (`lib/domain/travel`): typical train times between 49 stations, 8 minutes for each change, and a walk or an auto at both ends. Road is used when it's quicker, or when trains aren't running (1 am to 4:15 am). Rounded to 5 minutes, always "about" or "~". Station positions and times are approximate: check them before launch.
 - **Filters:** neighbourhood, and "Near a station" (750 m in a straight line, about 10 minutes' walk). Both work in Search and every "See all" list.
 - **Mystery Saturday gives nothing away:** no travel time or distance, and place filters leave it out.
 - **Rain plan:** the Experience screen has a "Monsoon plan" tag and an "If it rains" box with what it means for the guest. Cards carry a short rain line from June to September only. New walks, treks, camping and water listings can't be submitted without a plan; live ones aren't blocked.
-- **Demo data:** Mumbai meeting points now have realistic positions (they were random offsets from the city centre) and outdoor listings have rain plans. Data version 7, so saved demo data starts fresh.
-- **Backend to carry over:** a `stations` table, `profiles.travel_from_station`, and `p_neighbourhood_ids` and `p_near_station` for `discover()` and search.
+- **Demo data:** Mumbai meeting points now have realistic positions (they were random offsets from the city centre) and outdoor listings have rain plans. Data version 8, so saved demo data starts fresh.
+- **Backend to carry over:** a `stations` table, and `p_neighbourhood_ids` and `p_near_station` for `discover()` and search.
+
+### Feedback list, part 4: trust on the Experience screen
+
+- **"Before you book"** is one block near the top: map, meeting point, what's included, what to bring, age, rain and cancellation. The separate sections further down are gone.
+- **The map is drawn on the phone** from the station list, to scale, with no streets. "Open maps" opens Google Maps. Mystery Saturday shows no map and no link; before, its link gave the place away.
+- **New listings** start at the city centre because the listing flow has no map picker yet, so they show no map or distance until they have a real position.
+- **"Your host and safety"** lists only checks the host has passed (ID, trial visit), then the host's notes. `experiences.solo_safety_notes` is new: "For women and solo guests", written by the host and checked by an admin like the other safety notes. If it's empty, nothing is shown. Not in the backend schema yet.

@@ -13,8 +13,12 @@ import 'package:elsewhrr/domain/discovery/mood.dart';
 import 'package:elsewhrr/domain/discovery/rain_plan.dart';
 import 'package:elsewhrr/domain/discovery/ranking.dart';
 import 'package:elsewhrr/domain/discovery/wrapped_window.dart';
+import 'package:elsewhrr/domain/hosts/onboarding_steps.dart';
 import 'package:elsewhrr/features/common/customer_providers.dart';
+import 'package:elsewhrr/features/common/travel.dart';
+import 'package:elsewhrr/features/discover/before_you_book.dart';
 import 'package:elsewhrr/features/discover/discover_tile.dart';
+import 'package:elsewhrr/features/discover/meeting_map.dart';
 import 'package:elsewhrr/features/discover/see_all_screen.dart';
 import 'package:elsewhrr/features/discover/this_weekend.dart';
 import 'package:elsewhrr/features/discover/weekend_deck.dart';
@@ -224,7 +228,7 @@ void main() {
       expect(km, orderedEquals(km.toList()..sort()));
     });
 
-    testWidgets('a visitor picks a station and every card shows the time from it', (tester) async {
+    testWidgets('distances come from where the person is, once they share it', (tester) async {
       final h = await AppHarness.pump(tester, size: const Size(390, 4000));
       Future<void> settle() async {
         for (var i = 0; i < 6; i++) {
@@ -236,18 +240,27 @@ void main() {
       await settle();
       final tiles = find.byType(DiscoverTile);
       Finder inTiles(Pattern p) => find.descendant(of: tiles, matching: find.textContaining(p));
+      final distance = RegExp(r'^(Under 1|[\d.]+) km away · ~.+ (by train|by road|on foot)$');
+      ProviderContainer scope() => ProviderScope.containerOf(tester.element(tiles.first));
+      expect(scope().read(sharedPositionProvider), isNull, reason: 'never asked for by itself');
       expect(inTiles(RegExp('^(Near .+ station|Nearest station: )')), findsNWidgets(ThisWeekend.short));
-      await tester.tap(find.text('See travel times from your station'));
+
+      await tester.tap(find.text('Use my location'));
       await settle();
-      await tester.enterText(find.byType(TextField).last, 'bori');
+      expect(inTiles(distance), findsNWidgets(ThisWeekend.short));
+
+      // The next time the app opens, it's fetched without asking again.
+      scope().invalidate(sharedPositionProvider);
       await settle();
-      await tester.tap(find.text('Borivali'));
+      expect(inTiles(distance), findsNWidgets(ThisWeekend.short));
+
+      await tester.tap(find.text('Turn off'));
       await settle();
-      expect(find.text('Estimated times from Borivali'), findsOneWidget);
-      expect(inTiles(RegExp(r'^~.+ (by train|by road|on foot) from Borivali$')), findsNWidgets(ThisWeekend.short));
+      expect(scope().read(sharedPositionProvider), isNull);
+      expect(inTiles(' km away'), findsNothing);
     });
 
-    testWidgets('the Experience screen gives the travel time and the rain plan; the mystery gives nothing away', (tester) async {
+    testWidgets('the Experience screen gives the distance and the rain plan; the mystery gives nothing away', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
       Future<void> open(String slug) async {
         await h.visit(Routes.experience(slug));
@@ -255,13 +268,58 @@ void main() {
       }
 
       await open('kalavantin-sunrise-trek');
-      expect(find.textContaining(RegExp('^About .+ by train from Andheri')), findsOneWidget);
+      await tester.tap(find.text('See how far it is from you'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.textContaining(RegExp(r'^\d+ km away · ~.+ by (train|road)$')), findsOneWidget);
       expect(find.text('MONSOON PLAN'), findsOneWidget);
       expect(find.text('Your host moves the date'), findsOneWidget);
       await open('pottery-wheel-bandra');
       expect(find.text('If it rains'), findsNothing);
       await open('mystery-saturday-south-bombay');
-      expect(find.textContaining('from Andheri'), findsNothing);
+      expect(find.textContaining(' km away'), findsNothing);
+      expect(find.text('Revealed 24 hours before'), findsOneWidget);
+      expect(find.text('Open maps'), findsNothing);
+      expect(find.byType(MeetingMap), findsNothing);
+    });
+
+    testWidgets('what to know before booking is in one block, above the dates and the host', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      await h.visit(Routes.experience('kalavantin-sunrise-trek'));
+      await tester.pump(const Duration(seconds: 2));
+      final block = find.byType(BeforeYouBook);
+      expect(find.descendant(of: block, matching: find.byType(MeetingMap)), findsOneWidget);
+      for (final text in <String>['Meeting point', 'What’s included', 'What to bring', '14 and over', 'If it rains', 'Cancellation', 'Open maps']) {
+        expect(
+          find.descendant(of: block, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+        expect(find.text(text), findsOneWidget, reason: '$text is not repeated');
+      }
+      expect(find.descendant(of: block, matching: find.textContaining('walk from Panvel station')), findsOneWidget);
+      expect(tester.getTopLeft(block).dy, lessThan(tester.getTopLeft(find.text('Your host and safety')).dy));
+    });
+
+    testWidgets('safety shows only checks the host has passed, and their notes', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      final db = h.backend.db;
+      final e = db.experiences.firstWhere((e) => e.slug == 'koli-village-sunrise-walk')!;
+      Future<void> open() async {
+        await h.visit(Routes.explore);
+        await h.visit(Routes.experience(e.slug));
+        await tester.pump(const Duration(seconds: 2));
+      }
+
+      await open();
+      expect(find.text('ID checked by our team'), findsOneWidget);
+      expect(find.text('Someone from our team joined a trial visit'), findsOneWidget);
+      expect(find.text('For women and solo guests'), findsOneWidget);
+      final host = db.hosts.require(e.hostId);
+      db.hosts.put(host.copyWith(onboardingSteps: <String, bool>{...host.onboardingSteps, OnboardingSteps.trialVisit: false}));
+      await open();
+      expect(find.text('ID checked by our team'), findsOneWidget);
+      expect(find.text('Someone from our team joined a trial visit'), findsNothing);
     });
 
     testWidgets('cards mention rain in the monsoon only', (tester) async {

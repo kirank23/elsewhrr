@@ -96,6 +96,8 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
 
   @override
   Widget build(BuildContext context) {
+    // Turning the location off takes "Near me" off too.
+    ref.listen(sharedPositionProvider, (_, here) => here == null && _near ? setState(() => _near = false) : null);
     final view = ref.watch(weekendViewProvider);
     final title = view == WeekendView.swipe
         ? 'This weekend'
@@ -151,7 +153,7 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
           AppChip(label: _locating ? 'Finding you' : 'Near me', icon: Icons.near_me_outlined, selected: _near, onTap: _toggleNear),
         ],
       ),
-      const Padding(padding: AppSpacing.pageInsets, child: TravelFromRow()),
+      const Padding(padding: AppSpacing.pageInsets, child: LocationRow()),
       const SizedBox(height: AppSpacing.xs),
       Padding(
         padding: AppSpacing.pageInsets,

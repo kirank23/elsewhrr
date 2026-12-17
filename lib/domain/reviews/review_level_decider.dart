@@ -55,6 +55,7 @@ abstract final class ReviewLevelDecider {
     'difficulty',
     'min_age',
     'safety_notes',
+    'solo_safety_notes',
     'rain_plan',
   };
 

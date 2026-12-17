@@ -24,7 +24,7 @@ class ExperienceCard extends StatelessWidget {
   final double? width;
   final String heroScope;
 
-  /// "About 45 min from Andheri".
+  /// "12 km · ~45 min".
   final String? travel;
 
   String get _when {
@@ -37,7 +37,7 @@ class ExperienceCard extends StatelessWidget {
     final e = vm.experience;
     final deal = vm.percentOff == null ? '' : ', ${vm.percentOff}% off';
     final seats = vm.nextSlot == null ? '' : ', ${vm.nextSlot!.seatsLeft} seats left';
-    return '${e.title}, ${vm.city.name}. $_when$deal$seats. Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. $travel'}';
+    return '${e.title}, ${vm.city.name}. $_when$deal$seats. Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. ${travel!.replaceFirst('~', 'about ')}'}';
   }
 
   @override
@@ -112,7 +112,7 @@ class ExperienceCard extends StatelessWidget {
                   ),
                   if (travel case final t?)
                     Text(
-                      t.replaceFirst('About ', '~'),
+                      t,
                       style: AppText.caption.copyWith(color: AppColors.onInk),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

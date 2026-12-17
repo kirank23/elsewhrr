@@ -156,7 +156,7 @@ class DataPrivacyScreen extends ConsumerWidget {
                     title: 'Phone permissions',
                     children: <Widget>[
                       for (final (title, use, icon, type) in const <(String, String, IconData, AppSettingsType)>[
-                        ('Location', 'For SOS on trip day', Icons.place_outlined, AppSettingsType.settings),
+                        ('Location', 'For distances, and SOS on trip day', Icons.place_outlined, AppSettingsType.settings),
                         ('Contacts', 'To find friends', Icons.people_outline_rounded, AppSettingsType.settings),
                         ('Camera', 'For QR codes and photos', Icons.photo_camera_outlined, AppSettingsType.settings),
                         ('Notifications', 'Trip reminders and messages', Icons.notifications_none_rounded, AppSettingsType.notification),

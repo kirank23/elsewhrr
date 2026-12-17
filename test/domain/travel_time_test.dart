@@ -6,7 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   Station at(String id) => MumbaiTrains.byId(id)!;
-  TravelEstimate go(String from, String to, {DateTime? arriveBy}) => TravelTime.estimate(at(from), at(to).lat, at(to).lng, arriveBy: arriveBy);
+  TravelEstimate go(String from, String to, {DateTime? arriveBy}) =>
+      TravelTime.estimate((at(from).lat, at(from).lng), at(to).lat, at(to).lng, arriveBy: arriveBy);
 
   test('every stop on a line is a known station, in order', () {
     for (final l in MumbaiTrains.lines) {
@@ -42,8 +43,15 @@ void main() {
     }
   });
 
+  test('from anywhere, with the way to the station counted', () {
+    final t = TravelTime.estimate((19.1290, 72.8330), at('churchgate').lat, at('churchgate').lng);
+    expect(t.mode, TravelMode.train);
+    expect(t.minutes, greaterThan(go('andheri', 'churchgate').minutes));
+    expect(t.minutes, lessThan(90));
+  });
+
   test('close by is on foot', () {
-    final t = TravelTime.estimate(at('mahim'), 19.0407, 72.8460);
+    final t = TravelTime.estimate((at('mahim').lat, at('mahim').lng), 19.0407, 72.8460);
     expect(t.mode, TravelMode.walk);
     expect(t.minutes, 5);
   });

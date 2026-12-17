@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
 import '../../app/sign_in.dart';
@@ -12,8 +11,6 @@ import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
-import '../../domain/discovery/rain_plan.dart';
-import '../../domain/refunds/cancellation_policy.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_widgets.dart';
@@ -21,6 +18,7 @@ import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
 import '../common/experience_tile.dart';
 import '../common/travel.dart';
+import 'before_you_book.dart';
 
 /// Up to this many sessions are picked on the page itself.
 const int _sessionsShownHere = 2;
@@ -230,9 +228,8 @@ class _InfoColumn extends ConsumerWidget {
     final e = d.experience;
     final next = sessions.where((s) => !s.isFull).firstOrNull ?? sessions.firstOrNull;
     final where = <String>[?d.neighbourhoodName, d.city.name].join(', ');
-    final from = ref.watch(travelFromProvider);
+    final from = ref.watch(sharedPositionProvider);
     final travel = travelLine(e, d.city, from: from, startsAt: (picked ?? next)?.slot.startsAt);
-    final rain = e.rainPlan == null ? null : RainPlan.explain(e.rainPlan!);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xl, AppSpacing.page, AppSpacing.xxl),
       child: Column(
@@ -245,7 +242,7 @@ class _InfoColumn extends ConsumerWidget {
               Sticker(d.category.name, color: AppColors.sky, icon: AppIcons.of(d.category.icon)),
               if (d.slots.any((s) => s.hasDeal)) const Sticker('Deal', color: AppColors.coral, angle: AppTilt.stickerAlt),
               if (e.beginnerFriendly) const Sticker('Beginner friendly', color: AppColors.greenLight, angle: -2),
-              if (rain != null) const Sticker('Monsoon plan', color: AppColors.sky, icon: Icons.umbrella_rounded),
+              if (e.rainPlan != null) const Sticker('Monsoon plan', color: AppColors.sky, icon: Icons.umbrella_rounded),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -258,22 +255,19 @@ class _InfoColumn extends ConsumerWidget {
               Expanded(child: Text(where, style: AppText.smallMuted)),
             ],
           ),
-          if (travel != null)
-            Semantics(
-              button: true,
-              label: '$travel. Change station',
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: () => showStationPicker(context, ref),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(child: HintLine.travel(travel)),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(from == null ? 'Set your station' : 'Change', style: AppText.link),
-                    ],
-                  ),
+          if (travel != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Semantics(label: spoken(travel), excludeSemantics: true, child: HintLine.travel(travel)),
+          ],
+          if (travel != null && from == null)
+            InkWell(
+              onTap: () => shareLocation(context, ref),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
+                child: const Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 1,
+                  child: Text('See how far it is from you', style: AppText.link),
                 ),
               ),
             ),
@@ -314,30 +308,9 @@ class _InfoColumn extends ConsumerWidget {
           Text(e.summary, style: AppText.body),
           const SizedBox(height: AppSpacing.xl),
           _QuickFacts(experience: e),
-          if (rain case (final plan, final meaning)) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            AppCard(
-              color: AppColors.sky,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  const Icon(Icons.umbrella_rounded, color: AppColors.ink),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const Text('If it rains', style: AppText.caption),
-                        Text(plan, style: AppText.bodyStrong),
-                        if (meaning != null) Text(meaning, style: AppText.small),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
           const SizedBox(height: AppSpacing.xxl),
+          BeforeYouBook(experience: e, city: d.city, picked: picked?.slot, now: ref.read(clockProvider).now()),
+          SizedBox(height: pickHere ? AppSpacing.xxl : AppSpacing.sm),
           if (pickHere && sessions.isNotEmpty)
             Column(
               key: datesKey,
@@ -376,49 +349,19 @@ class _InfoColumn extends ConsumerWidget {
               message: 'Save it to your wishlist and we’ll tell you when new dates open.',
             ),
           const SizedBox(height: AppSpacing.xl),
-          _HostCard(detail: d),
-          const SizedBox(height: AppSpacing.xxl),
+          _Section(
+            title: 'Your host and safety',
+            child: Column(
+              children: <Widget>[
+                _HostCard(detail: d),
+                const SizedBox(height: AppSpacing.md),
+                SafetyCard(experience: e, host: d.host),
+              ],
+            ),
+          ),
           _Section(
             title: 'What you’ll do',
             child: Text(e.description, style: AppText.body),
-          ),
-          if (e.inclusions.isNotEmpty)
-            _Section(
-              title: 'What’s included',
-              child: _Bullets(items: e.inclusions, icon: Icons.check_rounded),
-            ),
-          if (e.whatToBring.isNotEmpty)
-            _Section(
-              title: 'What to bring',
-              child: _Bullets(items: e.whatToBring, icon: Icons.backpack_outlined),
-            ),
-          _Section(
-            title: 'Meeting point',
-            child: AppCard(
-              onTap: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${e.meetingLat},${e.meetingLng}')),
-              semanticLabel: 'Meeting point ${e.meetingPointName}. Open in maps',
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.map_rounded, color: AppColors.royal),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(child: Text(e.meetingPointName, style: AppText.bodyStrong)),
-                  const Text('Open maps', style: AppText.link),
-                ],
-              ),
-            ),
-          ),
-          if (e.safetyNotes != null && e.safetyNotes!.isNotEmpty)
-            _Section(
-              title: 'Safety',
-              child: Text(e.safetyNotes!, style: AppText.body),
-            ),
-          _Section(
-            title: 'Cancellation policy',
-            child: Text(
-              '${picked == null ? CancellationPolicy.sentence(e.cancellationHours, e.lateRefundPercent) : CancellationPolicy.forSession(picked!.slot.startsAt, e.cancellationHours, e.lateRefundPercent, ref.read(clockProvider).now())} '
-              'If the host cancels, you get a full refund plus ${Money.format(20000)} in credits.',
-              style: AppText.body,
-            ),
           ),
           _ReviewsPreview(detail: d),
         ],
@@ -442,7 +385,6 @@ class _QuickFacts extends StatelessWidget {
       (Icons.schedule_rounded, 'Duration', duration),
       (Icons.trending_up_rounded, 'Difficulty', e.difficulty.dbValue[0].toUpperCase() + e.difficulty.dbValue.substring(1)),
       (Icons.groups_rounded, 'Group size', 'Up to ${e.maxGroupSize}'),
-      (Icons.cake_rounded, 'Age', e.minAge == null || e.minAge == 0 ? 'All ages' : '${e.minAge}+'),
       if (e.goodForSolo) (Icons.person_rounded, 'Solo', 'Great alone'),
     ];
     return Wrap(
@@ -529,14 +471,6 @@ class _HostCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(Icons.verified_rounded, size: AppSizes.iconSm, color: AppColors.green),
-                  SizedBox(width: AppSpacing.xs),
-                  Flexible(child: Text('Verified with a trial visit', style: AppText.caption)),
-                ],
-              ),
             ],
           ),
         ],
@@ -563,33 +497,6 @@ class _Section extends StatelessWidget {
           child,
         ],
       ),
-    );
-  }
-}
-
-class _Bullets extends StatelessWidget {
-  const _Bullets({required this.items, required this.icon});
-
-  final List<String> items;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        for (final i in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(icon, size: AppSizes.iconMd, color: AppColors.green),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: Text(i, style: AppText.body)),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

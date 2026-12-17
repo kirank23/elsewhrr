@@ -28,6 +28,7 @@ class ListingDraft {
     required this.goodForSolo,
     this.lateRefundPercent = 0,
     this.safetyNotes,
+    this.soloSafetyNotes,
     this.rainPlan,
     this.photoUrls = const <String>[],
     this.draftStep = 1,
@@ -60,6 +61,9 @@ class ListingDraft {
   final bool goodForSolo;
   final int lateRefundPercent;
   final String? safetyNotes;
+
+  /// For women and solo guests.
+  final String? soloSafetyNotes;
   final String? rainPlan;
 
   /// The first one is the cover.

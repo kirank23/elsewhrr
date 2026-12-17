@@ -7,7 +7,6 @@ import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/repositories/experience_repository.dart';
-import '../../domain/travel/stations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/travel.dart';
@@ -47,12 +46,10 @@ class DiscoverTile extends ConsumerWidget {
 
   String get _meta {
     final c = item.card;
-    final km = item.distanceKm;
     final left = c.nextSlot?.seatsLeft ?? 0;
     return <String>[
       ?item.neighbourhood,
       if (c.nextSlot case final s?) s.slot.startsAt.dayTime else 'No open dates',
-      if (km != null && km < 1) 'Under 1 km' else if (km != null && km < 100) '${km.toStringAsFixed(km < 10 ? 1 : 0)} km',
       if (left > 0 && left <= 5) '$left left',
     ].join(' · ');
   }
@@ -61,7 +58,7 @@ class DiscoverTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = item.card;
     final e = c.experience;
-    final travel = c.travelLineFrom(ref.watch(travelFromProvider));
+    final travel = c.travelLineFrom(ref.watch(sharedPositionProvider));
     final rain = c.rainLine(watchNow(ref));
     final scope = sponsoredLabel == null ? this.scope : 'ad';
     return AppCard(
@@ -71,7 +68,7 @@ class DiscoverTile extends ConsumerWidget {
         ?sponsoredLabel,
         e.title,
         _meta,
-        ?travel,
+        if (travel != null) spoken(travel),
         ?rain,
         Money.format(c.pricePaise),
         if (e.ratingCount > 0) 'Rated ${e.ratingAvg.toStringAsFixed(1)}',
@@ -120,7 +117,7 @@ class DiscoverTile extends ConsumerWidget {
                 Text(e.title, style: AppText.title),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(_meta, style: AppText.smallMuted),
-                if (travel != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.travel(compactTravel(travel))],
+                if (travel != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.travel(travel)],
                 if (rain != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.rain(rain)],
                 const SizedBox(height: AppSpacing.xs),
                 Row(
@@ -164,21 +161,21 @@ class PickedStrip extends ConsumerWidget {
         children: <Widget>[
           for (final (i, item) in items.indexed) ...<Widget>[
             if (i > 0) const SizedBox(width: AppSpacing.md),
-            SizedBox(width: cardWidth, child: _card(context, item, now, ref.watch(travelFromProvider))),
+            SizedBox(width: cardWidth, child: _card(context, item, now, ref.watch(sharedPositionProvider))),
           ],
         ],
       ),
     );
   }
 
-  Widget _card(BuildContext context, DiscoverItem item, DateTime now, Station? from) {
+  Widget _card(BuildContext context, DiscoverItem item, DateTime now, (double, double)? from) {
     final c = item.card;
     final travel = c.travelLineFrom(from);
     final e = c.experience;
     final when = c.nextSlot?.slot.startsAt.shortTime(now) ?? 'No open dates';
     return Semantics(
       button: true,
-      label: <String>[e.title, when, ?travel, Money.format(c.pricePaise), ?item.reason].join('. '),
+      label: <String>[e.title, when, if (travel != null) spoken(travel), Money.format(c.pricePaise), ?item.reason].join('. '),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: AppRadii.cardR,
@@ -212,7 +209,7 @@ class PickedStrip extends ConsumerWidget {
                 ],
               ),
             ),
-            if (travel != null) HintLine.travel(compactTravel(travel)),
+            if (travel != null) HintLine.travel(travel),
             if (item.reason case final r?) ReasonLine(r, icon: false),
           ],
         ),

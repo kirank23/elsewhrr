@@ -253,6 +253,7 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       goodForSolo: e.goodForSolo,
       lateRefundPercent: e.lateRefundPercent,
       safetyNotes: e.safetyNotes,
+      soloSafetyNotes: e.soloSafetyNotes,
       rainPlan: e.rainPlan,
       photoUrls: photos,
       draftStep: e.draftStep,

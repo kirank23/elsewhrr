@@ -111,6 +111,7 @@ create table experiences (
   cancellation_hours integer not null default 24,   -- free cancellation until this long before the start
   late_refund_percent integer not null default 0,   -- refund after that: 0 or 50. Not in the backend schema yet
   safety_notes text, rain_plan text,                -- not in the backend schema yet
+  solo_safety_notes text,                           -- for women and solo guests. Not in the backend schema yet
   draft_step integer not null default 1,            -- 1 to 4, where the host left off
   beginner_friendly boolean not null default true, good_for_solo boolean not null default false,
   is_mystery boolean not null default false,

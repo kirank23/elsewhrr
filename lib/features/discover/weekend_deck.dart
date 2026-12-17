@@ -155,7 +155,7 @@ class _DeckCard extends ConsumerWidget {
     final when = '${slot.slot.startsAt.weekdayName} · ${slot.slot.startsAt.time}';
     final price = Money.format(c.pricePaise);
     final going = _goingLine(g);
-    final travel = c.travelLineFrom(ref.watch(travelFromProvider));
+    final travel = c.travelLineFrom(ref.watch(sharedPositionProvider));
     final others = g.total - g.friends.length;
     final first = left <= 5
         ? Sticker('$left left', color: AppColors.coral, angle: 4)

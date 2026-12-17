@@ -78,6 +78,7 @@ class SubmitListingFn extends MockFunction {
       goodForSolo: d.goodForSolo,
       lateRefundPercent: d.lateRefundPercent,
       safetyNotes: _text(d.safetyNotes),
+      soloSafetyNotes: _text(d.soloSafetyNotes),
       rainPlan: _text(d.rainPlan),
       draftStep: d.draftStep,
       isMystery: base?.isMystery ?? false,

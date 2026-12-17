@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../common/travel.dart';
 import 'discover_tile.dart';
 import 'see_all_screen.dart';
 import 'this_weekend.dart';
@@ -30,6 +31,7 @@ class HomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
         color: AppColors.ink,
         onRefresh: () {
+          ref.read(sharedPositionProvider.notifier).refresh().ignore();
           ref.invalidate(discoverListProvider);
           return ref.refresh(homeFeedProvider.future);
         },

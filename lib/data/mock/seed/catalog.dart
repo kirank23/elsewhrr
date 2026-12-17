@@ -313,6 +313,7 @@ class ExperienceSeed {
     this.cancellationHours = 24,
     this.lateRefundPercent = 0,
     this.safety,
+    this.soloSafety,
     this.rain,
     this.draftStep = 1,
     this.photos = 3,
@@ -347,6 +348,9 @@ class ExperienceSeed {
   final int cancellationHours;
   final int lateRefundPercent;
   final String? safety;
+
+  /// For women and solo guests.
+  final String? soloSafety;
   final String? rain;
   final int draftStep;
   final int photos;
@@ -385,6 +389,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Comfortable shoes that can get wet', 'Water bottle', 'Cash for souvenirs (optional)'],
     tags: <String>['sunrise', 'heritage', 'monsoon', 'photography', 'local community'],
     meetingPoint: 'Worli Koliwada main gate, near Worli Fort',
+    soloSafety: 'We meet at the main gate, which is lit and busy from 5 am. If you come alone, Ravi waits with you until the group is there.',
     rain: RainPlan.goAhead,
     at: (lat: 19.0235, lng: 72.817),
     safety: 'Steps near the fort get slippery in the rain. We walk on the road edge for 5 minutes, so wear bright colours.',
@@ -454,6 +459,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Trekking shoes with good grip', '2 litres of water', 'Headtorch', 'Light rain jacket', 'ID card'],
     tags: <String>['sunrise', 'monsoon', 'fort', 'adventure', 'cliff'],
     meetingPoint: 'Panvel railway station, east exit',
+    soloSafety: 'One trek leader stays at the back, so nobody walks alone. We wait at Panvel station until everyone has a train or a ride.',
     rain: RainPlan.moveDate,
     at: (lat: 18.9896, lng: 73.1222),
     pattern: _weekends7,
@@ -477,6 +483,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Quick-dry clothes and a change', 'Shoes with grip (no flip-flops)', 'Waterproof pouch for your phone'],
     tags: <String>['monsoon', 'adventure', 'waterfall'],
     meetingPoint: 'Karjat railway station, platform 1 exit',
+    soloSafety: 'There are separate changing rooms at the base. Instructors ask before they check your harness.',
     rain: RainPlan.goAhead,
     at: (lat: 18.9109, lng: 73.323),
     pattern: SlotPattern(<int>[6, 7], <(int, int)>[(8, 0)]),
@@ -499,6 +506,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['An empty stomach', 'Umbrella in monsoon', 'Comfortable shoes'],
     tags: <String>['food', 'monsoon', 'evening', 'street food'],
     meetingPoint: 'Minara Masjid, Mohammed Ali Road',
+    soloSafety: 'We stay on the main road and finish near a taxi stand. Farhan waits until everyone has a ride.',
     rain: RainPlan.goAhead,
     at: (lat: 18.9535, lng: 72.8345),
     pattern: SlotPattern(<int>[4, 5, 6, 7], <(int, int)>[(19, 0)]),
@@ -520,6 +528,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Warm layer for the night', 'Torch', 'Mosquito repellent', 'Personal medicines'],
     tags: <String>['overnight', 'stars', 'bonfire', 'friends'],
     meetingPoint: 'Karjat railway station, platform 1 exit',
+    soloSafety: 'Women and solo guests can ask for their own tent or share with someone of the same gender. Toilets are lit all night.',
     rain: RainPlan.moveDate,
     at: (lat: 18.9109, lng: 73.323),
     pattern: SlotPattern(<int>[5, 6], <(int, int)>[(17, 0)]),
@@ -543,6 +552,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Clothes that can get wet', 'Sunscreen', 'Change of clothes'],
     tags: <String>['water', 'sunrise', 'beginner', 'fitness'],
     meetingPoint: 'Powai Lake boat club, opposite IIT main gate',
+    soloSafety: 'Changing rooms lock from the inside. A coach stays on the water with first-timers.',
     rain: RainPlan.moveDate,
     at: (lat: 19.1265, lng: 72.914),
     pattern: SlotPattern(<int>[2, 4, 6, 7], <(int, int)>[(7, 0), (16, 30)]),
@@ -565,6 +575,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Warm jacket', 'Torch', 'Personal toiletries', 'ID card'],
     tags: <String>['group event', 'new year', 'overnight', 'solo friendly'],
     meetingPoint: 'Lonavala railway station, then shared cabs',
+    soloSafety: 'Women’s tents are grouped together, near the host’s tent. Toilets are lit all night.',
     rain: RainPlan.refund,
     at: (lat: 18.7495, lng: 73.4068),
     pattern: SlotPattern(<int>[], <(int, int)>[(17, 0)]),
@@ -610,6 +621,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Hat and water', 'Camera'],
     tags: <String>['heritage', 'architecture', 'UNESCO', 'photography'],
     meetingPoint: 'Eros Cinema, Churchgate',
+    soloSafety: 'We keep to main roads and finish a short walk from Churchgate station.',
     rain: RainPlan.goAhead,
     at: (lat: 18.9318, lng: 72.827),
     pattern: SlotPattern(<int>[6, 7], <(int, int)>[(8, 0), (17, 0)]),
@@ -676,6 +688,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     bring: <String>['Comfortable clothes', 'Small towel'],
     tags: <String>['wellness', 'sunrise', 'beach', 'solo friendly'],
     meetingPoint: 'Juhu beach, near JW Marriott entrance',
+    soloSafety: 'We practise near the lit entrance, with other morning walkers around. The instructor asks before correcting a pose.',
     rain: RainPlan.refund,
     at: (lat: 19.102, lng: 72.8262),
     pattern: SlotPattern(<int>[1, 3, 5, 6, 7], <(int, int)>[(6, 15)]),
@@ -1417,6 +1430,7 @@ const List<ExperienceSeed> moreMumbaiSeeds = <ExperienceSeed>[
     bring: <String>['Water bottle'],
     tags: <String>['night', 'group event'],
     meetingPoint: 'Regal Circle, Colaba',
+    soloSafety: 'One host rides at the back. We finish at Regal Circle and wait until everyone has a ride.',
     rain: RainPlan.moveDate,
     at: (lat: 18.9245, lng: 72.8325),
     pattern: SlotPattern(<int>[5, 6], <(int, int)>[(23, 0)]),

@@ -36,6 +36,7 @@ abstract class Experience with _$Experience {
     @Default(0) int lateRefundPercent,
     String? safetyNotes,
     String? rainPlan,
+    String? soloSafetyNotes,
     @Default(1) int draftStep,
     @Default(true) bool beginnerFriendly,
     @Default(false) bool goodForSolo,

@@ -210,8 +210,8 @@ final nowProvider = StreamProvider<DateTime>((ref) async* {
 /// The city the customer is browsing.
 final selectedCityProvider = StreamProvider<City?>((ref) => ref.watch(cityRepositoryProvider).watchSelectedCity());
 
-/// Station id for travel times, once picked.
-final travelFromIdProvider = StreamProvider<String?>((ref) => ref.watch(cityRepositoryProvider).watchTravelFrom());
+/// Whether the app may look up where the person is, to show distances.
+final usesLocationProvider = StreamProvider<bool>((ref) => ref.watch(cityRepositoryProvider).watchUsesLocation());
 
 /// Unread notifications badge.
 final unreadNotificationsProvider = StreamProvider<int>((ref) => ref.watch(notificationRepositoryProvider).watchUnreadCount());
