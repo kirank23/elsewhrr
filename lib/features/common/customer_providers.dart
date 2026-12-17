@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/refunds/refund_calculator.dart';
 import 'fetch.dart';
 
 /// The signed-in user's profile summary.
@@ -73,6 +74,25 @@ final paymentHistoryProvider = StreamProvider.autoDispose<List<PaymentHistoryVm>
 
 final myPromosProvider = FutureProvider.autoDispose<List<PromoVm>>((ref) => fetchCached(ref, 'promos', () => ref.read(promoRepositoryProvider).myCodes()));
 
-final shareLinkProvider = FutureProvider.autoDispose.family<ShareLinkVm, String>(
-  (ref, token) => fetchCached(ref, 'share:$token', () => ref.read(paymentRepositoryProvider).shareByToken(token)),
+final shareLinkProvider = StreamProvider.autoDispose.family<ShareLinkVm, String>((ref, token) => ref.watch(paymentRepositoryProvider).watchShare(token));
+
+final paymentStatusProvider = StreamProvider.autoDispose.family<PaymentStatusVm, String>(
+  (ref, orderId) => ref.watch(paymentRepositoryProvider).watchPayment(orderId),
+);
+
+/// The user's waitlist places by session id.
+final waitlistProvider = StreamProvider.autoDispose<Map<String, Waitlist>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.value?.userId));
+  return ref.watch(slotRepositoryProvider).watchWaitlist();
+});
+
+/// Where a booking can move to. Keyed by the booking, so it refreshes when
+/// the booking changes.
+final rescheduleOptionsProvider = FutureProvider.autoDispose.family<List<RescheduleOption>, Booking>(
+  (ref, b) async => (await ref.read(bookingRepositoryProvider).rescheduleOptions(b.id)).fold((v) => v, (f) => throw f),
+);
+
+/// What cancelling a booking now would pay back.
+final refundQuoteProvider = FutureProvider.autoDispose.family<RefundQuote, Booking>(
+  (ref, b) async => (await ref.read(bookingRepositoryProvider).refundQuote(b.id)).fold((v) => v, (f) => throw f),
 );

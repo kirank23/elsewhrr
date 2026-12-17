@@ -1,5 +1,6 @@
 import '../../core/money.dart';
 import '../../data/models/price_history.dart';
+import '../pricing/pricing_engine.dart';
 
 enum DealFailure {
   outsideWindow('outside_window', 'Deals can only be added to sessions starting in the next 72 hours.'),
@@ -79,5 +80,6 @@ abstract final class DealRules {
   static bool isOverusing({required int slotsInMonth, required int dealSlotsInMonth}) => slotsInMonth > 0 && dealSlotsInMonth * 2 > slotsInMonth;
 
   /// Host earning per seat at the deal price for a given commission rate.
-  static Paise hostEarningPerSeat(Paise dealPricePaise, int rateBps) => dealPricePaise - Money.divRoundHalfUp(dealPricePaise * rateBps, 10000 * 100) * 100;
+  static Paise hostEarningPerSeat(Paise dealPricePaise, int rateBps) =>
+      PricingEngine.hostShare(dealPricePaise, PricingEngine.commission(dealPricePaise, rateBps));
 }

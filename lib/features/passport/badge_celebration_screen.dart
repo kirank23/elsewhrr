@@ -62,8 +62,8 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
       if (bytes == null) throw StateError('no image');
       await SharePlus.instance.share(
         ShareParams(
-          files: <XFile>[XFile.fromData(bytes.buffer.asUint8List(), mimeType: 'image/png', name: 'wanderture-${vm.badge.slug}.png')],
-          text: 'I just earned the ${vm.badge.name} badge on Wanderture!',
+          files: <XFile>[XFile.fromData(bytes.buffer.asUint8List(), mimeType: 'image/png', name: 'elsewhrr-${vm.badge.slug}.png')],
+          text: 'I just earned the ${vm.badge.name} badge on Elsewhrr!',
         ),
       );
     } on Object catch (e) {
@@ -97,7 +97,7 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
     final b = vm.badge;
     final reduce = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
-      backgroundColor: AppColors.ink,
+      backgroundColor: AppColors.skyLight,
       body: Stack(
         children: <Widget>[
           Positioned(
@@ -118,29 +118,21 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Semantics(
-                        liveRegion: true,
-                        header: true,
-                        child: Text('New badge!', style: AppText.overline.copyWith(color: AppColors.sun)),
-                      ),
+                      Semantics(liveRegion: true, header: true, child: const Sticker('New badge!', color: AppColors.coral)),
                       const SizedBox(height: AppSpacing.lg),
                       TweenAnimationBuilder<double>(
-                        tween: Tween<double>(begin: reduce ? 1 : 0.3, end: 1),
+                        tween: Tween<double>(begin: reduce ? 1 : 0.6, end: 1),
                         duration: reduce ? Duration.zero : const Duration(milliseconds: 900),
                         curve: Curves.elasticOut,
                         builder: (context, s, child) => Transform.scale(scale: s, child: child),
-                        child: BadgeMedal(category: b.category, tier: b.tier, label: b.name, city: vm.cityName, size: 180, shine: true),
+                        child: BadgeMedal(category: b.category, tier: b.tier, label: b.name, city: vm.cityName, size: 200, shine: true),
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      Text(
-                        b.name,
-                        style: AppText.h1.copyWith(color: AppColors.onInk),
-                        textAlign: TextAlign.center,
-                      ),
+                      HighlightText(b.name, textAlign: TextAlign.center, header: false, highlighted: true),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         vm.questName == null ? b.description : '${vm.questName} complete. ${b.description}',
-                        style: AppText.body.copyWith(color: AppColors.mutedOnInk),
+                        style: AppText.body.copyWith(color: AppColors.inkSoft),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: AppSpacing.xl),
@@ -148,25 +140,17 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            const Icon(Icons.bolt_rounded, color: AppColors.sun),
-                            CountUp(
-                              value: vm.xpGained,
-                              style: AppText.stat.copyWith(color: AppColors.sun),
-                              format: (v) => '+$v XP',
-                            ),
+                            const Icon(Icons.bolt_rounded, color: AppColors.ink),
+                            CountUp(value: vm.xpGained, style: AppText.stat, format: (v) => '+$v XP'),
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xs),
                       ],
-                      CountUp(
-                        from: vm.totalXp - vm.xpGained,
-                        value: vm.totalXp,
-                        style: AppText.small.copyWith(color: AppColors.mutedOnInk),
-                        format: (v) => '$v XP total',
-                      ),
+                      CountUp(from: vm.totalXp - vm.xpGained, value: vm.totalXp, style: AppText.smallMuted, format: (v) => '$v XP total'),
                       const SizedBox(height: AppSpacing.xxl),
-                      _OnInkButton(
+                      AppButton(
                         label: _sharing ? 'Preparing…' : 'Share to Instagram story',
+                        variant: AppButtonVariant.sun,
                         icon: Icons.ios_share_rounded,
                         onPressed: _sharing ? null : () => _share(vm),
                       ),
@@ -186,39 +170,12 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
                 child: IconButton(
                   tooltip: 'Close',
                   onPressed: _done,
-                  icon: const Icon(Icons.close_rounded, color: AppColors.onInk),
+                  icon: const Icon(Icons.close_rounded, color: AppColors.ink),
                 ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// White-outline button for the dark celebration background.
-class _OnInkButton extends StatelessWidget {
-  const _OnInkButton({required this.label, required this.icon, required this.onPressed});
-
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: AppSizes.buttonHeight,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, color: AppColors.onInk),
-        label: Text(label, style: AppText.button.copyWith(color: AppColors.onInk)),
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: AppColors.mutedOnInk),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.buttonR),
-          foregroundColor: AppColors.onInk,
-        ),
       ),
     );
   }
@@ -247,13 +204,13 @@ class _StoryArt extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: <Color>[AppColors.headerTop, AppColors.headerBottom, AppColors.sunLight],
+            colors: <Color>[AppColors.sky, AppColors.skyLight, AppColors.sunLight],
           ),
         ),
         padding: const EdgeInsets.all(AppSpacing.xxxl),
         child: Column(
           children: <Widget>[
-            Text('WANDERTURE', style: AppText.overline.copyWith(letterSpacing: 3)),
+            Text('ELSEWHRR', style: AppText.overline.copyWith(letterSpacing: 3)),
             const Spacer(),
             BadgeMedal(category: b.category, tier: b.tier, label: b.name, city: vm.cityName, size: 200, shine: true),
             const SizedBox(height: AppSpacing.xxl),

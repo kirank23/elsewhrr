@@ -1,10 +1,10 @@
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/models/models.dart';
-import 'package:experiences/domain/gamification/badge_rules.dart';
-import 'package:experiences/domain/gamification/level_rules.dart';
-import 'package:experiences/domain/gamification/quest_progress.dart';
-import 'package:experiences/domain/gamification/streak_rules.dart';
-import 'package:experiences/domain/gamification/xp_rules.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/models/models.dart';
+import 'package:elsewhrr/domain/gamification/badge_rules.dart';
+import 'package:elsewhrr/domain/gamification/level_rules.dart';
+import 'package:elsewhrr/domain/gamification/quest_progress.dart';
+import 'package:elsewhrr/domain/gamification/streak_rules.dart';
+import 'package:elsewhrr/domain/gamification/xp_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 DateTime ist(int y, int m, int d, [int h = 10]) => DateTime.utc(y, m, d, h).subtract(const Duration(hours: 5, minutes: 30));

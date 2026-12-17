@@ -96,7 +96,14 @@ class _BecomeHostScreenState extends ConsumerState<BecomeHostScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const Text('Share your corner of India', style: AppText.h1),
+                  const StepBar(done: 1, total: 3),
+                  const SizedBox(height: AppSpacing.lg),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Sticker('Free to join', color: AppColors.greenLight),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const Text('Share your corner of India', style: AppText.h2),
                   const SizedBox(height: AppSpacing.sm),
                   const Text(
                     'Walks, food trails, workshops, treks. If locals love it, travellers will too. We review every host, and someone from our team joins a trial session before you go live.',
@@ -149,6 +156,7 @@ class _BecomeHostScreenState extends ConsumerState<BecomeHostScreen> {
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: <Widget>[
                       for (final (y, label) in <(int, String)>[(0, 'Just starting'), (1, '1 year'), (3, '2–5 years'), (6, '5+ years')])
                         AppChip(label: label, selected: _years == y, onTap: () => setState(() => _years = y)),
@@ -168,6 +176,11 @@ class _BecomeHostScreenState extends ConsumerState<BecomeHostScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   AppTextField(label: 'Website (optional)', controller: _web, keyboardType: TextInputType.url),
                   const SizedBox(height: AppSpacing.xxl),
+                  const InfoNote(
+                    'We don’t ask for bank details here. Our payment partner collects them later, before your first payout.',
+                    icon: Icons.lock_outline_rounded,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
                   AppButton(label: 'Send application', loading: _busy, onPressed: _busy ? null : _submit),
                   const SizedBox(height: AppSpacing.sm),
                   const Text('By applying you agree to the host terms and community rules.', style: AppText.caption, textAlign: TextAlign.center),

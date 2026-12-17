@@ -28,10 +28,15 @@ class RefundQuote {
     required this.lostDiscountPaise,
     required this.newTotalPaise,
     required this.reason,
+    this.refundPercent = 100,
   });
 
-  /// False when cancelled inside the cancellation window (no refund).
+  /// False when there is no refund at all.
   final bool eligible;
+
+  /// 100, or less when cancelled after free cancellation ended. The host is
+  /// paid for the rest.
+  final int refundPercent;
   final List<PayerRefund> payerRefunds;
 
   /// ₹200 when the host cancels.
@@ -54,7 +59,16 @@ class RefundQuote {
 abstract final class RefundCalculator {
   static const Paise hostCancelGoodwillPaise = 20000;
 
-  /// Full refund if cancelled ≥ cancellation_hours before start, else 0.
+  static Paise _part(Paise amount, int percent) => Money.divRoundHalfUp(amount * percent, 100 * Money.paisePerRupee) * Money.paisePerRupee;
+
+  static int percentFor({required DateTime now, required DateTime startsAt, required int cancellationHours, int lateRefundPercent = 0}) =>
+      isRefundable(now: now, startsAt: startsAt, cancellationHours: cancellationHours)
+      ? 100
+      : now.isBefore(startsAt)
+      ? lateRefundPercent
+      : 0;
+
+  /// Can they still cancel for a full refund?
   static bool isRefundable({required DateTime now, required DateTime startsAt, required int cancellationHours}) =>
       !now.isAfter(startsAt.subtract(Duration(hours: cancellationHours)));
 
@@ -65,19 +79,23 @@ abstract final class RefundCalculator {
     required DateTime now,
     required DateTime startsAt,
     required int cancellationHours,
+    int lateRefundPercent = 0,
     bool byHost = false,
   }) {
-    final eligible = byHost || isRefundable(now: now, startsAt: startsAt, cancellationHours: cancellationHours);
+    final percent = byHost ? 100 : percentFor(now: now, startsAt: startsAt, cancellationHours: cancellationHours, lateRefundPercent: lateRefundPercent);
+    final eligible = percent > 0;
+    Paise part(Paise amount) => percent == 100 ? amount : _part(amount, percent);
     return RefundQuote(
       eligible: eligible,
-      payerRefunds: <PayerRefund>[
-        for (final p in payers) PayerRefund(payer: p, cashPaise: eligible ? p.cashPaise : 0, creditsPaise: eligible ? p.creditsPaise : 0),
-      ],
+      refundPercent: percent,
+      payerRefunds: <PayerRefund>[for (final p in payers) PayerRefund(payer: p, cashPaise: part(p.cashPaise), creditsPaise: part(p.creditsPaise))],
       goodwillCreditPaise: byHost ? hostCancelGoodwillPaise : 0,
       lostDiscountPaise: 0,
       newTotalPaise: 0,
       reason: byHost
           ? 'Host cancelled: full refund plus ${Money.format(hostCancelGoodwillPaise)} credit'
+          : percent > 0 && percent < 100
+          ? 'Cancelled less than $cancellationHours h before start: $percent% back'
           : eligible
           ? 'Cancelled at least $cancellationHours h before start: full refund'
           : 'Cancelled less than $cancellationHours h before start: no refund',
@@ -98,9 +116,11 @@ abstract final class RefundCalculator {
     required DateTime now,
     required DateTime startsAt,
     required int cancellationHours,
+    int lateRefundPercent = 0,
   }) {
     assert(newGuests >= 1 && newGuests < oldGuests, 'partial cancellation keeps at least one guest');
-    final eligible = isRefundable(now: now, startsAt: startsAt, cancellationHours: cancellationHours);
+    final percent = percentFor(now: now, startsAt: startsAt, cancellationHours: cancellationHours, lateRefundPercent: lateRefundPercent);
+    final eligible = percent > 0;
     final oldTotal = seatPricePaise * oldGuests - oldDiscountPaise;
     final newSubtotal = seatPricePaise * newGuests;
     final keptDiscount = promoStillQualifies ? (newDiscountPaise > newSubtotal ? newSubtotal : newDiscountPaise) : 0;
@@ -108,11 +128,13 @@ abstract final class RefundCalculator {
     // What the discount would have been had the promo still applied.
     final hypothetical = promoStillQualifies ? keptDiscount : (newDiscountPaise > newSubtotal ? newSubtotal : newDiscountPaise);
     final lost = promoStillQualifies ? 0 : hypothetical;
-    final refundable = eligible ? (oldTotal - newTotal).clamp(0, oldTotal) : 0;
+    final dropped = (oldTotal - newTotal).clamp(0, oldTotal);
+    final refundable = percent == 100 ? dropped : _part(dropped, percent);
     final cash = refundable < organiser.cashPaise ? refundable : organiser.cashPaise;
     final credits = refundable - cash;
     return RefundQuote(
       eligible: eligible,
+      refundPercent: percent,
       payerRefunds: <PayerRefund>[PayerRefund(payer: organiser, cashPaise: cash, creditsPaise: credits)],
       goodwillCreditPaise: 0,
       lostDiscountPaise: eligible ? lost : 0,
@@ -120,6 +142,31 @@ abstract final class RefundCalculator {
       reason: eligible ? 'Removed ${oldGuests - newGuests} guest(s)' : 'Inside the cancellation window: no refund',
     );
   }
+
+  /// Gives [amountPaise] back evenly, never more than someone paid. Cash
+  /// first, then the organiser's credits. [payers] starts with the organiser.
+  static RefundQuote shareOut({required List<PayerPaid> payers, required Paise amountPaise, required String reason}) {
+    final (organiser, friend) = PricingEngine.split(amountPaise, payers.length);
+    final cash = <Paise>[for (final (i, p) in payers.indexed) _min(i == 0 ? organiser : friend, p.cashPaise)];
+    var left = amountPaise - cash.fold<int>(0, (a, c) => a + c);
+    for (final (i, p) in payers.indexed) {
+      final more = _min(left, p.cashPaise - cash[i]);
+      cash[i] += more;
+      left -= more;
+    }
+    return RefundQuote(
+      eligible: true,
+      payerRefunds: <PayerRefund>[
+        for (final (i, p) in payers.indexed) PayerRefund(payer: p, cashPaise: cash[i], creditsPaise: i == 0 ? _min(left, p.creditsPaise) : 0),
+      ],
+      goodwillCreditPaise: 0,
+      lostDiscountPaise: 0,
+      newTotalPaise: 0,
+      reason: reason,
+    );
+  }
+
+  static Paise _min(Paise a, Paise b) => a < b ? a : b;
 
   /// Convenience for callers that only have totals: split the new total.
   static (Paise organiser, Paise friend) resplit(Paise total, int payers) => PricingEngine.split(total, payers);

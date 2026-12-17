@@ -12,9 +12,13 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
-  const OtpScreen({super.key, this.phone});
+  const OtpScreen({super.key, this.phone, this.returning = false});
 
   final String? phone;
+
+  /// Sign-in was asked for mid-browse: hand the result back to Login, which
+  /// returns the user to where they were.
+  final bool returning;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -69,13 +73,20 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final r = await ref.read(authRepositoryProvider).verifyOtp(_phone, code);
     if (!mounted) return;
     setState(() => _verifying = false);
-    r.fold((s) => context.go(s.needsProfileSetup ? Routes.setup : Routes.explore), (f) {
+    final f = r.failureOrNull;
+    if (f != null) {
       setState(() {
         _error = f.message;
         _locked = f.code == 'otp_locked';
       });
       _field.currentState?.clear();
-    });
+      return;
+    }
+    // The router moves on by itself: Profile setup (new), or Home / the deep
+    // linked page (returning).
+    if (!widget.returning) return;
+    if (r.valueOrNull!.needsProfileSetup) await context.push<bool>(Routes.setup);
+    if (mounted) context.pop(true);
   }
 
   Future<void> _resend() async {
@@ -106,7 +117,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Semantics(header: true, child: Text(l.otpTitle, style: AppText.h1)),
+              HighlightText(l.otpTitle),
               const SizedBox(height: AppSpacing.sm),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -139,7 +150,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 child: left > 0
                     ? Padding(
                         padding: const EdgeInsets.all(AppSpacing.md),
-                        child: Text(l.resendIn(left), style: AppText.smallMuted),
+                        child: Sticker(l.resendIn(left), color: AppColors.sky, icon: Icons.timer_rounded),
                       )
                     : AppButton.ghost(label: l.resend, loading: _resending, onPressed: _resend),
               ),

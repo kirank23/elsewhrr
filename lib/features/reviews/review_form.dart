@@ -130,22 +130,15 @@ class _ReviewFormState extends State<ReviewForm> {
                     ),
                   ),
                 if (_photos.length < 5)
-                  Semantics(
-                    button: true,
-                    label: 'Add photo',
-                    child: InkWell(
+                  SizedBox(
+                    width: 84,
+                    height: 84,
+                    child: DashedBox(
+                      semanticLabel: 'Add photo',
                       onTap: _addPhoto,
-                      borderRadius: AppRadii.smR,
-                      child: Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(
-                          borderRadius: AppRadii.smR,
-                          border: Border.all(color: AppColors.line, width: 1.5),
-                          color: AppColors.surface,
-                        ),
-                        child: const Icon(Icons.add_a_photo_outlined),
-                      ),
+                      radius: AppRadii.sm,
+                      padding: EdgeInsets.zero,
+                      child: const Center(child: Icon(Icons.add_a_photo_rounded)),
                     ),
                   ),
               ],

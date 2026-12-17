@@ -141,8 +141,13 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
     // The one with the earliest hold (NYE in the seed).
     bookings.sort((a, b) => a.holdExpiresAt!.compareTo(b.holdExpiresAt!));
     final b = bookings.first;
-    await db.transaction(() => fns.expireHolds.expire(b.copyWith(holdExpiresAt: now)));
-    return 'Hold expired for ${db.experiences.require(b.experienceId).title}. Seats released, paid friends refunded.';
+    final title = db.experiences.require(b.experienceId).title;
+    if (b.status == BookingStatus.pendingPayment) {
+      await db.transaction(() => fns.expireHolds.expire(b));
+      return 'Hold ended for $title. Seats released.';
+    }
+    await fns.expireHolds.endSplit(b);
+    return 'Time’s up for $title. Unpaid seats dropped, everyone who paid is going.';
   }
 
   Future<String> _checkInRohan() async {
@@ -221,7 +226,7 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
             NotificationType.deal,
             '25% off ${e.title}',
             '${s.slot.startsAt.dayTime} is now ${Money.format(check.dealPricePaise)} (was ${Money.format(check.referencePricePaise)}).',
-            'wanderture://experience/${e.slug}',
+            'elsewhrr://experience/${e.slug}',
           );
         });
         return 'New 25% deal on ${e.title} (${s.slot.startsAt.dayTime}).';
@@ -255,13 +260,13 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
           senderType: MessageSenderType.agent,
           senderId: SeedIds.priya,
           body:
-              'Hi ${backend.displayName(userId).split(' ').first}, Priya here from Wanderture support. I’ve checked this for you and it’s sorted. Anything else I can help with?',
+              'Hi ${backend.displayName(userId).split(' ').first}, Priya here from Elsewhrr support. I’ve checked this for you and it’s sorted. Anything else I can help with?',
           createdAt: now,
         ),
       );
       db.conversations.put(convo.copyWith(lastMessageAt: now));
       db.supportTickets.put(t.copyWith(status: TicketStatus.waitingOnUser, assignedTo: SeedIds.priya));
-      fns.createDeal.notify(userId, NotificationType.system, 'Support replied', 'Priya from Wanderture support replied to your chat.', '/help/chat/${t.id}');
+      fns.createDeal.notify(userId, NotificationType.system, 'Support replied', 'Priya from Elsewhrr support replied to your chat.', '/help/chat/${t.id}');
     });
     return 'Priya replied to “${t.topic}”.';
   }

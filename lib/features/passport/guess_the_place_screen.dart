@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -21,6 +22,7 @@ class GuessThePlaceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final game = ref.watch(guessProvider);
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.explore),
       topBar: const TopBar(title: 'Guess the place', fallbackRoute: Routes.passport),
       body: AsyncView<GuessVm>(
         value: game,
@@ -92,13 +94,13 @@ class _GameState extends ConsumerState<_Game> {
     final sigma = _solved ? 0.0 : _blur[(_clues - 1).clamp(0, _blur.length - 1)];
     final answer = _result?.answer ?? (widget.vm.solved ? g.answer : null);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
       children: <Widget>[
         ContentWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text('This week in ${widget.vm.cityName}', style: AppText.overline),
+              Text('THIS WEEK IN ${widget.vm.cityName.toUpperCase()}', style: AppText.overline),
               const SizedBox(height: AppSpacing.sm),
               ClipRRect(
                 borderRadius: AppRadii.cardR,
@@ -123,11 +125,11 @@ class _GameState extends ConsumerState<_Game> {
               const SizedBox(height: AppSpacing.lg),
               if (_solved) ...<Widget>[
                 AppCard(
-                  color: AppColors.successLight,
+                  color: AppColors.greenLight,
                   shadow: false,
                   child: Column(
                     children: <Widget>[
-                      const Icon(Icons.celebration_rounded, size: 40, color: AppColors.success),
+                      const Icon(Icons.celebration_rounded, size: 40, color: AppColors.green),
                       const SizedBox(height: AppSpacing.sm),
                       Semantics(
                         liveRegion: true,
@@ -150,7 +152,7 @@ class _GameState extends ConsumerState<_Game> {
                 Row(
                   children: <Widget>[
                     const Expanded(child: Text('Clues', style: AppText.title)),
-                    StatusPill(label: 'Worth ${xpFor(_clues)} XP', icon: Icons.bolt_rounded, color: AppColors.sunLight),
+                    Sticker('Worth ${xpFor(_clues)} XP', icon: Icons.bolt_rounded),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -183,7 +185,7 @@ class _GameState extends ConsumerState<_Game> {
                   errorText: _result != null && !_result!.correct ? 'Not quite. Try again or take another clue.' : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                AppButton(label: 'Guess', loading: _busy, onPressed: _busy ? null : _submit),
+                AppButton(label: 'Guess', variant: AppButtonVariant.sun, loading: _busy, onPressed: _busy ? null : _submit),
                 if (_wrong.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   Wrap(

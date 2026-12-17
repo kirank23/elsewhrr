@@ -1,14 +1,23 @@
-import 'package:experiences/app/app.dart';
-import 'package:experiences/app/router.dart';
-import 'package:experiences/core/clock.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/providers.dart';
+import 'package:elsewhrr/app/app.dart';
+import 'package:elsewhrr/app/router.dart';
+import 'package:elsewhrr/core/clock.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/providers.dart';
+import 'package:elsewhrr/theme/theme.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'test_backend.dart';
+
+/// Finds a page or celebration title, with or without a highlighted word.
+Finder findHeadline(String text) => find.byElementPredicate((e) {
+  final w = e.widget;
+  if (w is HighlightText) return w.text == text;
+  return w is Text && w.data == text && (w.style == AppText.h1 || w.style == AppText.h3) && e.findAncestorWidgetOfExactType<HighlightText>() == null;
+}, description: 'headline "$text"');
 
 /// Pumps the whole app on a fresh seeded backend, optionally signed in.
 class AppHarness {
@@ -18,7 +27,14 @@ class AppHarness {
   final MockBackend backend;
   final GoRouter router;
 
-  static Future<AppHarness> pump(WidgetTester tester, {String? userId, bool hostMode = false, Size? size, double textScale = 1}) async {
+  static Future<AppHarness> pump(
+    WidgetTester tester, {
+    String? userId,
+    bool hostMode = false,
+    Size? size,
+    double textScale = 1,
+    EdgeInsets insets = EdgeInsets.zero,
+  }) async {
     late MockBackend b;
     await tester.runAsync(() async {
       final (backend, _, _) = await testBackend();
@@ -29,6 +45,12 @@ class AppHarness {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+    }
+    if (insets != EdgeInsets.zero) {
+      // A notch, a camera hole and the phone's own navigation bar.
+      final p = FakeViewPadding(left: insets.left, top: insets.top, right: insets.right, bottom: insets.bottom);
+      tester.view.padding = p;
+      tester.view.viewPadding = p;
     }
     if (textScale != 1) {
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -42,7 +64,7 @@ class AppHarness {
         child: Consumer(
           builder: (context, ref, _) {
             router = ref.watch(routerProvider);
-            return const WandertureApp();
+            return const ElsewhrrApp();
           },
         ),
       ),
@@ -58,7 +80,9 @@ class AppHarness {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(tester.takeException(), isNull, reason: location);
+    final error = tester.takeException();
+    final detail = error is FlutterError ? error.toStringDeep() : '$error';
+    expect(error, isNull, reason: '$location\n$detail');
     return router.routerDelegate.currentConfiguration.uri.toString();
   }
 }

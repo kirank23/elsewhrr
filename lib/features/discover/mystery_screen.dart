@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
@@ -70,7 +71,26 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
     return AppScaffold(
       gradient: false,
       backgroundColor: AppColors.ink,
-      topBar: const TopBar(title: 'Mystery experience', transparent: false),
+      topBar: const _DarkBar(),
+      bottomBar: switch (mystery.value) {
+        final MysteryVm vm when vm.bookingCode == null && vm.card.nextSlot != null => BookBar(
+          price: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              PriceText(paise: vm.card.nextSlot!.deal?.dealPricePaise ?? vm.card.experience.pricePaise, suffix: ' / person'),
+              Text('${vm.card.nextSlot!.seatsLeft} seats left', style: AppText.caption),
+            ],
+          ),
+          cta: AppButton(
+            label: 'Book blind',
+            variant: AppButtonVariant.sun,
+            expand: false,
+            onPressed: () => openCheckout(context, ref, vm.card.nextSlot!.slot.id),
+          ),
+        ),
+        _ => null,
+      },
       body: AsyncView<MysteryVm>(value: mystery, onRetry: () => ref.invalidate(mysteryProvider), builder: (context, vm) => _body(vm)),
     );
   }
@@ -99,6 +119,7 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
             children: <Widget>[
               AppCard(
                 color: AppColors.sun,
+                shadow: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -144,22 +165,7 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
                 ),
               const SizedBox(height: AppSpacing.xl),
               if (!booked && slot != null) ...<Widget>[
-                AppCard(
-                  child: Column(
-                    children: <Widget>[
-                      KeyValueRow(label: 'Per person', value: Money.format(slot.deal?.dealPricePaise ?? e.pricePaise), emphasis: true),
-                      KeyValueRow(label: 'Seats left', value: '${slot.seatsLeft}'),
-                      const KeyValueRow(label: 'Swap', value: 'Free until the reveal'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppButton(
-                  label: 'Book blind',
-                  variant: AppButtonVariant.sun,
-                  icon: Icons.help_center_rounded,
-                  onPressed: () => context.push(Routes.checkout(slot.slot.id)),
-                ),
+                const InfoNote('Not feeling it? Swap for free any time before the reveal.', icon: Icons.swap_horiz_rounded),
               ] else if (!booked)
                 Text('No mystery sessions open right now. Check back on Monday.', style: AppText.body.copyWith(color: AppColors.onInk)),
               if (booked) ...<Widget>[
@@ -177,6 +183,42 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Back button and highlighted title on the ink page.
+class _DarkBar extends StatelessWidget implements PreferredSizeWidget {
+  const _DarkBar();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(60);
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.page, AppSpacing.xs),
+        child: Row(
+          children: <Widget>[
+            AppIconButton(
+              icon: Icons.arrow_back_rounded,
+              label: 'Back',
+              filled: true,
+              onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: HighlightText(
+                'Mystery trip',
+                highlight: 'Mystery',
+                style: AppText.h2.copyWith(color: AppColors.onInk),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

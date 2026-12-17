@@ -6,6 +6,7 @@ import '../../../core/money.dart';
 import '../../../core/result.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/credits/credit_allocator.dart';
+import '../../../domain/payouts/payout_schedule.dart';
 import '../../../domain/pricing/pricing_engine.dart';
 import '../../../domain/promos/promo_validator.dart';
 import '../../../domain/refunds/refund_calculator.dart';
@@ -14,7 +15,11 @@ import '../../models/models.dart';
 import '../../repositories/booking_repository.dart';
 import '../../repositories/payment_gateway.dart';
 import '../mock_database.dart';
+import 'date_change_functions.dart';
 import 'function_base.dart';
+import 'refund_writer.dart';
+import 'split_functions.dart';
+import 'waitlist_functions.dart';
 
 /// `validate-promo`
 class ValidatePromoFn extends MockFunction {
@@ -79,9 +84,11 @@ class QuotePriceFn extends MockFunction {
     if (!slot.startsAt.isAfter(t) || slot.status == SlotStatus.cancelled) {
       throw const AppFailure.conflict('This session has already started or was cancelled.', code: 'slot_closed');
     }
-    if (req.guests < 1 || req.guests > 20) throw const AppFailure.validation('Choose between 1 and 20 guests.');
+    if (req.guests < 1 || req.guests > CheckoutRequest.maxGuests) {
+      throw const AppFailure.validation('Choose between 1 and ${CheckoutRequest.maxGuests} guests.');
+    }
     if (req.payers > req.guests) throw const AppFailure.validation('Each person paying needs a seat. Add more guests or fewer friends.');
-    final vm = backend.slotVm(slot);
+    final vm = backend.slotVm(slot, forUser: userId);
     final deal = backend.activeDeal(slot.id, t);
     PromoCheck? promo;
     if (req.promoCode != null && req.promoCode!.trim().isNotEmpty) {
@@ -133,7 +140,7 @@ class CreateSplitLinksFn extends MockFunction {
         payerName: name,
         amountPaise: shares[i],
         creditsUsedPaise: i == 0 ? organiserCredits : 0,
-        paymentLinkUrl: i == 0 ? null : 'https://wanderture.in/pay/${Ids.token(12)}',
+        paymentLinkUrl: i == 0 ? null : 'https://elsewhrr.com/pay/${Ids.token(12)}',
       );
       db.paymentShares.put(share);
       out.add(share);
@@ -170,6 +177,8 @@ class CreateOrderFn extends MockFunction {
     final me = db.profiles.require(userId);
 
     return db.transaction(() async {
+      // Seats held for them from the waitlist become this booking's hold.
+      WaitlistFn(backend).useOffer(userId, req.slotId);
       final slot = db.slots.require(req.slotId);
       db.slots.put(slot.copyWith(seatsHeld: slot.seatsHeld + req.guests));
       final booking = Booking(
@@ -194,6 +203,8 @@ class CreateOrderFn extends MockFunction {
         commissionVersionId: quote.commissionRuleId,
         commissionPaise: quote.commissionPaise,
         hostSharePaise: quote.hostSharePaise,
+        cancellationHours: q.experience.cancellationHours,
+        lateRefundPercent: q.experience.lateRefundPercent,
         isSplit: split,
         holdExpiresAt: now.add(Duration(minutes: holdMinutes)),
         createdAt: now,
@@ -293,9 +304,9 @@ class VerifyPaymentFn extends MockFunction {
 
   final PaymentWebhookFn webhook;
 
-  /// Delays mirror the real gateway: captured ~800 ms, pending ~5 s.
+  /// Delays mirror the real gateway: captured ~800 ms, a UPI approval ~15 s.
   Duration capturedDelay = const Duration(milliseconds: 800);
-  Duration pendingDelay = const Duration(seconds: 5);
+  Duration pendingDelay = const Duration(seconds: 15);
 
   @override
   String get name => 'verify-payment';
@@ -337,29 +348,15 @@ class PaymentWebhookFn extends MockFunction {
       switch (type) {
         case 'payment.captured':
           final p = db.payments.firstWhere((x) => x.gatewayOrderId == orderId);
-          if (p == null || p.status == PaymentStatus.captured) return;
-          db.payments.put(p.copyWith(status: PaymentStatus.captured, capturedAt: now, gatewayPaymentId: p.gatewayPaymentId ?? Ids.gateway('pay')));
-          if (p.shareId == null) {
-            // Organiser paid the rest of a split ("Pay remaining").
-            for (final s in db.paymentShares.where((s) => s.bookingId == p.bookingId && s.status == ShareStatus.pending)) {
-              db.paymentShares.put(s.copyWith(status: ShareStatus.paid, paidAt: now));
-            }
-          }
-          if (p.shareId != null) {
-            final s = db.paymentShares.get(p.shareId!);
-            if (s != null) db.paymentShares.put(s.copyWith(status: ShareStatus.paid, paidAt: now));
-            final b = db.bookings.require(p.bookingId);
-            if (s != null && s.payerUserId != b.userId && s.paymentLinkUrl != null) {
-              notify(
-                b.userId,
-                NotificationType.payment,
-                '${s.payerName.split(' ').first} paid their share',
-                '${s.payerName} paid ${Money.format(s.amountPaise)} for ${db.experiences.require(b.experienceId).title}.',
-                '/booking/${b.code}',
-              );
-            }
-          }
-          await settle(p.bookingId);
+          if (p == null || (p.status != PaymentStatus.created && p.status != PaymentStatus.failed)) return;
+          final paid = p.copyWith(
+            status: PaymentStatus.captured,
+            failureReason: null,
+            capturedAt: now,
+            gatewayPaymentId: p.gatewayPaymentId ?? Ids.gateway('pay'),
+          );
+          db.payments.put(paid);
+          await _captured(paid);
         case 'refund.processed':
           final r = db.refunds.get(refundId!);
           if (r != null && r.status != RefundStatus.processed) {
@@ -370,12 +367,51 @@ class PaymentWebhookFn extends MockFunction {
     return true;
   }
 
+  /// Puts captured money to use. Anything that no longer buys a seat (paid
+  /// twice, or after the hold ended) goes straight back.
+  Future<void> _captured(Payment p) async {
+    final b = db.bookings.require(p.bookingId);
+    final open = b.status == BookingStatus.pendingPayment || b.status == BookingStatus.awaitingFriends;
+    final writer = RefundWriter(this);
+    if (p.shareId case final shareId?) {
+      final s = db.paymentShares.require(shareId);
+      if (!open || s.status != ShareStatus.pending) return writer.returnPayment(b, p, p.amountPaise, this);
+      db.paymentShares.put(s.copyWith(status: ShareStatus.paid, paidAt: now));
+      if (s.payerUserId != b.userId && s.paymentLinkUrl != null) {
+        notify(
+          b.userId,
+          NotificationType.payment,
+          '${s.payerName.split(' ').first} paid their share',
+          '${s.payerName} paid ${Money.format(s.amountPaise)} for ${db.experiences.require(b.experienceId).title}.',
+          '/booking/${b.code}/waiting',
+        );
+      }
+    } else if (b.isSplit && open) {
+      // The organiser paid for friends. One of them may have paid meanwhile.
+      final pending = db.paymentShares.where((s) => s.bookingId == b.id && s.status == ShareStatus.pending && s.paymentLinkUrl != null);
+      final owed = pending.fold<int>(0, (a, s) => a + s.amountPaise);
+      if (p.amountPaise > owed) writer.returnPayment(b, p, p.amountPaise - owed, this);
+      for (final s in pending) {
+        db.paymentShares.put(s.copyWith(status: ShareStatus.paid, paidAt: now));
+      }
+    } else if (b.status == BookingStatus.confirmed) {
+      final dates = DateChangeFn(backend, this);
+      final change = dates.waitingFor(b.id);
+      if (change == null || change.priceDiffPaise != p.amountPaise || !dates.finish(change, p)) writer.returnPayment(b, p, p.amountPaise, this);
+      return;
+    } else if (b.status != BookingStatus.pendingPayment) {
+      return writer.returnPayment(b, p, p.amountPaise, this);
+    }
+    await settle(b.id);
+  }
+
   /// Moves a booking forward once money arrives: confirmed when everyone has
   /// paid, else awaiting friends.
   Future<void> settle(String bookingId) async {
     final b = db.bookings.require(bookingId);
     if (b.status != BookingStatus.pendingPayment && b.status != BookingStatus.awaitingFriends) return;
-    final shares = db.paymentShares.where((s) => s.bookingId == b.id);
+    // Dropped seats (expired shares) no longer count.
+    final shares = db.paymentShares.where((s) => s.bookingId == b.id && s.status != ShareStatus.expired);
     final organiserPaid = shares.isEmpty
         ? db.payments.where((p) => p.bookingId == b.id && p.status == PaymentStatus.captured).isNotEmpty || b.totalPaise - b.creditsUsedPaise <= 0
         : shares.any((s) => s.paymentLinkUrl == null && s.status == ShareStatus.paid);
@@ -387,13 +423,14 @@ class PaymentWebhookFn extends MockFunction {
       final latest = db.slots.require(slot.id);
       if (latest.seatsBooked + latest.seatsHeld >= latest.capacity) db.slots.put(latest.copyWith(status: SlotStatus.full));
       db.bookings.put(b.copyWith(status: BookingStatus.confirmed, holdExpiresAt: null, updatedAt: now));
+      final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
       db.payouts.put(
         Payout(
-          id: Ids.uuid(),
+          id: payout?.id ?? Ids.uuid(),
           hostId: b.hostId,
           bookingId: b.id,
           amountPaise: b.hostSharePaise,
-          releaseAt: slot.endsAt.add(Duration(hours: backend.configInt('payout_release_hours', 24))),
+          releaseAt: PayoutSchedule.releaseAt(slot.endsAt, waitHours: backend.configInt('payout_release_hours', 24)),
         ),
       );
       if (b.promoCodeId != null && db.promoRedemptions.firstWhere((r) => r.bookingId == b.id) == null) {
@@ -421,107 +458,15 @@ class PaymentWebhookFn extends MockFunction {
         NotificationType.payment,
         'Waiting on $pending friend${pending == 1 ? '' : 's'}',
         'We’re holding your seats until ${b.holdExpiresAt!.time}. Share the links so everyone can pay.',
-        '/booking/${b.code}',
+        '/booking/${b.code}/waiting',
       );
     }
   }
 
   void _notifyFriends(Booking b, Experience e) {
-    for (final s in db.paymentShares.where((s) => s.bookingId == b.id && s.payerUserId != null && s.payerUserId != b.userId)) {
+    for (final s in db.paymentShares.where((s) => s.bookingId == b.id && s.status == ShareStatus.paid && s.payerUserId != null && s.payerUserId != b.userId)) {
       notify(s.payerUserId!, NotificationType.trip, 'You’re going: ${e.title}', 'Everyone has paid. See you there!', '/booking/${b.code}');
     }
-  }
-}
-
-/// Refund helper shared by cancellations and expiries.
-class _RefundWriter {
-  _RefundWriter(this.fn);
-
-  final MockFunction fn;
-  MockDatabase get db => fn.db;
-
-  /// Writes refunds (pending → processed after 2 s) and returns credits.
-  void apply(Booking b, RefundQuote quote, PaymentWebhookFn webhook, {String reason = 'Cancellation'}) {
-    final now = fn.now;
-    for (final r in quote.payerRefunds) {
-      if (r.cashPaise > 0) {
-        final payment = db.payments.firstWhere(
-          (p) => p.bookingId == b.id && p.status == PaymentStatus.captured && (r.payer.shareId == null || p.shareId == r.payer.shareId),
-        );
-        final refund = Refund(
-          id: Ids.uuid(),
-          bookingId: b.id,
-          paymentId: payment?.id,
-          amountPaise: r.cashPaise,
-          creditsReturnedPaise: r.creditsPaise,
-          reason: reason,
-          createdAt: now,
-        );
-        db.refunds.put(refund);
-        if (payment != null) {
-          db.payments.put(payment.copyWith(status: r.cashPaise >= payment.amountPaise ? PaymentStatus.refunded : PaymentStatus.partiallyRefunded));
-        }
-        unawaited(
-          Future<void>.delayed(
-            const Duration(seconds: 2),
-            () => webhook.handle(eventId: 'evt_rfnd_${refund.id}', type: 'refund.processed', refundId: refund.id),
-          ),
-        );
-        if (r.payer.userId != null) {
-          fn.notify(
-            r.payer.userId!,
-            NotificationType.payment,
-            'Refund on its way',
-            '${Money.format(r.cashPaise)} is being refunded to your original payment method.',
-            '/account/payments',
-          );
-        }
-      }
-      if (r.creditsPaise > 0 && r.payer.userId != null) {
-        // Return credits with the original expiry (or 30 days if expired).
-        final used = db.creditLedger.where((c) => c.bookingId == b.id && c.userId == r.payer.userId && c.amountPaise < 0);
-        DateTime? originalExpiry;
-        for (final u in used) {
-          final buckets = db.creditLedger.where((c) => c.userId == r.payer.userId && c.amountPaise > 0 && c.createdAt.isBefore(u.createdAt));
-          for (final bk in buckets) {
-            if (bk.expiresAt != null && (originalExpiry == null || bk.expiresAt!.isBefore(originalExpiry))) originalExpiry = bk.expiresAt;
-          }
-        }
-        db.creditLedger.put(
-          CreditLedger(
-            id: Ids.uuid(),
-            userId: r.payer.userId!,
-            amountPaise: r.creditsPaise,
-            reason: CreditReason.refundReturn,
-            bookingId: b.id,
-            note: 'Credits returned from ${b.code}',
-            expiresAt: CreditAllocator.returnExpiry(originalExpiry, now) ?? now.add(const Duration(days: 365)),
-            createdAt: now,
-          ),
-        );
-      }
-    }
-  }
-
-  List<PayerPaid> payersOf(Booking b) {
-    final shares = db.paymentShares.where((s) => s.bookingId == b.id);
-    if (shares.isEmpty) {
-      final cash = db.payments.where((p) => p.bookingId == b.id && p.status == PaymentStatus.captured).fold<int>(0, (a, p) => a + p.amountPaise);
-      return <PayerPaid>[
-        PayerPaid(shareId: null, userId: b.userId, payerName: fn.backend.displayName(b.userId), cashPaise: cash, creditsPaise: b.creditsUsedPaise),
-      ];
-    }
-    return <PayerPaid>[
-      for (final s in shares)
-        if (s.status == ShareStatus.paid)
-          PayerPaid(
-            shareId: s.id,
-            userId: s.payerUserId,
-            payerName: s.payerName,
-            cashPaise: s.amountPaise - s.creditsUsedPaise,
-            creditsPaise: s.creditsUsedPaise,
-          ),
-    ];
   }
 }
 
@@ -534,22 +479,57 @@ class ExpireHoldsFn extends MockFunction {
   @override
   String get name => 'expire-holds';
 
+  static const Duration splitReminder = Duration(minutes: 30);
+
   Future<int> call() async {
-    final expired = db.bookings.where(
+    final due = db.bookings.where(
       (b) =>
           (b.status == BookingStatus.pendingPayment || b.status == BookingStatus.awaitingFriends) && b.holdExpiresAt != null && !b.holdExpiresAt!.isAfter(now),
     );
-    if (expired.isEmpty) return 0;
+    final remind = db.bookings.where((b) => b.status == BookingStatus.awaitingFriends && b.holdExpiresAt != null && _needsReminder(b));
+    final waitlist = WaitlistFn(backend);
+    final dates = DateChangeFn(backend, webhook);
+    if (due.isEmpty && remind.isEmpty && !waitlist.hasExpired && !dates.hasExpired) return 0;
     await db.transaction(() async {
-      for (final b in expired) {
-        expire(b);
+      for (final b in due) {
+        b.status == BookingStatus.awaitingFriends ? await endSplit(b) : expire(b);
       }
+      remind.forEach(_remind);
+      dates.expire();
+      waitlist.expire();
     });
-    return expired.length;
+    return due.length;
   }
 
+  static const String _reminderTitle = '30 minutes left to pay';
+
+  bool _needsReminder(Booking b) {
+    final left = b.holdExpiresAt!.difference(now);
+    if (left <= Duration.zero || left > splitReminder) return false;
+    return db.notifications.firstWhere((n) => n.userId == b.userId && n.title == _reminderTitle && n.deepLink == '/booking/${b.code}/waiting') == null;
+  }
+
+  void _remind(Booking b) {
+    notify(
+      b.userId,
+      NotificationType.payment,
+      _reminderTitle,
+      'Pay for the friends who haven’t, or drop their seats. At ${b.holdExpiresAt!.time} we drop unpaid seats and confirm everyone who paid.',
+      '/booking/${b.code}/waiting',
+    );
+  }
+
+  /// The split deadline: unpaid seats go back on sale and everyone who paid
+  /// is confirmed.
+  Future<void> endSplit(Booking b) async {
+    final unpaid = db.paymentShares.where((s) => s.bookingId == b.id && s.status == ShareStatus.pending).map((s) => s.id).toSet();
+    if (unpaid.isEmpty) return webhook.settle(b.id);
+    await DropSplitSeatsFn(backend, webhook).call(b.id, unpaid, reason: DropReason.deadline);
+  }
+
+  /// The organiser never paid, so the booking ends.
   void expire(Booking b) {
-    final writer = _RefundWriter(this);
+    final writer = RefundWriter(this);
     final slot = db.slots.require(b.slotId);
     db.slots.put(
       slot.copyWith(seatsHeld: (slot.seatsHeld - b.guests).clamp(0, slot.capacity), status: slot.status == SlotStatus.full ? SlotStatus.open : slot.status),
@@ -567,7 +547,7 @@ class ExpireHoldsFn extends MockFunction {
       newTotalPaise: 0,
       reason: 'Hold expired',
     );
-    writer.apply(b, quote, webhook, reason: 'Split payment hold expired');
+    writer.apply(b, quote, webhook, reason: 'Payment hold expired');
     for (final s in db.paymentShares.where((s) => s.bookingId == b.id && s.status == ShareStatus.paid)) {
       db.paymentShares.put(s.copyWith(status: ShareStatus.refunded));
     }
@@ -576,25 +556,10 @@ class ExpireHoldsFn extends MockFunction {
       b.userId,
       NotificationType.payment,
       'Hold expired: ${e.title}',
-      'Not everyone paid in time, so we released the seats. Anyone who paid gets a full refund.',
+      'The payment didn’t arrive in time, so we released the seats. Anyone who paid gets a full refund.',
       '/booking/${b.code}',
     );
-    _notifyWaitlist(slot.id, b.guests);
-  }
-
-  void _notifyWaitlist(String slotId, int seats) {
-    final slot = db.slots.require(slotId);
-    final e = db.experiences.require(slot.experienceId);
-    for (final w in db.waitlist.where((w) => w.slotId == slotId && w.notifiedAt == null).take(seats)) {
-      db.waitlist.put(w.copyWith(notifiedAt: now));
-      notify(
-        w.userId,
-        NotificationType.trip,
-        'Seats opened up',
-        '${e.title}, ${slot.startsAt.dayTime} has seats again. Book before they go.',
-        'wanderture://experience/${e.slug}',
-      );
-    }
+    WaitlistFn(backend).offer(slot.id);
   }
 }
 
@@ -608,13 +573,30 @@ class CancelBookingFn extends MockFunction {
   @override
   String get name => 'cancel-booking';
 
+  /// Updates the booking to the money the host keeps, and returns their share.
+  int _keep(Booking b, int base) {
+    final commission = PricingEngine.commission(base, b.commissionRateBps);
+    final share = PricingEngine.hostShare(base, commission);
+    db.bookings.put(db.bookings.require(b.id).copyWith(commissionBasePaise: base, commissionPaise: commission, hostSharePaise: share));
+    return share;
+  }
+
   RefundQuote quote(Booking b, {int? newGuests}) {
     final slot = db.slots.require(b.slotId);
-    final e = db.experiences.require(b.experienceId);
-    final writer = _RefundWriter(this);
+    final writer = RefundWriter(this);
+    // The host cancelled and offered another date: saying no is a full refund.
+    final offered = DateChangeFn(backend, webhook).offerFor(b.id) != null;
     if (newGuests == null || newGuests >= b.guests) {
-      return RefundCalculator.full(payers: writer.payersOf(b), now: now, startsAt: slot.startsAt, cancellationHours: e.cancellationHours);
+      return RefundCalculator.full(
+        payers: writer.payersOf(b),
+        now: now,
+        startsAt: slot.startsAt,
+        cancellationHours: b.cancellationHours,
+        lateRefundPercent: b.lateRefundPercent,
+        byHost: offered,
+      );
     }
+    if (offered) throw const AppFailure.conflict('Your host cancelled this session. Pick the new date or a refund first.');
     if (b.isSplit) throw const AppFailure.validation('Split bookings can only be cancelled in full.');
     var qualifies = true;
     var newDiscount = 0;
@@ -634,7 +616,8 @@ class CancelBookingFn extends MockFunction {
       promoStillQualifies: qualifies,
       now: now,
       startsAt: slot.startsAt,
-      cancellationHours: e.cancellationHours,
+      cancellationHours: b.cancellationHours,
+      lateRefundPercent: b.lateRefundPercent,
     );
   }
 
@@ -645,8 +628,15 @@ class CancelBookingFn extends MockFunction {
       throw const AppFailure.conflict('This booking can’t be changed any more.');
     }
     final q = quote(b, newGuests: newGuests);
+    final dates = DateChangeFn(backend, webhook);
+    if (dates.offerFor(b.id) != null) {
+      await db.transaction(() async => dates.refundOffer(b.id));
+      return q;
+    }
     await db.transaction(() async {
-      final writer = _RefundWriter(this);
+      final writer = RefundWriter(this);
+      // A date change still waiting for payment ends here.
+      DateChangeFn(backend, webhook).release(b.id);
       final slot = db.slots.require(b.slotId);
       final held = b.status != BookingStatus.confirmed;
       if (newGuests == null || newGuests >= b.guests) {
@@ -662,15 +652,21 @@ class CancelBookingFn extends MockFunction {
           db.bookingGuests.put(g.copyWith(status: GuestStatus.cancelled));
         }
         for (final s in db.paymentShares.where((s) => s.bookingId == b.id)) {
-          db.paymentShares.put(s.copyWith(status: s.status == ShareStatus.paid && q.eligible ? ShareStatus.refunded : ShareStatus.expired));
+          db.paymentShares.put(s.copyWith(status: s.status == ShareStatus.paid && q.refundPercent == 100 ? ShareStatus.refunded : ShareStatus.expired));
         }
         final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
         if (payout != null) {
-          if (q.eligible) {
-            db.payouts.put(payout.copyWith(status: PayoutStatus.reversed));
-          }
+          db.payouts.put(
+            q.refundPercent == 100
+                ? payout.copyWith(status: PayoutStatus.reversed)
+                // The host is paid for the part that isn't refunded.
+                : payout.copyWith(amountPaise: _keep(b, b.commissionBasePaise * (100 - q.refundPercent) ~/ 100)),
+          );
         }
-        if (q.eligible) writer.apply(b, q, webhook, reason: reason ?? 'Cancelled by guest');
+        if (q.eligible) {
+          writer.apply(b, q, webhook, reason: reason ?? 'Cancelled by guest');
+          if (q.refundPercent == 100) writer.returnPromo(b);
+        }
         final e = db.experiences.require(b.experienceId);
         notify(
           db.hosts.require(b.hostId).userId,
@@ -679,7 +675,7 @@ class CancelBookingFn extends MockFunction {
           '${backend.displayName(b.userId)} cancelled ${b.guests} seat${b.guests == 1 ? '' : 's'} on ${e.title}, ${slot.startsAt.dayTime}.',
           '/host',
         );
-        ExpireHoldsFn(backend, webhook)._notifyWaitlist(slot.id, b.guests);
+        WaitlistFn(backend).offer(slot.id);
       } else {
         final removed = b.guests - newGuests;
         db.slots.put(
@@ -691,7 +687,9 @@ class CancelBookingFn extends MockFunction {
         final newSubtotal = b.seatPricePaise * newGuests;
         final keptDiscount = newSubtotal - q.newTotalPaise;
         final base = PricingEngine.commissionBase(subtotal: newSubtotal, total: q.newTotalPaise, promoFundedBy: keptDiscount > 0 ? b.promoFundedBy : null);
-        final commission = PricingEngine.commission(base, b.commissionRateBps);
+        // Seats given up late still pay the host their part.
+        final kept = base + (b.commissionBasePaise - base) * (100 - q.refundPercent) ~/ 100;
+        final commission = PricingEngine.commission(kept, b.commissionRateBps);
         db.bookings.put(
           b.copyWith(
             guests: newGuests,
@@ -700,9 +698,9 @@ class CancelBookingFn extends MockFunction {
             promoCodeId: keptDiscount > 0 ? b.promoCodeId : null,
             promoFundedBy: keptDiscount > 0 ? b.promoFundedBy : null,
             totalPaise: q.newTotalPaise,
-            commissionBasePaise: base,
+            commissionBasePaise: kept,
             commissionPaise: commission,
-            hostSharePaise: base - commission,
+            hostSharePaise: PricingEngine.hostShare(kept, commission),
             updatedAt: now,
           ),
         );
@@ -711,8 +709,9 @@ class CancelBookingFn extends MockFunction {
           db.bookingGuests.put(g.copyWith(status: GuestStatus.cancelled));
         }
         final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
-        if (payout != null) db.payouts.put(payout.copyWith(amountPaise: base - commission));
+        if (payout != null) db.payouts.put(payout.copyWith(amountPaise: PricingEngine.hostShare(kept, commission)));
         if (q.eligible && q.totalPaise > 0) writer.apply(b, q, webhook, reason: 'Removed $removed guest${removed == 1 ? '' : 's'}');
+        WaitlistFn(backend).offer(slot.id);
       }
     });
     return q;
@@ -720,6 +719,7 @@ class CancelBookingFn extends MockFunction {
 }
 
 /// `host-cancel-session`: full refunds + ₹200 goodwill credit per booking.
+/// Guests can be offered another date first; see [DateChangeFn.offer].
 class HostCancelSessionFn extends MockFunction {
   HostCancelSessionFn(super.backend, this.webhook);
 
@@ -728,59 +728,120 @@ class HostCancelSessionFn extends MockFunction {
   @override
   String get name => 'host-cancel-session';
 
-  Future<int> call(String slotId, String reason) async {
+  List<Booking> bookingsOn(String slotId) => db.bookings.where(
+    (b) => b.slotId == slotId && (b.status == BookingStatus.confirmed || b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment),
+  );
+
+  /// Only bookings that are fully paid can move.
+  int seatsToMove(String slotId) => bookingsOn(slotId).where((b) => b.status == BookingStatus.confirmed).fold<int>(0, (a, b) => a + b.guests);
+
+  /// Sessions with room for everyone who has booked.
+  List<Slot> otherDates(String slotId) {
+    final from = db.slots.require(slotId);
+    final seats = seatsToMove(slotId);
+    if (seats == 0) return const <Slot>[];
+    return <Slot>[
+      for (final s in backend.upcomingSlots(from.experienceId))
+        if (s.slot.id != slotId &&
+            s.slot.status == SlotStatus.open &&
+            s.slot.startsAt.isAfter(now.add(DateChangeFn.offerClosesBefore + const Duration(hours: 1))) &&
+            s.slot.capacity - s.slot.seatsBooked - s.slot.seatsHeld >= seats)
+          s.slot,
+    ].take(4).toList();
+  }
+
+  Future<int> call(String slotId, String reason, {String? offerSlotId}) async {
     final slot = db.slots.require(slotId);
     final e = db.experiences.require(slot.experienceId);
-    final bookings = db.bookings.where(
-      (b) =>
-          b.slotId == slotId && (b.status == BookingStatus.confirmed || b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment),
-    );
+    if (slot.status == SlotStatus.cancelled) throw const AppFailure.conflict('This session is already cancelled.');
+    final bookings = bookingsOn(slotId);
+    final guests = bookings.fold<int>(0, (a, b) => a + b.guests);
+    if (offerSlotId != null && !otherDates(slotId).any((s) => s.id == offerSlotId)) {
+      throw const AppFailure.conflict('That date just filled up. Pick another one, or cancel with refunds.', code: 'options_changed');
+    }
     await db.transaction(() async {
-      final writer = _RefundWriter(this);
-      db.slots.put(slot.copyWith(status: SlotStatus.cancelled, seatsBooked: 0, seatsHeld: 0));
+      final dates = DateChangeFn(backend, webhook);
+      db.slots.put(slot.copyWith(status: SlotStatus.cancelled, seatsBooked: 0, seatsHeld: 0, cancelledAt: now, cancelReason: reason));
       for (final d in db.slotDiscounts.where((d) => d.slotId == slotId)) {
         db.slotDiscounts.put(d.copyWith(isActive: false));
       }
       for (final b in bookings) {
-        final q = RefundCalculator.full(payers: writer.payersOf(b), now: now, startsAt: slot.startsAt, cancellationHours: e.cancellationHours, byHost: true);
-        db.bookings.put(b.copyWith(status: BookingStatus.cancelledByHost, cancelledAt: now, cancelReason: reason, updatedAt: now));
-        for (final g in db.bookingGuests.where((g) => g.bookingId == b.id)) {
-          db.bookingGuests.put(g.copyWith(status: GuestStatus.cancelled));
+        dates.release(b.id);
+        if (offerSlotId != null && b.status == BookingStatus.confirmed) {
+          dates.offer(b, offerSlotId, reason);
+        } else {
+          refund(b, reason);
         }
-        for (final s in db.paymentShares.where((s) => s.bookingId == b.id)) {
-          db.paymentShares.put(s.copyWith(status: s.status == ShareStatus.paid ? ShareStatus.refunded : ShareStatus.expired));
-        }
-        final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
-        if (payout != null) db.payouts.put(payout.copyWith(status: PayoutStatus.reversed));
-        writer.apply(b, q, webhook, reason: 'Host cancelled: $reason');
-        db.creditLedger.put(
-          CreditLedger(
-            id: Ids.uuid(),
-            userId: b.userId,
-            amountPaise: q.goodwillCreditPaise,
-            reason: CreditReason.hostCancellation,
-            bookingId: b.id,
-            note: 'Sorry! ${e.title} was cancelled by the host',
-            expiresAt: now.add(const Duration(days: 180)),
-            createdAt: now,
-          ),
-        );
+      }
+      for (final w in db.waitlist.where((w) => w.slotId == slotId && (w.status == WaitlistStatus.waiting || w.status == WaitlistStatus.offered))) {
+        db.waitlist.put(w.copyWith(status: WaitlistStatus.expired, offerExpiresAt: null));
         notify(
-          b.userId,
+          w.userId,
           NotificationType.trip,
-          'Session cancelled by host',
-          '${e.title} on ${slot.startsAt.dayTime} was cancelled: $reason. You’ll get a full refund plus ${Money.format(q.goodwillCreditPaise)} credit.',
-          '/booking/${b.code}',
+          'Session cancelled',
+          '${e.title} on ${slot.startsAt.dayTime} won’t run. You’re off the waitlist.',
+          '/experience/${e.slug}',
         );
       }
       final host = db.hosts.require(e.hostId);
-      final hosted = db.slots.where(
-        (s) => db.experiences.get(s.experienceId)?.hostId == host.id && s.startsAt.isAfter(now.subtract(const Duration(days: 365))),
-      );
-      final cancelled = hosted.where((s) => s.status == SlotStatus.cancelled).length;
-      final rate = hosted.isEmpty ? 0 : (cancelled * 10000 ~/ hosted.length);
-      db.hosts.put(host.copyWith(cancellationRateBps: rate));
+      db.hosts.put(host.copyWith(cancellationRateBps: cancellationRateBps(host.id)));
     });
-    return bookings.length;
+    return guests;
+  }
+
+  /// Cancelled sessions that had guests, out of every session in the last
+  /// year. Official weather warnings don't count.
+  int cancellationRateBps(String hostId, {String? andSlotId}) {
+    final hosted = db.slots.where(
+      (s) =>
+          db.experiences.get(s.experienceId)?.hostId == hostId &&
+          s.startsAt.isAfter(now.subtract(const Duration(days: 365))) &&
+          // A blocked day isn't a cancellation.
+          (s.status != SlotStatus.cancelled || s.cancelledAt != null),
+    );
+    final had = <String>{for (final b in db.bookings.where((b) => b.hostId == hostId && b.status == BookingStatus.cancelledByHost)) b.slotId};
+    for (final c in db.bookingChanges.where((c) => c.byHost)) {
+      had.add(c.fromSlotId);
+    }
+    final cancelled = hosted.where((s) => s.id == andSlotId || (s.cancelledAt != null && !s.cancellationExcused && had.contains(s.id))).length;
+    return hosted.isEmpty ? 0 : cancelled * 10000 ~/ hosted.length;
+  }
+
+  /// Full refund, promo code back and a goodwill credit.
+  void refund(Booking b, String reason) {
+    final writer = RefundWriter(this);
+    final slot = db.slots.require(b.slotId);
+    final e = db.experiences.require(b.experienceId);
+    final q = RefundCalculator.full(payers: writer.payersOf(b), now: now, startsAt: slot.startsAt, cancellationHours: b.cancellationHours, byHost: true);
+    db.bookings.put(b.copyWith(status: BookingStatus.cancelledByHost, cancelledAt: now, cancelReason: reason, updatedAt: now));
+    for (final g in db.bookingGuests.where((g) => g.bookingId == b.id)) {
+      db.bookingGuests.put(g.copyWith(status: GuestStatus.cancelled));
+    }
+    for (final s in db.paymentShares.where((s) => s.bookingId == b.id)) {
+      db.paymentShares.put(s.copyWith(status: s.status == ShareStatus.paid ? ShareStatus.refunded : ShareStatus.expired));
+    }
+    final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
+    if (payout != null) db.payouts.put(payout.copyWith(status: PayoutStatus.reversed));
+    writer.apply(b, q, webhook, reason: 'Host cancelled: $reason');
+    writer.returnPromo(b);
+    db.creditLedger.put(
+      CreditLedger(
+        id: Ids.uuid(),
+        userId: b.userId,
+        amountPaise: q.goodwillCreditPaise,
+        reason: CreditReason.hostCancellation,
+        bookingId: b.id,
+        note: 'Sorry! ${e.title} was cancelled by the host',
+        expiresAt: now.add(const Duration(days: 180)),
+        createdAt: now,
+      ),
+    );
+    notify(
+      b.userId,
+      NotificationType.trip,
+      'Session cancelled by host',
+      '${e.title} on ${slot.startsAt.dayTime} was cancelled: $reason. You’ll get a full refund plus ${Money.format(q.goodwillCreditPaise)} credit.',
+      '/booking/${b.code}',
+    );
   }
 }

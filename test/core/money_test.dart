@@ -1,4 +1,4 @@
-import 'package:experiences/core/money.dart';
+import 'package:elsewhrr/core/money.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

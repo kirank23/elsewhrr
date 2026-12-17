@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
+import 'app_switch.dart';
+import 'icon_tile.dart';
 
 /// Label + description + switch.
 class ToggleRow extends StatelessWidget {
@@ -29,18 +31,18 @@ class ToggleRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
             child: Row(
               children: <Widget>[
-                if (icon != null) ...<Widget>[Icon(icon, color: AppColors.ink, size: AppSizes.iconMd), const SizedBox(width: AppSpacing.md)],
+                if (icon != null) ...<Widget>[IconTile(icon!), const SizedBox(width: AppSpacing.md)],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(title, style: AppText.bodyStrong),
-                      if (subtitle != null) Text(subtitle!, style: AppText.smallMuted),
+                      Text(title, style: AppText.title),
+                      if (subtitle != null) Text(subtitle!, style: AppText.caption),
                     ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Switch(value: value, onChanged: onChanged),
+                AppSwitch(value: value, onChanged: onChanged),
               ],
             ),
           ),
@@ -62,6 +64,7 @@ class SettingsRow extends StatelessWidget {
     this.destructive = false,
     this.trailing,
     this.enabled = true,
+    this.selected,
   });
 
   final String title;
@@ -73,6 +76,9 @@ class SettingsRow extends StatelessWidget {
   final Widget? trailing;
   final bool enabled;
 
+  /// Set on single-select rows: the chosen one is marigold with an ink tick.
+  final bool? selected;
+
   @override
   Widget build(BuildContext context) {
     final color = !enabled ? AppColors.muted : (destructive ? AppColors.danger : AppColors.ink);
@@ -80,41 +86,49 @@ class SettingsRow extends StatelessWidget {
       child: Semantics(
         button: onTap != null,
         enabled: enabled,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-              child: Row(
-                children: <Widget>[
-                  if (icon != null) ...<Widget>[
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(color: destructive ? AppColors.dangerLight : AppColors.background, borderRadius: AppRadii.smR),
-                      child: Icon(icon, color: color, size: AppSizes.iconMd),
+        selected: selected,
+        child: Ink(
+          color: (selected ?? false) ? AppColors.sun : null,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+                child: Row(
+                  children: <Widget>[
+                    if (icon != null) ...<Widget>[
+                      IconTile(icon!, color: destructive ? AppColors.dangerLight : null, iconColor: color),
+                      const SizedBox(width: AppSpacing.md),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(title, style: AppText.title.copyWith(color: color)),
+                          if (subtitle != null) Text(subtitle!, style: AppText.caption),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
+                    if (value != null) ...<Widget>[
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          value!,
+                          style: AppText.smallMuted.copyWith(fontWeight: FontWeight.w700),
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    ?trailing,
+                    if (selected ?? false)
+                      const Icon(Icons.check_rounded, color: AppColors.ink)
+                    else if (selected == null && onTap != null && trailing == null && enabled)
+                      const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: AppSizes.iconLg),
                   ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(title, style: AppText.bodyStrong.copyWith(color: color)),
-                        if (subtitle != null) Text(subtitle!, style: AppText.smallMuted),
-                      ],
-                    ),
-                  ),
-                  if (value != null) ...<Widget>[
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(value!, style: AppText.smallMuted, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ],
-                  ?trailing,
-                  if (onTap != null && trailing == null && enabled) const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: AppSizes.iconLg),
-                ],
+                ),
               ),
             ),
           ),
@@ -138,7 +152,7 @@ class KeyValueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ls = labelStyle ?? (emphasis ? AppText.title : AppText.bodyMuted);
-    final vs = (emphasis ? AppText.price.copyWith(fontSize: 17) : AppText.bodyStrong).copyWith(color: valueColor);
+    final vs = (emphasis ? AppText.price.copyWith(fontSize: 20) : AppText.bodyStrong).copyWith(color: valueColor);
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
@@ -146,6 +160,7 @@ class KeyValueRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Expanded(
+              flex: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -155,7 +170,8 @@ class KeyValueRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            Flexible(
+            Expanded(
+              flex: 2,
               child: Text(value, style: vs, textAlign: TextAlign.end),
             ),
           ],
@@ -165,9 +181,9 @@ class KeyValueRow extends StatelessWidget {
   }
 }
 
-/// Group of rows in a white card with dividers.
-class RowGroup extends StatelessWidget {
-  const RowGroup({super.key, required this.children, this.title});
+/// Section title and a white card of rows with dividers.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.children, this.title});
 
   final List<Widget> children;
   final String? title;
@@ -180,15 +196,19 @@ class RowGroup extends StatelessWidget {
         if (title != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.lg, AppSpacing.xs, AppSpacing.sm),
-            child: Semantics(header: true, child: Text(title!.toUpperCase(), style: AppText.overline)),
+            child: Semantics(header: true, child: Text(title!, style: AppText.h3)),
           ),
         Container(
-          decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
+          decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.groupR, boxShadow: AppShadows.card),
           clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: <Widget>[
-              for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg), children[i]],
-            ],
+          // A Material so ink ripples show on the white card.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: <Widget>[
+                for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg), children[i]],
+              ],
+            ),
           ),
         ),
       ],

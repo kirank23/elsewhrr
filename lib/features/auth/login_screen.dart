@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../core/validators.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
@@ -12,7 +13,13 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.reason, this.from});
+
+  /// Set when a visitor tried something that needs an account.
+  final SignInReason? reason;
+
+  /// The page to open afterwards; null returns to the screen below.
+  final String? from;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -32,13 +39,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool get _busy => _sending != null || _social != null;
 
+  /// Opened on top of the page the visitor was on, so return to it after.
+  bool get _returning => widget.reason != null && context.canPop();
+
   Future<void> _send(OtpChannel channel) async {
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() => _sending = channel);
     final r = await ref.read(authRepositoryProvider).sendOtp(_phone.text, channel);
     if (!mounted) return;
     setState(() => _sending = null);
-    r.fold((c) => context.push(Routes.otp(c.phoneE164)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
+    final failure = r.failureOrNull;
+    if (failure != null) return Toast.show(context, failure.message, kind: ToastKind.error);
+    final returning = _returning;
+    final ok = await context.push<bool>(Routes.otp(r.valueOrNull!.phoneE164, returning: returning));
+    if (mounted && returning && (ok ?? false)) finishSignIn(context, from: widget.from);
   }
 
   Future<void> _signIn(SocialProvider p) async {
@@ -46,7 +60,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final r = await ref.read(authRepositoryProvider).signInWith(p);
     if (!mounted) return;
     setState(() => _social = null);
-    r.fold((_) => context.go(Routes.explore), (f) => Toast.show(context, f.message, kind: ToastKind.error));
+    final failure = r.failureOrNull;
+    if (failure != null) return Toast.show(context, failure.message, kind: ToastKind.error);
+    if (!_returning) return; // The router moves on by itself.
+    if (r.valueOrNull!.needsProfileSetup) await context.push<bool>(Routes.setup);
+    if (mounted) finishSignIn(context, from: widget.from);
   }
 
   @override
@@ -65,8 +83,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Semantics(header: true, child: const Text('Log in or sign up', style: AppText.h1)),
+                  const HighlightText('Log in or sign up', highlight: 'sign up'),
                   const SizedBox(height: AppSpacing.sm),
+                  if (widget.reason case final reason?) ...<Widget>[Text(reason.prompt, style: AppText.title), const SizedBox(height: AppSpacing.xs)],
                   const Text('We’ll send a 6-digit code to your phone.', style: AppText.bodyMuted),
                   const SizedBox(height: AppSpacing.xxl),
                   AppTextField(
@@ -85,32 +104,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: AppSpacing.xl),
                   AppButton(
                     label: l.continueWithWhatsapp,
-                    icon: Icons.chat_rounded,
+                    variant: AppButtonVariant.sun,
                     loading: _sending == OtpChannel.whatsapp,
                     onPressed: _busy ? null : () => _send(OtpChannel.whatsapp),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  AppButton.secondary(
-                    label: l.continueWithSms,
-                    icon: Icons.sms_rounded,
-                    loading: _sending == OtpChannel.sms,
-                    onPressed: _busy ? null : () => _send(OtpChannel.sms),
-                  ),
+                  AppButton.secondary(label: l.continueWithSms, loading: _sending == OtpChannel.sms, onPressed: _busy ? null : () => _send(OtpChannel.sms)),
                   const SizedBox(height: AppSpacing.xxl),
                   const Row(
                     children: <Widget>[
-                      Expanded(child: Divider(color: AppColors.line)),
+                      Expanded(child: Divider(color: AppColors.divider)),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
                         child: Text('or', style: AppText.smallMuted),
                       ),
-                      Expanded(child: Divider(color: AppColors.line)),
+                      Expanded(child: Divider(color: AppColors.divider)),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xxl),
                   AppButton.secondary(
                     label: 'Continue with Google',
-                    icon: Icons.g_mobiledata_rounded,
                     loading: _social == SocialProvider.google,
                     onPressed: _busy ? null : () => _signIn(SocialProvider.google),
                   ),
@@ -118,23 +131,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: AppSpacing.md),
                     AppButton.secondary(
                       label: 'Continue with Apple',
-                      icon: Icons.apple_rounded,
                       loading: _social == SocialProvider.apple,
                       onPressed: _busy ? null : () => _signIn(SocialProvider.apple),
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xxl),
-                  const AppCard(
-                    color: AppColors.skyLight,
-                    shadow: false,
-                    child: Row(
-                      children: <Widget>[
-                        Icon(Icons.lightbulb_outline_rounded, color: AppColors.ink),
-                        SizedBox(width: AppSpacing.md),
-                        Expanded(child: Text('Demo: any Indian mobile number works. The code is 123456.', style: AppText.small)),
-                      ],
-                    ),
-                  ),
+                  const InfoNote('Demo: any Indian mobile number works. The code is 123456.', icon: Icons.lightbulb_outline_rounded),
                   const SizedBox(height: AppSpacing.lg),
                   Wrap(
                     alignment: WrapAlignment.center,
@@ -144,7 +146,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onTap: () => context.push(Routes.legalDocument('terms')),
                         child: Text(
                           'Terms',
-                          style: AppText.caption.copyWith(color: AppColors.link, fontWeight: FontWeight.w700),
+                          style: AppText.caption.copyWith(color: AppColors.royal, fontWeight: FontWeight.w700),
                         ),
                       ),
                       const Text(' and ', style: AppText.caption),
@@ -152,7 +154,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onTap: () => context.push(Routes.legalDocument('privacy')),
                         child: Text(
                           'Privacy policy',
-                          style: AppText.caption.copyWith(color: AppColors.link, fontWeight: FontWeight.w700),
+                          style: AppText.caption.copyWith(color: AppColors.royal, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ],

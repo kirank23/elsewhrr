@@ -20,6 +20,7 @@ export 'privacy_repository.dart';
 export 'profile_repository.dart';
 export 'promo_repository.dart';
 export 'review_repository.dart';
+export 'safety_repository.dart';
 export 'slot_repository.dart';
 export 'social_repository.dart';
 export 'support_repository.dart';

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../app/routes.dart';
 import '../../core/phone_hash.dart';
@@ -10,6 +11,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
+import '../common/customer_providers.dart';
 import 'person_tile.dart';
 
 /// Search by username, match phone contacts (hashed on device) and people
@@ -56,6 +58,35 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
         _results = r.valueOrNull ?? const <PersonVm>[];
       });
     });
+  }
+
+  /// Friend codes are profile links, so any QR app can open them too.
+  static const String _qrPrefix = 'elsewhrr://friend/';
+
+  Future<void> _myQr() async {
+    final me = ref.read(meProvider).value?.profile;
+    if (me == null) return;
+    await BottomSheetX.show<void>(
+      context,
+      title: 'My QR',
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xxl),
+          child: QrCard(data: '$_qrPrefix${me.username}', title: me.fullName, caption: '@${me.username}'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _scan() async {
+    final raw = await BottomSheetX.show<String>(context, title: 'Scan a friend’s QR', builder: (_) => const _FriendScanner());
+    if (raw == null || !mounted) return;
+    if (!raw.startsWith(_qrPrefix) || raw.length == _qrPrefix.length) {
+      Toast.show(context, 'That isn’t a Elsewhrr friend code.', kind: ToastKind.error);
+      return;
+    }
+    await context.push(Routes.friend(raw.substring(_qrPrefix.length)));
   }
 
   Future<void> _matchContacts() async {
@@ -111,6 +142,14 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
                   for (final p in _results!) PersonTile(key: ValueKey<String>('s-${p.profile.id}'), person: p),
                   const SizedBox(height: AppSpacing.lg),
                 ],
+                ShortcutGrid(
+                  items: <Shortcut>[
+                    Shortcut(label: 'From contacts', icon: Icons.contacts_rounded, onTap: _matching ? null : _matchContacts, color: AppColors.sun),
+                    Shortcut(label: 'Scan QR', icon: Icons.qr_code_scanner_rounded, onTap: _scan, color: AppColors.sky),
+                    Shortcut(label: 'My QR', icon: Icons.qr_code_2_rounded, onTap: _myQr, color: AppColors.coral),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,7 +163,7 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       if (_contacts == null) ...<Widget>[
-                        const Text('See which of your contacts are on Wanderture. Numbers are hashed on your phone first.', style: AppText.smallMuted),
+                        const Text('See which of your contacts are on Elsewhrr. Numbers are hashed on your phone first.', style: AppText.smallMuted),
                         const SizedBox(height: AppSpacing.md),
                         AppButton.secondary(
                           label: 'Find contacts',
@@ -133,7 +172,7 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
                           onPressed: _matching ? null : _matchContacts,
                         ),
                       ] else ...<Widget>[
-                        Text('Checked $_contactCount contacts · ${_contacts!.length} on Wanderture', style: AppText.smallMuted),
+                        Text('Checked $_contactCount contacts · ${_contacts!.length} on Elsewhrr', style: AppText.smallMuted),
                         const SizedBox(height: AppSpacing.md),
                         for (final p in _contacts!) PersonTile(key: ValueKey<String>('c-${p.profile.id}'), person: p),
                         AppButton.ghost(label: 'Invite the rest', icon: Icons.card_giftcard_rounded, onPressed: () => context.push(Routes.invite)),
@@ -165,6 +204,55 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Camera view that returns the first QR code it sees.
+class _FriendScanner extends StatefulWidget {
+  const _FriendScanner();
+
+  @override
+  State<_FriendScanner> createState() => _FriendScannerState();
+}
+
+class _FriendScannerState extends State<_FriendScanner> {
+  bool _done = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: ClipRRect(
+          borderRadius: AppRadii.cardR,
+          child: SizedBox(
+            height: AppSizes.cardImage,
+            child: MobileScanner(
+              onDetect: (capture) {
+                final code = capture.barcodes.firstOrNull?.rawValue;
+                if (code == null || _done) return;
+                _done = true;
+                Navigator.of(context).pop(code);
+              },
+              errorBuilder: (context, error) => const ColoredBox(
+                color: AppColors.ink,
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.xl),
+                    child: Text(
+                      'Camera unavailable. Search by username instead.',
+                      style: TextStyle(color: AppColors.onInk),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

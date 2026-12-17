@@ -5,6 +5,28 @@ enum OtpChannel { whatsapp, sms }
 
 enum SocialProvider { google, apple }
 
+/// The first screen to show, as `my_session_state()` names it.
+enum StartScreen {
+  welcome('welcome'),
+  profileSetup('profile_setup'),
+  home('home');
+
+  const StartScreen(this.dbValue);
+
+  final String dbValue;
+}
+
+/// Result of `my_session_state()`.
+class SessionState {
+  const SessionState({required this.signedIn, required this.onboarded, required this.startScreen, required this.roles, this.hostId});
+
+  final bool signedIn;
+  final bool onboarded;
+  final StartScreen startScreen;
+  final Set<AppRole> roles;
+  final String? hostId;
+}
+
 /// The signed-in user.
 class AppSession {
   const AppSession({required this.userId, required this.phoneE164, required this.roles, required this.needsProfileSetup, this.hostMode = false});
@@ -66,9 +88,18 @@ abstract interface class AuthRepository {
   Future<AppResult<OtpChallenge>> sendOtp(String phone, OtpChannel channel);
 
   /// Mock code is 123456. 5 wrong attempts → 10-minute cool-down.
+  /// On success the session is built from `my_session_state()`, so
+  /// [AppSession.needsProfileSetup] is true for new users only.
   Future<AppResult<AppSession>> verifyOtp(String phone, String code);
   Future<AppResult<AppSession>> signInWith(SocialProvider provider);
   Future<void> signOut();
+
+  /// Social accounts linked to the signed-in user.
+  Stream<Set<SocialProvider>> watchLinked();
+  Future<AppResult<void>> link(SocialProvider provider);
+
+  /// Refuses when it is the only way left to sign in.
+  Future<AppResult<void>> unlink(SocialProvider provider);
 
   /// Demo: become another seeded user.
   Future<AppResult<AppSession>> switchUser(String userId);

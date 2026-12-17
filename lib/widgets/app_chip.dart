@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
+import 'pressable.dart';
 
-/// Pill chip. Sun yellow when selected, white with border otherwise.
+/// Pill chip. Selected: marigold with an ink outline and hard shadow.
+/// Otherwise white with a quiet outline.
 class AppChip extends StatelessWidget {
   const AppChip({super.key, required this.label, this.selected = false, this.onTap, this.icon, this.trailing, this.dense = false});
 
@@ -21,32 +22,35 @@ class AppChip extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap == null
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                onTap!();
-              },
-        child: ConstrainedBox(
+      child: Pressable(
+        onTap: onTap,
+        pop: selected,
+        builder: (context, pressed) => ConstrainedBox(
           constraints: BoxConstraints(minHeight: dense ? 32 : AppSizes.tapTarget),
           child: Center(
             widthFactor: 1,
+            heightFactor: 1,
             child: AnimatedContainer(
-              duration: AppDurations.state,
-              curve: AppDurations.enter,
-              padding: EdgeInsets.symmetric(horizontal: dense ? AppSpacing.md : AppSpacing.lg, vertical: AppSpacing.sm),
+              duration: AppDurations.tap,
+              constraints: BoxConstraints(minHeight: dense ? 32 : AppSizes.chipHeight),
+              padding: EdgeInsets.symmetric(horizontal: dense ? 10 : 14, vertical: dense ? AppSpacing.xs : AppSpacing.sm),
               decoration: BoxDecoration(
                 color: selected ? AppColors.sun : AppColors.surface,
                 borderRadius: AppRadii.pillR,
-                border: Border.all(color: selected ? AppColors.sun : AppColors.line),
+                border: Border.all(color: selected ? AppColors.ink : AppColors.line, width: AppSizes.outline),
+                boxShadow: selected ? AppShadows.hard(pressed ? 1.5 : 3) : AppShadows.none,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (icon != null) ...<Widget>[Icon(icon, size: AppSizes.iconSm, color: AppColors.ink), const SizedBox(width: AppSpacing.xs + 2)],
                   Flexible(
-                    child: Text(label, style: AppText.chip, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      label,
+                      style: AppText.chip.copyWith(fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   if (trailing != null) ...<Widget>[const SizedBox(width: AppSpacing.xs), trailing!],
                 ],
@@ -61,26 +65,29 @@ class AppChip extends StatelessWidget {
 
 /// Small non-interactive status pill (e.g. "In review", "30% off").
 class StatusPill extends StatelessWidget {
-  const StatusPill({super.key, required this.label, this.color = AppColors.sunLight, this.textColor = AppColors.ink, this.icon});
+  const StatusPill({super.key, required this.label, this.color = AppColors.sunLight, this.textColor, this.icon});
 
   final String label;
   final Color color;
-  final Color textColor;
+
+  /// Defaults to the readable colour for [color].
+  final Color? textColor;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final fg = textColor ?? AppColors.onTag(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm + 2, vertical: AppSpacing.xs),
       decoration: BoxDecoration(color: color, borderRadius: AppRadii.pillR),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (icon != null) ...<Widget>[Icon(icon, size: 14, color: textColor), const SizedBox(width: AppSpacing.xs)],
+          if (icon != null) ...<Widget>[Icon(icon, size: 14, color: fg), const SizedBox(width: AppSpacing.xs)],
           Flexible(
             child: Text(
               label,
-              style: AppText.caption.copyWith(color: textColor),
+              style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w800),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -100,19 +107,24 @@ class ChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: padding,
-      child: Row(
-        children: <Widget>[
-          for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.sm), children[i]],
-        ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      heightFactor: 1,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: padding.add(const EdgeInsets.only(bottom: AppSpacing.xs)),
+        clipBehavior: Clip.none,
+        child: Row(
+          children: <Widget>[
+            for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.sm), children[i]],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Small sun-coloured count bubble (unread messages, requests).
+/// Small coral count bubble (unread messages, requests).
 class CountBadge extends StatelessWidget {
   const CountBadge({super.key, required this.count});
 
@@ -128,7 +140,7 @@ class CountBadge extends StatelessWidget {
         height: 22,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs + 2),
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: AppColors.sun, borderRadius: AppRadii.pillR),
+        decoration: const BoxDecoration(color: AppColors.coral, borderRadius: AppRadii.pillR),
         child: Text(
           count > 99 ? '99+' : '$count',
           style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 11),

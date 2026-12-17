@@ -18,7 +18,7 @@ class AdminListingReviewsScreen extends ConsumerStatefulWidget {
 
   static (String, Color) decision(ListingReviewStatus s) => switch (s) {
     ListingReviewStatus.pending => ('Pending', AppColors.skyLight),
-    ListingReviewStatus.approved => ('Approved', AppColors.successLight),
+    ListingReviewStatus.approved => ('Approved', AppColors.greenLight),
     ListingReviewStatus.changesRequested => ('Changes requested', AppColors.sunLight),
     ListingReviewStatus.rejected => ('Rejected', AppColors.dangerLight),
   };

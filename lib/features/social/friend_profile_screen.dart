@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../core/result.dart';
+import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
-import '../common/report_sheet.dart';
 
 class FriendProfileScreen extends ConsumerStatefulWidget {
   const FriendProfileScreen({super.key, required this.username});
@@ -62,12 +63,8 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
         );
         if (ok) await _act(() => social.block(p.profile.id), '$first is blocked', leave: true);
       case _Menu.report:
-        final r = await ReportSheet.show(
-          context,
-          title: 'Report $first',
-          reasons: const <String>['Fake profile', 'Harassment', 'Spam', 'Inappropriate photo', 'Asked to pay outside the app', 'Something else'],
-        );
-        if (r != null) await _act(() => social.report(p.profile.id, r.$1, details: r.$2), 'Thanks. Our team will look into it.');
+        final blocked = await context.push<bool>(Routes.report(ReportTarget.user, p.profile.id));
+        if ((blocked ?? false) && mounted) context.canPop() ? context.pop() : context.go(Routes.friendsPath);
     }
   }
 
@@ -79,6 +76,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
     return AppScaffold(
       topBar: TopBar(
         title: p == null ? '@${widget.username}' : p.profile.fullName,
+        plain: true,
         fallbackRoute: Routes.friendsPath,
         actions: <Widget>[
           if (p != null && p.state != FriendState.me)
@@ -114,7 +112,9 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(pr.fullName, style: AppText.h2, textAlign: TextAlign.center),
-                    Text('@${pr.username} · ${v.levelName}', style: AppText.bodyMuted, textAlign: TextAlign.center),
+                    Text('@${pr.username}', style: AppText.bodyMuted, textAlign: TextAlign.center),
+                    const SizedBox(height: AppSpacing.sm),
+                    Center(child: Sticker(v.levelName, icon: Icons.bolt_rounded)),
                     if ((pr.about ?? '').isNotEmpty) ...<Widget>[
                       const SizedBox(height: AppSpacing.sm),
                       Text(pr.about!, style: AppText.body, textAlign: TextAlign.center),
@@ -142,10 +142,44 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                       Text('${person.mutualCount} mutual friends', style: AppText.caption, textAlign: TextAlign.center),
                     ],
                     const SizedBox(height: AppSpacing.xl),
+                    if (v.goingNext.isNotEmpty) ...<Widget>[
+                      const SectionHeader(
+                        title: 'Going next',
+                        padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                      ),
+                      for (final (e, s) in v.goingNext.take(3))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: AppCard(
+                            child: Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(e.title, style: AppText.title),
+                                      Text(s.startsAt.dayTime, style: AppText.caption),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                AppButton(
+                                  label: 'Join',
+                                  semanticLabel: 'Join ${e.title}',
+                                  size: AppButtonSize.small,
+                                  expand: false,
+                                  onPressed: () => context.push(Routes.pickDate(e.slug, slotId: s.id)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     if (v.badges.isNotEmpty) ...<Widget>[
                       const SectionHeader(title: 'Badges', padding: EdgeInsets.zero),
                       SizedBox(
-                        height: 128,
+                        height: 136 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: v.badges.length,
@@ -176,7 +210,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                     else if (v.recentTrips.isEmpty)
                       EmptyState(compact: true, icon: Icons.luggage_outlined, title: 'No trips yet', message: '$first hasn’t been on a trip yet.')
                     else
-                      RowGroup(
+                      SettingsGroup(
                         children: <Widget>[
                           for (final e in v.recentTrips)
                             SettingsRow(

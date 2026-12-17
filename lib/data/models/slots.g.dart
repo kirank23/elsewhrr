@@ -18,6 +18,11 @@ _Slot _$SlotFromJson(Map<String, dynamic> json) => _Slot(
       $enumDecodeNullable(_$SlotStatusEnumMap, json['status']) ??
       SlotStatus.open,
   repeatRule: json['repeat_rule'] as String?,
+  cancelledAt: json['cancelled_at'] == null
+      ? null
+      : DateTime.parse(json['cancelled_at'] as String),
+  cancelReason: json['cancel_reason'] as String?,
+  cancellationExcused: json['cancellation_excused'] as bool? ?? false,
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 
@@ -31,6 +36,9 @@ Map<String, dynamic> _$SlotToJson(_Slot instance) => <String, dynamic>{
   'seats_held': instance.seatsHeld,
   'status': _$SlotStatusEnumMap[instance.status]!,
   'repeat_rule': instance.repeatRule,
+  'cancelled_at': instance.cancelledAt?.toIso8601String(),
+  'cancel_reason': instance.cancelReason,
+  'cancellation_excused': instance.cancellationExcused,
   'created_at': instance.createdAt.toIso8601String(),
 };
 

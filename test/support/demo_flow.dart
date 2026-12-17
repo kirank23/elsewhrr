@@ -1,10 +1,11 @@
-import 'package:experiences/app/routes.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/features/booking/booking_confirmed_screen.dart';
-import 'package:experiences/features/passport/badge_celebration_screen.dart';
-import 'package:experiences/features/trips/my_trips_screen.dart';
+import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/features/booking/split_waiting_screen.dart';
+import 'package:elsewhrr/features/passport/badge_celebration_screen.dart';
+import 'package:elsewhrr/features/trips/my_trips_screen.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,7 +54,7 @@ Future<void> runDemoFlow(WidgetTester tester) async {
   // 2. Home → Koli village sunrise walk.
   await h.visit(Routes.experience('koli-village-sunrise-walk'));
   await settle();
-  expect(find.text('Koli village sunrise walk'), findsWidgets);
+  expect(findHeadline('Koli village sunrise walk'), findsWidgets);
 
   // 3. Checkout: 4 guests, split, MONSOON20.
   final koli = SeedIds.experience('koli-village-sunrise-walk');
@@ -68,13 +69,13 @@ Future<void> runDemoFlow(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.add_rounded));
   await settle();
   expect(find.text('₹899 × 4 guests'), findsOneWidget);
-  await tester.tap(find.byType(Switch).first);
-  await settle();
+  await tapText('Split with friends');
   // Split sheet: pick the three friends, then split 4 ways.
   for (final name in <String>['Aditi Rao', 'Sahil Khan', 'Neha Iyer']) {
     await tapText(name);
   }
   await tapText('Split 4 ways');
+  await tapText('Promo code');
   final promoField = find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == 'e.g. MONSOON20');
   await reveal(promoField);
   await tester.enterText(promoField, 'MONSOON20');
@@ -83,7 +84,7 @@ Future<void> runDemoFlow(WidgetTester tester) async {
   expect(find.text('MONSOON20 applied · −₹719'), findsOneWidget);
 
   // 4. Pay → mock gateway → Success.
-  final pay = find.textContaining(RegExp(r'^Pay '));
+  final pay = find.byWidgetPredicate((w) => w is AppButton && w.label.startsWith('Pay ₹720'));
   await reveal(pay.last);
   await tester.tap(pay.last);
   await settle(2);
@@ -97,7 +98,7 @@ Future<void> runDemoFlow(WidgetTester tester) async {
     await tester.tap(success);
   }
   await settle(4);
-  expect(find.byType(BookingConfirmedScreen), findsOneWidget, reason: 'payment success shows Booking confirmed');
+  expect(find.byType(SplitWaitingScreen), findsOneWidget, reason: 'a split booking waits for friends');
   final booking = db.bookings.all.where((b) => b.userId == SeedIds.rohan && b.slotId == slot.id).single;
   expect(booking.totalPaise, 287700);
   expect(booking.isSplit, isTrue);

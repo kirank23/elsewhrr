@@ -33,16 +33,13 @@ class LanguageScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                RowGroup(
+                SettingsGroup(
                   children: <Widget>[
                     for (final (code, native, english) in _working)
                       SettingsRow(
                         title: native,
                         subtitle: english,
-                        trailing: Icon(
-                          code == current ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                          color: code == current ? AppColors.ink : AppColors.muted,
-                        ),
+                        selected: code == current,
                         onTap: () async {
                           final r = await ref.read(profileRepositoryProvider).update(languageCode: code);
                           if (!context.mounted) return;
@@ -53,7 +50,7 @@ class LanguageScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                RowGroup(
+                SettingsGroup(
                   title: l.comingSoon,
                   children: <Widget>[for (final (native, english) in _soon) SettingsRow(title: native, subtitle: '$english · ${l.comingSoon}', enabled: false)],
                 ),

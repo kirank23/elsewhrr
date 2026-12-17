@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
@@ -52,21 +53,28 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   @override
   Widget build(BuildContext context) {
     final trips = ref.watch(myTripsProvider);
+    final signedOut = ref.watch(sessionProvider.select((s) => s.hasValue && s.value == null));
     final now = ref.read(clockProvider).now();
     return AppScaffold(
       hasFloatingNav: true,
       topBar: TopBar(
         title: 'My trips',
         showBack: false,
-        actions: <Widget>[AppIconButton(icon: Icons.receipt_long_rounded, label: 'Payments and invoices', onPressed: () => context.push(Routes.payments))],
+        actions: <Widget>[
+          AppIconButton(icon: Icons.receipt_long_rounded, label: 'Payments and invoices', filled: true, onPressed: () => context.push(Routes.payments)),
+        ],
       ),
       body: Column(
         children: <Widget>[
-          ChipRow(
-            children: <Widget>[
-              for (final (tab, label) in <(_TripTab, String)>[(_TripTab.upcoming, 'Upcoming'), (_TripTab.past, 'Past'), (_TripTab.cancelled, 'Cancelled')])
-                AppChip(label: label, selected: _tab == tab, onTap: () => setState(() => _tab = tab)),
-            ],
+          Padding(
+            padding: AppSpacing.pageInsets,
+            child: ContentWidth(
+              child: SegmentedTabs<_TripTab>(
+                selected: _tab,
+                onChanged: (v) => setState(() => _tab = v),
+                tabs: const <(_TripTab, String)>[(_TripTab.upcoming, 'Upcoming'), (_TripTab.past, 'Past'), (_TripTab.cancelled, 'Cancelled')],
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           Expanded(
@@ -77,13 +85,28 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
               builder: (context, all) {
                 final list = all.where((t) => _tabOf(t, now) == _tab).toList()
                   ..sort((a, b) => _tab == _TripTab.upcoming ? a.slot.startsAt.compareTo(b.slot.startsAt) : b.slot.startsAt.compareTo(a.slot.startsAt));
+                if (signedOut) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
+                    child: EmptyState(
+                      icon: Icons.luggage_rounded,
+                      title: 'Your trips live here',
+                      message: 'Log in to see your bookings, tickets and past trips.',
+                      actionLabel: 'Log in',
+                      onAction: () => requireSignIn(context, ref, SignInReason.account),
+                    ),
+                  );
+                }
                 final empty = switch (_tab) {
                   _TripTab.upcoming => EmptyState(
                     icon: Icons.luggage_rounded,
+                    sticker: 'Your first one?',
                     title: 'No trips planned yet',
                     message: 'Find a sunrise walk, a monsoon trek or a home kitchen near you.',
                     actionLabel: 'Explore',
                     onAction: () => context.go(Routes.explore),
+                    secondaryLabel: 'Plan my weekend',
+                    onSecondary: () => context.go(Routes.plan),
                   ),
                   _TripTab.past => const EmptyState(
                     icon: Icons.photo_album_rounded,
@@ -109,7 +132,8 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                             if (c.maxWidth >= 840) {
                               setState(() => _selected = list[i].booking.code);
                             } else {
-                              context.push(Routes.booking(list[i].booking.code));
+                              final b = list[i].booking;
+                              context.push(b.status == BookingStatus.awaitingFriends ? Routes.splitWaiting(b.code) : Routes.booking(b.code));
                             }
                           },
                         ),
@@ -121,7 +145,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         SizedBox(width: 400, child: listView),
-                        const VerticalDivider(width: 1, color: AppColors.line),
+                        const VerticalDivider(width: 1, color: AppColors.divider),
                         Expanded(
                           child: BookingDetailPane(key: ValueKey<String>(code), code: code),
                         ),
@@ -155,7 +179,7 @@ class _TripCard extends StatelessWidget {
     final today = trip.slot.startsAt.isSameIstDay(now) && b.status == BookingStatus.confirmed;
     return AppCard(
       onTap: onTap,
-      border: selected ? Border.all(color: AppColors.ink, width: 2) : null,
+      pop: selected || today,
       semanticLabel: '${trip.experience.title}, ${trip.slot.startsAt.dayTime}, ${b.status.label}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,11 +200,19 @@ class _TripCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    b.status.pill,
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        Sticker(trip.slot.startsAt.dayMonth, color: today ? AppColors.sun : AppColors.sky),
+                        if (trip.offer == null) b.status.pill else offerPill,
+                      ],
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(trip.experience.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text(
-                      '${trip.slot.startsAt.dayTime} · ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'} · ${Money.format(b.totalPaise)}',
+                      '${trip.slot.startsAt.time} · ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'} · ${Money.format(b.totalPaise)}',
                       style: AppText.caption,
                     ),
                   ],

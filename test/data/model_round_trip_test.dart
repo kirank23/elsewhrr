@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/mock_store.dart';
-import 'package:experiences/data/mock/table_registry.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/mock_store.dart';
+import 'package:elsewhrr/data/mock/table_registry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_backend.dart';

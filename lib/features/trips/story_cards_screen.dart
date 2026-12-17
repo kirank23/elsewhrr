@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../data/repositories/repositories.dart';
 import '../../theme/theme.dart';
@@ -65,6 +66,7 @@ class StoryCardsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cards = ref.watch(storyCardsProvider);
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.passport),
       topBar: const TopBar(title: 'Story cards', fallbackRoute: Routes.passport),
       body: AsyncView<List<StoryCardVm>>(
         value: cards,
@@ -82,7 +84,7 @@ class StoryCardsScreen extends ConsumerWidget {
           final unlocked = list.where((c) => c.unlocked).length;
           final wide = MediaQuery.sizeOf(context).width >= Breakpoints.compact;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
             children: <Widget>[
               ContentWidth(
                 child: Column(
@@ -104,7 +106,10 @@ class StoryCardsScreen extends ConsumerWidget {
                       itemCount: list.length,
                       itemBuilder: (context, i) => StaggerIn(
                         index: i,
-                        child: _StoryTile(vm: list[i]),
+                        child: Transform.rotate(
+                          angle: AppTilt.radians(i.isEven ? -1.5 : 1.5),
+                          child: _StoryTile(vm: list[i]),
+                        ),
                       ),
                     ),
                   ],
@@ -128,7 +133,7 @@ class _StoryTile extends StatelessWidget {
     final c = vm.card;
     if (!vm.unlocked) {
       return AppCard(
-        color: AppColors.background,
+        color: AppColors.bg,
         shadow: false,
         border: Border.all(color: AppColors.line),
         semanticLabel: 'Locked story. Check in at ${vm.experienceTitle} to unlock',
@@ -151,6 +156,7 @@ class _StoryTile extends StatelessWidget {
       );
     }
     return AppCard(
+      pop: true,
       padding: EdgeInsets.zero,
       onTap: () => StoryCardsScreen.open(context, vm),
       semanticLabel: '${c.title}. ${vm.experienceTitle}. Open story',

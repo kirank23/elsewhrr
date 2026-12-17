@@ -21,7 +21,7 @@ class AdminSupportInboxScreen extends ConsumerStatefulWidget {
     TicketStatus.open => ('Open', AppColors.skyLight),
     TicketStatus.waitingOnAgent => ('Needs reply', AppColors.sunLight),
     TicketStatus.waitingOnUser => ('Waiting on user', AppColors.line),
-    TicketStatus.resolved => ('Resolved', AppColors.successLight),
+    TicketStatus.resolved => ('Resolved', AppColors.greenLight),
   };
 
   @override
@@ -104,7 +104,7 @@ class _AdminSupportInboxScreenState extends ConsumerState<AdminSupportInboxScree
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     SizedBox(width: 400, child: listView),
-                    const VerticalDivider(width: 1, color: AppColors.line),
+                    const VerticalDivider(width: 1, color: AppColors.divider),
                     Expanded(
                       child: sel == null
                           ? const EmptyState(icon: Icons.forum_outlined, title: 'Pick a ticket', message: 'Its conversation shows here.')

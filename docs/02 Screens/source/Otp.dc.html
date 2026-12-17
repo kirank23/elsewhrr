@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Verify code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:700px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 24px 26px">
+<a href="Login.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<h1 class="bg" style="margin:22px 0 0;font-size:40px;line-height:1;font-weight:800">Enter the <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">6-digit</span> code</h1>
+<p style="margin:10px 0 0;font-size:15px;color:#33415A">Sent on WhatsApp to +91 98200 •••45 · <a href="Login.dc.html" style="font-weight:700">Edit</a></p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:26px 24px 0"><span class="bg" style="height:62px;border-radius:16px;border:2px solid #0E1726;background:#FFC233;box-shadow:0 3px 0 #0E1726;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;transform:rotate(-3deg)">4</span><span class="bg" style="height:62px;border-radius:16px;border:2px solid #0E1726;background:#FFC233;box-shadow:0 3px 0 #0E1726;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;transform:rotate(2deg)">8</span><span class="bg" style="height:62px;border-radius:16px;border:2px solid #0E1726;background:#FFC233;box-shadow:0 3px 0 #0E1726;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;transform:rotate(-2deg)">2</span><span class="bg" style="height:62px;border-radius:16px;border:2px solid #0E1726;background:#FFC233;box-shadow:0 3px 0 #0E1726;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;transform:rotate(3deg)">9</span><span class="bg" style="height:62px;border-radius:16px;border:2px solid #0E1726;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;transform:rotate(0deg)"></span><span class="bg" style="height:62px;border-radius:16px;border:2px solid #0E1726;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;transform:rotate(0deg)"></span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:18px 24px 0;font-size:14px"><span style="color:#556070">Didn't get it?</span><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#FFFFFF;color:#0E1726;font-size:11px;font-weight:800;letter-spacing:.06em;transform:rotate(2deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">RESEND IN 0:24</span></div>
+<div style="margin:22px 24px 0;display:flex;gap:10px;padding:14px;border-radius:18px;background:#FFFFFF;border:2px solid #D9E0EA;font-size:13px;line-height:1.45;color:#33415A"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>On Android, we fill the code in for you when the SMS arrives.</div>
+<div style="position:absolute;left:24px;right:24px;bottom:28px"><a href="ProfileSetup.dc.html" style="height:58px;padding:0 22px;border-radius:29px;background:#0E1726;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;">Verify</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

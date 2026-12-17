@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
@@ -34,6 +35,7 @@ class LevelsStreakScreen extends ConsumerWidget {
     final levels = ref.watch(levelsProvider);
     final now = ref.watch(clockProvider).now();
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.passport),
       topBar: const TopBar(title: 'Levels and streak', fallbackRoute: Routes.passport),
       body: AsyncView<LevelsVm?>(
         value: levels,
@@ -46,20 +48,27 @@ class LevelsStreakScreen extends ConsumerWidget {
           final p = v.progress;
           final streak = v.streak;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
             children: <Widget>[
               ContentWidth(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     AppCard(
+                      pop: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Text('Level ${p.current.id}', style: AppText.overline),
-                          Text(p.current.name, style: AppText.h1),
+                          const Text('LEVEL', style: AppText.overline),
+                          Row(
+                            children: <Widget>[
+                              Text('${p.current.id}', style: AppText.hero),
+                              const SizedBox(width: AppSpacing.lg),
+                              Expanded(child: Text(p.current.name, style: AppText.h2)),
+                            ],
+                          ),
                           const SizedBox(height: AppSpacing.sm),
-                          CountUp(value: p.xp, format: (x) => '$x XP'),
+                          CountUp(value: p.xp, format: (x) => '${Money.groupIndian(x)} XP'),
                           const SizedBox(height: AppSpacing.md),
                           ProgressBar(
                             value: p.fraction.clamp(0, 1).toDouble(),
@@ -101,7 +110,7 @@ class LevelsStreakScreen extends ConsumerWidget {
                         child: Column(
                           children: <Widget>[
                             for (final x in v.recentXp)
-                              KeyValueRow(label: '${sourceLabel(x.source)} · ${x.createdAt.dayMonth}', value: '+${x.amount} XP', valueColor: AppColors.success),
+                              KeyValueRow(label: '${sourceLabel(x.source)} · ${x.createdAt.dayMonth}', value: '+${x.amount} XP', valueColor: AppColors.green),
                           ],
                         ),
                       ),
@@ -146,21 +155,24 @@ class _StreakCard extends StatelessWidget {
 
     final thisMonthDone = lastIst != null && lastIst.year == nowIst.year && lastIst.month == nowIst.month;
     return AppCard(
-      color: AppColors.sunLight,
-      shadow: false,
+      color: AppColors.coral,
+      pop: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.local_fire_department_rounded, color: AppColors.catFood, size: 32),
+              const Icon(Icons.local_fire_department_rounded, color: AppColors.onInk, size: 32),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('$streakMonths-month streak', style: AppText.h3),
-                    Text('Best: $best months · ${freezes == 1 ? '1 freeze' : '$freezes freezes'} left this year', style: AppText.caption),
+                    Text('$streakMonths-month streak', style: AppText.h2.copyWith(color: AppColors.onInk)),
+                    Text(
+                      'Best: $best months · ${freezes == 1 ? '1 freeze' : '$freezes freezes'} left this year',
+                      style: AppText.small.copyWith(color: AppColors.onInk, fontWeight: FontWeight.w700),
+                    ),
                   ],
                 ),
               ),
@@ -180,14 +192,17 @@ class _StreakCard extends StatelessWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                            borderRadius: AppRadii.smR,
                             color: active(m) ? AppColors.sun : AppColors.surface,
-                            border: Border.all(color: active(m) ? AppColors.sun : AppColors.line, width: 2),
+                            border: Border.all(width: AppSizes.outline),
                           ),
                           child: active(m) ? const Icon(Icons.check_rounded, size: 18) : null,
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(DateFormat('MMM', 'en_US').format(m), style: AppText.caption),
+                        Text(
+                          DateFormat('MMM', 'en_US').format(m),
+                          style: AppText.caption.copyWith(color: AppColors.onInk, fontWeight: FontWeight.w700),
+                        ),
                       ],
                     ),
                   ),
@@ -199,7 +214,7 @@ class _StreakCard extends StatelessWidget {
             thisMonthDone
                 ? 'This month is done. See you next month!'
                 : 'Go on one trip before the month ends to keep your streak. A freeze covers one missed month a year.',
-            style: AppText.small,
+            style: AppText.bodyStrong.copyWith(color: AppColors.onInk),
           ),
         ],
       ),
@@ -220,8 +235,9 @@ class _LevelRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: AppCard(
-        color: current ? AppColors.skyLight : AppColors.surface,
-        shadow: !current,
+        color: current ? AppColors.sun : (reached ? AppColors.surface : AppColors.bg),
+        pop: current,
+        shadow: reached,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -243,7 +259,7 @@ class _LevelRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
                       Text(level.name, style: AppText.bodyStrong),
-                      if (current) const StatusPill(label: 'You’re here'),
+                      if (current) const StatusPill(label: 'You’re here', color: AppColors.surface),
                     ],
                   ),
                   Text('${Money.groupIndian(level.minXp)} XP', style: AppText.caption),
@@ -252,7 +268,7 @@ class _LevelRow extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Icon(reached ? Icons.check_rounded : Icons.lock_outline_rounded, size: 16, color: reached ? AppColors.success : AppColors.muted),
+                        Icon(reached ? Icons.check_rounded : Icons.lock_outline_rounded, size: 16, color: reached ? AppColors.green : AppColors.muted),
                         const SizedBox(width: AppSpacing.xs),
                         Expanded(child: Text('${perk.title}: ${perk.description}', style: AppText.small)),
                       ],

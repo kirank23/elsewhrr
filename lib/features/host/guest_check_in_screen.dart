@@ -104,12 +104,13 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                     Text(vm.slot.startsAt.dayTime, style: AppText.bodyMuted),
                     const SizedBox(height: AppSpacing.sm),
                     Row(
-                      children: <Widget>[Expanded(child: Text('${vm.checkedIn} of ${active.length} checked in', style: AppText.h2))],
+                      children: <Widget>[Expanded(child: Text('${vm.checkedIn} of ${active.length} here', style: AppText.h2))],
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     ProgressBar(
+                      height: 18,
                       value: active.isEmpty ? 0 : vm.checkedIn / active.length,
-                      color: AppColors.success,
+                      color: AppColors.green,
                       semanticLabel: '${vm.checkedIn} of ${active.length} checked in',
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -145,6 +146,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                         if (_cameraSupported) ...<Widget>[
                           Expanded(
                             child: AppButton(
+                              variant: AppButtonVariant.sun,
                               label: _camera ? 'Close camera' : 'Scan QR',
                               icon: Icons.qr_code_scanner_rounded,
                               onPressed: () => setState(() => _camera = !_camera),
@@ -170,7 +172,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                               key: ValueKey<String>('${_last!.guestName}${_last!.xpAwarded}'),
                               padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                               child: AppCard(
-                                color: _last!.alreadyCheckedIn ? AppColors.sunLight : AppColors.successLight,
+                                color: _last!.alreadyCheckedIn ? AppColors.sunLight : AppColors.greenLight,
                                 shadow: false,
                                 child: Row(
                                   children: <Widget>[
@@ -218,7 +220,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                         child: Column(
                           children: <Widget>[
                             for (final (i, g) in active.indexed) ...<Widget>[
-                              if (i > 0) const Divider(height: 1, color: AppColors.line),
+                              if (i > 0) const Divider(height: 1, color: AppColors.divider),
                               _GuestRow(
                                 vm: g,
                                 canNoShow: canNoShow,
@@ -232,7 +234,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                       ),
                     if (!canNoShow) ...<Widget>[
                       const SizedBox(height: AppSpacing.sm),
-                      Text('No-shows can be marked from ${vm.slot.startsAt.add(const Duration(minutes: 30)).time}.', style: AppText.caption),
+                      InfoNote('No-shows can be marked from ${vm.slot.startsAt.add(const Duration(minutes: 30)).time}. They don’t get a refund.'),
                     ],
                   ],
                 ),
@@ -258,7 +260,7 @@ class _GuestRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = vm.guest;
     final status = switch (g.status) {
-      GuestStatus.checkedIn => ('In ${g.checkedInAt?.time ?? ''}'.trim(), AppColors.successLight),
+      GuestStatus.checkedIn => ('Here ${g.checkedInAt?.time ?? ''}'.trim(), AppColors.greenLight),
       GuestStatus.noShow => ('No-show', AppColors.dangerLight),
       _ => ('Booked', AppColors.line),
     };
@@ -281,7 +283,7 @@ class _GuestRow extends StatelessWidget {
                   runSpacing: AppSpacing.xs,
                   children: <Widget>[
                     StatusPill(label: status.$1, color: status.$2),
-                    if (vm.greatGuest) const StatusPill(label: '★ Great Guest', color: AppColors.sunLight),
+                    if (vm.greatGuest) const StatusPill(label: 'Great Guest', icon: Icons.star_rounded, color: AppColors.sunLight),
                   ],
                 ),
               ],

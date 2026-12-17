@@ -39,7 +39,7 @@ class MockPaymentGateway implements PaymentGateway {
       BottomSheetX.show<CardToken>(context, title: 'Add a card · Test mode', builder: (_) => const _TestCardPicker());
 }
 
-enum _Stage { choose, processing, decide, failed }
+enum _Stage { choose, processing, decide }
 
 class _Method {
   const _Method(this.type, this.label, this.icon);
@@ -113,12 +113,16 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
 
   void _finish(PaymentOutcomeKind kind) {
     _timer?.cancel();
-    if (kind == PaymentOutcomeKind.failure) {
-      HapticFeedback.heavyImpact();
-      setState(() => _stage = _Stage.failed);
-      return;
-    }
-    Navigator.of(context).pop(PaymentOutcome(kind, paymentId: Ids.gateway('pay'), method: _method?.type.dbValue));
+    if (kind == PaymentOutcomeKind.failure) HapticFeedback.heavyImpact();
+    Navigator.of(context).pop(
+      PaymentOutcome(
+        kind,
+        paymentId: kind == PaymentOutcomeKind.failure ? null : Ids.gateway('pay'),
+        method: _method?.type.dbValue,
+        payTo: _method?.label,
+        failureReason: kind == PaymentOutcomeKind.failure ? 'Payment declined by bank' : null,
+      ),
+    );
   }
 
   @override
@@ -127,7 +131,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _Header(order: widget.order),
-        const Divider(height: 1, color: AppColors.line),
+        const Divider(height: 1, color: AppColors.divider),
         Expanded(
           child: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state,
@@ -135,7 +139,6 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
               _Stage.choose => _chooser(),
               _Stage.processing => _Processing(key: const ValueKey<String>('processing'), method: _method!),
               _Stage.decide => _decide(),
-              _Stage.failed => _failed(),
             },
           ),
         ),
@@ -288,32 +291,6 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
       ],
     );
   }
-
-  Widget _failed() {
-    return ListView(
-      key: const ValueKey<String>('failed'),
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      children: <Widget>[
-        const SizedBox(height: AppSpacing.xl),
-        const Icon(Icons.error_outline, size: 56, color: AppColors.danger),
-        const SizedBox(height: AppSpacing.lg),
-        const Text('Payment didn’t go through', style: AppText.h2, textAlign: TextAlign.center),
-        const SizedBox(height: AppSpacing.sm),
-        const Text('Your bank declined it. No money was taken, and your seats are still held.', style: AppText.bodyMuted, textAlign: TextAlign.center),
-        const SizedBox(height: AppSpacing.xxl),
-        AppButton(label: 'Try again', icon: Icons.refresh, onPressed: () => _pay(_method!)),
-        const SizedBox(height: AppSpacing.md),
-        AppButton.secondary(label: 'Change method', onPressed: () => setState(() => _stage = _Stage.choose)),
-        const SizedBox(height: AppSpacing.md),
-        AppButton(
-          label: 'Close',
-          variant: AppButtonVariant.ghost,
-          onPressed: () =>
-              Navigator.of(context).pop(PaymentOutcome(PaymentOutcomeKind.failure, method: _method?.type.dbValue, failureReason: 'Payment declined by bank')),
-        ),
-      ],
-    );
-  }
 }
 
 class _Header extends StatelessWidget {
@@ -339,7 +316,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const Text('Secure payment · Test mode', style: AppText.title),
-                Text('Wanderture · ${order.description}', style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('Elsewhrr · ${order.description}', style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -459,7 +436,7 @@ class _Section extends StatelessWidget {
                 )
               : const SizedBox(width: double.infinity),
         ),
-        const Divider(height: 1, color: AppColors.line),
+        const Divider(height: 1, color: AppColors.divider),
       ],
     );
   }
@@ -521,7 +498,6 @@ class _TestCardPickerState extends State<_TestCardPicker> {
               for (int i = 0; i < _cards.length; i++)
                 RadioListTile<int>(
                   value: i,
-                  activeColor: AppColors.ink,
                   contentPadding: EdgeInsets.zero,
                   title: Text('${_cards[i].$1} •••• ${_cards[i].$2}', style: AppText.bodyStrong),
                   subtitle: Text('Expires ${_cards[i].$3}', style: AppText.smallMuted),

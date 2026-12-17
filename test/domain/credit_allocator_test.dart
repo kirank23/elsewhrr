@@ -1,5 +1,5 @@
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/domain/credits/credit_allocator.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/domain/credits/credit_allocator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';

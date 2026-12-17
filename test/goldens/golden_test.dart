@@ -1,16 +1,22 @@
 @Tags(<String>['golden'])
 library;
 
-import 'package:experiences/app/app.dart';
-import 'package:experiences/app/routes.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/app/app.dart';
+import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/data/repositories/auth_repository.dart';
+import 'package:elsewhrr/data/repositories/payment_gateway.dart';
+import 'package:elsewhrr/features/common/payment_flow.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/booking_states.dart';
+import '../support/safety_states.dart';
 
 /// BUILD_PROMPT §12 goldens: six key screens at three sizes.
 /// Regenerate with: flutter test --update-goldens --tags golden
@@ -18,7 +24,9 @@ class GoldenScreen {
   const GoldenScreen(this.name, this.userId, this.location, {this.hostMode = false});
 
   final String name;
-  final String userId;
+
+  /// Null for a signed-out visitor.
+  final String? userId;
   final String Function(MockBackend b) location;
   final bool hostMode;
 }
@@ -42,17 +50,201 @@ final List<GoldenScreen> screens = <GoldenScreen>[
 
 const Map<String, Size> sizes = <String, Size>{'360x800': Size(360, 800), '430x932': Size(430, 932), '820x1180': Size(820, 1180)};
 
+/// DESIGN_SYSTEM §8: these screens also at phone widths and large text.
+const Set<String> scaledScreens = <String>{'home', 'checkout', 'passport', 'host_dashboard'};
+const Map<String, Size> scaledSizes = <String, Size>{'320x690': Size(320, 690), '390x844': Size(390, 844)};
+
 void main() {
+  Future<void> capture(WidgetTester tester, GoldenScreen s, Size size, double textScale, String file) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final h = await AppHarness.pump(tester, userId: s.userId, hostMode: s.hostMode, size: size, textScale: textScale);
+    await h.visit(s.location(h.backend));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/$file.png'));
+  }
+
   for (final s in screens) {
     for (final size in sizes.entries) {
-      testWidgets('${s.name} @ ${size.key}', (tester) async {
+      testWidgets('${s.name} @ ${size.key}', (tester) => capture(tester, s, size.value, 1, '${s.name}_${size.key}'));
+    }
+  }
+  for (final s in screens.where((s) => scaledScreens.contains(s.name))) {
+    for (final size in scaledSizes.entries) {
+      for (final scale in <double>[1, 1.3]) {
+        testWidgets('${s.name} @ ${size.key} x$scale', (tester) => capture(tester, s, size.value, scale, '${s.name}_${size.key}_x$scale'));
+      }
+    }
+  }
+  // Entry: what a visitor sees before signing in.
+  for (final s in <GoldenScreen>[
+    GoldenScreen('welcome', null, (_) => Routes.welcome),
+    GoldenScreen('login_to_book', null, (_) => Routes.signIn(reason: SignInReason.book)),
+    GoldenScreen('home_visitor', null, (_) => Routes.explore),
+    GoldenScreen('trips_visitor', null, (_) => Routes.trips),
+    GoldenScreen('passport_visitor', null, (_) => Routes.passport),
+  ]) {
+    testWidgets('${s.name} @ 390x844', (tester) => capture(tester, s, const Size(390, 844), 1, '${s.name}_390x844'));
+    testWidgets('${s.name} @ 320x690 x1.3', (tester) => capture(tester, s, const Size(320, 690), 1.3, '${s.name}_320x690_x1.3'));
+  }
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390x844'), (const Size(320, 690), 1.3, '320x690_x1.3')]) {
+    testWidgets('profile_setup @ $name', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final h = await AppHarness.pump(tester, size: size, textScale: scale);
+      h.backend.db.profiles.update(SeedIds.rohan, (p) => p.copyWith(fullName: ''));
+      await h.backend.setSession(AppSession(userId: SeedIds.rohan, phoneE164: null, roles: const <AppRole>{AppRole.customer}, needsProfileSetup: true));
+      await h.visit(Routes.setup);
+      await tester.enterText(find.byType(TextField).first, 'Rohan');
+      FocusManager.instance.primaryFocus?.unfocus();
+      for (final label in <String>['Treks', 'Food']) {
+        await tester.pump(const Duration(seconds: 1));
+        await Scrollable.ensureVisible(tester.element(find.text(label)), alignment: 0.5);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text(label));
+      }
+      await tester.ensureVisible(find.byType(StepBar));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/profile_setup_$name.png'));
+    });
+  }
+  // Booking: each screen in the state a guest meets it in, tall enough to show
+  // all of it.
+  for (final (name, height, prepare) in <(String, double, Future<(String, Object?)> Function(BookingStates))>[
+    ('pick_date', 844, (s) async => (Routes.pickDate(koliSlug), null)),
+    (
+      'pick_date_full',
+      844,
+      (s) async {
+        final slot = s.sessions.first.slot;
+        s.b.db.slots.put(slot.copyWith(seatsBooked: slot.capacity, status: SlotStatus.full));
+        return (Routes.pickDate(koliSlug, slotId: slot.id), null);
+      },
+    ),
+    ('payment_processing', 844, (s) async => (Routes.payment((await s.order()).order!.orderId), null)),
+    (
+      'payment_pending',
+      844,
+      (s) async {
+        final o = (await s.order(guests: 4)).order!;
+        final p = s.b.db.payments.firstWhere((p) => p.gatewayOrderId == o.orderId)!;
+        s.b.db.payments.put(p.copyWith(method: PaymentMethodType.upiId));
+        return (Routes.payment(o.orderId), const PaymentHint(needsApproval: true, payTo: 'rohan@okhdfc'));
+      },
+    ),
+    (
+      'payment_failed',
+      844,
+      (s) async {
+        final o = (await s.order()).order!;
+        await s.pay(o, PaymentOutcomeKind.failure);
+        return (Routes.payment(o.orderId), null);
+      },
+    ),
+    ('split_waiting', 1000, (s) async => (Routes.splitWaiting(s.fixedCode(await s.split())), null)),
+    (
+      'friend_pay',
+      844,
+      (s) async {
+        final link = s.links(await s.split()).last;
+        await s.b.setSession(null);
+        return (Routes.pay(s.token(link)), null);
+      },
+    ),
+    ('manage_booking', 1500, (s) async => (Routes.booking(s.fixedCode(await s.split(friendsPaid: 3))), null)),
+    (
+      'reschedule',
+      844,
+      (s) async {
+        final days = s.sessions;
+        final x = await s.confirmed();
+        s
+          ..price(days[1].slot, 79900)
+          ..price(days[2].slot, 99900);
+        return (Routes.changeDate(s.fixedCode(x)), null);
+      },
+    ),
+    ('booking_cancelled', 1000, (s) async => (Routes.bookingCancelled(s.fixedCode(await s.cancelled())), null)),
+  ]) {
+    for (final (width, scale, size) in <(double, double, String)>[(390, 1, '390'), (320, 1.3, '320_x1.3')]) {
+      testWidgets('$name @ $size', (tester) async {
         tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
         addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-        final h = await AppHarness.pump(tester, userId: s.userId, hostMode: s.hostMode, size: size.value);
-        await h.visit(s.location(h.backend));
-        await tester.pump(const Duration(seconds: 2));
-        await tester.pump(const Duration(seconds: 2));
-        await expectLater(find.byType(WandertureApp), matchesGoldenFile('files/${s.name}_${size.key}.png'));
+        final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: Size(width, scale > 1 ? height * 1.5 : height), textScale: scale);
+        final (location, extra) = (await tester.runAsync(() => prepare(BookingStates(h.backend))))!;
+        await h.visit(location);
+        if (extra != null) h.router.go(location, extra: extra);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/${name}_$size.png'));
+      });
+    }
+  }
+  // Safety, messages and privacy.
+  for (final (name, height, prepare) in <(String, double, Future<String> Function(SafetyStates))>[
+    ('trip_day', 1500, (s) async => Routes.tripDay(SafetyStates.code)),
+    ('sos', 844, (s) async => Routes.sos(SafetyStates.code)),
+    (
+      'sos_sent',
+      844,
+      (s) async {
+        await s.raise();
+        return Routes.sos(SafetyStates.code);
+      },
+    ),
+    (
+      'inbox',
+      844,
+      (s) async {
+        await s.openGroup();
+        return Routes.messages;
+      },
+    ),
+    ('guest_chat', 844, (s) async => Routes.thread(s.chatId)),
+    ('group_chat', 844, (s) async => Routes.thread(await s.openGroup())),
+    (
+      'report',
+      1000,
+      (s) async => Routes.report(ReportTarget.message, s.b.db.messages.firstWhere((m) => m.conversationId == s.chatId && m.senderId == SeedIds.ravi)!.id),
+    ),
+    ('blocked_people', 600, (s) async => Routes.blockedPeople),
+    ('data_privacy', 1850, (s) async => Routes.privacy),
+  ]) {
+    for (final (width, scale, size) in <(double, double, String)>[(390, 1, '390'), (320, 1.3, '320_x1.3')]) {
+      testWidgets('$name @ $size', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: Size(width, scale > 1 ? height * 1.5 : height), textScale: scale);
+        await h.visit((await tester.runAsync(() => prepare(SafetyStates(h.backend))))!);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/${name}_$size.png'));
+      });
+    }
+  }
+  // Discovery.
+  for (final (name, height, location) in <(String, double, String)>[
+    ('home_full', 2140, Routes.explore),
+    ('see_all', 1300, Routes.seeAll('forYou')),
+    ('see_all_quest', 700, Routes.seeAll('quest', questId: SeedIds.quest('monsoon-trail'))),
+  ]) {
+    for (final (width, scale, size) in <(double, double, String)>[(390, 1, '390'), (320, 1.3, '320_x1.3')]) {
+      testWidgets(
+        '$name @ $size',
+        (tester) => capture(tester, GoldenScreen(name, SeedIds.rohan, (_) => location), Size(width, scale > 1 ? height * 1.4 : height), scale, '${name}_$size'),
+      );
+    }
+  }
+  // Every shared widget, selected and unselected.
+  for (final (width, height) in <(double, double)>[(320, 4400), (390, 3800)]) {
+    for (final scale in <double>[1, 1.3]) {
+      testWidgets('widgets @ ${width.toInt()} x$scale', (tester) {
+        final s = GoldenScreen('widgets', SeedIds.rohan, (_) => Routes.designSystem);
+        return capture(tester, s, Size(width, height), scale, 'widgets_${width.toInt()}_x$scale');
       });
     }
   }

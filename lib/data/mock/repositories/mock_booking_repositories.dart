@@ -15,6 +15,7 @@ import '../../repositories/credit_repository.dart';
 import '../../repositories/payment_gateway.dart';
 import '../../repositories/payment_repository.dart';
 import '../../repositories/promo_repository.dart';
+import '../functions/mock_functions.dart';
 import '../mock_database.dart';
 import 'mock_repo.dart';
 
@@ -33,6 +34,7 @@ class MockBookingRepository extends MockRepo implements BookingRepository {
     Tables.refunds,
     Tables.slots,
     Tables.reviews,
+    Tables.bookingChanges,
   };
 
   @override
@@ -66,6 +68,7 @@ class MockBookingRepository extends MockRepo implements BookingRepository {
   @override
   Future<AppResult<GatewayOrder>> retryOrder(String bookingId) => tx(() {
     final b = _mine(bookingId);
+    if (b.status == BookingStatus.expired) throw const AppFailure.conflict('Your seat hold has expired. Please book again.', code: 'hold_expired');
     if (b.status != BookingStatus.pendingPayment) throw const AppFailure.conflict('This booking is no longer waiting for payment.');
     if (b.holdExpiresAt != null && !b.holdExpiresAt!.isAfter(now)) {
       throw const AppFailure.conflict('Your seat hold has expired. Please book again.', code: 'hold_expired');
@@ -78,7 +81,7 @@ class MockBookingRepository extends MockRepo implements BookingRepository {
   @override
   Future<AppResult<GatewayOrder>> payRemaining(String bookingId) => tx(() {
     final b = _mine(bookingId);
-    if (b.status != BookingStatus.awaitingFriends && b.status != BookingStatus.pendingPayment) {
+    if (b.status != BookingStatus.awaitingFriends || !b.holdExpiresAt!.isAfter(now)) {
       throw const AppFailure.conflict('Nothing left to pay on this booking.');
     }
     final pending = db.paymentShares.where((s) => s.bookingId == b.id && s.status == ShareStatus.pending && s.paymentLinkUrl != null);
@@ -133,40 +136,20 @@ class MockBookingRepository extends MockRepo implements BookingRepository {
   });
 
   @override
-  Future<AppResult<Booking>> changeDate(String bookingId, String newSlotId) => tx(() {
-    final b = _mine(bookingId);
-    if (b.status != BookingStatus.confirmed) throw const AppFailure.conflict('Only confirmed bookings can change date.');
-    final e = db.experiences.require(b.experienceId);
-    final old = db.slots.require(b.slotId);
-    if (!old.startsAt.subtract(Duration(hours: e.cancellationHours)).isAfter(now)) {
-      throw AppFailure.validation('Date changes close ${e.cancellationHours} hours before the start.');
-    }
-    final next = db.slots.get(newSlotId);
-    if (next == null || next.experienceId != b.experienceId || next.status == SlotStatus.cancelled || !next.startsAt.isAfter(now)) {
-      throw const AppFailure.validation('Pick another session of the same experience.');
-    }
-    if (backend.slotVm(next).seatsLeft < b.guests) throw const AppFailure.conflict('Not enough seats left in that session.');
-    db.slots.put(
-      old.copyWith(seatsBooked: (old.seatsBooked - b.guests).clamp(0, old.capacity), status: old.status == SlotStatus.full ? SlotStatus.open : old.status),
-    );
-    final n = db.slots.require(next.id);
-    final booked = n.seatsBooked + b.guests;
-    db.slots.put(n.copyWith(seatsBooked: booked, status: booked + n.seatsHeld >= n.capacity ? SlotStatus.full : n.status));
-    final moved = b.copyWith(slotId: next.id, updatedAt: now);
-    db.bookings.put(moved);
-    final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
-    if (payout != null) {
-      db.payouts.put(payout.copyWith(releaseAt: next.endsAt.add(Duration(hours: backend.configInt('payout_release_hours', 24)))));
-    }
-    fns.createOrder.notify(me, NotificationType.trip, 'Date changed', '${e.title} is now ${next.startsAt.dayTime}.', '/booking/${b.code}');
-    fns.createOrder.notify(
-      db.hosts.require(b.hostId).userId,
-      NotificationType.host,
-      'Booking moved',
-      '${backend.displayName(me)} moved ${b.guests} seat${b.guests == 1 ? '' : 's'} on ${e.title} to ${next.startsAt.dayTime}.',
-      '/host',
-    );
-    return moved;
+  Future<AppResult<List<RescheduleOption>>> rescheduleOptions(String bookingId) => run(() => fns.changeDate.options(_mine(bookingId)));
+
+  @override
+  Future<AppResult<DateChangeResult>> changeDate(String bookingId, String newSlotId, {required int priceDiffPaise}) =>
+      tx(() => fns.changeDate(_mine(bookingId), newSlotId, priceDiffPaise));
+
+  @override
+  Future<AppResult<void>> acceptOffer(String bookingId) => tx(() => fns.changeDate.acceptOffer(_mine(bookingId)));
+
+  @override
+  Future<AppResult<void>> dropSeat(String shareId) => run(() {
+    final s = db.paymentShares.require(shareId);
+    _mine(s.bookingId);
+    return fns.dropSplitSeats(s.bookingId, <String>{s.id}, reason: DropReason.organiser);
   });
 
   @override
@@ -208,7 +191,7 @@ class MockBookingRepository extends MockRepo implements BookingRepository {
     return InvoiceVm(
       detail: backend.bookingVm(b),
       customer: db.profiles.require(b.userId),
-      invoiceNumber: 'WT/${ist.year}-${(ist.year + 1) % 100}/${b.code.substring(3)}',
+      invoiceNumber: 'EL/${ist.year}-${(ist.year + 1) % 100}/${b.code.substring(3)}',
       issuedAt: b.createdAt,
     );
   });
@@ -315,18 +298,93 @@ class MockPaymentRepository extends MockRepo implements PaymentRepository {
     return s;
   }
 
+  static const Set<String> _tables = <String>{
+    Tables.payments,
+    Tables.paymentShares,
+    Tables.bookings,
+    Tables.bookingChanges,
+    Tables.bookingGuests,
+    Tables.slots,
+  };
+
   @override
-  Future<AppResult<ShareLinkVm>> shareByToken(String token) => run(() {
+  Stream<ShareLinkVm> watchShare(String token) => watch(_tables, () {
     final s = _shareFor(token);
     final b = db.bookings.require(s.bookingId);
-    return ShareLinkVm(
-      share: s,
+    return ShareLinkVm(share: s, detail: backend.bookingVm(b), organiserName: backend.displayName(b.userId), isOrganiser: backend.meIdOrNull == b.userId);
+  });
+
+  @override
+  Future<AppResult<void>> declineShare(String token) => run(() {
+    final s = _shareFor(token);
+    final b = db.bookings.require(s.bookingId);
+    if (b.status == BookingStatus.pendingPayment) {
+      throw AppFailure.conflict('${backend.displayName(b.userId).split(' ').first} is still paying. Try again in a minute.');
+    }
+    return fns.dropSplitSeats(b.id, <String>{s.id}, reason: DropReason.friend);
+  });
+
+  PaymentPurpose _purposeOf(Payment p, Booking b) {
+    if (p.shareId != null) return db.paymentShares.require(p.shareId!).paymentLinkUrl == null ? PaymentPurpose.booking : PaymentPurpose.friendShare;
+    if (db.bookingChanges.firstWhere((c) => c.paymentId == p.id) != null) return PaymentPurpose.dateChange;
+    return b.isSplit ? PaymentPurpose.friendsShares : PaymentPurpose.booking;
+  }
+
+  /// A friend's payment opens from its link; anything else is the organiser's.
+  Payment _payment(String orderId) {
+    final p = db.payments.firstWhere((p) => p.gatewayOrderId == orderId);
+    final b = p == null ? null : db.bookings.get(p.bookingId);
+    if (p == null || b == null || (_purposeOf(p, b) != PaymentPurpose.friendShare && b.userId != backend.meIdOrNull)) {
+      throw const AppFailure.notFound('We couldn’t find that payment.');
+    }
+    return p;
+  }
+
+  @override
+  Stream<PaymentStatusVm> watchPayment(String orderId) => watch(_tables, () {
+    final p = _payment(orderId);
+    final b = db.bookings.require(p.bookingId);
+    final purpose = _purposeOf(p, b);
+    final share = p.shareId == null ? null : db.paymentShares.get(p.shareId!);
+    final change = purpose == PaymentPurpose.dateChange ? db.bookingChanges.firstWhere((c) => c.paymentId == p.id) : null;
+    final holdUntil = change != null ? change.holdExpiresAt : b.holdExpiresAt;
+    final live = change != null
+        ? change.holdExpiresAt != null
+        : (b.status == BookingStatus.pendingPayment || b.status == BookingStatus.awaitingFriends) && (share == null || share.status == ShareStatus.pending);
+    return PaymentStatusVm(
+      payment: p,
+      purpose: purpose,
+      stage: switch (p.status) {
+        PaymentStatus.captured || PaymentStatus.partiallyRefunded => PaymentStage.done,
+        PaymentStatus.refunded => PaymentStage.refunded,
+        _ when !live => PaymentStage.ended,
+        PaymentStatus.failed => holdUntil != null && holdUntil.isAfter(now) ? PaymentStage.failed : PaymentStage.ended,
+        PaymentStatus.created => PaymentStage.processing,
+      },
       booking: b,
       experience: db.experiences.require(b.experienceId),
-      slot: db.slots.require(b.slotId),
-      organiserName: backend.displayName(b.userId),
+      slot: db.slots.require(change?.toSlotId ?? b.slotId),
+      holdExpiresAt: holdUntil,
+      shareToken: share?.paymentLinkUrl == null ? null : Uri.parse(share!.paymentLinkUrl!).pathSegments.last,
     );
   });
+
+  @override
+  Future<AppResult<GatewayOrder>> retryPayment(String orderId) async {
+    final Payment p;
+    try {
+      p = _payment(orderId);
+    } on AppFailure catch (f) {
+      return AppResult<GatewayOrder>.err(f);
+    }
+    final bookings = MockBookingRepository(backend, fns);
+    return switch (_purposeOf(p, db.bookings.require(p.bookingId))) {
+      PaymentPurpose.booking => bookings.retryOrder(p.bookingId),
+      PaymentPurpose.friendsShares => bookings.payRemaining(p.bookingId),
+      PaymentPurpose.friendShare => orderForShare(Uri.parse(db.paymentShares.require(p.shareId!).paymentLinkUrl!).pathSegments.last),
+      PaymentPurpose.dateChange => tx(() => fns.changeDate.orderFor(db.bookingChanges.firstWhere((c) => c.paymentId == p.id)!)),
+    };
+  }
 
   @override
   Future<AppResult<GatewayOrder>> orderForShare(String token) => tx(() {

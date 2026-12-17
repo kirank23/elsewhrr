@@ -85,7 +85,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const Icon(Icons.hourglass_top_rounded, size: 56, color: AppColors.danger),
+              const Center(
+                child: IconTile(Icons.hourglass_top_rounded, size: 72, color: AppColors.dangerLight, iconColor: AppColors.danger),
+              ),
               const SizedBox(height: AppSpacing.lg),
               Text('Your account will be deleted on ${d.scheduledFor.longDate}', style: AppText.h2, textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.md),
@@ -112,6 +114,11 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: IconTile(Icons.delete_outline_rounded, size: 56, color: AppColors.dangerLight, iconColor: AppColors.danger),
+              ),
+              const SizedBox(height: AppSpacing.md),
               const Text('We’re sorry to see you go', style: AppText.h2),
               const SizedBox(height: AppSpacing.sm),
               const Text('Here’s what happens when you delete your account:', style: AppText.bodyMuted),
@@ -152,15 +159,15 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 children: <Widget>[for (final r in _reasons) AppChip(label: r, selected: _reason == r, onTap: () => setState(() => _reason = r))],
               ),
               const SizedBox(height: AppSpacing.xxl),
+              AppButton(label: 'Keep my account', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.profile)),
+              const SizedBox(height: AppSpacing.md),
               if (!_confirming)
-                AppButton.danger(label: 'Delete my account', onPressed: () => setState(() => _confirming = true))
+                AppButton.danger(label: 'Send code and delete', onPressed: () => setState(() => _confirming = true))
               else ...<Widget>[
                 const Text('Enter the code we sent to your phone to confirm. (Demo: 123456)', style: AppText.body),
                 const SizedBox(height: AppSpacing.md),
                 OtpField(onCompleted: _submit, hasError: _error != null, enabled: !_busy),
                 if (_error != null) ...<Widget>[const SizedBox(height: AppSpacing.sm), Text(_error!, style: AppText.small.copyWith(color: AppColors.danger))],
-                const SizedBox(height: AppSpacing.md),
-                AppButton.secondary(label: 'Keep my account', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.profile)),
               ],
             ],
           ),

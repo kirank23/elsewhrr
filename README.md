@@ -1,6 +1,8 @@
-# Wanderture
+# Elsewhrr
 
-A Flutter marketplace for offbeat local experiences in India: customer app, host mode and admin panel in one codebase. This is an investor demo. It runs fully offline on mock data and a mock payment gateway.
+**Elsewhrr is a marketplace for offbeat local experiences in India.** Find something unusual near you, book it with trusted hosts and split the cost with friends.
+
+The Flutter project `elsewhrr` holds the customer app, host mode and admin panel in one codebase. It is a demo: it runs fully offline on mock data and a mock payment gateway.
 
 ## Run it
 
@@ -37,11 +39,17 @@ flutter build web --release --no-web-resources-cdn
 
 `--no-web-resources-cdn` serves CanvasKit from the build itself, so the web app makes no outside requests.
 
+## Names and links
+
+- App id on Android, iOS and macOS: `com.elsewhrr.app`
+- Deep links: `elsewhrr://experience/<slug>` and `https://elsewhrr.com/...`
+
 ## Where things are
 
-- [BUILD_PROMPT.md](BUILD_PROMPT.md): the full spec
+- [docs/README.md](docs/README.md): the spec, screens, design system, backend plan and logo
+- [docs/04 Build prompts/FLOW_FIXES_UPDATE_PROMPT.md](docs/04%20Build%20prompts/FLOW_FIXES_UPDATE_PROMPT.md): the update being built now, step by step
 - [DECISIONS.md](DECISIONS.md): decisions and deviations, by milestone
-- [docs/screenshots/](docs/screenshots): 10 key screens on phone and tablet
+- `test/goldens/files/`: screenshots of the key screens
 - `lib/domain/`: business rules in pure Dart
 - `lib/data/providers.dart`: the only place that binds repositories to their mock implementations
 - `supabase/migrations/`: the Postgres schema the models are generated from (`python3 tool/gen_models.py`)

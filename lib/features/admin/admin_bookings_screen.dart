@@ -20,7 +20,7 @@ class AdminBookingsScreen extends ConsumerStatefulWidget {
   static (String, Color) status(BookingStatus s) => switch (s) {
     BookingStatus.pendingPayment => ('Awaiting payment', AppColors.line),
     BookingStatus.awaitingFriends => ('Waiting on friends', AppColors.skyLight),
-    BookingStatus.confirmed => ('Confirmed', AppColors.successLight),
+    BookingStatus.confirmed => ('Confirmed', AppColors.greenLight),
     BookingStatus.completed => ('Completed', AppColors.skyLight),
     BookingStatus.cancelledByUser => ('Cancelled by guest', AppColors.dangerLight),
     BookingStatus.cancelledByHost => ('Cancelled by host', AppColors.dangerLight),
@@ -104,9 +104,18 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                     title: '${b.booking.code} · ${b.customer.fullName}',
                     subtitle: '${b.experienceTitle} · ${b.slotStart.dayTime} · ${b.booking.guests} guests · ${Money.format(b.booking.totalPaise)}',
                     pills: <Widget>[
-                      StatusPill(label: AdminBookingsScreen.status(b.booking.status).$1, color: AdminBookingsScreen.status(b.booking.status).$2),
-                      if (b.refunds.isNotEmpty) const StatusPill(label: 'Refunded', color: AppColors.sunLight),
-                      if (b.platformNetPaise < 0) const StatusPill(label: 'Loss-making', color: AppColors.dangerLight),
+                      StatusPill(
+                        label: b.platformNetPaise < 0
+                            ? 'Loss-making'
+                            : b.refunds.isNotEmpty
+                            ? 'Refunded'
+                            : AdminBookingsScreen.status(b.booking.status).$1,
+                        color: b.platformNetPaise < 0
+                            ? AppColors.dangerLight
+                            : b.refunds.isNotEmpty
+                            ? AppColors.sunLight
+                            : AdminBookingsScreen.status(b.booking.status).$2,
+                      ),
                     ],
                     onTap: () => context.push(Routes.adminBooking(b.booking.id)),
                   ),
@@ -137,7 +146,7 @@ class _Reports extends ConsumerWidget {
               title: '${r.targetType.dbValue[0].toUpperCase()}${r.targetType.dbValue.substring(1)} · ${r.reason}',
               subtitle: '${r.details ?? 'No details'} · ${r.createdAt.dayTime}',
               pills: <Widget>[
-                StatusPill(label: r.status == 'open' ? 'Open' : 'Resolved', color: r.status == 'open' ? AppColors.sunLight : AppColors.successLight),
+                StatusPill(label: r.status == 'open' ? 'Open' : 'Resolved', color: r.status == 'open' ? AppColors.sunLight : AppColors.greenLight),
               ],
               trailing: r.status == 'open'
                   ? AppButton.secondary(

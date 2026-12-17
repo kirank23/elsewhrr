@@ -1,0 +1,325 @@
+# Elsewhrr · Design system (Gen Z refresh)
+
+Source of truth for the app's look and feel. The design canvas "Elsewhrr app · Gen Z refresh" (https://claude.ai/artifact/BtypMiNf5s4baox3oZPzgh, 71 screens) shows every screen.
+
+How this file relates to the build prompt (`Elsewhrr-flutter-mock-build-prompt.md`):
+- It **replaces section 3 (Design system)** of the build prompt, and the font line in section 1 (Plus Jakarta Sans is no longer used).
+- It **overrides the visual details** of section 4 (shared components) and the badge and animation bullets of section 12. Component names, behaviour and the `AsyncView` rules in section 4 stay as written.
+- It **replaces the mockup link** at the top of the build prompt. Use the Gen Z refresh canvas above, not the older mockups.
+- **Everything else in the build prompt stands**: tech stack, folder structure, Postgres schema and models, mock layer, business rules, tests, milestones, Demo controls.
+- `DECISIONS.md` (capital letters) stays your running log of choices you make while building, exactly as the build prompt says. This file is a spec, not that log; never write your log entries here.
+
+When this file and the canvas disagree, this file wins. When this file and the build prompt disagree on anything visual, this file wins. Note every such conflict in `DECISIONS.md`.
+
+How to use this file:
+- Read it fully before touching any UI code.
+- Build the tokens and shared widgets (sections 2–4) first, then restyle screens (section 6).
+- Never hard-code a colour, font size, radius or shadow in a screen. Use the tokens.
+
+---
+
+## 1. Design direction
+
+| # | Decision | Why |
+|---|----------|-----|
+| D-01 | Light, bright, playful. Sky-blue gradient headers, marigold accents, ink (near-black) text and outlines. | Our users are 18–30 in Mumbai. It should feel like a weekend, not a bank. |
+| D-02 | "Sticker" language: small tilted labels with a hard ink shadow. | Gives personality without heavy illustration work. |
+| D-03 | Chunky outlines: important cards and buttons get a 2px ink border plus a hard 3–4px ink drop shadow (no blur). | Tactile, "pressable" feel; sets us apart from BookMyShow and District. |
+| D-04 | One highlighted word per headline, set on a marigold block and tilted −2°. | Signature brand move. Use it once per screen, not more. |
+| D-05 | Photos and videos are tall vertical cards (roughly 3:4 or 9:16) with a dark gradient at the bottom for text. | Matches how this audience browses (Reels and Stories). |
+| D-06 | Consumer app and host app share the system. Host mode is marked by a dark ink nav bar instead of a white one. | Hosts can tell which mode they're in at a glance. |
+| D-07 | Admin web screens keep the existing desktop layout with the new colours and fonts, a marigold highlighted page title and a marigold pill for the active sidebar item. | Admin is internal; consistency is enough. |
+| D-08 | No fake urgency. "Seats left" and "% off" only show real data. Crossed-out prices are the usual price over the last 30 days. | Trust, and consumer-protection rules. |
+| D-09 | No other company's logos in the UI (no Apple, Google, Razorpay or bank logos). Use text labels. A plain "G" letter for Google sign-in is fine. | Brand and legal safety. |
+| D-10 | Never display or store full card numbers, PAN, Aadhaar or bank account numbers. Cards show "Visa •••• 4417" only. | Security and RBI tokenisation rules. |
+
+---
+
+## 2. Design tokens
+
+Put these in `lib/theme/` (the build prompt's theme folder) and expose them through a `ThemeExtension` called `AppTokens`. These values replace the colours in the build prompt's section 3 (for example ink `#14171F` becomes `#0E1726`, sun `#FFC83D` becomes `#FFC233`).
+
+### 2.1 Colours
+
+| Token | Hex | Use |
+|-------|-----|-----|
+| `ink` | `#0E1726` | Main text, outlines, hard shadows, primary buttons, host nav |
+| `inkSoft` | `#33415A` | Secondary text on light backgrounds |
+| `muted` | `#556070` | Captions, meta text, inactive icons |
+| `line` | `#D9E0EA` | Unselected chip borders, input borders |
+| `divider` | `#EEF1F6` | List row dividers |
+| `track` | `#E4E9F1` | Progress bar tracks, switch "off", skeletons |
+| `bg` | `#F3F6FB` | Default page background |
+| `surface` | `#FFFFFF` | Cards, inputs |
+| `sun` (marigold) | `#FFC233` | Highlights, selected chips, stickers, primary CTA on light pages |
+| `sunLight` | `#FFF2C9` | Soft marigold panels |
+| `sunGlow` | `#FFDF8A` | Glow at the bottom of the sky header |
+| `sky` | `#A9D4FF` | Header gradient top, secondary stickers |
+| `skyLight` | `#EEF6FF` | Header gradient bottom |
+| `royal` | `#2563EB` | Text links, a few accents |
+| `coral` | `#FF6B3D` | Deals, "% off" stickers, unread dots, warm CTAs |
+| `green` | `#15803D` | Success, "checked in", money you receive |
+| `greenLight` | `#DCFCE7` | Success panels and tags |
+| `greenText` | `#14532D` | Text on `greenLight` |
+| `violet` | `#7C3AED` | AI features ("Write it for me", mystery) |
+| `violetLight` | `#EDE9FE` | Soft violet tags |
+| `danger` | `#B42318` | Delete, SOS, refunds deducted |
+| `dangerLight` | `#FEE4E2` | Soft danger panels |
+
+Tag pairs (background / text): green `#DCFCE7 / #14532D`, violet `#EDE9FE / #4C1D95`, danger `#FEE4E2 / #B42318`.
+
+Contrast rule: text on `sun`, `sky`, `sunLight` or `greenLight` is always `ink`. Text on `ink`, `coral`, `green`, `violet` or `danger` is white (or `sun` on `ink`).
+
+### 2.2 Sky header background
+
+Used at the top of most screens.
+
+```
+linear gradient, top → bottom: sky (#A9D4FF) → skyLight (#EEF6FF)
+plus a radial glow on top: centre at 50% / 100%, ellipse 120% × 70%, sunGlow (#FFDF8A) fading to transparent by 60%
+```
+
+In Flutter, stack a `LinearGradient` container with a `RadialGradient` container (`center: Alignment(0, 1)`, `radius: 0.9`, colours `[sunGlow, sunGlow.withOpacity(0)]`, stops `[0, 0.6]`).
+
+### 2.3 Typography
+
+Package: `google_fonts`. Bundle the font files for release builds (do not rely on runtime fetching).
+
+| Role | Font | Weight | Size / line height | Letter spacing |
+|------|------|--------|--------------------|----------------|
+| Display (big numbers, hero) | Bricolage Grotesque | 800 | 48–72 / 0.9–1.0 | −2% |
+| H1 (screen title) | Bricolage Grotesque | 800 | 36 / 1.02 (34–40 allowed) | −2% |
+| H2 (card title) | Bricolage Grotesque | 800 | 22–26 / 1.1 | −2% |
+| H3 (section title) | Bricolage Grotesque | 800 | 20 / 1.2 | −2% |
+| List title | DM Sans | 700 | 15 / 1.3 | 0 |
+| Body | DM Sans | 400–500 | 14–15 / 1.45–1.5 | 0 |
+| Caption | DM Sans | 400–600 | 12–13 / 1.4 | 0 |
+| Kicker (overline) | DM Sans | 800 | 12, uppercase | +12% |
+| Sticker text | DM Sans | 800 | 10–13, uppercase | +6% |
+| Button | DM Sans | 700–800 | 14–16 | 0 |
+
+Prices and amounts use Bricolage Grotesque 800. Rupee amounts use Indian grouping (`₹1,24,500`) via `NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0)`.
+
+### 2.4 Shape, spacing and shadow
+
+- Page side padding: 20 (24 on onboarding screens).
+- Vertical rhythm: 8 / 10 / 12 / 14 / 16 / 18 / 22.
+- Radii: chips and pills 999 (fully round), cards 22–26, small cards and inputs 16–18, icon tiles 14–20, stickers 10.
+- Hard shadow ("pop"): `BoxShadow(color: ink, offset: Offset(0, 3), blurRadius: 0)`. Use offset 4 for big cards, 2 for small stickers.
+- Soft shadow (quiet cards): `BoxShadow(color: ink.withOpacity(0.06), offset: Offset(0, 6), blurRadius: 20)`.
+- Outline: 2px `ink` on "pop" elements, 2px `line` on quiet inputs, 2px dashed `ink` for "add" and empty slots.
+- Never combine a soft shadow and a hard shadow on the same element.
+
+### 2.5 Tilt
+
+Rotation adds playfulness. Allowed angles: −6° to +6°. Stickers −4° to +4°, highlighted words −2°, hero tiles up to ±6°. Never tilt body text, inputs or anything the user reads at length. Tilt is purely visual; hit targets stay axis-aligned.
+
+---
+
+## 2a. Logo
+
+The approved logo (17 Dec 2026) is a marigold ticket, tilted like a sticker, with an arrow-e inside: the e's bar runs out through the tear line. Next to it is the wordmark "elsewhrr" in Bricolage Grotesque ExtraBold, with "rr" on a tilted marigold sticker. The brand name is written "Elsewhrr" in sentences and lowercase "elsewhrr" only in the logo.
+
+Files (SVG only, text already outlined, put them in `assets/brand/` and draw them with `flutter_svg`):
+
+| File | Use |
+| --- | --- |
+| elsewhrr-logo-horizontal.svg | Welcome screen (58 px tall), website header, emails |
+| elsewhrr-logo-stacked.svg | Splash screen, posters |
+| elsewhrr-logo-on-ink.svg | Dark backgrounds, host mode banners |
+| elsewhrr-wordmark.svg | Story cards, places too short for the ticket |
+| elsewhrr-wordmark-white.svg | Admin web sidebar (on ink) |
+| elsewhrr-wordmark-black.svg | Receipts, invoices, one-colour print |
+| elsewhrr-icon.svg | Social profile pictures, in-app avatar for the support team |
+| elsewhrr-app-icon.svg | Store icon: export a 1024 px PNG from it for `flutter_launcher_icons` (the stores round the corners) |
+| elsewhrr-favicon.svg | Website favicon |
+
+Rules: keep clear space of at least the height of the "rr" sticker around the logo; never recolour the ticket red (keeps it distinct from ticketing brands); never stretch, add effects or retype the wordmark in a live font.
+
+## 3. Shared widgets
+
+Build these in `lib/widgets/` (the build prompt's shared components folder). Names match the build prompt's section 4 where a component already exists there; the rest are new. Every screen is composed from them.
+
+| Widget | Spec |
+|--------|------|
+| `Sticker(text, bg, fg, angle)` | Uppercase 10–13px DM Sans 800, padding 5×10, radius 10, hard 2px ink shadow, rotated by `angle`. Default bg `sun`, fg `ink`. |
+| `Highlight(word)` | Inline marigold block behind one word of a headline: padding 0×8, radius 12, rotate −2°, hard 3px shadow. Build with `Text.rich` + `WidgetSpan`. |
+| `SkyHeader(kicker, title, subtitle, leading, trailing)` | Sky header background (2.2), padding 18/20/22, optional icon buttons on the top row, kicker, H1 title (may contain a `Highlight`), subtitle in `inkSoft`. |
+| `AppIconButton(icon, label)` | 44×44 circle, white at 90% opacity, ink icon 20px. Always pass a semantic label. |
+| `AppButton(text, style)` | Height 48–58, fully round. Styles: `primary` (ink bg, white text), `sun` (marigold bg, ink text, 2px ink border, hard 3px shadow), `outline` (white bg, 2px ink or line border), `danger` (2px danger border, danger text). |
+| `AppChip(label, selected)` | Height 40, padding 0×14, fully round. Selected: marigold bg, 2px ink border, hard 3px shadow, DM Sans 800. Unselected: white bg, 2px `line` border, DM Sans 600. Single-select and multi-select variants. |
+| `SegmentedTabs(tabs)` | White track with 2px ink border and hard 3px shadow, radius 24, padding 4. Active tab: ink pill with white bold text; inactive: transparent, `muted` text. Height 42. |
+| `AppCard(pop: bool)` | White, radius 24, padding 16. `pop: true` adds the 2px ink border and hard 4px shadow; `pop: false` uses the soft shadow. |
+| `SettingsGroup(title, rows)` | Section title (H3) and a white card (radius 22, soft shadow) holding `SettingsRow`s separated by `divider`. |
+| `SettingsRow(icon, title, subtitle, trailing)` | Optional 40×40 icon tile (radius 14, 2px ink border, tinted bg), title 15/700, subtitle 12 `muted`, trailing value 13/700 `muted`, chevron. |
+| `AppSwitch(value)` | 56×32 track with 2px ink border; on = `sun`, off = `track`; 24×24 ink knob. Do not use Material's default switch. |
+| `ProgressBar(value)` | Height 10–18, radius = height/2, `track` or white fill, 2px ink border, `sun` fill (green for check-in). |
+| `StepBar(done, total)` | Row of equal segments, height 10, 2px ink border; done = `sun`, to-do = white. |
+| `Avatar(initials or photo, bg, size)` | Circle with 2px ink ring. Initials DM Sans 700 in `ink`. `AvatarStack` overlaps by −8. |
+| `ExperienceCard(image, title, meta, sticker)` | Tall card, radius 22, bottom gradient `ink 0% → 85%` from 45% height, white title (Bricolage 16–18/800) and meta, optional sticker top-left and heart button top-right. |
+| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating white pill (opacity 95%), height 68, 20px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Active tab is an ink pill (height 52) with icon and label; others are 52×52 icons in `muted`. Tabs: Explore → Home, Plan → Plan my weekend, Passport → Quests, Trips → My trips. |
+| `FloatingPillNav(mode: host, active)` | Same shape, but bg is `ink`; the active tab is a marigold pill with ink text and a white 2px border; inactive icons `#C9D3E3`. Tabs: Today → Host dashboard, Calendar, Inbox → Host messages, Earnings. This replaces the build prompt's host tabs (Today, Listings, Earnings, Profile): the Listings list opens from a "Listings" quick action on Host dashboard, and Profile (with the host mode switch) opens from the host's avatar on Host dashboard. |
+| `BookBar(price, cta)` | Fixed bar for booking screens: white, 2px ink top border, padding 14/20/24. Price on the left (Bricolage 24/800 plus "per person"), `sun` pill CTA on the right. |
+| `SlideToPay(amount)` | Ink track, height 60, with a marigold round thumb carrying an arrow. Label "Slide to pay ₹X". On release past 85%, fire the payment; otherwise spring back. Provide a "Pay ₹X" tap button for accessibility (screen readers and switch access). |
+| `TicketCard` | Coupon or ticket shape: 2px ink border, dashed vertical divider, two 22px half-circle notches cut at the divider in the page bg colour. Used for promo codes, referral code and the booking ticket. |
+| `Badge(category, tier, city, label, state, size, progress)` | Keep the build prompt's section 12 spec exactly: chunky hexagon, tier rim (bronze `#C98B4E`, silver `#B8C2CC`, gold `#F2B632`), category icon, city ribbon, locked / progress (water fill) / earned (shine on first view), `CustomPainter`, crisp at 40–200 px. Gen Z additions only: a 2px ink outline and a hard 3px ink shadow under the hexagon. See the Quest stamp system board. |
+| `EmptyState(art, title, body, ctas)` | Centred, H1 title with highlight, body in `inkSoft`, one `sun` CTA and one ink CTA. |
+| `Skeleton` | Rounded `track` blocks shaped like the real layout, with a light shimmer band sweeping left to right every 1.2 s (`shimmer` package or a custom `ShaderMask`). |
+| `InfoNote(icon, text)` | Small info panel: white, 2px `line` border, radius 18, 12px `inkSoft` text. Used for privacy, payment-safety and policy notes. |
+
+Accessibility for all widgets: minimum touch target 44×44; every icon-only button has a semantic label; selected states are exposed through `Semantics(selected: …)`, not colour alone; support system text scaling up to 130% without clipping (let cards grow).
+
+---
+
+## 4. Motion
+
+| # | Decision |
+|---|----------|
+| M-01 | Keep the build prompt's 0.97 press scale and haptic. On "pop" elements (hard ink shadow), also move the element down 2px and halve the shadow while pressed. |
+| M-02 | Keep the build prompt's durations: 150 ms taps, 250 ms state changes, 350 ms page transitions. Chip and tab selection is a 150 ms colour fade, no bounce. |
+| M-03 | Stickers do not animate in normal use. On celebration screens they can drop in with a slight overshoot (300 ms). |
+| M-04 | Badge unlock: badge scales 0.6 → 1.0 with overshoot and gentle confetti (12–20 small rectangles in sun, coral, royal, green, violet) for under 1.5 s. |
+| M-05 | Respect "reduce motion" (`MediaQuery.disableAnimations`): no confetti, no shimmer sweep, no overshoot. |
+
+---
+
+## 5. Content and copy rules
+
+- Voice: short, warm, second person. "Lock it in", "Weekend? Sorted.", "Nothing for tonight yet".
+- Use sentence case everywhere except stickers and kickers (uppercase).
+- One highlighted word per headline, never a full sentence.
+- Numbers: Indian format, ₹ before the amount, no decimals for rupees.
+- Dates: "Sat 20 Dec", times "6:00 am".
+- Placeholders in square brackets (`[Add your referral terms]`, `[date]`, `[X] days`, `[n] articles`) are content the business must supply. Keep them visible in debug builds and fail the release checklist if any remain.
+
+---
+
+## 6. Screen decisions
+
+Screen names match the canvas boards. "Nav" says which bottom nav and active tab to show.
+
+### 6.1 Core consumer flow
+
+| Screen | Key decisions | Nav |
+|--------|---------------|-----|
+| Home (Main) | Sky header with greeting and highlighted headline; mood/category chips; horizontal row of tall photo/video cards; sections for deals, friends going, quests. | Consumer · Explore |
+| Search | Search field as a "pop" input; filter chips; results as photo cards. | Consumer · Explore |
+| Filters | Chip groups (single and multi select), price range, "Show N results" ink pill. | none |
+| Experience | Full-bleed tall photo header, stickers for category and "counts toward quest", host card, what to bring, reviews preview linking to Reviews, `BookBar` with "Book". | none |
+| Plan my weekend | AI planner: mood chips, budget, who's coming; generated plan as stacked cards. AI actions use `violet`. | Consumer · Plan |
+| Checkout | Guest stepper, "Split it with the squad" list, price breakdown with MONSOON20 sticker and "Change" link to Promo codes, credits `AppSwitch`, total, payment method row with "Change", `SlideToPay`. | none |
+| Booking confirmed | Full marigold background, ticket card, "Add to calendar", "Share with friends". | none |
+| My trips | Segmented Upcoming / Past / Cancelled; trip cards with date sticker. Empty state uses Empty state design. | Consumer · Trips |
+| Trip day | Countdown, meeting point, ticket QR, host contact, SOS, trivia warm-up link. | none |
+| Manage booking | Change date, cancel (with refund preview), invite to split. | none |
+
+### 6.2 Passport, quests and social
+
+| Screen | Key decisions | Nav |
+|--------|---------------|-----|
+| Quests (Passport) | Level pill and credit pill in header; city quest card with badge, progress bar and checklist; segmented "My badges / All quests"; 3-column badge grid; ink referral card; links to City map and Squad. | Consumer · Passport |
+| Levels | Huge level number, XP bar, coral streak card with month tiles and "1 freeze left", perk ladder (your level highlighted marigold, future levels faded), limited and secret badges. | Consumer · Passport |
+| Celebrate | Full-screen celebration on `skyLight`, confetti, 200px badge, +XP and tier stickers, level card, auto-applied reward panel, "Share to Instagram" (opens Story card) and "Keep exploring". | none |
+| Squad | Squad quest card with outing tiles (done = green with tick, to-do = dashed "?"); leaderboard with tabs (This month / Friends / Bandra); "You" row highlighted. Copy: "XP only comes from experiences you actually go to." | Consumer · Passport |
+| City map | Neighbourhoods as tilted stickers: explored = marigold with tick, suggested = sky, not yet = dashed white; progress bar; suggestion card to unlock the next area. | Consumer · Passport |
+| Friends | Segmented Friends / Requests; level stickers; Accept (marigold) and Ignore (outline); squad card and invite card. | Consumer (no active tab) |
+| Add friends | Search; three tiles (From contacts, Scan QR, My QR); "People you went with"; "Add" toggles to "Requested". Contacts note: we only check which numbers are on Elsewhrr. | none |
+| Friend profile | Big avatar ring, level sticker, stats (trips, badges, trips together), badges row, "Going next" card with Join. Privacy note when the friend chose to share. | none |
+| Invite | `TicketCard` with code and Copy ("Copied!" state), share tiles, invite list with "Nudge". | none |
+| Notifications | Filter chips All / Trips / Friends / Deals; TODAY / EARLIER stickers; unread = bold text + coral dot; each item deep-links to its screen. | Consumer (no active tab) |
+| Story cards / Story card | Stacked tilted cards (host story, local phrase with audio button, host shout-out). Story card is a 9:16 share image. | Consumer · Passport |
+| Trivia | Big 2×2 answer tiles; correct turns green, wrong pick turns coral; result card with XP. | none |
+| Guess the place | Picture unblurs with each clue; fewer XP per extra clue; guess input + marigold "Guess". | Consumer · Explore |
+| Mystery | Dark ink screen, tilted "?" card, clue stickers, hint panel, free swap note, `BookBar`. | none |
+| Deals | Day chips filter the list (Tonight / Tomorrow / This weekend); each deal is a photo card with coral "% off" sticker, usual price struck through, seats left (real data only); empty state for no deals. | Consumer · Explore |
+| Wishlist | 2-column grid of tall photo cards with status stickers (deal, new dates, seats left, season soon); alerts `AppSwitch` (max 1 alert a day). | Consumer (no active tab) |
+| Reviews | Big rating, rating bars, tag stickers, filter chips, review cards with host reply and "Helpful? Yes · N" toggle; only checked-in guests can review. | none |
+| Write review | Tappable stars (label changes from "Not great" to "Loved it!"), multi-select chips, text field, photo add tile, "show my first name" switch, "Post review · +30 XP". | none |
+| My reviews | Pending review card on top, then past reviews with Edit (allowed for 30 days). | none |
+
+### 6.3 Onboarding, profile and money
+
+| Screen | Key decisions | Nav |
+|--------|---------------|-----|
+| Welcome | Collage of 4 tilted photo tiles, stickers, the elsewhrr logo (`elsewhrr-logo-horizontal.svg`, 58 px tall, see 2a), "Get started" ink pill, "Become a host" link, legal line. | none |
+| Login | Phone input (+91 picker), "Send code on WhatsApp" (marigold), "Send by SMS instead", Google and Apple as text buttons (no logos). | none |
+| OTP | 6 boxes; filled boxes marigold and slightly tilted; resend timer sticker; Android auto-fill note. | none |
+| Profile setup | Step bar 2 of 2, photo add circle, first name, city single-select, interests multi-select, notification and location switches. | none |
+| Profile | Big avatar, tiles for Level / Credits / Friends, 4 coloured shortcut tiles, grouped lists (Payments, Settings, Support) with tinted icon tiles, coral "Become a host" card, Log out in `danger` text. | Consumer (no active tab) |
+| Edit profile | Fields with 2px `line` borders; phone is read-only with VERIFIED sticker; interests multi-select. | none |
+| Account settings | Switch groups for notifications and privacy; preference rows; Delete account row in `danger`. | none |
+| Payments and invoices | Ink credits card; filter chips All / Paid / Refunds / Pending; status tags (PAID green, REFUNDED violet); Invoice link per row; payment-safety note. | none |
+| Credits | ₹ balance on a tilted marigold block, expiry sticker (coral), "Earn more" tiles, history (incoming amounts in green). | none |
+| Saved payments | DEFAULT sticker, "Make default", dashed "Add" buttons; cards show last 4 only; tokenisation note. | none |
+| Promo codes | Code input + Apply; available codes as `TicketCard`s; AUTO-APPLIED tag; used codes faded. | none |
+
+### 6.4 Host mode
+
+All host screens use the ink `FloatingPillNav(mode: host)` where a nav is shown.
+
+| Screen | Key decisions | Nav |
+|--------|---------------|-----|
+| Become a host | Step bar 1 of 3, "FREE TO JOIN" sticker, chips for what they host and years running, fields, note that bank details are collected later by the payment partner. | none |
+| Host next steps | Step bar 3 of 6, completed steps struck through with green ticks, highlighted "Book your trial visit" card with date picker tiles, remaining steps, "You keep 82%" ink card, tiles for guide / photo shoot / rules. | none |
+| Host dashboard | Ink hero with month earnings, rating pill (links to Star Host), payout sticker; 4 shortcut tiles; next session card with seats bar, guest-need stickers and "Check guests in"; coral "N empty seats" card; latest review with "Say thanks". | Host · Today |
+| Host listing (AI writer) | Notes textarea, violet "Write it for me", draft card stacked on a marigold card with photo slot and tag stickers. | none |
+| Host calendar | 7-day strip (selected day marigold, coral dot on days with sessions), sessions for the day, dashed "Add a slot", repeat/block switches, link to Fill seats. | Host · Calendar |
+| Fill seats | Pick slots (checkbox cards), pick discount (10–40% tiles), live preview: guest price, host earnings per seat after commission, total; CTA "Start deal on N slots". Max 40%, only within 72 hours of the slot. | none |
+| Host check-in | Big QR scan card; "N of 7 here" counter and green progress bar; per-guest "Check in" toggles to "✓ Here"; no-show policy note. | none |
+| Host earnings | Next payout on a tilted marigold card; On hold and Paid tiles; verified bank note; payout list with PAID / DEDUCTED tags; commission link; "Download statement". | Host · Earnings |
+| Host commission | Commission % on ink block next to "You keep %" marigold block; scheduled rate change panel; receipt-style example; ways to pay less; rate history timeline. | none |
+| Host messages | Filter chips All / Unread; unread threads get the pop border and coral dot; Elsewhrr team avatar is ink with marigold "E". | Host · Inbox |
+| Chat | Host's own messages are ink bubbles on the right; guest messages are white bubbles with ink border on the left; location card; quick replies above the input. | none |
+| Star Host | Ink hero with star medal, criteria checklist with a progress bar on the unfinished one, 3 tilted perk tiles, Great Guest badges note. | Host (no active tab) |
+
+### 6.5 Help, legal and system states
+
+| Screen | Key decisions | Nav |
+|--------|---------------|-----|
+| Help center | Search, latest booking ink card, 2-column colour-coded topic grid, popular questions list, "Chat with us" (marigold) and "Report a safety issue" (danger) tiles. | none |
+| FAQ article | Numbered point cards, "Cancel a booking" ink pill, "Was this helpful?" Yes/No with a thank-you state, related list. | none |
+| Support chat | Assistant and agent messages as white bordered bubbles with sender label; user messages ink; "agent joined" sticker; quick replies. | none |
+| Terms and policies | Tabs Terms / Privacy / Cancellations / Community rules; numbered sections; "Download as PDF". Legal text is placeholder until a lawyer supplies it. | none |
+| Data and privacy | Ink "We never sell it" card; what we hold; phone permissions with "Change"; choice switches; connected accounts; download data; delete account. | none |
+| Delete account | Danger icon tile; upcoming booking warning; what happens list; optional reasons; "Keep my account" is the primary (ink) button, "Send code and delete" is the danger outline. | none |
+| Emergency contacts | Red SOS card explaining 112 + live location; up to 3 contacts with masked numbers; share trip plans switch. | none |
+| Language / Currency | Single-select rows; selected row marigold with ink tick. Currency is display-only; payment is always INR. | none |
+| Empty state | Stacked-card illustration with "YOUR FIRST ONE?" sticker, two CTAs. | Consumer · Trips |
+| Loading | `Skeleton` matching Home's layout. | Consumer · Explore |
+| Offline + error | Ink offline banner with Retry; next trip and ticket QR available offline; dashed error card with "OOPS" sticker and Try again; note that booking and payments need internet. | Consumer · Explore |
+| Update required | Sky background, tilted marigold app icon, "NEW VERSION" sticker, "Update now". Same layout with "We'll be back by [time]" for maintenance. | none |
+
+### 6.6 Admin (web)
+
+Admin panel, Listing reviews, Bookings and users, Commission and fees, Quest builder: dark ink sidebar, active item is a marigold pill with hard shadow, page title in a marigold highlight block, tables on white cards. Bricolage for headings and numbers, DM Sans for everything else.
+
+---
+
+## 7. Navigation map
+
+- Consumer tabs: Explore (Home) · Plan (Plan my weekend) · Passport (Quests) · Trips (My trips).
+- Host tabs: Today (Host dashboard) · Calendar · Inbox (Host messages) · Earnings.
+- Profile is reached from the avatar on Home; Notifications from the bell on Home.
+- Celebrate → Story card (share) and Home. Trip day → Trivia. Checkout → Promo codes ("Change").
+- Host dashboard rating pill → Star Host. Host earnings → Host commission → Star Host / Fill seats.
+- Back buttons always return to the screen they came from (use `context.pop()`); the links on the canvas show the default parent.
+
+---
+
+## 8. Implementation notes (Flutter)
+
+- Router: `go_router` typed routes as in the build prompt, with a `StatefulShellRoute` for each nav (consumer and host) so tabs keep their state. Deep links from the build prompt are unchanged.
+- Theme: one `ThemeData` built from the tokens, with `useMaterial3: true`, `scaffoldBackgroundColor: bg`, Material splash turned off on pop elements (use the press animation M-01 instead).
+- Fonts: `GoogleFonts.bricolageGrotesque` and `GoogleFonts.dmSans`; bundle the files under `assets/fonts/` and set `GoogleFonts.config.allowRuntimeFetching = false` for release.
+- Text theme mapping: `displayLarge` → Display, `headlineLarge` → H1, `headlineSmall` → H2, `titleLarge` → H3, `titleMedium` → List title, `bodyMedium` → Body, `bodySmall` → Caption, `labelLarge` → Button.
+- Golden tests: add golden tests for every shared widget in selected and unselected states, and for Home, Checkout, Quests and Host dashboard at 320 dp and 390 dp wide, at text scale 1.0 and 1.3 (the build prompt's 320 dp / 130% rule still applies to every screen).
+- Widget catalogue: add a debug-only "Design system" screen listing every shared widget, reachable from the Demo controls menu.
+
+---
+
+## 9. Logging your decisions
+
+Log every choice you make while building in `DECISIONS.md`, as the build prompt says, not in this file. Two choices are already made for you; copy them into `DECISIONS.md` at the start:
+
+- Dark mode is out of scope for the investor demo. Light only.
+- Photos: follow the build prompt's image rule (bundled JPEGs, or gradient and category-icon placeholders with the list of files needed in `DECISIONS.md`). Keep the tall card aspect ratios from this file.

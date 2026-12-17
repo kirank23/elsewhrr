@@ -17,8 +17,8 @@ class InviteScreen extends ConsumerWidget {
   const InviteScreen({super.key});
 
   static (String, Color) _status(String s) => switch (s) {
-    'rewarded' => ('Reward earned', AppColors.success),
-    'joined' => ('Joined · reward after first trip', AppColors.link),
+    'rewarded' => ('Reward earned', AppColors.green),
+    'joined' => ('Joined · reward after first trip', AppColors.royal),
     _ => ('Invited', AppColors.muted),
   };
 
@@ -41,57 +41,20 @@ class InviteScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  AppCard(
-                    color: AppColors.sunLight,
-                    shadow: false,
-                    child: Column(
-                      children: <Widget>[
-                        const Icon(Icons.card_giftcard_rounded, size: 48),
-                        const SizedBox(height: AppSpacing.md),
-                        Text('Give ${Money.format(v!.rewardPaise)}, get ${Money.format(v.rewardPaise)}', style: AppText.h2, textAlign: TextAlign.center),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          'Friends get ${Money.format(v.rewardPaise)} off their first experience. You get ${Money.format(v.rewardPaise)} in credits when they finish it.',
-                          style: AppText.body,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        Semantics(
-                          button: true,
-                          label: 'Invite code ${v.code}. Tap to copy',
-                          excludeSemantics: true,
-                          child: InkWell(
-                            borderRadius: AppRadii.mdR,
-                            onTap: () async {
-                              await Clipboard.setData(ClipboardData(text: v.code));
-                              if (context.mounted) Toast.show(context, 'Code copied', kind: ToastKind.success);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.md),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: AppRadii.mdR,
-                                border: Border.all(color: AppColors.ink, width: 1.5),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Text(v.code, style: AppText.h2.copyWith(letterSpacing: 2)),
-                                  const SizedBox(width: AppSpacing.md),
-                                  const Icon(Icons.copy_rounded, size: 20),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        AppButton(
-                          label: 'Share invite',
-                          icon: Icons.ios_share_rounded,
-                          onPressed: () => SharePlus.instance.share(ShareParams(text: v.shareText, subject: 'Join me on Wanderture')),
-                        ),
-                      ],
-                    ),
+                  Text('Give ${Money.format(v!.rewardPaise)}, get ${Money.format(v.rewardPaise)}', style: AppText.h2),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Friends get ${Money.format(v.rewardPaise)} off their first experience. You get ${Money.format(v.rewardPaise)} in credits when they finish it.',
+                    style: AppText.body,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _CodeTicket(code: v.code),
+                  const SizedBox(height: AppSpacing.lg),
+                  AppButton(
+                    label: 'Share invite',
+                    variant: AppButtonVariant.sun,
+                    icon: Icons.ios_share_rounded,
+                    onPressed: () => SharePlus.instance.share(ShareParams(text: v.shareText, subject: 'Join me on Elsewhrr')),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Row(
@@ -135,7 +98,7 @@ class InviteScreen extends ConsumerWidget {
                                 remindedRecently: r.referral.remindedAt != null && now.difference(r.referral.remindedAt!).inHours < 24,
                               )
                             else if (r.referral.status == 'rewarded')
-                              Text('+${Money.format(r.referral.rewardPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.success))
+                              Text('+${Money.format(r.referral.rewardPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green))
                             else
                               Text(r.referral.createdAt.dayMonth, style: AppText.caption),
                           ],
@@ -146,6 +109,59 @@ class InviteScreen extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The code on a ticket, with a Copy stub that confirms once tapped.
+class _CodeTicket extends StatefulWidget {
+  const _CodeTicket({required this.code});
+
+  final String code;
+
+  @override
+  State<_CodeTicket> createState() => _CodeTicketState();
+}
+
+class _CodeTicketState extends State<_CodeTicket> {
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.code));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    Toast.show(context, 'Code copied', kind: ToastKind.success);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Invite code ${widget.code}. Tap to copy',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: AppRadii.groupR,
+        onTap: _copy,
+        child: TicketCard(
+          color: AppColors.sun,
+          main: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              const Text('YOUR CODE', style: AppText.overline),
+              const SizedBox(height: AppSpacing.xs),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(widget.code, style: AppText.h1),
+              ),
+            ],
+          ),
+          stub: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(_copied ? 'Copied!' : 'Copy', style: AppText.button),
+          ),
         ),
       ),
     );
@@ -169,7 +185,7 @@ class _RemindButtonState extends ConsumerState<_RemindButton> {
   Widget build(BuildContext context) {
     if (widget.remindedRecently) return const Text('Reminded', style: AppText.caption);
     return AppButton.secondary(
-      label: 'Remind',
+      label: 'Nudge',
       size: AppButtonSize.small,
       expand: false,
       loading: _busy,

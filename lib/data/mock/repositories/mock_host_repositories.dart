@@ -6,13 +6,17 @@ import '../../../core/result.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/deals/deal_rules.dart';
 import '../../../domain/gamification/xp_rules.dart';
+import '../../../domain/hosts/onboarding_steps.dart';
 import '../../../domain/hosts/star_host_rules.dart';
 import '../../../domain/pricing/pricing_engine.dart';
+import '../../../domain/refunds/refund_calculator.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/commission_repository.dart';
 import '../../repositories/host_repository.dart';
 import '../../repositories/listing_review_repository.dart';
+import '../functions/platform_functions.dart';
+import '../functions/refund_writer.dart';
 import '../mock_ai.dart';
 import '../mock_database.dart';
 import 'mock_repo.dart';
@@ -99,9 +103,10 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     if (h == null) return null;
     final (from, to) = _thisMonth();
     final bookings = db.bookings.where((b) => b.hostId == h.id && _activeBooking(b));
+    // Earned means the session has run. Upcoming bookings can still be cancelled.
     final month = bookings.where((b) {
-      final s = db.slots.require(b.slotId).startsAt;
-      return !s.isBefore(from) && s.isBefore(to);
+      final s = db.slots.require(b.slotId);
+      return !s.startsAt.isBefore(from) && s.startsAt.isBefore(to) && !s.endsAt.isAfter(now);
     });
     final payouts = db.payouts.where((p) => p.hostId == h.id);
     final scheduled = payouts.where((p) => p.status == PayoutStatus.scheduled).toList()..sort((a, b) => a.releaseAt.compareTo(b.releaseAt));
@@ -158,20 +163,36 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     final h = backend.myHost;
     if (h == null) return const <ListingVm>[];
     final weekEnd = now.add(const Duration(days: 7));
-    return (db.experiences.where((e) => e.hostId == h.id).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))).map((e) {
-      final pending = db.listingReviews.firstWhere(
-        (r) => r.experienceId == e.id && (r.status == ListingReviewStatus.pending || r.status == ListingReviewStatus.changesRequested),
-      );
-      final slots = backend.upcomingSlots(e.id);
-      return ListingVm(
-        experience: e,
-        statusLabel: _statusLabel(e, pending),
-        coverImage: backend.coverImage(e.id),
-        pendingReview: pending,
-        upcomingSlots: slots.length,
-        seatsBookedNext7Days: slots.where((s) => s.slot.startsAt.isBefore(weekEnd)).fold<int>(0, (a, s) => a + s.slot.seatsBooked),
-      );
-    }).toList();
+    const order = <ExperienceStatus>[
+      ExperienceStatus.live,
+      ExperienceStatus.changesRequested,
+      ExperienceStatus.inReview,
+      ExperienceStatus.draft,
+      ExperienceStatus.paused,
+      ExperienceStatus.rejected,
+      ExperienceStatus.archived,
+    ];
+    int rank(Experience e) => order.indexOf(e.status);
+    return (db.experiences.where((e) => e.hostId == h.id).toList()
+          ..sort((a, b) => rank(a) != rank(b) ? rank(a).compareTo(rank(b)) : b.updatedAt.compareTo(a.updatedAt)))
+        .map((e) {
+          final pending = db.listingReviews.firstWhere(
+            (r) => r.experienceId == e.id && (r.status == ListingReviewStatus.pending || r.status == ListingReviewStatus.changesRequested),
+          );
+          final slots = backend.upcomingSlots(e.id);
+          return ListingVm(
+            experience: e,
+            statusLabel: _statusLabel(e, pending),
+            coverImage: backend.coverImage(e.id),
+            pendingReview: pending,
+            upcomingSlots: slots.length,
+            seatsBookedNext7Days: slots.where((s) => s.slot.startsAt.isBefore(weekEnd)).fold<int>(0, (a, s) => a + s.slot.seatsBooked),
+            nextSlotAt: slots.firstOrNull?.slot.startsAt,
+            submittedAt: pending?.submittedAt,
+            reviewedAt: pending?.decidedAt,
+          );
+        })
+        .toList();
   });
 
   @override
@@ -197,7 +218,18 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
         goodForSolo: true,
       );
     }
-    final e = ownExperience(experienceId);
+    var e = ownExperience(experienceId);
+    var photos = backend.photos(e.id).map((p) => p.url).toList();
+    // Carry on from the version our team asked to change. Guests see the live one.
+    final asked = db.listingReviews.firstWhere((r) => r.experienceId == e.id && r.status == ListingReviewStatus.changesRequested);
+    if (asked != null && e.liveVersionId != null && asked.versionId != e.liveVersionId) {
+      final snap = db.experienceVersions.require(asked.versionId).snapshot;
+      e = Experience.fromJson(snap).copyWith(status: e.status, liveVersionId: e.liveVersionId);
+      photos = SubmitListingFn.photosIn(snap) ?? photos;
+    } else if (e.status == ExperienceStatus.inReview) {
+      final pending = db.listingReviews.firstWhere((r) => r.experienceId == e.id && r.status == ListingReviewStatus.pending);
+      if (pending != null) photos = SubmitListingFn.photosIn(db.experienceVersions.require(pending.versionId).snapshot) ?? photos;
+    }
     return ListingDraft(
       experienceId: e.id,
       title: e.title,
@@ -218,6 +250,13 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       cancellationHours: e.cancellationHours,
       beginnerFriendly: e.beginnerFriendly,
       goodForSolo: e.goodForSolo,
+      lateRefundPercent: e.lateRefundPercent,
+      safetyNotes: e.safetyNotes,
+      rainPlan: e.rainPlan,
+      photoUrls: photos,
+      draftStep: e.draftStep,
+      status: e.status,
+      hasLiveVersion: e.liveVersionId != null,
     );
   });
 
@@ -234,6 +273,9 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       if (d.summary.trim().isEmpty) throw const AppFailure.validation('Add a one-line summary.');
       if (d.description.trim().length < 60) throw const AppFailure.validation('Describe the experience in a few sentences.');
       if (d.meetingPointName.trim().isEmpty) throw const AppFailure.validation('Add a meeting point.');
+      if (!d.hasLiveVersion && d.photoUrls.length < ListingDraft.minPhotos) {
+        throw const AppFailure.validation('Add at least ${ListingDraft.minPhotos} photos.');
+      }
     }
     final min = db.categories.get(d.categoryId)?.minPricePaise ?? 0;
     if (d.pricePaise < min) throw AppFailure.validation('The minimum price for this category is ₹${min ~/ 100}.');
@@ -251,6 +293,7 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     }
     final e = fns.submitListing.applyDraft(base, draft, host);
     db.experiences.put(e);
+    fns.submitListing.putPhotos(e, draft.photoUrls);
     return e;
   });
 
@@ -260,6 +303,29 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     if (draft.experienceId != null) ownExperience(draft.experienceId!);
     return fns.submitListing(draft);
   });
+
+  @override
+  Future<AppResult<void>> deleteDraft(String experienceId) => tx(() {
+    final e = ownExperience(experienceId);
+    if (e.status != ExperienceStatus.draft) throw const AppFailure.conflict('Only drafts can be deleted.');
+    fns.submitListing.putPhotos(e, const <String>[]);
+    for (final v in db.experienceVersions.where((v) => v.experienceId == e.id)) {
+      db.experienceVersions.remove(v.id);
+    }
+    db.experiences.remove(e.id);
+  });
+
+  @override
+  Future<AppResult<void>> setPaused(String experienceId, {required bool paused}) => tx(() {
+    final e = ownExperience(experienceId);
+    if (e.status != (paused ? ExperienceStatus.live : ExperienceStatus.paused)) {
+      throw AppFailure.conflict(paused ? 'Only live listings can be paused.' : 'This listing isn’t paused.');
+    }
+    db.experiences.put(e.copyWith(status: paused ? ExperienceStatus.paused : ExperienceStatus.live, updatedAt: now));
+  });
+
+  @override
+  Future<AppResult<int>> commissionRateFor(String categoryId) => run(() => resolveFor(host, categoryId: categoryId).rateBps, latency: false);
 
   @override
   Stream<List<SlotVm>> watchCalendar(String experienceId) => watch(<String>{Tables.slots, Tables.slotDiscounts}, () {
@@ -318,13 +384,48 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     return n;
   });
 
-  @override
-  Future<AppResult<int>> cancelSession(String slotId, String reason) => run(() {
-    final s = db.slots.require(slotId);
+  Slot _cancellable(String slotId) {
+    final s = db.slots.get(slotId);
+    if (s == null) throw const AppFailure.notFound('We can’t find this session.');
     ownExperience(s.experienceId);
+    if (s.status == SlotStatus.cancelled) throw const AppFailure.conflict('This session is already cancelled.');
     if (!s.startsAt.isAfter(now)) throw const AppFailure.conflict('This session has already started.');
+    return s;
+  }
+
+  @override
+  Future<AppResult<CancelSessionVm>> cancelPreview(String slotId) => run(() {
+    final s = _cancellable(slotId);
+    final bookings = fns.hostCancelSession.bookingsOn(slotId);
+    var refund = 0;
+    for (final b in bookings) {
+      refund += RefundCalculator.full(
+        payers: RefundWriter(fns.hostCancelSession).payersOf(b),
+        now: now,
+        startsAt: s.startsAt,
+        cancellationHours: b.cancellationHours,
+        byHost: true,
+      ).totalPaise;
+    }
+    return CancelSessionVm(
+      slot: s,
+      experience: db.experiences.require(s.experienceId),
+      guests: bookings.fold<int>(0, (a, b) => a + b.guests),
+      bookings: bookings.length,
+      refundPaise: refund,
+      hostSharePaise: bookings.where((b) => b.status == BookingStatus.confirmed).fold<int>(0, (a, b) => a + b.hostSharePaise),
+      movingGuests: fns.hostCancelSession.seatsToMove(slotId),
+      otherDates: fns.hostCancelSession.otherDates(slotId),
+      rateBps: host.cancellationRateBps,
+      rateAfterBps: fns.hostCancelSession.cancellationRateBps(host.id, andSlotId: slotId),
+    );
+  });
+
+  @override
+  Future<AppResult<int>> cancelSession(String slotId, String reason, {String? offerSlotId}) => run(() {
+    _cancellable(slotId);
     if (reason.trim().isEmpty) throw const AppFailure.validation('Tell guests why you’re cancelling.');
-    return fns.hostCancelSession(slotId, reason.trim());
+    return fns.hostCancelSession(slotId, reason.trim(), offerSlotId: offerSlotId);
   });
 
   @override
@@ -436,7 +537,7 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
   });
 
   @override
-  Stream<EarningsVm> watchEarnings() => watch(<String>{Tables.payouts, Tables.bookings, Tables.refunds}, () {
+  Stream<EarningsVm> watchEarnings() => watch(<String>{Tables.payouts, Tables.bookings, Tables.refunds, Tables.hosts, Tables.commissionRules}, () {
     final h = backend.myHost;
     if (h == null) {
       return const EarningsVm(
@@ -462,8 +563,29 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       final b = db.bookings.require(p.bookingId);
       return PayoutVm(payout: p, booking: b, experienceTitle: db.experiences.require(b.experienceId).title);
     }).toList();
+    final byWeek = <(DateTime, PayoutStatus), List<PayoutVm>>{};
+    for (final p in history) {
+      final d = (p.payout.paidAt ?? p.payout.releaseAt).ist;
+      (byWeek[(DateTime(d.year, d.month, d.day), p.payout.status)] ??= <PayoutVm>[]).add(p);
+    }
+    final star = db.commissionRules.where((r) => r.scope == CommissionScope.starHost && CommissionResolver.isEffective(r, now));
+    final nextAt = scheduled.firstOrNull?.releaseAt;
     return EarningsVm(
-      nextPayoutPaise: scheduled.fold<int>(0, (a, p) => a + p.amountPaise),
+      payoutStatus: h.payoutStatus,
+      rateBps: resolveFor(h).rateBps,
+      starRateBps: star.isEmpty ? 1500 : star.first.rateBps,
+      feeGstThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionBasePaise - b.commissionPaise - b.hostSharePaise),
+      weeks: <PayoutWeekVm>[
+        for (final MapEntry(key: (day, status), value: list) in byWeek.entries)
+          PayoutWeekVm(
+            day: day,
+            status: status,
+            amountPaise: list.fold<int>(0, (a, p) => a + p.payout.amountPaise),
+            sessions: list.map((p) => p.booking.slotId).toSet().length,
+            guests: list.fold<int>(0, (a, p) => a + p.booking.guests),
+          ),
+      ],
+      nextPayoutPaise: scheduled.where((p) => p.releaseAt == nextAt).fold<int>(0, (a, p) => a + p.amountPaise),
       nextPayoutAt: scheduled.isEmpty ? null : scheduled.first.releaseAt,
       onHoldPaise: payouts.where((p) => p.status == PayoutStatus.onHold).fold<int>(0, (a, p) => a + p.amountPaise),
       paidThisMonthPaise: payouts
@@ -536,10 +658,47 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
   });
 
   @override
-  Future<AppResult<void>> completeOnboardingStep(String step) => run(() {
+  Future<AppResult<void>> bookTrialVisit(DateTime at) => tx(() {
+    final app = (db.hostApplications.where((a) => a.userId == me).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt))).firstOrNull;
+    if (app == null) throw const AppFailure.notFound('We can’t find your application.');
+    if (!at.isAfter(now)) throw const AppFailure.validation('Pick a date in the future.');
+    db.hostApplications.put(app.copyWith(trialVisitAt: at));
+  });
+
+  @override
+  Future<AppResult<void>> payoutSetupReturned(VendorType kind, HostPayoutStatus status) => tx(() {
     final h = host;
-    db.hosts.put(h.copyWith(onboardingSteps: <String, bool>{...h.onboardingSteps, step: true}));
-  }, latency: false);
+    final active = status == HostPayoutStatus.active;
+    db.hosts.put(
+      h.copyWith(
+        vendorType: kind,
+        payoutStatus: status,
+        payoutAccountRef: active ? h.payoutAccountRef ?? 'acc_mock_${h.id.substring(0, 8)}' : h.payoutAccountRef,
+        onboardingSteps: <String, bool>{...h.onboardingSteps, OnboardingSteps.payout: active},
+      ),
+    );
+  });
+
+  @override
+  Stream<HostReviewsVm> watchReviews() => watch(<String>{Tables.reviews, Tables.hosts, Tables.reports}, () {
+    final h = backend.myHost;
+    if (h == null) return const HostReviewsVm(average: 0, count: 0, distribution: <int, int>{}, reviews: <HostReviewVm>[]);
+    final mine = <String, Experience>{for (final e in db.experiences.where((e) => e.hostId == h.id)) e.id: e};
+    final rows = db.reviews.where((r) => mine.containsKey(r.experienceId)).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return HostReviewsVm(
+      average: h.ratingAvg,
+      count: h.ratingCount,
+      distribution: <int, int>{for (var i = 5; i >= 1; i--) i: rows.where((r) => r.rating == i).length},
+      reviews: <HostReviewVm>[
+        for (final r in rows)
+          HostReviewVm(
+            vm: backend.reviewVm(r),
+            experienceTitle: mine[r.experienceId]!.title,
+            canEditReply: r.hostRepliedAt == null || r.hostRepliedAt!.add(HostReviewsVm.replyEditFor).isAfter(now),
+          ),
+      ],
+    );
+  });
 }
 
 // ----------------------------------------------------------- listing reviews
@@ -656,7 +815,7 @@ class MockCommissionRepository extends MockRepo with _HostHelpers implements Com
     return HostCommissionVm(
       current: current,
       scheduled: scheduled,
-      gatewayFeesPaidBy: backend.configString('gateway_fee_payer', 'platform') == 'host' ? 'You' : 'Wanderture',
+      gatewayFeesPaidBy: backend.configString('gateway_fee_payer', 'platform') == 'host' ? 'You' : 'Elsewhrr',
       history: history,
       exampleBasePaise: 100000,
       exampleCommissionPaise: PricingEngine.commission(100000, current.rateBps),

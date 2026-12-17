@@ -26,6 +26,7 @@ class AccountSettingsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final prefs = ref.watch(notificationPrefsProvider);
     final me = ref.watch(meProvider).value;
+    final blocked = ref.watch(blockedPeopleProvider).value;
     final isHost = ref.watch(sessionProvider).value?.isHost ?? false;
     final languageName = (me?.profile.languageCode ?? 'en') == 'hi' ? 'हिन्दी' : 'English';
     return AppScaffold(
@@ -37,7 +38,7 @@ class AccountSettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                RowGroup(
+                SettingsGroup(
                   title: 'Preferences',
                   children: <Widget>[
                     SettingsRow(title: l.language, icon: Icons.translate_rounded, value: languageName, onTap: () => context.push(Routes.language)),
@@ -56,7 +57,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                   skeleton: const SkeletonList(count: 4, withAvatar: false),
                   isEmpty: (p) => p == null,
                   empty: const SizedBox.shrink(),
-                  builder: (context, p) => RowGroup(
+                  builder: (context, p) => SettingsGroup(
                     title: l.notificationSettings,
                     children: <Widget>[
                       ToggleRow(
@@ -103,16 +104,22 @@ class AccountSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                RowGroup(
+                SettingsGroup(
                   title: 'Safety and privacy',
                   children: <Widget>[
                     SettingsRow(title: l.emergencyContacts, icon: Icons.health_and_safety_outlined, onTap: () => context.push(Routes.emergencyContacts)),
+                    SettingsRow(
+                      title: 'Blocked people',
+                      icon: Icons.block_rounded,
+                      value: blocked == null ? null : '${blocked.length}',
+                      onTap: () => context.push(Routes.blockedPeople),
+                    ),
                     SettingsRow(title: l.dataAndPrivacy, icon: Icons.privacy_tip_outlined, onTap: () => context.push(Routes.privacy)),
                     SettingsRow(title: l.termsAndPolicies, icon: Icons.gavel_rounded, onTap: () => context.push(Routes.legal)),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                RowGroup(
+                SettingsGroup(
                   children: <Widget>[
                     SettingsRow(title: l.deleteAccount, icon: Icons.delete_outline_rounded, destructive: true, onTap: () => context.push(Routes.deleteAccount)),
                   ],

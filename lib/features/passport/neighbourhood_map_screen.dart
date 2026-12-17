@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/repositories.dart';
@@ -33,22 +34,24 @@ class _NeighbourhoodMapScreenState extends ConsumerState<NeighbourhoodMapScreen>
     final cityId = _cityId ?? current?.id;
     final map = cityId == null ? null : ref.watch(neighbourhoodMapProvider(cityId));
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.passport),
       topBar: const TopBar(title: 'Neighbourhood map', fallbackRoute: Routes.passport),
       body: Column(
         children: <Widget>[
-          ChipRow(
-            children: <Widget>[
-              for (final c in cities)
-                AppChip(
-                  label: c.name,
-                  selected: c.id == cityId,
-                  onTap: () => setState(() {
-                    _cityId = c.id;
-                    _selected = null;
-                  }),
-                ),
-            ],
-          ),
+          if (cities.length > 1)
+            ChipRow(
+              children: <Widget>[
+                for (final c in cities)
+                  AppChip(
+                    label: c.name,
+                    selected: c.id == cityId,
+                    onTap: () => setState(() {
+                      _cityId = c.id;
+                      _selected = null;
+                    }),
+                  ),
+              ],
+            ),
           const SizedBox(height: AppSpacing.sm),
           Expanded(
             child: map == null
@@ -79,7 +82,7 @@ class _MapBody extends StatelessWidget {
     final total = vm.neighbourhoods.length;
     final sel = vm.neighbourhoods.where((n) => n.id == selected).firstOrNull;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.huge),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.navClearance),
       children: <Widget>[
         ContentWidth(
           child: Column(
@@ -163,16 +166,18 @@ class _MapBody extends StatelessWidget {
                 const EmptyState(compact: true, icon: Icons.emoji_events_rounded, title: 'You’ve explored every area!', message: 'Try another city next.'),
               ],
               const SizedBox(height: AppSpacing.xl),
-              RowGroup(
-                title: 'Neighbourhoods',
+              Semantics(header: true, child: const Text('Neighbourhoods', style: AppText.h3)),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.md,
                 children: <Widget>[
-                  for (final n in vm.neighbourhoods)
-                    SettingsRow(
-                      title: n.name,
-                      subtitle: vm.explored.containsKey(n.id)
-                          ? 'Explored ${vm.explored[n.id]!.monthYear}'
-                          : (n.id == vm.suggestedId ? 'Suggested next' : 'Not yet'),
-                      icon: vm.explored.containsKey(n.id) ? Icons.check_circle_rounded : Icons.circle_outlined,
+                  for (final (i, n) in vm.neighbourhoods.indexed)
+                    _HoodSticker(
+                      name: n.name,
+                      explored: vm.explored.containsKey(n.id),
+                      suggested: n.id == vm.suggestedId,
+                      angle: i.isEven ? -2 : 2,
                       onTap: () => onSelect(n.id),
                     ),
                 ],
@@ -181,6 +186,54 @@ class _MapBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One area: marigold with a tick when explored, sky when suggested next,
+/// dashed white when not yet.
+class _HoodSticker extends StatelessWidget {
+  const _HoodSticker({required this.name, required this.explored, required this.suggested, required this.angle, required this.onTap});
+
+  final String name;
+  final bool explored;
+  final bool suggested;
+  final double angle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (explored) ...const <Widget>[Icon(Icons.check_rounded, size: AppSizes.iconSm), SizedBox(width: AppSpacing.xs)],
+        Flexible(child: Text(name, style: AppText.chip)),
+      ],
+    );
+    const padding = EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md);
+    return Semantics(
+      button: true,
+      label: '$name, ${explored ? 'explored' : (suggested ? 'suggested next' : 'not yet')}',
+      excludeSemantics: true,
+      child: Transform.rotate(
+        angle: AppTilt.radians(angle),
+        child: !explored && !suggested
+            ? DashedBox(radius: AppRadii.sm, color: AppColors.surface, padding: padding, onTap: onTap, child: label)
+            : GestureDetector(
+                onTap: onTap,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
+                  padding: padding,
+                  decoration: BoxDecoration(
+                    color: explored ? AppColors.sun : AppColors.sky,
+                    borderRadius: AppRadii.smR,
+                    border: Border.all(width: AppSizes.outline),
+                    boxShadow: AppShadows.pop,
+                  ),
+                  child: label,
+                ),
+              ),
+      ),
     );
   }
 }

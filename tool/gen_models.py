@@ -26,7 +26,7 @@ CLASS_NAMES = {
     'price_history': 'PriceHistory', 'wishlists': 'Wishlist', 'waitlist': 'Waitlist',
     'commission_rules': 'CommissionRule', 'commission_notices': 'CommissionNotice',
     'promo_codes': 'PromoCode', 'bookings': 'Booking', 'booking_guests': 'BookingGuest',
-    'payment_shares': 'PaymentShare', 'payments': 'Payment', 'refunds': 'Refund',
+    'payment_shares': 'PaymentShare', 'payments': 'Payment', 'refunds': 'Refund', 'booking_changes': 'BookingChange',
     'payouts': 'Payout', 'promo_redemptions': 'PromoRedemption',
     'credit_ledger': 'CreditLedger', 'payment_methods': 'PaymentMethod',
     'exchange_rates': 'ExchangeRate', 'webhook_events': 'WebhookEvent',
@@ -43,6 +43,7 @@ CLASS_NAMES = {
     'referrals': 'Referral', 'friend_requests': 'FriendRequest',
     'friendships': 'Friendship', 'blocks': 'Block', 'reports': 'Report',
     'conversations': 'Conversation', 'messages': 'Message',
+    'conversation_members': 'ConversationMember', 'sos_alerts': 'SosAlert',
     'notifications': 'AppNotification',
     'notification_preferences': 'NotificationPreference',
     'support_tickets': 'SupportTicket', 'faq_articles': 'FaqArticle',
@@ -50,7 +51,7 @@ CLASS_NAMES = {
     'legal_acceptances': 'LegalAcceptance', 'consents': 'Consent',
     'data_export_requests': 'DataExportRequest', 'deletion_requests': 'DeletionRequest',
     'admin_audit_log': 'AdminAuditLog', 'feature_flags': 'FeatureFlag',
-    'app_config': 'AppConfig',
+    'app_config': 'AppConfig', 'sponsored_placements': 'SponsoredPlacement',
 }
 
 # Enum names that would clash with a table class.

@@ -194,7 +194,7 @@ class _CheckBookingState extends ConsumerState<_CheckBooking> {
                 child: AppTextField(
                   label: 'Booking code',
                   controller: _c,
-                  hint: 'WT-XXXXXX',
+                  hint: 'EL-XXXXXX',
                   textCapitalization: TextCapitalization.characters,
                   onSubmitted: (_) => _check(),
                 ),
@@ -210,6 +210,7 @@ class _CheckBookingState extends ConsumerState<_CheckBooking> {
             KeyValueRow(label: 'Rate', value: Money.formatBps(r.booking.commissionRateBps)),
             KeyValueRow(label: 'Base', value: Money.format(r.booking.commissionBasePaise)),
             KeyValueRow(label: 'Commission', value: Money.format(r.booking.commissionPaise), emphasis: true),
+            KeyValueRow(label: 'GST on commission', value: Money.format(r.booking.commissionBasePaise - r.booking.commissionPaise - r.booking.hostSharePaise)),
             KeyValueRow(label: 'Host share', value: Money.format(r.booking.hostSharePaise)),
             Align(
               alignment: Alignment.centerLeft,

@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/domain/pricing/pricing_engine.dart';
-import 'package:experiences/domain/promos/promo_validator.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/domain/pricing/pricing_engine.dart';
+import 'package:elsewhrr/domain/promos/promo_validator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';
@@ -21,23 +21,23 @@ void main() {
       expect(q.shares, <int>[72000, 71900, 71900, 71900]);
       expect(q.commissionBasePaise, 359600);
       expect(q.commissionPaise, 64700);
-      expect(q.hostSharePaise, 294900);
+      expect(q.hostSharePaise, 283300);
       expect(q.platformNetPaise, -7200);
       expect(q.isLossMaking, isTrue);
     });
 
-    test('same, host-funded: commission ₹518, host ₹2,359', () {
+    test('same, host-funded: commission ₹518, host ₹2,266', () {
       final q = PricingEngine.quote(
         PricingInput(experiencePricePaise: 89900, guests: 4, at: t0, promo: const PromoCheck.ok(71900, FundedBy.host), payers: 4, commission: rate(1800)),
       );
       expect(q.totalPaise, 287700);
       expect(q.commissionBasePaise, 287700);
       expect(q.commissionPaise, 51800);
-      expect(q.hostSharePaise, 235900);
+      expect(q.hostSharePaise, 226600);
       expect(q.isLossMaking, isFalse);
     });
 
-    test('deal 4 × ₹629 = ₹2,516, no promo: commission ₹453, host ₹2,063', () {
+    test('deal 4 × ₹629 = ₹2,516, no promo: commission ₹453, host ₹1,981', () {
       final q = PricingEngine.quote(PricingInput(experiencePricePaise: 89900, guests: 4, at: t0, deal: deal(), commission: rate(1800)));
       expect(q.isDeal, isTrue);
       expect(q.seatPricePaise, 62900);
@@ -45,7 +45,7 @@ void main() {
       expect(q.subtotalPaise, 251600);
       expect(q.totalPaise, 251600);
       expect(q.commissionPaise, 45300);
-      expect(q.hostSharePaise, 206300);
+      expect(q.hostSharePaise, 198100);
     });
 
     test('split rounding for 2–8 payers on 20 random totals always sums to the total', () {

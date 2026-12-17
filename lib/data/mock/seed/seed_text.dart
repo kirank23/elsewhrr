@@ -32,7 +32,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Booking',
     'What happens if a session is full?',
-    'Tap **Join waitlist** on the full session. If seats open up, we notify you straight away and hold them for you for 15 minutes.',
+    'Tap **Join waitlist** on the full session. If seats open up, we notify you straight away and hold them for you for 30 minutes.',
   ),
   FaqSeed(
     'Booking',
@@ -50,7 +50,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Payments and refunds',
     'What is the cancellation policy?',
-    'Cancel at least 24 hours before the start (or the time shown on the experience) for a full refund to your original payment method. Cancellations after that aren’t refunded. If the host cancels, you always get a full refund plus ₹200 Wanderture credit.',
+    'Cancel at least 24 hours before the start (or the time shown on the experience) for a full refund to your original payment method. Cancellations after that aren’t refunded. If the host cancels, you always get a full refund plus ₹200 Elsewhrr credit.',
     action: 'Read the cancellation policy',
     link: '/legal/cancellation',
     popular: true,
@@ -90,24 +90,24 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Split pay',
     'How long do my friends have to pay?',
-    'We hold the seats for 2 hours from booking. You can see a live countdown in **Trips**. If anyone hasn’t paid by then, the hold is released and everyone who paid is refunded in full.',
+    'We hold the seats for 2 hours from booking. You can see a live countdown in **Trips**. Before then you can pay a friend’s share or drop their seat. At the deadline, unpaid seats go back on sale and everyone who paid is going, at the same share each.',
   ),
   FaqSeed(
     'Split pay',
     'Can I pay for a friend who hasn’t paid?',
-    'Yes. Open the booking in **Trips** and tap **Pay remaining** to cover any unpaid shares before the hold expires.',
+    'Yes. Open the booking in **Trips** and tap **Pay for** to cover any unpaid shares before the hold expires.',
   ),
   FaqSeed(
     'Split pay',
     'Can friends use their own credits?',
     'Credits can only be used on your own share. Friends can use their own credits when they open their payment link while logged in.',
   ),
-  FaqSeed('Split pay', 'Can I send the link again?', 'Yes. Open the booking in **Trips** and tap **Remind** next to a friend to share their link again.'),
+  FaqSeed('Split pay', 'Can I send the link again?', 'Yes. Open the booking in **Trips** and tap **Nudge** next to a friend, or **Share the pay link again**.'),
   // Credits and promos
   FaqSeed(
     'Credits and promos',
-    'How do Wanderture credits work?',
-    'Credits are money in your Wanderture account you can use on your own share of any booking. Each credit has an expiry date; we always use the ones expiring soonest first.',
+    'How do Elsewhrr credits work?',
+    'Credits are money in your Elsewhrr account you can use on your own share of any booking. Each credit has an expiry date; we always use the ones expiring soonest first.',
     action: 'See my credits',
     link: '/account/credits',
     popular: true,
@@ -138,7 +138,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Safety',
     'What does the SOS button do?',
-    'On the Trip day screen, **SOS** asks you to confirm, then calls 112 and shares your live location with your emergency contacts by SMS.',
+    'On the Trip day screen, **SOS** opens Emergency help. Call 112 from there, or send your live location by SMS to your emergency contacts and our safety team. Sharing stops after 2 hours or when you tap **I’m safe**.',
     action: 'Emergency contacts',
     link: '/account/emergency',
   ),
@@ -157,7 +157,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Safety',
     'Why can’t I share my phone number in chat?',
-    'To keep you protected, we flag phone numbers and requests to pay outside the app. Payments outside Wanderture aren’t covered by our refund guarantee.',
+    'To keep you protected, we flag phone numbers and requests to pay outside the app. Payments outside Elsewhrr aren’t covered by our refund guarantee.',
   ),
   // Hosting
   FaqSeed(
@@ -170,7 +170,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   ),
   FaqSeed(
     'Hosting',
-    'How much commission does Wanderture take?',
+    'How much commission does Elsewhrr take?',
     'Our standard commission is 18% of the booking value. Star Hosts pay 15%, and some categories have their own rate. You always see your current rate and the rule it comes from in **Commission and fees**. We give 30 days’ notice of any increase.',
     action: 'Commission and fees',
     link: '/host/commission',
@@ -178,17 +178,24 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Hosting',
     'When do I get paid?',
-    'Payouts are released 24 hours after each guest is checked in, straight to your linked bank account. You can see upcoming and on-hold payouts in **Earnings**.',
+    'We pay every Friday, for sessions that ended at least 24 hours earlier, straight to the bank account you verified with Razorpay. You can see upcoming and on-hold payouts in **Earnings**.',
   ),
   FaqSeed(
     'Hosting',
     'Who pays for promo codes?',
-    'Most promo codes are paid for by Wanderture and don’t reduce your earnings: we calculate your commission on the full price. If you create a host-funded code, your earnings are based on the discounted price.',
+    'Most promo codes are paid for by Elsewhrr and don’t reduce your earnings: we calculate your commission on the full price. If you create a host-funded code, your earnings are based on the discounted price.',
   ),
   FaqSeed(
     'Hosting',
     'How do listing reviews work?',
     'Your first listing gets a full review with a trial visit (2–5 days). After that, new listings and big changes (meeting point, category, duration, difficulty or safety details) are reviewed within 12 hours while your current version stays live. Small edits go live instantly.',
+  ),
+  FaqSeed(
+    'Hosting',
+    '2-minute host guide',
+    '**Before the session**\n\n- Message guests the day before with the exact meeting point and what to bring.\n- Check the weather. Cancel early if it isn’t safe.\n\n**On the day**\n\n- Arrive 15 minutes early and check guests in with their QR code.\n- Start with a short safety briefing. Point out first aid and exits.\n- Introduce solo guests to the group.\n\n**After**\n\n- Send a thank-you and reply to reviews. Guests read the replies.\n- We pay every Friday, for sessions that ended at least 24 hours earlier.',
+    action: 'Open Today',
+    link: '/host',
   ),
 ];
 
@@ -207,13 +214,13 @@ const List<LegalSeed> legalSeeds = <LegalSeed>[
     'terms',
     'Terms of use',
     '''$_sampleNote## 1. Who we are
-Wanderture is a marketplace that connects you with independent hosts who run local experiences. The host, not Wanderture, runs the experience.
+Elsewhrr is a marketplace that connects you with independent hosts who run local experiences. The host, not Elsewhrr, runs the experience.
 
 ## 2. Your account
 You need a verified mobile number to book. Keep your login to yourself; you’re responsible for activity on your account.
 
 ## 3. Booking and payment
-Prices include all taxes shown at checkout. Your booking is confirmed when payment succeeds. For split payments, seats are held for 2 hours while friends pay.
+Prices include all taxes shown at checkout. Your booking is confirmed when payment succeeds. For split payments, seats are held for 2 hours while friends pay. Seats that aren’t paid for by then are dropped.
 
 ## 4. Cancellations
 Our [cancellation policy](/legal/cancellation) applies to every booking.
@@ -222,7 +229,7 @@ Our [cancellation policy](/legal/cancellation) applies to every booking.
 Follow our [community rules](/legal/community). We may suspend accounts that put others at risk.
 
 ## 6. Liability
-Hosts are responsible for running experiences safely. Wanderture’s liability is limited to the amount you paid for the booking, except where the law says otherwise.''',
+Hosts are responsible for running experiences safely. Elsewhrr’s liability is limited to the amount you paid for the booking, except where the law says otherwise.''',
   ),
   LegalSeed('privacy', 'Privacy policy', '''$_sampleNote## What we collect
 Your name, verified phone number, optional email and photo, your bookings and payments (we never store full card numbers), and, if you allow it, your approximate location.
@@ -235,19 +242,23 @@ When you match contacts we only receive one-way SHA-256 hashes of phone numbers,
 
 ## Your choices
 Download your data or delete your account any time from **Profile → Data and privacy**. Deletion has a 14-day grace period.'''),
-  LegalSeed('cancellation', 'Cancellation policy', '''$_sampleNote## If you cancel
+  LegalSeed(
+    'cancellation',
+    'Cancellation policy',
+    '''$_sampleNote## If you cancel
 - **At least 24 hours before start** (or the window shown on the experience): full refund to your original payment method. Credits you used come back with their original expiry (or 30 days if they’ve already expired).
-- **Less than that**: no refund.
+- **Less than that**: no refund, or half back on listings with the Moderate rule. The rule you saw when you paid is the one that counts.
 - **Removing some guests**: we re-price the booking for the new group. If a promo code no longer qualifies, the lost discount is deducted from your refund. You see the exact amount before confirming.
 
 ## If the host cancels
-You always get a full refund **plus ₹200 Wanderture credit**.
+You always get a full refund **plus ₹200 Elsewhrr credit**. If the host offers another date first, you have 24 hours to move for free. If you don’t answer, you get the refund.
 
 ## Split payments
-If friends don’t pay before the 2-hour hold ends, the hold is released and everyone who paid is refunded in full.'''),
+Friends have 2 hours to pay. If someone doesn’t, their seat goes back on sale and they are not charged. Everyone who paid keeps their seat at the share they paid.''',
+  ),
   LegalSeed('community', 'Community rules', '''${_sampleNote}1. **Be kind.** Respect hosts, guests and the communities you visit.
 2. **Stay safe.** Follow the host’s safety briefing and age limits.
-3. **Pay in the app.** Payments outside Wanderture aren’t protected.
+3. **Pay in the app.** Payments outside Elsewhrr aren’t protected.
 4. **Honest reviews only.** Review what you experienced; no reviews in exchange for discounts.
 5. **No harassment or discrimination.** We remove anyone who makes others feel unsafe.
 6. **Respect privacy.** Ask before photographing people or homes.'''),

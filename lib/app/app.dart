@@ -4,20 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers.dart';
 import '../features/passport/celebration_listener.dart';
+import '../features/safety/sos_sharing.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/theme.dart';
 import 'router.dart';
 
 /// Root widget: theme, router, localisation (English + Hindi).
-class WandertureApp extends ConsumerWidget {
-  const WandertureApp({super.key});
+class ElsewhrrApp extends ConsumerWidget {
+  const ElsewhrrApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keeps an open SOS alert's location up to date on every screen.
+    ref.listen(sosSharingProvider, (_, _) {});
     final router = ref.watch(routerProvider);
     final languageCode = ref.watch(_languageProvider);
     return MaterialApp.router(
-      title: 'Wanderture',
+      title: 'Elsewhrr',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: router,

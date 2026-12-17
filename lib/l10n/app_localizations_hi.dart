@@ -75,7 +75,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get resend => 'कोड दोबारा भेजें';
 
   @override
-  String get searchHint => 'अनुभव खोजें';
+  String get searchHint => 'ट्रेक, फ़ूड वॉक, जगहें…';
 
   @override
   String get thisWeekend => 'इस सप्ताहांत';

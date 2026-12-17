@@ -19,8 +19,27 @@ class PaymentsInvoicesScreen extends ConsumerStatefulWidget {
   ConsumerState<PaymentsInvoicesScreen> createState() => _PaymentsInvoicesScreenState();
 }
 
+enum _Filter {
+  all('All'),
+  paid('Paid'),
+  refunds('Refunds'),
+  pending('Pending');
+
+  const _Filter(this.label);
+
+  final String label;
+
+  bool matches(PaymentHistoryVm h) => switch (this) {
+    all => true,
+    paid => h.payment.status == PaymentStatus.captured,
+    refunds => h.refunds.isNotEmpty || h.payment.status == PaymentStatus.refunded || h.payment.status == PaymentStatus.partiallyRefunded,
+    pending => h.payment.status == PaymentStatus.created,
+  };
+}
+
 class _PaymentsInvoicesScreenState extends ConsumerState<PaymentsInvoicesScreen> {
   String? _opening;
+  _Filter _filter = _Filter.all;
 
   Future<void> _invoice(String bookingId) async {
     setState(() => _opening = bookingId);
@@ -40,12 +59,20 @@ class _PaymentsInvoicesScreenState extends ConsumerState<PaymentsInvoicesScreen>
     if (mounted) setState(() => _opening = null);
   }
 
+  static String _method(PaymentMethodType m) => switch (m) {
+    PaymentMethodType.upiApp => 'UPI app',
+    PaymentMethodType.upiId => 'UPI',
+    PaymentMethodType.card => 'Card',
+    PaymentMethodType.netbanking => 'Netbanking',
+    PaymentMethodType.wallet => 'Wallet',
+  };
+
   static (String, Color) _status(PaymentStatus s) => switch (s) {
-    PaymentStatus.captured => ('Paid', AppColors.success),
-    PaymentStatus.created => ('Pending', AppColors.muted),
-    PaymentStatus.failed => ('Failed', AppColors.danger),
-    PaymentStatus.refunded => ('Refunded', AppColors.link),
-    PaymentStatus.partiallyRefunded => ('Part refunded', AppColors.link),
+    PaymentStatus.captured => ('Paid', AppColors.greenLight),
+    PaymentStatus.created => ('Pending', AppColors.sunLight),
+    PaymentStatus.failed => ('Failed', AppColors.dangerLight),
+    PaymentStatus.refunded => ('Refunded', AppColors.violetLight),
+    PaymentStatus.partiallyRefunded => ('Part refunded', AppColors.violetLight),
   };
 
   @override
@@ -66,72 +93,92 @@ class _PaymentsInvoicesScreenState extends ConsumerState<PaymentsInvoicesScreen>
           onAction: () => context.go(Routes.explore),
         ),
         builder: (context, list) {
-          final sorted = [...list]..sort((a, b) => b.payment.createdAt.compareTo(a.payment.createdAt));
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
-            itemCount: sorted.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-            itemBuilder: (context, i) {
-              final h = sorted[i];
-              final p = h.payment;
-              final (label, color) = _status(p.status);
-              return StaggerIn(
-                index: i,
-                child: ContentWidth(
-                  child: AppCard(
-                    onTap: () => context.push(Routes.booking(h.bookingCode)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(h.experienceTitle, style: AppText.bodyStrong),
-                                  Text('${p.createdAt.longDate} · ${h.bookingCode}${p.method == null ? '' : ' · ${p.method}'}', style: AppText.caption),
-                                ],
+          final sorted = list.where(_filter.matches).toList()..sort((a, b) => b.payment.createdAt.compareTo(a.payment.createdAt));
+          return Column(
+            children: <Widget>[
+              ChipRow(
+                children: <Widget>[for (final f in _Filter.values) AppChip(label: f.label, selected: _filter == f, onTap: () => setState(() => _filter = f))],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Expanded(
+                child: sorted.isEmpty
+                    ? EmptyState(
+                        compact: true,
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Nothing here',
+                        message: 'No payments match this filter.',
+                        actionLabel: 'Show all',
+                        onAction: () => setState(() => _filter = _Filter.all),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+                        itemCount: sorted.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+                        itemBuilder: (context, i) {
+                          final h = sorted[i];
+                          final p = h.payment;
+                          final (label, color) = _status(p.status);
+                          return StaggerIn(
+                            index: i,
+                            child: ContentWidth(
+                              child: AppCard(
+                                onTap: () => context.push(Routes.booking(h.bookingCode)),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    Row(
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Text(h.experienceTitle, style: AppText.bodyStrong),
+                                              Text(
+                                                '${p.createdAt.longDate} · ${h.bookingCode}${p.method == null ? '' : ' · ${_method(p.method!)}'}',
+                                                style: AppText.caption,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: <Widget>[
+                                            Text(Money.format(p.amountPaise), style: AppText.bodyStrong),
+                                            const SizedBox(height: AppSpacing.xs),
+                                            StatusPill(label: label, color: color),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    for (final r in h.refunds)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                                        child: KeyValueRow(
+                                          label: 'Refund · ${r.status == RefundStatus.processed ? 'processed' : 'on its way'}',
+                                          value: '−${Money.format(r.amountPaise + r.creditsReturnedPaise)}',
+                                          valueColor: AppColors.green,
+                                        ),
+                                      ),
+                                    if (p.status == PaymentStatus.captured || p.status == PaymentStatus.refunded || p.status == PaymentStatus.partiallyRefunded)
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: AppButton.ghost(
+                                          label: 'Invoice (PDF)',
+                                          icon: Icons.picture_as_pdf_rounded,
+                                          size: AppButtonSize.small,
+                                          loading: _opening == h.bookingId,
+                                          onPressed: _opening == null ? () => _invoice(h.bookingId) : null,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: <Widget>[
-                                Text(Money.format(p.amountPaise), style: AppText.bodyStrong),
-                                Text(
-                                  label,
-                                  style: AppText.caption.copyWith(color: color, fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        for (final r in h.refunds)
-                          Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.sm),
-                            child: KeyValueRow(
-                              label: 'Refund · ${r.status == RefundStatus.processed ? 'processed' : 'on its way'}',
-                              value: '−${Money.format(r.amountPaise + r.creditsReturnedPaise)}',
-                              valueColor: AppColors.success,
-                            ),
-                          ),
-                        if (p.status == PaymentStatus.captured || p.status == PaymentStatus.refunded || p.status == PaymentStatus.partiallyRefunded)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: AppButton.ghost(
-                              label: 'Invoice (PDF)',
-                              icon: Icons.picture_as_pdf_rounded,
-                              size: AppButtonSize.small,
-                              loading: _opening == h.bookingId,
-                              onPressed: _opening == null ? () => _invoice(h.bookingId) : null,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
+                          );
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),

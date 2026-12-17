@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
@@ -46,6 +47,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
   }
 
   Future<void> _chat({String? topic}) async {
+    if (!await requireSignIn(context, ref, SignInReason.message) || !mounted) return;
     setState(() => _starting = true);
     final r = await ref.read(supportRepositoryProvider).startChat(topic: topic);
     if (!mounted) return;
@@ -57,15 +59,13 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
   Widget build(BuildContext context) {
     final help = ref.watch(helpCenterProvider);
     return AppScaffold(
-      topBar: const TopBar(title: 'Help center', fallbackRoute: Routes.profile),
-      bottomBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.md),
-          child: ContentWidth(
-            child: AppButton(label: 'Chat with us', icon: Icons.chat_rounded, loading: _starting, onPressed: _starting ? null : () => _chat()),
-          ),
-        ),
+      topBar: const TopBar(title: 'How can we help?', highlight: 'help?', fallbackRoute: Routes.profile),
+      bottomBar: AppButton(
+        label: 'Chat with us',
+        icon: Icons.chat_rounded,
+        variant: AppButtonVariant.sun,
+        loading: _starting,
+        onPressed: _starting ? null : () => _chat(),
       ),
       body: AsyncView<HelpCenterVm>(
         value: help,
@@ -78,8 +78,6 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const Text('How can we help?', style: AppText.h1),
-                  const SizedBox(height: AppSpacing.md),
                   SearchField(controller: _search, hint: 'Search help articles', onChanged: _onSearch),
                   const SizedBox(height: AppSpacing.lg),
                   if (_results != null) ...<Widget>[
@@ -93,7 +91,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
                         onAction: () => _chat(topic: _search.text.trim()),
                       )
                     else
-                      RowGroup(
+                      SettingsGroup(
                         title: 'Results',
                         children: <Widget>[
                           for (final a in _results!)
@@ -102,7 +100,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
                       ),
                   ] else ...<Widget>[
                     if (vm.openTickets.isNotEmpty) ...<Widget>[
-                      RowGroup(
+                      SettingsGroup(
                         title: 'Your conversations',
                         children: <Widget>[
                           for (final t in vm.openTickets)
@@ -130,7 +128,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     if (vm.popular.isNotEmpty)
-                      RowGroup(
+                      SettingsGroup(
                         title: 'Popular',
                         children: <Widget>[
                           for (final a in vm.popular)
@@ -139,7 +137,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
                       ),
                     for (final e in vm.topics.entries) ...<Widget>[
                       const SizedBox(height: AppSpacing.lg),
-                      RowGroup(
+                      SettingsGroup(
                         title: e.key,
                         children: <Widget>[
                           for (final a in e.value)

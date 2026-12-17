@@ -30,37 +30,20 @@ class WelcomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        width: AppSizes.avatarMd,
-                        height: AppSizes.avatarMd,
-                        decoration: const BoxDecoration(color: AppColors.ink, borderRadius: AppRadii.mdR),
-                        child: const Icon(Icons.explore_rounded, color: AppColors.sun),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Flexible(
-                        child: Text(l.appName, style: AppText.h2, overflow: TextOverflow.ellipsis),
-                      ),
-                    ],
-                  ),
+                  const _Collage(),
                   const SizedBox(height: AppSpacing.xxl),
-                  const Center(child: EmptyIllustration(icon: Icons.wb_twilight_rounded, size: 200)),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Semantics(header: true, child: Text(l.welcomeTitle, style: AppText.display)),
+                  const HighlightText('Elsewhrr', highlight: 'ture', style: AppText.display, textAlign: TextAlign.center, highlighted: true),
                   const SizedBox(height: AppSpacing.md),
-                  Text(l.welcomeSubtitle, style: AppText.bodyMuted),
+                  Text(l.welcomeTitle, style: AppText.h2, textAlign: TextAlign.center),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(l.welcomeSubtitle, style: AppText.bodyMuted, textAlign: TextAlign.center),
                   const SizedBox(height: AppSpacing.xl),
                   for (final (icon, text) in _points)
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
                       child: Row(
                         children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.all(AppSpacing.sm),
-                            decoration: const BoxDecoration(color: AppColors.sunLight, shape: BoxShape.circle),
-                            child: Icon(icon, size: AppSizes.iconMd, color: AppColors.ink),
-                          ),
+                          IconTile(icon),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(child: Text(text, style: AppText.body)),
                         ],
@@ -69,8 +52,14 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xl),
                   AppButton(label: l.getStarted, trailingIcon: Icons.arrow_forward_rounded, onPressed: () => context.push(Routes.login)),
                   const SizedBox(height: AppSpacing.md),
+                  AppButton.ghost(label: 'Look around first', expand: true, onPressed: () => context.go(Routes.explore)),
+                  const SizedBox(height: AppSpacing.md),
                   AppButton.secondary(label: 'Try a demo account', icon: Icons.play_circle_outline_rounded, onPressed: () => context.push(Routes.demo)),
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.sm),
+                  Center(
+                    child: AppButton.ghost(label: l.becomeAHost, icon: Icons.storefront_rounded, onPressed: () => context.push(Routes.login)),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   const Text('By continuing you agree to our Terms and Privacy policy.', style: AppText.caption, textAlign: TextAlign.center),
                 ],
               ),
@@ -78,6 +67,67 @@ class WelcomeScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Four tilted photo tiles with stickers. Uses bundled photos when present,
+/// and the category art otherwise.
+class _Collage extends StatelessWidget {
+  const _Collage();
+
+  static const List<(String, String, String, double)> _tiles = <(String, String, String, double)>[
+    ('koli-village-sunrise-walk', 'walks', 'Sunrise walk', -AppTilt.tile),
+    ('monsoon-food-crawl-mohammed-ali-road', 'food', 'Street food trail', AppTilt.tile),
+    ('kalavantin-sunrise-trek', 'treks', 'Sunrise trek', AppTilt.tile),
+    ('kayaking-powai-lake', 'water', 'Lake kayaking', -AppTilt.tile),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = (c.maxWidth * 0.4).clamp(110.0, 170.0);
+        final h = w * 1.1;
+        Widget tile(int i) {
+          final (slug, category, alt, angle) = _tiles[i];
+          return Transform.rotate(
+            angle: AppTilt.radians(angle),
+            child: Container(
+              width: w,
+              height: h,
+              decoration: BoxDecoration(
+                borderRadius: AppRadii.cardR,
+                border: Border.all(width: AppSizes.outline),
+                boxShadow: AppShadows.popLarge,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ExperienceImage(url: 'assets/images/experiences/$slug.jpg', categoryId: category, alt: alt, cacheWidth: 500),
+            ),
+          );
+        }
+
+        return SizedBox(
+          height: h * 1.9,
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              Align(alignment: const Alignment(-0.75, -1), child: tile(0)),
+              Align(alignment: const Alignment(0.75, -0.85), child: tile(1)),
+              Align(alignment: const Alignment(-0.7, 0.9), child: tile(2)),
+              Align(alignment: const Alignment(0.75, 1), child: tile(3)),
+              const Align(
+                alignment: Alignment(-0.85, -0.05),
+                child: Sticker('Hosted by locals', color: AppColors.sky),
+              ),
+              const Align(
+                alignment: Alignment(0.85, 0.1),
+                child: Sticker('Earn badges', color: AppColors.coral, angle: AppTilt.stickerAlt),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

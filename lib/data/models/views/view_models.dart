@@ -20,13 +20,17 @@ import '../slots.dart';
 
 /// A slot with its live deal (if any). Seats left are always the real number.
 class SlotVm {
-  const SlotVm({required this.slot, this.deal});
+  const SlotVm({required this.slot, this.deal, this.heldForYou = 0, this.heldForYouUntil});
 
   final Slot slot;
   final SlotDiscount? deal;
 
-  int get seatsLeft => (slot.capacity - slot.seatsBooked - slot.seatsHeld).clamp(0, slot.capacity);
-  bool get isFull => seatsLeft == 0 || slot.status == SlotStatus.full;
+  /// Seats held for this user from the waitlist, and until when.
+  final int heldForYou;
+  final DateTime? heldForYouUntil;
+
+  int get seatsLeft => (slot.capacity - slot.seatsBooked - slot.seatsHeld + heldForYou).clamp(0, slot.capacity);
+  bool get isFull => seatsLeft == 0 || (slot.status == SlotStatus.full && heldForYou == 0);
   bool get hasDeal => deal != null;
 }
 
@@ -76,7 +80,6 @@ class ExperienceDetailVm {
     this.neighbourhoodName,
     this.quests = const <Quest>[],
     this.isWishlisted = false,
-    this.waitlistedSlotIds = const <String>{},
   });
 
   final Experience experience;
@@ -93,7 +96,6 @@ class ExperienceDetailVm {
   final String? neighbourhoodName;
   final List<Quest> quests;
   final bool isWishlisted;
-  final Set<String> waitlistedSlotIds;
 }
 
 /// A review with its author's public name.
@@ -104,6 +106,17 @@ class ReviewVm {
   final String authorName;
   final String? authorAvatar;
   final bool votedHelpful;
+}
+
+/// The new date a host offers for a session they cancelled.
+class HostOfferVm {
+  const HostOfferVm({required this.slot, required this.until, required this.reason});
+
+  final Slot slot;
+
+  /// No answer by then means a full refund.
+  final DateTime until;
+  final String reason;
 }
 
 /// A booking with everything the trip screens need.
@@ -121,6 +134,7 @@ class BookingDetailVm {
     required this.refunds,
     this.promoCode,
     this.hasReview = false,
+    this.offer,
   });
 
   final Booking booking;
@@ -136,7 +150,16 @@ class BookingDetailVm {
   final String? promoCode;
   final bool hasReview;
 
+  /// Set when the host cancelled and offered another date.
+  final HostOfferVm? offer;
+
   int get paidShares => shares.where((s) => s.status == ShareStatus.paid).length;
+
+  /// Friends whose seat is still in the booking.
+  List<PaymentShare> get friendShares => shares.where((s) => s.paymentLinkUrl != null && s.status != ShareStatus.expired).toList();
+  List<PaymentShare> get unpaidShares => friendShares.where((s) => s.status == ShareStatus.pending).toList();
+  DateTime get freeUntil => slot.startsAt.subtract(Duration(hours: booking.cancellationHours));
+
   int get pendingShares => shares.where((s) => s.status == ShareStatus.pending).length;
 }
 

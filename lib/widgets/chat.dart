@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/extensions/datetime_x.dart';
 import '../theme/theme.dart';
+import 'app_chip.dart';
 import 'app_text_field.dart';
 import 'avatar.dart';
 import 'experience_image.dart';
@@ -48,12 +49,12 @@ class ChatBubble extends StatelessWidget {
       decoration: BoxDecoration(
         color: mine ? AppColors.ink : AppColors.surface,
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(AppRadii.md),
-          topRight: const Radius.circular(AppRadii.md),
-          bottomLeft: Radius.circular(mine ? AppRadii.md : AppRadii.xs / 2),
-          bottomRight: Radius.circular(mine ? AppRadii.xs / 2 : AppRadii.md),
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(mine ? 18 : AppRadii.xs / 2),
+          bottomRight: Radius.circular(mine ? AppRadii.xs / 2 : 18),
         ),
-        border: mine ? null : Border.all(color: AppColors.line),
+        border: mine ? null : Border.all(width: AppSizes.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +63,7 @@ class ChatBubble extends StatelessWidget {
           if (!mine && senderName != null)
             Text(
               senderName!,
-              style: AppText.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.link),
+              style: AppText.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.royal),
             ),
           if (attachmentUrl != null)
             Padding(
@@ -77,7 +78,7 @@ class ChatBubble extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xs),
               child: Text(
-                '$flagReason · Keep chats and payments on Wanderture so you stay protected.',
+                '$flagReason · Keep chats and payments on Elsewhrr so you stay protected.',
                 style: AppText.caption.copyWith(color: mine ? AppColors.mutedOnInk : AppColors.danger),
               ),
             ),
@@ -152,7 +153,7 @@ class _TypingIndicatorState extends State<TypingIndicator> with SingleTickerProv
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: AppRadii.mdR,
-                border: Border.all(color: AppColors.line),
+                border: Border.all(width: AppSizes.outline),
               ),
               child: AnimatedBuilder(
                 animation: _c,
@@ -190,12 +191,26 @@ class _TypingIndicatorState extends State<TypingIndicator> with SingleTickerProv
 
 /// Message input with a send button. Clears itself after [onSend].
 class ChatComposer extends StatefulWidget {
-  const ChatComposer({super.key, required this.onSend, this.hint = 'Write a message', this.enabled = true, this.leading});
+  const ChatComposer({
+    super.key,
+    required this.onSend,
+    this.hint = 'Write a message',
+    this.enabled = true,
+    this.leading,
+    this.quickReplies = const <String>[],
+    this.note,
+  });
 
   final Future<bool> Function(String text) onSend;
   final String hint;
   final bool enabled;
   final Widget? leading;
+
+  /// Chips above the input that send themselves.
+  final List<String> quickReplies;
+
+  /// A small reminder under the input.
+  final String? note;
 
   @override
   State<ChatComposer> createState() => _ChatComposerState();
@@ -226,54 +241,80 @@ class _ChatComposerState extends State<ChatComposer> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.line)),
+        border: Border(top: BorderSide(width: AppSizes.outline)),
       ),
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
       child: SafeArea(
         top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            ?widget.leading,
-            Expanded(
-              child: AppTextField(
-                label: '',
-                controller: _c,
-                hint: widget.hint,
-                enabled: widget.enabled,
-                minLines: 1,
-                maxLines: 4,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _send(),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _c,
-              builder: (context, v, _) {
-                final can = widget.enabled && v.text.trim().isNotEmpty && !_sending;
-                return Semantics(
-                  button: true,
-                  label: 'Send',
-                  child: InkWell(
-                    onTap: can ? _send : null,
-                    customBorder: const CircleBorder(),
-                    child: AnimatedContainer(
-                      duration: AppDurations.tap,
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(color: can ? AppColors.ink : AppColors.line, shape: BoxShape.circle),
-                      child: _sending
-                          ? const Padding(
-                              padding: EdgeInsets.all(14),
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onInk),
-                            )
-                          : Icon(Icons.send_rounded, size: 20, color: can ? AppColors.onInk : AppColors.muted),
-                    ),
+            if (widget.quickReplies.isNotEmpty)
+              SizedBox(
+                width: double.infinity,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      for (final q in widget.quickReplies)
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          child: AppChip(label: q, onTap: () => widget.onSend(q)),
+                        ),
+                    ],
                   ),
-                );
-              },
+                ),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                ?widget.leading,
+                Expanded(
+                  child: AppTextField(
+                    label: '',
+                    controller: _c,
+                    hint: widget.hint,
+                    enabled: widget.enabled,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _send(),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _c,
+                  builder: (context, v, _) {
+                    final can = widget.enabled && v.text.trim().isNotEmpty && !_sending;
+                    return Semantics(
+                      button: true,
+                      label: 'Send',
+                      child: InkWell(
+                        onTap: can ? _send : null,
+                        customBorder: const CircleBorder(),
+                        child: AnimatedContainer(
+                          duration: AppDurations.tap,
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(color: can ? AppColors.sun : AppColors.track, shape: BoxShape.circle),
+                          child: _sending
+                              ? const Padding(
+                                  padding: EdgeInsets.all(14),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.ink),
+                                )
+                              : Icon(Icons.send_rounded, size: 20, color: can ? AppColors.ink : AppColors.muted),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
+            if (widget.note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(widget.note!, style: AppText.caption, textAlign: TextAlign.center),
+              ),
           ],
         ),
       ),

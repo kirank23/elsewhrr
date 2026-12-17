@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'pressable.dart';
 
-/// White card, radius 24, soft shadow. Tappable when [onTap] is set.
+/// White card, radius 24. Quiet cards have a soft shadow; [pop] cards have an
+/// ink outline and a hard shadow. Tappable when [onTap] is set.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -12,6 +14,7 @@ class AppCard extends StatelessWidget {
     this.color = AppColors.surface,
     this.border,
     this.shadow = true,
+    this.pop = false,
     this.semanticLabel,
     this.margin,
   });
@@ -21,29 +24,49 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color color;
   final BoxBorder? border;
+
+  /// Soft shadow on quiet cards. Ignored when [pop] is set.
   final bool shadow;
+  final bool pop;
   final String? semanticLabel;
   final EdgeInsetsGeometry? margin;
 
+  Widget _surface(Widget body, {required List<BoxShadow> shadows, required BorderSide side}) {
+    // The colour is painted by a Material so ListTiles and ink inside work.
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: shadows),
+      child: Material(
+        color: color,
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.cardR, side: side),
+        clipBehavior: Clip.antiAlias,
+        child: body,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    Widget body = Padding(padding: padding, child: child);
-    if (onTap != null) body = InkWell(onTap: onTap, borderRadius: AppRadii.cardR, child: body);
-    // The colour is painted by a Material so ListTiles and ink inside work.
-    body = Material(
-      color: color,
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.cardR, side: border is Border ? (border! as Border).top : BorderSide.none),
-      clipBehavior: Clip.antiAlias,
-      child: body,
-    );
-    body = Container(
-      margin: margin,
-      decoration: BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: shadow ? AppShadows.card : AppShadows.none),
-      child: body,
-    );
-    if (semanticLabel != null) {
-      body = Semantics(button: onTap != null, label: semanticLabel, child: body);
+    final content = Padding(padding: padding, child: child);
+    final Widget body;
+    if (pop) {
+      const side = BorderSide(width: AppSizes.outline);
+      final card = onTap == null
+          ? _surface(content, shadows: AppShadows.popLarge, side: side)
+          : Pressable(
+              onTap: onTap,
+              pop: true,
+              builder: (context, pressed) => _surface(content, shadows: AppShadows.hard(pressed ? 2 : 4), side: side),
+            );
+      body = Padding(padding: const EdgeInsets.only(bottom: 4), child: card);
+    } else {
+      body = _surface(
+        onTap == null ? content : InkWell(onTap: onTap, borderRadius: AppRadii.cardR, child: content),
+        shadows: shadow ? AppShadows.card : AppShadows.none,
+        side: border is Border ? (border! as Border).top : BorderSide.none,
+      );
     }
-    return body;
+    final placed = margin == null ? body : Padding(padding: margin!, child: body);
+    if (semanticLabel == null && !(pop && onTap != null)) return placed;
+    return Semantics(button: onTap != null, label: semanticLabel, child: placed);
   }
 }

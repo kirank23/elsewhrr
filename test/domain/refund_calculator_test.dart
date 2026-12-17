@@ -1,5 +1,5 @@
-import 'package:experiences/domain/promos/promo_validator.dart';
-import 'package:experiences/domain/refunds/refund_calculator.dart';
+import 'package:elsewhrr/domain/promos/promo_validator.dart';
+import 'package:elsewhrr/domain/refunds/refund_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';

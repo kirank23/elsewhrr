@@ -54,7 +54,8 @@ abstract final class ReviewLevelDecider {
     'duration_minutes',
     'difficulty',
     'min_age',
-    'safety_text',
+    'safety_notes',
+    'rain_plan',
   };
 
   static const List<String> safetyWords = <String>['river crossing', 'cliff', 'night trek', 'alcohol', 'swimming'];

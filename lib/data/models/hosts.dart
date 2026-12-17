@@ -2,6 +2,8 @@
 // Edit the SQL or the generator, not this file.
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../enums/enums.dart';
+
 part 'hosts.freezed.dart';
 part 'hosts.g.dart';
 
@@ -22,7 +24,9 @@ abstract class Host with _$Host {
     int? responseMinutesAvg,
     @Default(0) int cancellationRateBps,
     @Default(0) int guestsHosted,
+    @Default(VendorType.individual) VendorType vendorType,
     String? payoutAccountRef,
+    @Default(HostPayoutStatus.notStarted) HostPayoutStatus payoutStatus,
     @Default(<String, bool>{}) Map<String, bool> onboardingSteps,
     required DateTime createdAt,
   }) = _Host;

@@ -30,7 +30,20 @@ extension DateTimeX on DateTime {
   String get monthYear => DateFormat('MMM y', 'en_US').format(ist);
 
   /// "Sat"
-  String get weekday => DateFormat('EEE', 'en_US').format(ist);
+  String get weekdayName => DateFormat('EEE', 'en_US').format(ist);
+
+  /// "Fri 6:00 am"
+  String get weekdayTime => '$weekdayName $time';
+
+  /// A cut-off, as short as it can be: "Fri 6 am", or "Fri 19 Dec, 6 am" once
+  /// the weekday alone would be unclear.
+  String deadline(DateTime now) {
+    final t = time.replaceFirst(':00', '');
+    return istDate.difference(now.istDate).inDays < 7 ? '$weekdayName $t' : '$dayMonth, $t';
+  }
+
+  /// "Sat 6:00 am" in the coming week, with the date after that.
+  String shortTime(DateTime now) => istDate.difference(now.istDate).inDays < 7 ? weekdayTime : dayTime;
 
   bool isSameIstDay(DateTime other) => istDate == other.istDate;
 }
@@ -54,6 +67,14 @@ String formatCountdown(Duration d) {
   if (d.inDays >= 2) return '${d.inDays} days';
   if (d.inHours >= 1) return '${d.inHours}h ${d.inMinutes.remainder(60).toString().padLeft(2, '0')}m';
   return '${d.inMinutes}m ${d.inSeconds.remainder(60).toString().padLeft(2, '0')}s';
+}
+
+/// "14:52", "1:58:40".
+String formatClock(Duration d) {
+  if (d.isNegative) return '0:00';
+  String two(int n) => n.toString().padLeft(2, '0');
+  final s = two(d.inSeconds.remainder(60));
+  return d.inHours >= 1 ? '${d.inHours}:${two(d.inMinutes.remainder(60))}:$s' : '${d.inMinutes}:$s';
 }
 
 /// "3 h", "1 h 30 min", "45 min", "2 days".

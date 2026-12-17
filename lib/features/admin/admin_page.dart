@@ -22,8 +22,8 @@ class AdminPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScaffold(
       topBar: backRoute != null
-          ? TopBar(title: title, subtitle: subtitle, fallbackRoute: backRoute!, actions: actions)
-          : TopBar(title: title, subtitle: subtitle, showBack: false, actions: <Widget>[...actions, const AdminMenuButton()]),
+          ? TopBar(title: title, highlight: title, subtitle: subtitle, fallbackRoute: backRoute!, actions: actions)
+          : TopBar(title: title, highlight: title, subtitle: subtitle, showBack: false, actions: <Widget>[...actions, const AdminMenuButton()]),
       body: body,
     );
   }
@@ -99,10 +99,7 @@ class AdminRow extends StatelessWidget {
                 children: <Widget>[
                   Text(title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (subtitle != null) Text(subtitle!, style: AppText.caption, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  if (pills.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xs),
-                    Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: pills),
-                  ],
+                  if (pills.isNotEmpty) ...<Widget>[const SizedBox(height: AppSpacing.xs), pills.first],
                 ],
               ),
             ),

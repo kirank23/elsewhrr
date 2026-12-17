@@ -4,15 +4,19 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
+import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/extensions/host_x.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../safety/call.dart';
+import '../safety/sos_sharing.dart';
 
-/// Meeting point, timeline, packing list, QR ticket, call/chat and SOS.
+/// Meeting point, timeline, packing list, QR ticket, chats and SOS.
 class TripDayScreen extends ConsumerStatefulWidget {
   const TripDayScreen({super.key, required this.code});
 
@@ -25,87 +29,90 @@ class TripDayScreen extends ConsumerStatefulWidget {
 class _TripDayScreenState extends ConsumerState<TripDayScreen> {
   final Set<String> _packed = <String>{};
 
-  Future<void> _sos() async {
-    final contacts = await ref.read(profileRepositoryProvider).watchEmergencyContacts().first;
-    if (!mounted) return;
-    final ok = await BottomSheetX.show<bool>(
-      context,
-      title: 'Call emergency services?',
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                contacts.isEmpty
-                    ? 'We’ll call 112. Add emergency contacts so we can also share your location with them.'
-                    : 'We’ll call 112 and share your live location with ${contacts.map((c) => c.name).join(', ')} by SMS.',
-                style: AppText.body,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton.danger(label: 'Call 112 now', icon: Icons.sos_rounded, onPressed: () => Navigator.of(ctx).pop(true)),
-              const SizedBox(height: AppSpacing.sm),
-              AppButton.secondary(label: 'Cancel', onPressed: () => Navigator.of(ctx).pop(false)),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (ok != true || !mounted) return;
-    if (contacts.isNotEmpty) {
-      Toast.show(context, 'Location shared with your emergency contacts', kind: ToastKind.success);
-    }
-    try {
-      await launchUrl(Uri(scheme: 'tel', path: '112'));
-    } on Object {
-      if (mounted) Toast.show(context, 'Couldn’t start a call on this device. Dial 112.', kind: ToastKind.error);
-    }
-  }
-
   Future<void> _chat(BookingDetailVm vm) async {
     final r = await ref.read(messagingRepositoryProvider).threadForBooking(vm.booking.id);
     if (!mounted) return;
     r.fold((id) => context.push(Routes.thread(id)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
   }
 
-  Future<void> _callHost(BookingDetailVm vm) async {
-    final ok = await ConfirmDialog.show(
-      context,
-      title: 'Call ${vm.host.displayName}?',
-      message: 'Calls go through a masked number, so neither of you sees the other’s phone number.',
-      confirmLabel: 'Call',
-    );
-    if (!ok || !mounted) return;
+  Future<void> _group(BookingDetailVm vm) async {
+    final r = await ref.read(messagingRepositoryProvider).groupForBooking(vm.booking.id);
+    if (!mounted) return;
+    r.fold((id) => context.push(Routes.thread(id)), (f) => Toast.show(context, f.message));
+  }
+
+  Future<void> _directions(Experience e) async {
+    var ok = false;
     try {
-      await launchUrl(Uri(scheme: 'tel', path: '+918000000000'));
+      ok = await launchUrl(
+        Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${e.meetingLat},${e.meetingLng}'),
+        mode: LaunchMode.externalApplication,
+      );
     } on Object {
-      if (mounted) Toast.show(context, 'Calls aren’t available on this device. Try chat instead.', kind: ToastKind.error);
+      ok = false;
     }
+    if (!ok && mounted) Toast.show(context, 'Couldn’t open Maps on this device.', kind: ToastKind.error);
   }
 
   @override
   Widget build(BuildContext context) {
     final booking = ref.watch(bookingProvider(widget.code));
     return AppScaffold(
-      topBar: TopBar(
-        title: 'Trip day',
-        fallbackRoute: Routes.trips,
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.sm),
-            child: AppButton.danger(label: 'SOS', icon: Icons.sos_rounded, size: AppButtonSize.small, expand: false, onPressed: _sos),
-          ),
-        ],
-      ),
+      topBar: const TopBar(title: 'Trip day', fallbackRoute: Routes.trips),
+      bottomBar: _actions(booking.value),
       body: AsyncView<BookingDetailVm?>(
         value: booking,
         onRetry: () => ref.invalidate(bookingProvider(widget.code)),
         isEmpty: (b) => b == null,
         empty: const EmptyState(icon: Icons.receipt_long_rounded, title: 'Booking not found', message: 'Check My trips.'),
-        builder: (context, vm) => _body(vm!),
+        builder: (context, vm) => vm!.offer == null
+            ? _body(vm)
+            : EmptyState(
+                icon: Icons.event_busy_rounded,
+                title: 'Your host cancelled this date',
+                message: 'They’ve offered you ${vm.offer!.slot.startsAt.dayTime} instead.',
+                actionLabel: 'Move or take the refund',
+                onAction: () => context.push(Routes.booking(vm.booking.code)),
+              ),
+      ),
+    );
+  }
+
+  /// SOS is here even before the booking loads.
+  Widget _actions(BookingDetailVm? vm) {
+    final open = ref.watch(openSosProvider).value != null;
+    return StickyBar(
+      child: ContentWidth(
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: AppButton.secondary(
+                label: 'Group',
+                size: AppButtonSize.small,
+                semanticLabel: 'Group chat',
+                onPressed: vm == null ? null : () => _group(vm),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: AppButton.secondary(
+                label: vm?.host.shortName ?? 'Host',
+                size: AppButtonSize.small,
+                semanticLabel: 'Chat with ${vm?.host.shortName ?? 'host'}',
+                onPressed: vm == null ? null : () => _chat(vm),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: AppButton.danger(
+                label: open ? 'SOS on' : 'SOS',
+                size: AppButtonSize.small,
+                semanticLabel: open ? 'SOS is on. Open emergency help' : 'SOS. Open emergency help',
+                onPressed: () => context.push(Routes.sos(widget.code)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -116,9 +123,10 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
     final guest = vm.guests.where((g) => g.userId == me).firstOrNull ?? vm.guests.where((g) => g.isOrganiser).firstOrNull;
     final checkedIn = guest?.status == GuestStatus.checkedIn;
     final start = vm.slot.startsAt;
+    final now = ref.watch(nowProvider).value ?? ref.read(clockProvider).now();
     final timeline = <(String, String)>[
-      (start.subtract(const Duration(minutes: 15)).time, 'Arrive at ${e.meetingPointName}'),
-      (start.time, 'Meet ${vm.host.displayName} and check in with your QR'),
+      (start.subtract(const Duration(minutes: 10)).time, 'Arrive at ${e.meetingPointName}'),
+      (start.time, 'Meet ${vm.host.shortName} and check in with your QR'),
       (vm.slot.endsAt.time, 'Wrap up. Rate it for +30 XP'),
     ];
     return ListView(
@@ -128,6 +136,15 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Sticker(
+                  start.isAfter(now) ? 'Starts in ${formatCountdown(start.difference(now))}' : (vm.slot.endsAt.isAfter(now) ? 'Happening now' : 'Wrapped up'),
+                  color: start.isAfter(now) ? AppColors.sky : AppColors.greenLight,
+                  icon: Icons.timer_rounded,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Text(e.title, style: AppText.h2),
               Text(start.dayTime, style: AppText.bodyMuted),
               const SizedBox(height: AppSpacing.lg),
@@ -141,40 +158,46 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
                 ),
               const SizedBox(height: AppSpacing.lg),
               AppCard(
-                onTap: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${e.meetingLat},${e.meetingLng}')),
-                semanticLabel: 'Meeting point ${e.meetingPointName}. Open in maps',
                 child: Row(
                   children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: const BoxDecoration(color: AppColors.skyLight, shape: BoxShape.circle),
-                      child: const Icon(Icons.place_rounded, color: AppColors.link),
-                    ),
+                    const IconTile(Icons.place_rounded, color: AppColors.coral),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          const Text('Meeting point', style: AppText.caption),
                           Text(e.meetingPointName, style: AppText.bodyStrong),
+                          Text('Be there by ${start.subtract(const Duration(minutes: 10)).time}', style: AppText.caption),
                         ],
                       ),
                     ),
-                    const Text('Directions', style: AppText.link),
+                    const SizedBox(width: AppSpacing.sm),
+                    AppButton(
+                      label: 'Go',
+                      trailingIcon: Icons.arrow_forward_rounded,
+                      size: AppButtonSize.small,
+                      expand: false,
+                      semanticLabel: 'Directions to ${e.meetingPointName} in Google Maps',
+                      onPressed: () => _directions(e),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: AppButton.secondary(label: 'Call host', icon: Icons.call_rounded, onPressed: () => _callHost(vm)),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: AppButton.secondary(label: 'Chat', icon: Icons.chat_bubble_outline_rounded, onPressed: () => _chat(vm)),
-                  ),
-                ],
+              AppButton.secondary(label: 'Call ${vm.host.shortName}', icon: Icons.call_outlined, onPressed: () => callHost(context, vm.host)),
+              const SizedBox(height: AppSpacing.md),
+              AppCard(
+                color: AppColors.violetLight,
+                shadow: false,
+                onTap: () => context.push(Routes.trivia(vm.booking.code)),
+                child: const Row(
+                  children: <Widget>[
+                    Icon(Icons.quiz_rounded, color: AppColors.violet),
+                    SizedBox(width: AppSpacing.md),
+                    Expanded(child: Text('Trivia warm-up · +10 XP per correct answer', style: AppText.bodyStrong)),
+                    Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.xl),
               Semantics(header: true, child: const Text('Timeline', style: AppText.h3)),
@@ -194,9 +217,13 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
                             width: 12,
                             height: 12,
                             margin: const EdgeInsets.only(top: AppSpacing.xs),
-                            decoration: BoxDecoration(color: i == 0 ? AppColors.sun : AppColors.line, shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                              color: i == 0 ? AppColors.sun : AppColors.surface,
+                              shape: BoxShape.circle,
+                              border: Border.all(width: AppSizes.outline),
+                            ),
                           ),
-                          if (i < timeline.length - 1) const Expanded(child: VerticalDivider(color: AppColors.line, width: 12, thickness: 2)),
+                          if (i < timeline.length - 1) const Expanded(child: VerticalDivider(color: AppColors.divider, width: 12, thickness: 2)),
                         ],
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -220,7 +247,6 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
                       for (final item in e.whatToBring)
                         CheckboxListTile(
                           value: _packed.contains(item),
-                          activeColor: AppColors.ink,
                           title: Text(item, style: AppText.body.copyWith(decoration: _packed.contains(item) ? TextDecoration.lineThrough : null)),
                           onChanged: (v) => setState(() => v == true ? _packed.add(item) : _packed.remove(item)),
                         ),

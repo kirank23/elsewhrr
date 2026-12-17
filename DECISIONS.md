@@ -1,29 +1,29 @@
 # Decisions and deviations
 
-Running log of choices made while building Wanderture. `BUILD_PROMPT.md` remains the source of truth; anything here that differs from it is deliberate.
+Running log of choices made while building Elsewhrr. Milestones 1 to 7 followed the original `BUILD_PROMPT.md` (the current version is `docs/04 Build prompts/Elsewhrr-flutter-mock-build-prompt.md`); anything here that differs from it is deliberate.
 
 ## Milestone 1: Foundation
 
 ### Structure and tooling
 - **Models are generated from the SQL.** `tool/gen_models.py` parses `supabase/migrations/0001_init.sql` and writes `lib/data/enums/enums.dart`, one freezed model per table in `lib/data/models/`, and `lib/data/mock/table_registry.dart` (table specs, typed `db.<table>` getters, `Tables.<name>` constants). Edit the SQL or the generator, then rerun it and `build_runner`. This keeps models and schema identical.
 - **Renames to avoid Flutter SDK clashes:** table `categories` → `ExperienceCategory`, `badges` → `AppBadge`, `notifications` → `AppNotification`; enum `user_role` → `AppRole`; enum value `default` → `standard` (JSON value stays `"default"`). The badge widget is `BadgeMedal`.
-- **Typed routes without code generation.** `lib/app/routes.dart` holds every path as a constant or builder (`Routes.experience(slug)`), so links are type-checked without adding `go_router_builder`. `Routes.fromDeepLink` maps `wanderture://…` and `https://wanderture.in/…` links to in-app locations.
+- **Typed routes without code generation.** `lib/app/routes.dart` holds every path as a constant or builder (`Routes.experience(slug)`), so links are type-checked without adding `go_router_builder`. `Routes.fromDeepLink` maps `elsewhrr://…` and `https://elsewhrr.com/…` links to in-app locations.
 - **Domain layer pulled forward.** Pricing, commission, credits, refunds, deals, reviews, promos and gamification rules were written in Milestone 1 (not 2) because the seed builds real bookings through the same engines, so every seeded number is consistent. Milestone 2 adds the exhaustive unit tests.
 - **Date formatting uses intl's built-in `en_US` symbols** with the Asia/Kolkata (+05:30, no DST) offset applied manually. This avoids depending on `initializeDateFormatting`, so the mock backend and tests never crash on uninitialised locale data.
 - **Flutter SDK cache repair.** The local SDK cache was missing `flutter_tester`; `flutter precache --force --universal` restored it. No project change.
 
 ### Mock layer
 - **One `MockBackend`** owns the database, demo clock, fault injector and session. Mock repositories share it, and `MockFunctions` (the future Edge Functions) receive it too. Only `lib/data/providers.dart` and `lib/main.dart` import `data/mock/`.
-- **Persistence:** a JSON file in app documents (`wanderture_mock_db.json`, atomic write via a temp file). Saves are debounced to 400 ms. **On web the store is in-memory**, because there is no documents directory; reloading the page re-seeds.
+- **Persistence:** a JSON file in app documents (`elsewhrr_mock_db.json`, atomic write via a temp file). Saves are debounced to 400 ms. **On web the store is in-memory**, because there is no documents directory; reloading the page re-seeds.
 - **Seed ids are deterministic** (UUID v5 from `kind:key`), so deep links to seeded rows survive a reset.
 - **Seed dates are relative to the clock** at the moment of seeding. Demo time travel shifts `DemoClock.offset`, which is persisted with the fault settings.
 - **The squad quest is derived, not stored.** It means "experiences completed with ≥ 3 squad members on the booking", computed from bookings and guests. No table was added.
 - **Activity badges** (first bite, story seeker, street-food scholar, etc.) are awarded by `domain/gamification/badge_rules.dart` on check-in. Quest badges come from quest completion.
 - **Mystery clues and popular searches** live in the seed text (`seed_text.dart`), because the schema has no column for them.
 - **Support "typing" indicators** are in-memory (not persisted); they are transient UI state.
-- **Webhook timing:** `verify-payment` schedules `payment.captured` after 800 ms (success) or 5 s (pending). Refunds go from pending to processed after 2 s. Delays are fields on the functions so tests can zero them.
+- **Webhook timing:** `verify-payment` schedules `payment.captured` after 800 ms (success) or 15 s (pending). Refunds go from pending to processed after 2 s. Delays are fields on the functions so tests can zero them.
 - **"Pay remaining":** the organiser can pay all pending friend shares in one gateway order. A captured payment with no `share_id` on a split booking marks every pending share paid.
-- **Date change keeps the original price.** Moving a confirmed booking to another session of the same experience is free and re-uses the stored price and commission; it closes at the cancellation cut-off.
+- **Date change:** replaced in the flow fixes update, Step 2 (the price difference is now charged or refunded).
 - **Host "Block day"** cancels only empty sessions that day. Sessions with guests must be cancelled one by one so guests are refunded.
 - **Unexpected exceptions** inside mock repositories become a friendly `server` failure, and are logged with a stack trace in debug.
 
@@ -86,7 +86,7 @@ chorao-mangrove-kayaking.jpg           goan-home-cooking-assagao.jpg
 
 ## Milestone 4: Account, help and social
 
-- **Contacts are a repository too.** `ContactsRepository.readContacts()` (new interface, no new table) returns the address book; the mock returns a fixed demo book (10 Wanderture users + 3 strangers). The screen hashes each number on device with `core/phone_hash.dart` (SHA-256 of E.164) and sends only hashes to `match-contacts`. A real build swaps in a contacts plugin behind the same interface.
+- **Contacts are a repository too.** `ContactsRepository.readContacts()` (new interface, no new table) returns the address book; the mock returns a fixed demo book (10 Elsewhrr users + 3 strangers). The screen hashes each number on device with `core/phone_hash.dart` (SHA-256 of E.164) and sends only hashes to `match-contacts`. A real build swaps in a contacts plugin behind the same interface.
 - **Review tags live in `domain/reviews/review_tags.dart`** (moved out of seed text), so the Write-a-review chips and the seed draw from one list.
 - **Currency is display-only.** `Money.estimate` gives "≈ US$10.81" and `CurrencyEstimate` shows it under the book-bar price and the checkout total when the profile's display currency isn't INR. Every charge, invoice and stored amount stays in INR paise.
 - **Language** switches the whole app between English and Hindi through `profiles.language_code` (the app locale watches it). Account-area strings are in both ARB files; Marathi, Tamil, Telugu, Kannada and Bengali are disabled "coming soon" rows, as the spec allows.
@@ -149,8 +149,105 @@ chorao-mangrove-kayaking.jpg           goan-home-cooking-assagao.jpg
 - **`TimeTravel`** is an interface that both `DemoClock` and the tests' `FixedClock` implement, so demo flows behave the same in tests.
 - **"Friend pays"** acts on the newest split booking, the one just made in the demo.
 - **Error boundary:** `ErrorWidget.builder` shows a quiet placeholder instead of the red box. Uncaught errors are logged.
-- **Deep links:** `wanderture://` is registered on Android and iOS, and `https://wanderture.in` on Android. Verified web links need `assetlinks.json` / `apple-app-site-association` hosted on the real domain.
-- **App ids:** Android is `in.wanderture.app`. iOS and macOS keep the template id until there is an Apple developer team. Release APKs are signed with the debug key, which is fine for sideloading but not for the Play Store.
+- **Deep links:** `elsewhrr://` is registered on Android and iOS, and `https://elsewhrr.com` on Android. Verified web links need `assetlinks.json` / `apple-app-site-association` hosted on the real domain.
+- **App ids:** Android is `com.elsewhrr.app`. iOS and macOS keep the template id until there is an Apple developer team. Release APKs are signed with the debug key, which is fine for sideloading but not for the Play Store.
 - **Goldens** are generated on macOS. CI runs them on a macOS runner and everything else on Linux.
 - **Performance:** `integration_test/performance_test.dart` records frame times while scrolling Explore, Experience, Passport and Search. On a Pixel 6a emulator in profile mode, the 90th percentile UI build time was 3.9–5.0 ms (budget 16.7 ms). The emulator renders in software, so raster time, and therefore 60 fps, still needs checking on a real mid-range phone.
 - **Screenshots** of 10 key screens on a 360 × 800 phone and an 820 × 1180 tablet are in `docs/screenshots/`, taken from the web release build.
+
+## Flow fixes update (brief: `docs/04 Build prompts/FLOW_FIXES_UPDATE_PROMPT.md`)
+
+### Step 1: entry and accounts
+- **`my_session_state()` is a mock function** (`MySessionStateFn`), returning `welcome`, `profile_setup` or `home`. Every sign-in builds its `AppSession` from it, and the router opens the matching screen. "Onboarded" means the profile has a name, because the mock schema has no `onboarded_at` column yet; `complete_onboarding()` sets both together. Admins and hosts in host mode still land on their own home.
+- **The app starts at `/`,** which sends signed-out people to Welcome. It used to start on Explore, which visitors can now open.
+- **Visitors can browse** Explore, Plan, Search, experiences and reviews, deals, Mystery, quests and Help (`Routes.isBrowsable`). Passport and Trips open with a "Log in" state. Any other page goes to Login with `from`, and opens after sign-in.
+- **`requireSignIn` (`lib/app/sign_in.dart`)** puts Login on top of the current page and closes it afterwards, so the page, the picked date and the back stack are kept. It covers booking, saving and messaging, plus the waitlist, "Helpful", "Report" and FAQ votes, which also need an account.
+- **After sign-in:** a save is completed. Booking and messaging return to the same page for another tap, as the brief says "return the user to where they were".
+- **`WishlistRepository.add`** saves without ever removing. Using `toggle` after sign-in would have removed something a returning user had already saved.
+- **The router doesn't refresh browsable pages on sign-in or sign-out.** The refresh restored the sign-in screens while they were closing.
+- **Deal alerts are opt-in.** `completeSetup(dealAlerts:)` defaults to false, sets `notification_preferences.deals` and records the `marketing` consent. New accounts start with deals off. The switch no longer turns off friend activity and quest updates, and its text now says what it covers. Seeded demo users keep their settings.
+- **Profile setup is one page, as designed** (chosen by the product owner; it was three steps). It adds an optional photo, picked with the same helper as Edit profile (`pickAvatar`). Both switches start off: the design shows them on, but the brief makes deal alerts opt-in and location follows the same rule. The location choice isn't stored yet, as before, because the app has no location plugin. Back shows only when there's a page to return to.
+- **Router walk test:** reads every route from the router and fails on one without a screen, or on a new `:param` with no sample.
+- **Restored `DEMO_SCRIPT.md` and this file from git.** Both were deleted in the working tree. The app bundles `DEMO_SCRIPT.md`, so nothing could build without it.
+
+### Rename to Elsewhrr (pulled forward from Step 7)
+- **New name everywhere:** app name on every platform, in-app text, deep links (`elsewhrr://`, `https://elsewhrr.com`), web page, PDFs, CI, and the Dart package (`package:elsewhrr/`). The app ID is `com.elsewhrr.app` on Android, iOS and macOS; nothing was on a store yet.
+- **Stored demo data starts fresh**, because the data file and session key carry the new name.
+- **Booking codes start with `EL-`** and invoices with `EL/`. The designs in `docs/` still show `WT-`.
+- **The logo, app icon and favicon are still to come** in Step 7.
+
+### Step 2: booking
+- **Payment status is one route per payment,** `/payment/<order id>`, for the booking, a friend's share, paying for friends and a date change. It replaces `/booking/<code>/pending`. It only shows what the backend says. "I've approved it" changes the words on screen, not the booking.
+- **Split deadline (chosen by the product owner):** at the deadline unpaid seats are dropped and everyone who paid is confirmed, at the share they paid. Before it, the organiser can pay for a friend or drop a seat, and a friend can give up theirs. If that breaks a group discount, the platform covers it. FAQ and terms say the same.
+- **Date change (chosen by the product owner):** the difference is charged or refunded, at most 2 changes a booking, up to the free-cancellation cut-off. A dearer session holds its seats for 15 minutes and the booking moves only once the difference is paid.
+- **Waitlist:** freed seats are offered to the first person whose group fits and held for them for 30 minutes.
+- **Stray payments go back.** A payment that arrives twice, or after the seats were released, is refunded in full.
+- **Backend differences to carry over:** `booking_changes` also has `payment_id`, `hold_expires_at` and `applied_at`; `waitlist` has `status` and `offer_expires_at`. The mock needs them to hold seats while someone pays.
+- **"Link opened" is not shown** on Waiting for friends, although the design has it: nothing records it. It shows "link ready to pay" or when the friend was nudged.
+- **Slide to book opens Pick date.** A "Pick a date" button below does the same without dragging. Mystery and Plan still go straight to Checkout, because they have already picked a session.
+- **Manage booking** keeps the guest list, Remove guests and trip-day buttons, which the design leaves out, and asks once more before cancelling.
+
+### Step 3: safety, messages, privacy
+- **Folder:** the project now lives in `elsewhrr/`.
+- **Emergency help is a page,** `/booking/<code>/sos`. "Call 112" opens the dialler straight away, with no confirm step and without waiting for data. The old sheet, which called and shared in one tap, is gone.
+- **The alert tells only the people ticked.** `raise_sos()` in the backend docs only has "all contacts, yes or no", so the app's `sos_alerts` also stores `contact_ids`. **Carry this over:** otherwise someone unticked would still get the SMS.
+- **Location** goes out every 30 seconds while an alert is open, on any screen, until "I'm safe" or 2 hours. The phone's location is a mock, and no SMS is sent. An alert still goes out when no location is found. Sharing in the background, with the app closed, needs a location plugin later.
+- **Trip groups** open at 6 pm IST the evening before and close a day after the trip ends. They are made by the 30-second mock job, for confirmed bookings only. Cancelling or moving date takes you out. After closing they stay readable.
+- **Backend differences for groups:** `conversation_members` also has `last_read_at`, and the host is a member. One read mark per message can't count unread for a whole group.
+- **Guest and host chats are separate screens** (`InboxScreen`, `GuestChatScreen`; `HostMessagesScreen`, `HostChatScreen`). They share only the row and bubble widgets. Support chats now show in the guest inbox, as designed.
+- **Report is one page** for reviews, messages and people. The flag in a chat reports the host's last message; in a group you pick whose. Press and hold a message to report that one.
+- **Blocking works both ways:** profiles, search, leaderboard and messages are hidden, and neither can write. The guest can still get help from support. Reviews by people you blocked are hidden from you but still count in the rating. "From a review" and "from a chat" come from the report sent at the same time; there is no extra column.
+- **Data and privacy:** permission rows say what each is for and open the phone's settings (new package `app_settings`), because the app can't read the real state yet. The design's "Emailed to you within [X] days" is a placeholder, so the file is offered in the app instead, as JSON, and can be asked for again after 7 days. Google or Apple can't be disconnected when it is the only way to log in.
+- **Trip day** keeps its ticket, trivia and Call button, which the design leaves out or moves.
+- **Fixed on the way:** ticked boxes showed no tick (also in checkout, payouts and the quest builder), the Reviews bottom bar was drawn twice, and referral codes and the support avatar still used the old name's initials.
+
+### Step 4: discovery
+- **Home now matches the design** (confirmed after the first review). Removed: category chips, the plan card, the "This weekend", "Last-minute deals" and "Join a group" strips, and the wishlist heart. Each is still reachable: categories in the search filters, Plan in its tab, the weekend list from the last swipe card, deals from "See last-minute deals", and the wishlist in Profile.
+- **Swipe deck:** up to 10 cards open this weekend for the chosen mood, in ranked order. Left or the cross moves on, right goes back. Only the heart saves, so a swipe can't do it by mistake. The design's video length badge is left out, as listings have no video yet.
+- **"Who's going" names only friends** who let friends see their trips. Everyone else is a number. "Solo" counts bookings for one person. The backend's `discover()` doesn't return these yet.
+- **Moods are simple rules** on category, tags, solo-friendly and price (`lib/domain/discovery/mood.dart`), so new listings join by themselves. The backend has no mood field or filter yet.
+- **"Under ₹500"** has no free or ₹250 listings as drawn, because every category has a higher minimum price. The row hides when a city has nothing that cheap.
+- **Headline** says "this Saturday", and "this Sunday" on Sundays.
+- **One ranked list.** `discover()` in the mock follows the backend's scoring, reasons and `score|id` cursor (`lib/domain/discovery/ranking.dart`). It covers four rows: for you, near you this weekend, quest, trending. Weights are constants until the admin page in Step 6. Search keeps its own simple order for now.
+- **See all** is `/see-all/<row>` and open to visitors, who get "Popular in <city>" instead of "Picked for you". Turning off "Personalised suggestions" in Data and privacy does the same.
+- **Backend gap: sorting.** `discover()` has no sort option. Nearest, Price and Top rated need a `p_sort`, with the cursor holding the sorted value.
+- **Nearest** asks for the phone's location only when tapped, and keeps it until the app closes. Distances show after that. The mock location is near the next trip.
+- **Sponsored:** one card, third, first page only, "for you" row only. It follows the filters (the backend's version doesn't yet) and never repeats a card on that page. A list that fits on one page shows no ad, because the listing is already in it. New table in the app schema: `sponsored_placements`, as in the backend.
+- **Not built: the behaviour log** (`user_events`). Interests come from sign-up choices, bookings and saves only. It needs the privacy notice wording first.
+- **Weekend row** is now Friday 6 pm to Sunday midnight, as in the addendum. The search filter and planner still mean Saturday and Sunday.
+- **Quest card** opens the listings that still count toward it, and says "Start a quest" when nothing is done yet.
+- **Wrapped** uses finished trips from this month, or last month when there are none, and hides when there are neither. A sunrise is a trip starting between 4 and 7 am. The card opens Story cards; its "Share to your story" button opens the phone's share sheet with the month's numbers as text.
+- **Demo data:** 14 more live Mumbai listings (28 in all listed for Mumbai), so the list has a second page. Data version 5, so saved demo data starts fresh.
+
+### Step 5: host
+- **GST on our fee (chosen by the product owner):** 18% GST is taken off the host's share everywhere, so a ₹899 seat pays ₹708. It has its own line in the price step, commission page, earnings, statement and admin booking page. There is no column for it: it is the base minus the fee minus the host's share.
+- **Cancellation rules (chosen by the product owner):** Flexible (24 hours, then nothing), Moderate (3 days, then 50% back) and Strict (7 days, then nothing). On a late cancel the host is paid for the part that isn't refunded. Before this, a late cancel paid the host nothing.
+- **A booking keeps the rule it was made with.** `bookings` also stores `cancellation_hours` and `late_refund_percent`. Listings with an older rule show it as "Your current rule" until the host picks one of the three.
+- **Offering another date (chosen by the product owner):** guests have 24 hours to move for free, less if the new session is sooner (2 hours before it starts). Their seats are held until then. No answer, or no, is a full refund plus the ₹200 credit. `booking_changes.by_host` marks these.
+- **Payout day (chosen by the product owner):** Fridays at 10 am, for sessions that ended at least 24 hours earlier. Nothing is paid until Razorpay has verified the host.
+- **Payout setup has no text fields.** "Continue to Razorpay" opens a stand-in that only asks how the check ends. The old UPI form is gone.
+- **Listing steps:** drafts save on every Next (`draft_step`). Edits to a live listing save only when submitted, so guests never see half an edit. New listings need 5 photos. Photos can't be added in the web demo. Video isn't built.
+- **Small edits still go live at once,** as before. Meeting point, length, difficulty, age, category, safety notes and the rain plan are checked first, while the current version stays live.
+- **Weather cancellations count until an admin excuses them** (`slots.cancellation_excused`). The admin control belongs to Step 6. Blocking a day no longer counts as a cancellation.
+- **Star Host impact** shows the real rate before and after, with the 1% limit.
+- **"You earned in December"** counts only sessions that have run. The Earnings page's "This month" also includes booked sessions still to come, and says so.
+- **Trial visit:** the applicant picks one of the next four weekend mornings at 9 am.
+- **Review bars** show only the reviews stored in the demo, and say so when the total is higher.
+- **Backend fields to carry over:** `experiences.late_refund_percent`, `safety_notes`, `rain_plan`; the booking fields above; `booking_changes.by_host`.
+- **Space around the screen edges (reported by the product owner):** pages that draw behind the status bar now keep their buttons below the camera, and every page and sheet ends above the phone's own navigation bar. Fixed once in `AppScaffold` and the sheets. `test/features/safe_area_test.dart` checks the customer, host and admin screens.
+- **Demo data:** Ravi has one listing in each state. Data version 6, so saved demo data starts fresh.
+
+### Feedback list, part 1: faster booking and quick fixes
+
+Where this differs from the design in docs/, the newer feedback wins.
+
+- "Slide to book" and "Slide to pay" are gone (`SlideToPay` is deleted). Both are plain buttons.
+- The Experience and Reviews buttons say "Check dates" and name no date until one is picked. With one or two sessions, the date is picked on the Experience screen and "Book · ₹899" opens Checkout for one guest, so both screens show the same price.
+- Checkout is price, then pay. Pay with, Split with friends, Promo code, Credits and Note for the host are one-line rows that open on tap, one at a time. Splitting adds a seat for each friend if needed.
+- One cancellation wording: "Free cancellation until Fri 6 am" for a session, "until 24 hours before" when no date is picked (`CancellationPolicy`).
+- `PriceText` always says "incl. taxes"; the booking screens say "includes all taxes".
+- Profile setup no longer asks about location. It is asked for when "Nearest" is tapped.
+
+### Calmer headings (product owner's edit, 17 Dec)
+
+- Page titles have no highlighted word, headings are smaller and stickers sit straight by default. `TopBar.highlight` is kept but does nothing. This replaces the highlighted titles in the design. The tests find a title with or without the highlight.

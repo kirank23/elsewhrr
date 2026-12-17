@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show setEquals;
 
 import '../../core/result.dart';
+import '../../domain/discovery/ranking.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
 
@@ -104,25 +105,142 @@ class ExperienceQuery {
   );
 }
 
+enum DiscoverSort { recommended, nearest, price, rating }
+
+/// What a "See all" list asks `discover()` for.
+class DiscoverRequest {
+  const DiscoverRequest({
+    required this.rail,
+    required this.cityId,
+    this.questId,
+    this.filters = const ExperienceQuery(),
+    this.sort = DiscoverSort.recommended,
+    this.position,
+  });
+
+  final DiscoverRail rail;
+  final String cityId;
+
+  /// Only for [DiscoverRail.quest]; null means any active quest.
+  final String? questId;
+
+  /// Text, sort and city are ignored here.
+  final ExperienceQuery filters;
+  final DiscoverSort sort;
+
+  /// Where the person is, once they've shared it.
+  final (double lat, double lng)? position;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DiscoverRequest &&
+      other.rail == rail &&
+      other.cityId == cityId &&
+      other.questId == questId &&
+      other.filters == filters &&
+      other.sort == sort &&
+      other.position == position;
+
+  @override
+  int get hashCode => Object.hash(rail, cityId, questId, filters, sort, position);
+}
+
+/// A listing in a ranked list, and why it's there.
+class DiscoverItem {
+  const DiscoverItem({required this.card, this.reason, this.distanceKm, this.neighbourhood});
+
+  final ExperienceCardVm card;
+  final String? reason;
+  final double? distanceKm;
+  final String? neighbourhood;
+}
+
+/// A paid placement: always shown with its [label].
+class SponsoredItem {
+  const SponsoredItem({required this.placementId, required this.label, required this.item});
+
+  final String placementId;
+  final String label;
+  final DiscoverItem item;
+}
+
+class DiscoverPage {
+  const DiscoverPage({required this.items, this.nextCursor, this.sponsored});
+
+  final List<DiscoverItem> items;
+
+  /// Pass it back for the next page. Null on the last page.
+  final String? nextCursor;
+  final SponsoredItem? sponsored;
+}
+
+/// The month in numbers, from trips the user went on.
+class WrappedVm {
+  const WrappedVm({required this.month, required this.trips, required this.neighbourhoods, required this.sunrises});
+
+  /// Any moment in that month.
+  final DateTime month;
+  final int trips;
+  final int neighbourhoods;
+  final int sunrises;
+}
+
+/// Who is booked on one session.
+class GoingVm {
+  const GoingVm({this.friends = const <String>[], this.total = 0, this.solo = 0});
+
+  /// Full names of friends who let friends see their trips.
+  final List<String> friends;
+  final int total;
+
+  /// People who booked just for themselves.
+  final int solo;
+}
+
+/// One card in "Swipe your weekend".
+class WeekendCardVm {
+  const WeekendCardVm({required this.card, required this.going, required this.isNew});
+
+  final ExperienceCardVm card;
+  final GoingVm going;
+  final bool isNew;
+}
+
 /// Home screen sections in one call.
 class HomeFeed {
   const HomeFeed({
     required this.city,
-    required this.categories,
-    required this.thisWeekend,
-    required this.deals,
-    required this.groupEvents,
-    required this.recommended,
+    required this.weekend,
+    required this.picked,
+    required this.personalised,
+    required this.budget,
+    required this.hasDeals,
     this.activeQuest,
+    this.questCount = 0,
+    this.mystery,
+    this.wrapped,
   });
 
   final City city;
-  final List<ExperienceCategory> categories;
-  final List<ExperienceCardVm> thisWeekend;
-  final List<ExperienceCardVm> deals;
-  final List<ExperienceCardVm> groupEvents;
-  final List<ExperienceCardVm> recommended;
+
+  /// Everything open this weekend, best first. Home filters it by mood.
+  final List<WeekendCardVm> weekend;
+
+  /// Under ₹500, best first.
+  final List<DiscoverItem> budget;
+  final bool hasDeals;
+
+  /// "Picked for you", or what's popular when [personalised] is false.
+  final List<DiscoverItem> picked;
+  final bool personalised;
   final QuestProgressVm? activeQuest;
+
+  /// Listings that still count toward [activeQuest].
+  final int questCount;
+
+  /// This city's mystery experience, if it has one.
+  final MysteryVm? mystery;
+  final WrappedVm? wrapped;
 }
 
 /// A quest with the user's progress (shared with Passport).
@@ -225,6 +343,10 @@ abstract interface class ExperienceRepository {
 
   Future<AppResult<List<ExperienceCategory>>> categories();
   Future<AppResult<HomeFeed>> homeFeed(String cityId);
+
+  /// `discover()`: one ranked page of 20. Pass [DiscoverPage.nextCursor] back
+  /// as [cursor] for the next.
+  Future<AppResult<DiscoverPage>> discover(DiscoverRequest request, {String? cursor});
   Future<AppResult<List<ExperienceCardVm>>> search(ExperienceQuery query);
   Future<AppResult<List<ExperienceCardVm>>> deals(String cityId, DealWindow window);
 

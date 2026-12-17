@@ -1,4 +1,4 @@
-# Wanderture: 7-minute demo
+# Elsewhrr: 7-minute demo
 
 Everything runs offline on demo data. Nothing is charged.
 
@@ -12,25 +12,26 @@ Everything runs offline on demo data. Nothing is charged.
 ## 1. A customer books a split-pay deal (2 min)
 
 1. **Switch user → Rohan.** You land on **Explore** in Mumbai.
-2. Open **Last-minute deals**. The **Koli village sunrise walk** is 30% off tomorrow at 6:00 am, down from ₹899 to ₹629, with real seats left.
+2. Scroll to **Broke but bored?** and tap **See last-minute deals**. The **Koli village sunrise walk** is 30% off tomorrow at 6:00 am, down from ₹899 to ₹629, with real seats left.
 3. Open the walk. Point out the host card (Ravi, 4.9), what's included, and the honest seats-left count.
-4. Tap **Book** and pick the next **full-price ₹899** session (one without a deal tag), so the golden numbers below match. Then choose **4 guests**.
-5. Turn on **Split with friends**, pick Aditi, Sahil and Neha, and tap **Split 4 ways**. Then add the code **MONSOON20**. The total updates live. With golden numbers (4 × ₹899): ₹3,596 − ₹719 = **₹2,877**. Rohan pays ₹720 and each friend pays ₹719.
-6. Tap **Pay**. The secure payment sheet is a generic test-mode sheet, not a real gateway. Pick **UPI** and then **Success**.
-7. **Booking confirmed** plays its tick, shows the QR ticket and the share links for friends.
+4. Tap **Check dates**. Pick the next **full-price ₹899** session (one without a deal tag), so the golden numbers below match. Choose **4 guests** and tap **Continue**.
+5. Tap **Split with friends**, pick Aditi, Sahil and Neha, and tap **Split 4 ways**. Then tap **Promo code** and add **MONSOON20**. The total updates live. With golden numbers (4 × ₹899): ₹3,596 − ₹719 = **₹2,877**. Rohan pays ₹720 and each friend pays ₹719.
+6. Tap **Pay ₹720**. The secure payment sheet is a generic test-mode sheet, not a real gateway. Pick **Google Pay** and then **Success**. (**Pending** shows the UPI approval screen, **Failure** shows retry with the seats still held.)
+7. **Waiting on your squad** shows who has paid, a 2-hour countdown, and buttons to nudge, pay for a friend or drop a seat. **Preview what friends see** opens the pay link.
 
 ## 2. The host checks the guest in (1 min)
 
-1. In **Demo controls**, under **Events**, tap **All friends pay**, then **Host checks Rohan in**.
+1. In **Demo controls**, under **Events**, tap **All friends pay** (the booking is now confirmed), then **Host checks Rohan in**.
 2. The **badge celebration** pops up: XP counts up and the medal shines. Share it as a story card.
 3. Open **Passport**. The **Mumbai Monsoon Trail** quest moves to **3 of 4**, and the neighbourhood map fills in Worli.
 
 ## 3. The host sees earnings after commission (1.5 min)
 
 1. **Switch user → Ravi.** The app opens in host mode on **Today**.
-2. **Earned this month** is shown *after* commission. The note below it gives the exact commission.
-3. Tap **Your rate** to open **Commission and fees**, a plain-English explanation. On a ₹1,000 booking at 18%, Ravi earns ₹820. A banner announces the scheduled change.
-4. Open **Earnings**: the next payout, money on hold until 24 hours after a session, and **Download statement (PDF)**.
+2. **You earned in December** is shown *after fees and GST*, for sessions that have run. The sticker beside it is Friday's payout.
+3. Open **Payouts**, then **Your commission**, a plain-English explanation. On a ₹1,000 booking at 18%, the fee is ₹180 and the GST on it ₹32, so Ravi earns ₹788. A banner announces the scheduled change.
+4. Back in **Earnings**: the next Friday payout, money on hold, each past payout, and **Download statement**.
+5. On **Today**, tap **Listings** to show one listing in each state. **Fix it now** opens the four-step listing flow.
 5. Optionally, show **Fill empty seats**: pick a session in the next 72 hours and choose 20%. The customer price and Ravi's earning per seat appear before publishing.
 
 ## 4. The admin approves a listing and changes commission (2 min)

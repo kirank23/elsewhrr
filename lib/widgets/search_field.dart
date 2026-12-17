@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 
-/// Rounded search input. Use [readOnly] + [onTap] for a fake field that
+/// Pop-style search input: ink outline and hard shadow. Use [readOnly] + [onTap] for a fake field that
 /// navigates to search.
 class SearchField extends StatelessWidget {
   const SearchField({
@@ -29,7 +29,8 @@ class SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(boxShadow: AppShadows.card, borderRadius: AppRadii.pillR),
+      margin: const EdgeInsets.only(bottom: 3),
+      decoration: const BoxDecoration(boxShadow: AppShadows.pop, borderRadius: AppRadii.pillR),
       child: TextField(
         controller: controller,
         readOnly: readOnly,
@@ -43,11 +44,17 @@ class SearchField extends StatelessWidget {
           hintText: hint,
           prefixIcon: const Icon(Icons.search_rounded, color: AppColors.ink, semanticLabel: 'Search'),
           suffixIcon: trailing,
-          border: const OutlineInputBorder(borderRadius: AppRadii.pillR, borderSide: BorderSide.none),
-          enabledBorder: const OutlineInputBorder(borderRadius: AppRadii.pillR, borderSide: BorderSide.none),
+          border: const OutlineInputBorder(
+            borderRadius: AppRadii.pillR,
+            borderSide: BorderSide(width: AppSizes.outline),
+          ),
+          enabledBorder: const OutlineInputBorder(
+            borderRadius: AppRadii.pillR,
+            borderSide: BorderSide(width: AppSizes.outline),
+          ),
           focusedBorder: const OutlineInputBorder(
             borderRadius: AppRadii.pillR,
-            borderSide: BorderSide(color: AppColors.ink, width: 1.5),
+            borderSide: BorderSide(width: AppSizes.outline),
           ),
         ),
       ),

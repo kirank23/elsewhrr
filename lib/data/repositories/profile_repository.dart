@@ -10,6 +10,7 @@ class MeVm {
     required this.badgeCount,
     required this.tripsCompleted,
     required this.cityName,
+    this.streakMonths = 0,
   });
 
   final Profile profile;
@@ -18,13 +19,17 @@ class MeVm {
   final int badgeCount;
   final int tripsCompleted;
   final String cityName;
+  final int streakMonths;
 }
 
 abstract interface class ProfileRepository {
   Stream<MeVm?> watchMe();
   Future<AppResult<Profile>> getProfile(String userId);
   Future<AppResult<bool>> isUsernameAvailable(String username);
-  Future<AppResult<Profile>> completeSetup({required String fullName, required String cityId, required List<String> interests});
+
+  /// `complete_onboarding(name, interests, city, deal_alerts)`. Records the
+  /// deal-alert choice as marketing consent.
+  Future<AppResult<Profile>> completeSetup({required String fullName, required String cityId, required List<String> interests, bool dealAlerts = false});
   Future<AppResult<Profile>> update({
     String? fullName,
     String? username,

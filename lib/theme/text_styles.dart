@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Typography tokens: Plus Jakarta Sans, bundled.
+/// Typography tokens: Bricolage Grotesque for headings and amounts, DM Sans
+/// for everything else. Both are bundled.
 abstract final class AppText {
-  static const String family = 'PlusJakartaSans';
+  static const String headingFamily = 'BricolageGrotesque';
+  static const String family = 'DMSans';
 
-  /// Bundled fonts for scripts Plus Jakarta Sans lacks, so web never fetches
+  /// Bundled fonts for scripts the brand fonts lack, so web never fetches
   /// fallback fonts. Native platforms have their own colour emoji.
   static const List<String> fallback = <String>[
     'NotoSansDevanagari',
@@ -18,46 +20,76 @@ abstract final class AppText {
     if (kIsWeb) 'NotoColorEmoji',
   ];
 
-  static const TextStyle display = TextStyle(
-    fontFamily: family,
+  /// Celebrations and the huge level number.
+  static const TextStyle hero = TextStyle(
+    fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 32,
-    height: 1.15,
+    fontSize: 64,
+    height: 0.95,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,
-    letterSpacing: -0.6,
+    letterSpacing: -1.28,
   );
-  static const TextStyle h1 = TextStyle(
-    fontFamily: family,
+
+  /// Big amounts and hero headlines.
+  static const TextStyle display = TextStyle(
+    fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 26,
+    fontSize: 48,
+    height: 1,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.96,
+  );
+
+  /// Screen title.
+  static const TextStyle h1 = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 28,
+    height: 1.1,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.68,
+  );
+
+  /// Card title.
+  static const TextStyle h2 = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 20,
+    height: 1.1,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.48,
+  );
+
+  /// Section title.
+  static const TextStyle h3 = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 20,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,
     letterSpacing: -0.4,
   );
-  static const TextStyle h2 = TextStyle(
-    fontFamily: family,
+
+  /// Title on a photo card.
+  static const TextStyle cardTitle = TextStyle(
+    fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 21,
-    height: 1.25,
-    fontWeight: FontWeight.w700,
+    fontSize: 16,
+    height: 1.15,
+    fontWeight: FontWeight.w800,
     color: AppColors.ink,
-    letterSpacing: -0.2,
-  );
-  static const TextStyle h3 = TextStyle(
-    fontFamily: family,
-    fontFamilyFallback: fallback,
-    fontSize: 17,
-    height: 1.3,
-    fontWeight: FontWeight.w700,
-    color: AppColors.ink,
+    letterSpacing: -0.34,
   );
   static const TextStyle title = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
     fontSize: 15,
-    height: 1.35,
+    height: 1.3,
     fontWeight: FontWeight.w700,
     color: AppColors.ink,
   );
@@ -73,8 +105,8 @@ abstract final class AppText {
     fontFamily: family,
     fontFamilyFallback: fallback,
     fontSize: 15,
-    height: 1.5,
-    fontWeight: FontWeight.w600,
+    height: 1.4,
+    fontWeight: FontWeight.w700,
     color: AppColors.ink,
   );
   static const TextStyle bodyMuted = TextStyle(
@@ -83,7 +115,7 @@ abstract final class AppText {
     fontSize: 15,
     height: 1.5,
     fontWeight: FontWeight.w400,
-    color: AppColors.muted,
+    color: AppColors.inkSoft,
   );
   static const TextStyle small = TextStyle(
     fontFamily: family,
@@ -105,42 +137,56 @@ abstract final class AppText {
     fontFamily: family,
     fontFamilyFallback: fallback,
     fontSize: 12,
-    height: 1.35,
-    fontWeight: FontWeight.w600,
+    height: 1.4,
+    fontWeight: FontWeight.w500,
     color: AppColors.muted,
   );
+
+  /// Kicker. Always uppercase.
   static const TextStyle overline = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 11,
+    fontSize: 12,
     height: 1.3,
-    fontWeight: FontWeight.w700,
-    color: AppColors.muted,
-    letterSpacing: 0.8,
+    fontWeight: FontWeight.w800,
+    color: AppColors.inkSoft,
+    letterSpacing: 1.44,
+  );
+
+  /// Sticker label. Always uppercase.
+  static const TextStyle sticker = TextStyle(
+    fontFamily: family,
+    fontFamilyFallback: fallback,
+    fontSize: 11,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: 0.66,
   );
   static const TextStyle button = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 15,
+    fontSize: 16,
     height: 1.2,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
     color: AppColors.ink,
   );
   static const TextStyle chip = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 13,
+    fontSize: 14,
     height: 1.2,
     fontWeight: FontWeight.w600,
     color: AppColors.ink,
   );
   static const TextStyle price = TextStyle(
-    fontFamily: family,
+    fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 15,
-    height: 1.3,
+    fontSize: 17,
+    height: 1.2,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,
+    letterSpacing: -0.17,
   );
   static const TextStyle priceStrike = TextStyle(
     fontFamily: family,
@@ -158,23 +204,23 @@ abstract final class AppText {
     fontSize: 14,
     height: 1.3,
     fontWeight: FontWeight.w700,
-    color: AppColors.link,
+    color: AppColors.royal,
   );
   static const TextStyle stat = TextStyle(
-    fontFamily: family,
+    fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 24,
-    height: 1.15,
+    fontSize: 26,
+    height: 1.1,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,
-    letterSpacing: -0.3,
+    letterSpacing: -0.52,
   );
   static const TextStyle navLabel = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 13,
+    fontSize: 14,
     height: 1.2,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
     color: AppColors.onInk,
   );
 }

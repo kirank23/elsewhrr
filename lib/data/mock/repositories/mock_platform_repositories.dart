@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
@@ -11,6 +12,7 @@ import '../../repositories/admin_repository.dart';
 import '../../repositories/config_repository.dart';
 import '../../repositories/legal_repository.dart';
 import '../../repositories/privacy_repository.dart';
+import '../../repositories/safety_repository.dart';
 import '../../repositories/support_repository.dart';
 import '../mock_database.dart';
 import '../seed/seed_builder.dart';
@@ -106,7 +108,15 @@ class MockSupportRepository extends MockRepo implements SupportRepository {
       createdAt: now,
     );
     db.supportTickets.put(t);
-    final c = Conversation(id: Ids.uuid(), bookingId: bookingId, userId: me, ticketId: t.id, lastMessageAt: now, createdAt: now);
+    final c = Conversation(
+      id: Ids.uuid(),
+      kind: ConversationKind.support,
+      bookingId: bookingId,
+      userId: me,
+      ticketId: t.id,
+      lastMessageAt: now,
+      createdAt: now,
+    );
     db.conversations.put(c);
     db.messages.put(
       Message(
@@ -114,7 +124,7 @@ class MockSupportRepository extends MockRepo implements SupportRepository {
         conversationId: c.id,
         senderType: MessageSenderType.assistant,
         body:
-            'Hi ${backend.displayName(me).split(' ').first}! I’m the Wanderture assistant. Ask me anything about bookings, refunds, split payments or your trips. You can talk to a person any time.',
+            'Hi ${backend.displayName(me).split(' ').first}! I’m the Elsewhrr assistant. Ask me anything about bookings, refunds, split payments or your trips. You can talk to a person any time.',
         createdAt: now,
       ),
     );
@@ -220,7 +230,7 @@ class MockSupportRepository extends MockRepo implements SupportRepository {
               senderType: MessageSenderType.agent,
               senderId: SeedIds.priya,
               body:
-                  'Hi ${backend.displayName(userId).split(' ').first}, I’m Priya from Wanderture support. I’ve read your chat. Give me a minute to look into this.',
+                  'Hi ${backend.displayName(userId).split(' ').first}, I’m Priya from Elsewhrr support. I’ve read your chat. Give me a minute to look into this.',
               createdAt: backend.now,
             ),
           );
@@ -347,6 +357,30 @@ class MockPrivacyRepository extends MockRepo implements PrivacyRepository {
     final pending = db.dataExportRequests.where((r) => r.userId == me && (r.status == ExportStatus.requested || r.status == ExportStatus.processing));
     if (pending.isNotEmpty) throw const AppFailure.conflict('Your export is already being prepared.');
     return fns.requestDataExport();
+  });
+
+  @override
+  Future<AppResult<(String, String)>> exportFile(String requestId) => run(() {
+    final r = db.dataExportRequests.get(requestId);
+    if (r == null || r.userId != me) throw const AppFailure.notFound();
+    if (r.status != ExportStatus.ready) throw const AppFailure.conflict('Your data isn’t ready yet.');
+    final bookings = db.bookings.where((b) => b.userId == me);
+    final ids = <String>{for (final b in bookings) b.id};
+    final chats = <String>{for (final c in db.conversations.where((c) => c.userId == me)) c.id};
+    final data = <String, Object>{
+      'exported_at': r.completedAt!.toIso8601String(),
+      'profile': db.profiles.require(me).toJson(),
+      'emergency_contacts': <Object>[for (final c in db.emergencyContacts.where((c) => c.userId == me)) c.toJson()],
+      'bookings': <Object>[for (final b in bookings) b.toJson()],
+      'payments': <Object>[for (final p in db.payments.where((p) => ids.contains(p.bookingId))) p.toJson()],
+      'reviews': <Object>[for (final x in db.reviews.where((x) => x.userId == me)) x.toJson()],
+      'badges': <Object>[for (final b in db.userBadges.where((b) => b.userId == me)) b.toJson()],
+      // Only my own words: the other side's messages are their data.
+      'messages': <Object>[
+        for (final m in db.messages.where((m) => m.senderId == me || (chats.contains(m.conversationId) && m.senderType == MessageSenderType.user))) m.toJson(),
+      ],
+    };
+    return (r.fileUrl ?? 'elsewhrr-export.json', const JsonEncoder.withIndent('  ').convert(data));
   });
 
   @override
@@ -537,7 +571,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
       fns.createDeal.notify(
         a.userId,
         NotificationType.host,
-        'You’re a Wanderture host!',
+        'You’re a Elsewhrr host!',
         'Your application was approved. Switch to host mode in Profile to set up.',
         '/host/next-steps',
       );
@@ -831,5 +865,52 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   Stream<List<AuditVm>> watchAudit() => watch(<String>{Tables.adminAuditLog}, () {
     final rows = db.adminAuditLog.all..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return rows.take(200).map((e) => AuditVm(entry: e, adminName: backend.displayName(e.adminId))).toList();
+  });
+}
+
+// ------------------------------------------------------------------- safety
+
+class MockSafetyRepository extends MockRepo implements SafetyRepository {
+  MockSafetyRepository(super.backend, super.fns);
+
+  @override
+  Stream<SosAlert?> watchOpenAlert() => watch(<String>{Tables.sosAlerts}, () {
+    final id = backend.meIdOrNull;
+    return id == null ? null : fns.sos.openFor(id);
+  });
+
+  @override
+  Future<AppResult<SosAlert>> raiseSos({String? bookingId, DevicePosition? position, required Set<String> contactIds, required bool notifyTeam}) => run(
+    () => fns.sos.raise(
+      bookingId: bookingId,
+      lat: position?.lat,
+      lng: position?.lng,
+      accuracyM: position?.accuracyM,
+      contactIds: contactIds,
+      notifyTeam: notifyTeam,
+    ),
+  );
+
+  @override
+  Future<AppResult<void>> updateSosLocation(String alertId, DevicePosition p) => run(() => fns.sos.updateLocation(alertId, p.lat, p.lng, p.accuracyM));
+
+  @override
+  Future<AppResult<void>> markSosSafe(String alertId) => run(() => fns.sos.markSafe(alertId));
+}
+
+/// The demo phone: walks slowly around the next trip's meeting point.
+class MockLocationRepository extends MockRepo implements LocationRepository {
+  MockLocationRepository(super.backend, super.fns);
+
+  int _step = 0;
+
+  @override
+  Future<AppResult<DevicePosition>> current() => run(() {
+    final id = backend.meIdOrNull;
+    final trips = db.bookings.where((b) => b.userId == id && b.status == BookingStatus.confirmed && db.slots.require(b.slotId).endsAt.isAfter(now))
+      ..sort((a, b) => db.slots.require(a.slotId).startsAt.compareTo(db.slots.require(b.slotId).startsAt));
+    final e = trips.isEmpty ? db.experiences.all.first : db.experiences.require(trips.first.experienceId);
+    _step++;
+    return DevicePosition(lat: e.meetingLat + 0.0004 + (_step % 10) * 0.00005, lng: e.meetingLng - 0.0003, accuracyM: 12);
   });
 }

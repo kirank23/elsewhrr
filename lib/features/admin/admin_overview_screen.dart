@@ -75,8 +75,8 @@ class AdminOverviewScreen extends ConsumerWidget {
             AdminGrid(
               minTileWidth: 420,
               children: <Widget>[
-                _ChartCard(title: 'GMV per day', points: o.gmvDaily, format: (v) => Money.compact(v), color: AppColors.link),
-                _ChartCard(title: 'Bookings per day', points: o.bookingsDaily, format: Money.groupIndian, color: AppColors.success),
+                _ChartCard(title: 'GMV per day', points: o.gmvDaily, format: (v) => Money.compact(v), color: AppColors.royal),
+                _ChartCard(title: 'Bookings per day', points: o.bookingsDaily, format: Money.groupIndian, color: AppColors.green),
               ],
             ),
           ],

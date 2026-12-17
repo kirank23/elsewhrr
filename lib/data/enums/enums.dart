@@ -128,6 +128,25 @@ enum SlotStatus {
   final String dbValue;
 }
 
+/// Postgres enum `waitlist_status`.
+enum WaitlistStatus {
+  @JsonValue('waiting')
+  waiting('waiting'),
+  @JsonValue('offered')
+  offered('offered'),
+  @JsonValue('booked')
+  booked('booked'),
+  @JsonValue('expired')
+  expired('expired'),
+  @JsonValue('left')
+  left('left');
+
+  const WaitlistStatus(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
 /// Postgres enum `booking_status`.
 enum BookingStatus {
   @JsonValue('pending_payment')
@@ -231,6 +250,42 @@ enum PayoutStatus {
   reversed('reversed');
 
   const PayoutStatus(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
+/// Postgres enum `host_payout_status`.
+enum HostPayoutStatus {
+  @JsonValue('not_started')
+  notStarted('not_started'),
+  @JsonValue('pending')
+  pending('pending'),
+  @JsonValue('active')
+  active('active'),
+  @JsonValue('action_needed')
+  actionNeeded('action_needed');
+
+  const HostPayoutStatus(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
+/// Postgres enum `vendor_type`.
+enum VendorType {
+  @JsonValue('individual')
+  individual('individual'),
+  @JsonValue('small_business')
+  smallBusiness('small_business'),
+  @JsonValue('agency')
+  agency('agency'),
+  @JsonValue('venue')
+  venue('venue'),
+  @JsonValue('ngo')
+  ngo('ngo');
+
+  const VendorType(this.dbValue);
 
   /// The exact Postgres value.
   final String dbValue;
@@ -507,6 +562,36 @@ enum DeletionStatus {
   completed('completed');
 
   const DeletionStatus(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
+/// Postgres enum `conversation_kind`.
+enum ConversationKind {
+  @JsonValue('direct')
+  direct('direct'),
+  @JsonValue('support')
+  support('support'),
+  @JsonValue('trip_group')
+  tripGroup('trip_group');
+
+  const ConversationKind(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
+/// Postgres enum `sos_status`.
+enum SosStatus {
+  @JsonValue('open')
+  open('open'),
+  @JsonValue('safe')
+  safe('safe'),
+  @JsonValue('closed')
+  closed('closed');
+
+  const SosStatus(this.dbValue);
 
   /// The exact Postgres value.
   final String dbValue;

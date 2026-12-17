@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "Wanderture",
+  "appName": "Elsewhrr",
   "tabExplore": "Explore",
   "tabPlan": "Plan",
   "tabPassport": "Passport",
@@ -34,7 +34,7 @@
     }
   },
   "resend": "Resend code",
-  "searchHint": "Search experiences",
+  "searchHint": "Treks, food walks, places…",
   "thisWeekend": "This weekend",
   "lastMinuteDeals": "Last-minute deals",
   "joinAGroup": "Join a group",

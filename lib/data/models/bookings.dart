@@ -33,6 +33,8 @@ abstract class Booking with _$Booking {
     required String commissionVersionId,
     required int commissionPaise,
     required int hostSharePaise,
+    @Default(24) int cancellationHours,
+    @Default(0) int lateRefundPercent,
     @Default(false) bool isSplit,
     DateTime? holdExpiresAt,
     @Default(BookingStatus.pendingPayment) BookingStatus status,

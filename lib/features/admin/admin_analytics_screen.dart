@@ -68,7 +68,7 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              ProgressBar(value: gmv / maxGmv, color: AppColors.link),
+                              ProgressBar(value: gmv / maxGmv, color: AppColors.royal),
                             ],
                           ),
                         ),

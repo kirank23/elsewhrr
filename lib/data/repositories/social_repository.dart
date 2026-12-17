@@ -1,4 +1,5 @@
 import '../../core/result.dart';
+import '../enums/enums.dart';
 import '../models/models.dart';
 
 enum FriendState { none, friends, requestSent, requestReceived, blocked, me }
@@ -23,6 +24,7 @@ class FriendProfileVm {
     required this.recentTrips,
     required this.tripsVisible,
     required this.sharedTrips,
+    this.goingNext = const <(Experience, Slot)>[],
   });
 
   final PersonVm person;
@@ -31,6 +33,9 @@ class FriendProfileVm {
   final List<Experience> recentTrips;
   final bool tripsVisible;
   final int sharedTrips;
+
+  /// Upcoming trips that can still be joined.
+  final List<(Experience, Slot)> goingNext;
 }
 
 class InviteVm {
@@ -50,6 +55,31 @@ class ReferralVm {
   final String name;
 }
 
+/// What a report is about: the words quoted back and who wrote them.
+class ReportSubject {
+  const ReportSubject({required this.type, required this.id, required this.name, required this.userId, this.quote, this.alreadyBlocked = false});
+
+  final ReportTarget type;
+  final String id;
+
+  /// How the person shows up in the app.
+  final String name;
+  final String userId;
+  final String? quote;
+  final bool alreadyBlocked;
+}
+
+class BlockedPersonVm {
+  const BlockedPersonVm({required this.userId, required this.name, required this.blockedAt, this.from});
+
+  final String userId;
+  final String name;
+  final DateTime blockedAt;
+
+  /// Where I was when I blocked them, when a report tells us.
+  final ReportTarget? from;
+}
+
 abstract interface class SocialRepository {
   Stream<List<PersonVm>> watchFriends();
   Stream<List<PersonVm>> watchIncomingRequests();
@@ -65,7 +95,12 @@ abstract interface class SocialRepository {
   Future<AppResult<void>> cancelRequest(String requestId);
   Future<AppResult<void>> unfriend(String userId);
   Future<AppResult<void>> block(String userId);
-  Future<AppResult<void>> report(String userId, String reason, {String? details});
+  Stream<List<BlockedPersonVm>> watchBlocked();
+  Future<AppResult<void>> unblock(String userId);
+
+  /// A review, a chat message or a person.
+  Future<AppResult<ReportSubject>> reportSubject(ReportTarget type, String id);
+  Future<AppResult<void>> report(ReportTarget type, String id, String reason, {String? details, bool block});
   Stream<InviteVm?> watchInvite();
   Future<AppResult<void>> remindReferral(String referralId);
 }

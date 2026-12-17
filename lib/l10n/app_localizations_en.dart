@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Wanderture';
+  String get appName => 'Elsewhrr';
 
   @override
   String get tabExplore => 'Explore';
@@ -75,7 +75,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resend => 'Resend code';
 
   @override
-  String get searchHint => 'Search experiences';
+  String get searchHint => 'Treks, food walks, places…';
 
   @override
   String get thisWeekend => 'This weekend';

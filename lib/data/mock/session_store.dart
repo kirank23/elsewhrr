@@ -12,7 +12,7 @@ class SessionStore {
   final FlutterSecureStorage _storage;
   final bool useSecureStorage;
   String? _memory;
-  static const String _key = 'wanderture_mock_session';
+  static const String _key = 'elsewhrr_mock_session';
 
   Future<AppSession?> read() async {
     String? raw;

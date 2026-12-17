@@ -71,6 +71,7 @@ class _PersonTileState extends ConsumerState<PersonTile> {
             ),
             const SizedBox(width: AppSpacing.xs),
             AppButton(
+              variant: AppButtonVariant.sun,
               label: 'Accept',
               size: AppButtonSize.small,
               expand: false,

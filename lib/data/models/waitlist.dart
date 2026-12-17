@@ -2,6 +2,8 @@
 // Edit the SQL or the generator, not this file.
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../enums/enums.dart';
+
 part 'waitlist.freezed.dart';
 part 'waitlist.g.dart';
 
@@ -14,7 +16,9 @@ abstract class Waitlist with _$Waitlist {
     required String slotId,
     required String userId,
     @Default(1) int seats,
+    @Default(WaitlistStatus.waiting) WaitlistStatus status,
     DateTime? notifiedAt,
+    DateTime? offerExpiresAt,
     required DateTime createdAt,
   }) = _Waitlist;
 

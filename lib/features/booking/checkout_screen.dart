@@ -12,22 +12,30 @@ import '../../core/extensions/iterable_x.dart';
 import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/refunds/cancellation_policy.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/booking_widgets.dart';
 import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
+import '../common/hold_clock.dart';
 import '../common/payment_flow.dart';
 
 /// Guests, split with friends, promo, credits, payment method and a live
 /// price breakdown. All numbers come from the backend quote.
 class CheckoutScreen extends ConsumerStatefulWidget {
-  const CheckoutScreen({super.key, required this.slotId});
+  const CheckoutScreen({super.key, required this.slotId, this.guests});
 
   final String slotId;
+
+  /// Chosen on Pick date.
+  final int? guests;
 
   @override
   ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
 }
+
+enum _Option { method, split, promo, credits, note }
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   int _guests = 1;
@@ -48,12 +56,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   OrderResult? _created;
   bool _paying = false;
 
+  /// The option that is open, if any.
+  _Option? _open;
+
   int get _payers => _split ? 1 + _friends.length + _extraNames.length : 1;
 
   @override
   void initState() {
     super.initState();
-    _guests = 2;
+    _guests = (widget.guests ?? 2).clamp(1, CheckoutRequest.maxGuests);
     unawaited(_requote(initial: true));
   }
 
@@ -76,6 +87,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Future<void> _requote({bool initial = false}) async {
     final seq = ++_quoteSeq;
+    final before = _guests;
     setState(() => _quoting = true);
     final r = await ref.read(bookingRepositoryProvider).quote(_request);
     if (!mounted || seq != _quoteSeq) return;
@@ -98,7 +110,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         },
       );
     });
-    if (initial && r.isOk && _guests != 2) unawaited(_requote());
+    if (initial && r.isOk && _guests != before) unawaited(_requote());
   }
 
   void _setGuests(int v) {
@@ -160,7 +172,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       _created = r.valueOrNull;
       order = _created!.order;
       if (order == null) {
-        context.go(Routes.bookingConfirmed(_created!.booking.code));
+        context.go(PaymentFlow.afterPayment(_created!.booking));
         return;
       }
     } else {
@@ -185,7 +197,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      topBar: const TopBar(title: 'Checkout', fallbackRoute: Routes.explore),
+      topBar: const TopBar(title: 'Lock it in', kicker: 'Step 2 of 2', fallbackRoute: Routes.explore),
       body: AsyncView<CheckoutQuote>(
         value: _quote,
         onRetry: () {
@@ -205,7 +217,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
     final method = methods.firstWhereOrNull((m) => m.id == _methodId);
     final locked = _created != null;
-    final maxGuests = (q.slot.seatsLeft + (locked ? _guests : 0)).clamp(1, 20);
+    final maxGuests = (q.slot.seatsLeft + (locked ? _guests : 0)).clamp(1, CheckoutRequest.maxGuests);
     final p = q.quote;
     final payNow = p.organiserCashPaise;
     return Column(
@@ -226,87 +238,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       child: Row(
                         children: <Widget>[
                           Expanded(child: Text(q.slot.seatsLeft <= 3 ? 'Only ${q.slot.seatsLeft} seats left' : 'Up to $maxGuests', style: AppText.smallMuted)),
-                          _Stepper(value: _guests, min: _payers, max: maxGuests, enabled: !locked && !_quoting, onChanged: _setGuests),
+                          GuestStepper(value: _guests, min: _payers, max: maxGuests, enabled: !locked && !_quoting, onChanged: _setGuests),
                         ],
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    _Group(
-                      title: 'Split with friends',
-                      trailing: Switch(
-                        value: _split,
-                        activeTrackColor: AppColors.ink,
-                        onChanged: locked || _guests < 2
-                            ? null
-                            : (v) {
-                                if (v && _friends.isEmpty && _extraNames.isEmpty) {
-                                  _pickFriends(_guests);
-                                } else {
-                                  setState(() => _split = v);
-                                  unawaited(_requote());
-                                }
-                              },
-                      ),
-                      child: _split
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Wrap(
-                                  spacing: AppSpacing.xs,
-                                  runSpacing: AppSpacing.xs,
-                                  children: <Widget>[
-                                    const StatusPill(label: 'You', color: AppColors.sun),
-                                    for (final f in _friends) StatusPill(label: f.profile.fullName.firstName, color: AppColors.skyLight),
-                                    for (final n in _extraNames) StatusPill(label: n, color: AppColors.skyLight),
-                                  ],
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                const Text('Everyone gets a payment link. Seats are held for 2 hours while friends pay.', style: AppText.caption),
-                                if (!locked) AppButton.ghost(label: 'Edit who’s paying', icon: Icons.edit_rounded, onPressed: () => _pickFriends(_guests)),
-                              ],
-                            )
-                          : Text(_guests < 2 ? 'Add a guest to split the cost.' : 'Each friend pays their share by link.', style: AppText.smallMuted),
-                    ),
+                    _Breakdown(quote: q, promoCode: _promo, updating: _quoting),
                     const SizedBox(height: AppSpacing.md),
-                    _Group(title: 'Promo code', child: _promoSection(q, locked)),
-                    if (q.creditsAvailablePaise > 0) ...<Widget>[
-                      const SizedBox(height: AppSpacing.md),
-                      AppCard(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
-                        child: ToggleRow(
-                          title: 'Use my credits',
-                          subtitle: '${Money.format(q.creditsAvailablePaise)} available · applies to your share',
-                          icon: Icons.savings_rounded,
-                          value: _useCredits,
-                          onChanged: locked
-                              ? null
-                              : (v) {
-                                  setState(() => _useCredits = v);
-                                  unawaited(_requote());
-                                },
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    _Group(title: 'Pay with', child: _methods(methods, payNow == 0)),
-                    const SizedBox(height: AppSpacing.md),
-                    _Group(
-                      title: 'Note for the host',
-                      child: AppTextField(
-                        label: 'Optional',
-                        controller: _note,
-                        hint: 'Dietary needs, first time trekking, celebrating something…',
-                        maxLines: 3,
-                        minLines: 2,
-                        maxLength: 280,
-                        enabled: !locked,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _Breakdown(quote: q, updating: _quoting),
+                    _options(q, methods, method, locked: locked, maxGuests: maxGuests, free: payNow == 0),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      'Free cancellation up to ${q.experience.cancellationHours} hours before. Prices include all taxes. No booking fee.',
+                      CancellationPolicy.forSession(
+                        q.slot.slot.startsAt,
+                        q.experience.cancellationHours,
+                        q.experience.lateRefundPercent,
+                        ref.read(clockProvider).now(),
+                      ),
                       style: AppText.caption,
                       textAlign: TextAlign.center,
                     ),
@@ -321,15 +268,125 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
+  void _toggleRow(_Option o) => setState(() => _open = _open == o ? null : o);
+
+  /// Everything most people skip, one line each until tapped.
+  Widget _options(CheckoutQuote q, List<PaymentMethod> methods, PaymentMethod? method, {required bool locked, required int maxGuests, required bool free}) {
+    final applied = _promo != null && (q.promo?.isOk ?? false);
+    final rows = <Widget>[
+      _OptionRow(
+        icon: Icons.account_balance_wallet_outlined,
+        title: 'Pay with',
+        value: free ? 'Credits' : method?.label ?? 'Choose at payment',
+        open: _open == _Option.method,
+        onTap: () => _toggleRow(_Option.method),
+        child: _methods(methods, free),
+      ),
+      _OptionRow(
+        icon: Icons.groups_outlined,
+        title: 'Split with friends',
+        value: _split ? '$_payers ways' : 'Off',
+        open: _split && _open == _Option.split,
+        // Nothing to show until someone is picked, so go straight to picking.
+        onTap: _split
+            ? () => _toggleRow(_Option.split)
+            : locked || maxGuests < 2
+            ? null
+            : () => _pickFriends(maxGuests),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: <Widget>[
+                const StatusPill(label: 'You', color: AppColors.sun),
+                for (final f in _friends) StatusPill(label: f.profile.fullName.firstName, color: AppColors.skyLight),
+                for (final n in _extraNames) StatusPill(label: n, color: AppColors.skyLight),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const Text('Everyone gets a payment link. Seats are held for 2 hours while friends pay.', style: AppText.caption),
+            if (!locked)
+              Wrap(
+                children: <Widget>[
+                  AppButton.ghost(label: 'Edit who’s paying', size: AppButtonSize.small, onPressed: () => _pickFriends(maxGuests)),
+                  AppButton.ghost(
+                    label: 'Pay for everyone',
+                    size: AppButtonSize.small,
+                    onPressed: () {
+                      setState(() => _split = false);
+                      unawaited(_requote());
+                    },
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+      _OptionRow(
+        icon: Icons.local_offer_outlined,
+        title: 'Promo code',
+        value: applied ? '−${Money.format(q.quote.promoDiscountPaise)}' : 'Add',
+        open: _open == _Option.promo,
+        onTap: () => _toggleRow(_Option.promo),
+        child: _promoSection(q, locked),
+      ),
+      if (q.creditsAvailablePaise > 0)
+        _OptionRow(
+          icon: Icons.savings_outlined,
+          title: 'Credits',
+          value: _useCredits ? '−${Money.format(q.quote.creditsUsedPaise)}' : '${Money.format(q.creditsAvailablePaise)} to use',
+          open: _open == _Option.credits,
+          onTap: () => _toggleRow(_Option.credits),
+          child: ToggleRow(
+            title: 'Use my credits',
+            subtitle: '${Money.format(q.creditsAvailablePaise)} available · applies to your share',
+            value: _useCredits,
+            onChanged: locked
+                ? null
+                : (v) {
+                    setState(() => _useCredits = v);
+                    unawaited(_requote());
+                  },
+          ),
+        ),
+      _OptionRow(
+        icon: Icons.edit_note_rounded,
+        title: 'Note for the host',
+        value: _note.text.trim().isEmpty ? 'Add' : 'Added',
+        open: _open == _Option.note,
+        onTap: () => _toggleRow(_Option.note),
+        child: AppTextField(
+          label: 'Optional',
+          controller: _note,
+          hint: 'Dietary needs, first time trekking, celebrating something…',
+          maxLines: 3,
+          minLines: 2,
+          maxLength: 280,
+          enabled: !locked,
+        ),
+      ),
+    ];
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: <Widget>[
+          for (final (i, r) in rows.indexed) ...<Widget>[if (i > 0) const Divider(height: 1, color: AppColors.divider), r],
+        ],
+      ),
+    );
+  }
+
   Widget _promoSection(CheckoutQuote q, bool locked) {
     final check = q.promo;
     if (_promo != null && check != null && check.isOk) {
       return Row(
         children: <Widget>[
-          const Icon(Icons.check_circle_rounded, color: AppColors.success),
+          const Icon(Icons.check_circle_rounded, color: AppColors.green),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: Text('$_promo applied · −${Money.format(q.quote.promoDiscountPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.success)),
+            child: Text('$_promo applied · −${Money.format(q.quote.promoDiscountPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green)),
           ),
           if (!locked) AppButton.ghost(label: 'Remove', size: AppButtonSize.small, onPressed: _removePromo),
         ],
@@ -366,7 +423,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Widget _methods(List<PaymentMethod> methods, bool free) {
-    if (free) return Text('Fully covered by credits. Nothing to pay now.', style: AppText.bodyStrong.copyWith(color: AppColors.success));
+    if (free) return Text('Fully covered by credits. Nothing to pay now.', style: AppText.bodyStrong.copyWith(color: AppColors.green));
     return Column(
       children: <Widget>[
         for (final m in methods)
@@ -378,6 +435,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             onTap: () => setState(() {
               _methodTouched = true;
               _methodId = m.id;
+              _open = null;
             }),
           ),
         _MethodRow(
@@ -388,6 +446,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           onTap: () => setState(() {
             _methodTouched = true;
             _methodId = null;
+            _open = null;
           }),
         ),
       ],
@@ -440,60 +499,33 @@ class _Summary extends StatelessWidget {
   }
 }
 
-class _HoldBanner extends ConsumerStatefulWidget {
+class _HoldBanner extends StatelessWidget {
   const _HoldBanner({required this.until});
 
   final DateTime? until;
 
   @override
-  ConsumerState<_HoldBanner> createState() => _HoldBannerState();
-}
-
-class _HoldBannerState extends ConsumerState<_HoldBanner> {
-  Timer? _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _t = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final until = widget.until;
+    final until = this.until;
     if (until == null) return const SizedBox.shrink();
-    final left = until.difference(ref.read(clockProvider).now());
-    return AppCard(
-      color: AppColors.sunLight,
-      shadow: false,
-      child: Row(
-        children: <Widget>[
-          const Icon(Icons.timer_rounded, color: AppColors.ink),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              left.isNegative ? 'Your hold has ended. Tap Pay to try again.' : 'Seats held for you · ${formatCountdown(left)} left',
-              style: AppText.small.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
+    return HoldClock(
+      until: until,
+      builder: (context, left) => SunNote(
+        icon: Icons.timer_rounded,
+        child: Text(
+          left == formatClock(Duration.zero) ? 'Your hold has ended. Tap Pay to try again.' : 'Seats held for you · $left left',
+          style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
 }
 
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.child, this.trailing});
+  const _Group({required this.title, required this.child});
 
   final String title;
   final Widget child;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -501,14 +533,7 @@ class _Group extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Semantics(header: true, child: Text(title, style: AppText.title)),
-              ),
-              ?trailing,
-            ],
-          ),
+          Semantics(header: true, child: Text(title, style: AppText.title)),
           const SizedBox(height: AppSpacing.sm),
           child,
         ],
@@ -517,30 +542,58 @@ class _Group extends StatelessWidget {
   }
 }
 
-class _Stepper extends StatelessWidget {
-  const _Stepper({required this.value, required this.min, required this.max, required this.enabled, required this.onChanged});
+/// One option on one line. Tapping it opens the controls underneath.
+class _OptionRow extends StatelessWidget {
+  const _OptionRow({required this.icon, required this.title, required this.value, required this.open, required this.onTap, required this.child});
 
-  final int value;
-  final int min;
-  final int max;
-  final bool enabled;
-  final ValueChanged<int> onChanged;
+  final IconData icon;
+  final String title;
+  final String value;
+  final bool open;
+  final VoidCallback? onTap;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppIconButton(icon: Icons.remove_rounded, label: 'Fewer guests', filled: true, onPressed: enabled && value > min ? () => onChanged(value - 1) : null),
-        Semantics(
-          liveRegion: true,
-          label: '$value guests',
-          child: SizedBox(
-            width: 40,
-            child: Text('$value', style: AppText.h3, textAlign: TextAlign.center),
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            expanded: open,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: AppRadii.mdR,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(icon, size: AppSizes.iconMd, color: AppColors.ink),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.sm,
+                          children: <Widget>[
+                            Text(title, style: AppText.bodyStrong),
+                            Text(value, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AppColors.muted),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-        AppIconButton(icon: Icons.add_rounded, label: 'More guests', filled: true, onPressed: enabled && value < max ? () => onChanged(value + 1) : null),
+        if (open) Padding(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md), child: child),
       ],
     );
   }
@@ -589,9 +642,10 @@ class _MethodRow extends StatelessWidget {
 }
 
 class _Breakdown extends StatelessWidget {
-  const _Breakdown({required this.quote, required this.updating});
+  const _Breakdown({required this.quote, required this.promoCode, required this.updating});
 
   final CheckoutQuote quote;
+  final String? promoCode;
   final bool updating;
 
   @override
@@ -612,9 +666,10 @@ class _Breakdown extends StatelessWidget {
               value: Money.format(p.subtotalPaise),
               hint: p.isDeal ? 'Deal price, was ${Money.format(p.referencePricePaise)}' : null,
             ),
-            if (p.promoDiscountPaise > 0) KeyValueRow(label: 'Promo discount', value: '−${Money.format(p.promoDiscountPaise)}', valueColor: AppColors.success),
-            const Divider(color: AppColors.line, height: AppSpacing.xl),
-            KeyValueRow(label: 'Total', value: Money.format(p.totalPaise), emphasis: true),
+            if (p.promoDiscountPaise > 0 && promoCode != null) Align(alignment: Alignment.centerLeft, child: Sticker(promoCode!, angle: 0, shadow: false)),
+            if (p.promoDiscountPaise > 0) KeyValueRow(label: 'Promo discount', value: '−${Money.format(p.promoDiscountPaise)}', valueColor: AppColors.green),
+            const Divider(color: AppColors.divider, height: AppSpacing.xl),
+            KeyValueRow(label: 'Total', value: Money.format(p.totalPaise), emphasis: true, hint: 'Includes all taxes. No booking fee.'),
             Align(
               alignment: Alignment.centerRight,
               child: CurrencyEstimate(paise: p.totalPaise, suffix: ' · charged in INR'),
@@ -623,9 +678,12 @@ class _Breakdown extends StatelessWidget {
               KeyValueRow(label: 'Your share', value: Money.format(p.organiserSharePaise)),
               KeyValueRow(label: '$friends ${friends == 1 ? 'friend pays' : 'friends pay'} by link', value: '${Money.format(p.friendSharePaise)} each'),
             ],
-            if (p.creditsUsedPaise > 0) KeyValueRow(label: 'Credits used', value: '−${Money.format(p.creditsUsedPaise)}', valueColor: AppColors.success),
-            const Divider(color: AppColors.line, height: AppSpacing.xl),
-            KeyValueRow(label: 'You pay now', value: Money.format(p.organiserCashPaise), emphasis: true),
+            if (p.creditsUsedPaise > 0) KeyValueRow(label: 'Credits used', value: '−${Money.format(p.creditsUsedPaise)}', valueColor: AppColors.green),
+            // The same as the total for most people, so it only shows when it differs.
+            if (p.organiserCashPaise != p.totalPaise) ...<Widget>[
+              const Divider(color: AppColors.divider, height: AppSpacing.xl),
+              KeyValueRow(label: 'You pay now', value: Money.format(p.organiserCashPaise), emphasis: true),
+            ],
           ],
         ),
       ),
@@ -644,26 +702,21 @@ class _PayBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = amount == 0 ? 'Confirm booking' : (method == null ? 'Pay ${Money.format(amount)}' : 'Pay ${Money.format(amount)} with ${method!.label}');
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.md),
-          child: ContentWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                AppButton(label: label, icon: Icons.lock_rounded, loading: loading, onPressed: enabled && !loading ? onPay : null),
-                const SizedBox(height: AppSpacing.xs),
-                const Text('Secure payment · Test mode', style: AppText.caption),
-              ],
+    final label = amount == 0 ? 'Confirm booking' : 'Pay ${Money.format(amount)}';
+    final ready = enabled && !loading ? onPay : null;
+    return StickyBar(
+      child: ContentWidth(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            AppButton(label: label, icon: amount == 0 ? null : Icons.lock_rounded, variant: AppButtonVariant.sun, loading: loading, onPressed: ready),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              amount == 0 || method == null ? 'Secure payment · Test mode' : '${method!.label} · Secure payment · Test mode',
+              style: AppText.caption,
+              textAlign: TextAlign.center,
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -698,7 +751,7 @@ class _FriendsPickerState extends ConsumerState<_FriendsPicker> {
     final n = _name.text.trim();
     if (n.isEmpty) return;
     if (_count >= widget.maxFriends) {
-      Toast.show(context, 'Add more guests to split with more people', kind: ToastKind.error);
+      Toast.show(context, 'That’s as many as can join this session', kind: ToastKind.error);
       return;
     }
     setState(() {
@@ -714,7 +767,10 @@ class _FriendsPickerState extends ConsumerState<_FriendsPicker> {
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, 0, AppSpacing.xxl, AppSpacing.md),
-          child: Text('Pick up to ${widget.maxFriends} ${widget.maxFriends == 1 ? 'person' : 'people'} (one per extra seat).', style: AppText.smallMuted),
+          child: Text(
+            'Pick up to ${widget.maxFriends} ${widget.maxFriends == 1 ? 'person' : 'people'}. We add a seat for each if you need more.',
+            style: AppText.smallMuted,
+          ),
         ),
         Expanded(
           child: AsyncView<List<PersonVm>>(
@@ -727,13 +783,12 @@ class _FriendsPickerState extends ConsumerState<_FriendsPicker> {
                 for (final f in list)
                   CheckboxListTile(
                     value: _picked.any((p) => p.profile.id == f.profile.id),
-                    activeColor: AppColors.ink,
                     secondary: Avatar(name: f.profile.fullName, url: f.profile.avatarUrl),
                     title: Text(f.profile.fullName, style: AppText.bodyStrong),
                     subtitle: Text('@${f.profile.username}', style: AppText.caption),
                     onChanged: (v) {
                       if (v == true && _count >= widget.maxFriends) {
-                        Toast.show(context, 'Add more guests to split with more people', kind: ToastKind.error);
+                        Toast.show(context, 'That’s as many as can join this session', kind: ToastKind.error);
                         return;
                       }
                       setState(() => v == true ? _picked.add(f) : _picked.removeWhere((p) => p.profile.id == f.profile.id));
@@ -742,7 +797,7 @@ class _FriendsPickerState extends ConsumerState<_FriendsPicker> {
                 if (list.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(AppSpacing.lg),
-                    child: Text('No friends on Wanderture yet. Add anyone by name below; they’ll get a link.', style: AppText.smallMuted),
+                    child: Text('No friends on Elsewhrr yet. Add anyone by name below; they’ll get a link.', style: AppText.smallMuted),
                   ),
                 const SizedBox(height: AppSpacing.md),
                 Padding(
@@ -752,7 +807,7 @@ class _FriendsPickerState extends ConsumerState<_FriendsPicker> {
                     children: <Widget>[
                       Expanded(
                         child: AppTextField(
-                          label: 'Someone not on Wanderture',
+                          label: 'Someone not on Elsewhrr',
                           controller: _name,
                           hint: 'Their name',
                           textCapitalization: TextCapitalization.words,

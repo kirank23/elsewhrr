@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../core/money.dart';
 import '../../data/repositories/repositories.dart';
 import '../../theme/theme.dart';
@@ -16,6 +17,7 @@ class StarHostScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vm = ref.watch(starHostProvider);
     return AppScaffold(
+      nav: const HostNav(),
       topBar: const TopBar(title: 'Star Host', fallbackRoute: Routes.host),
       body: AsyncView<StarHostVm>(
         value: vm,
@@ -24,35 +26,56 @@ class StarHostScreen extends ConsumerWidget {
         builder: (context, s) {
           final star = s.host.isStarHost;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
             children: <Widget>[
               ContentWidth(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Center(
-                      child: ExcludeSemantics(
-                        child: Container(
-                          width: 112,
-                          height: 112,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: star ? AppColors.gold : AppColors.sunLight,
-                            border: Border.all(color: AppColors.gold, width: 4),
+                    AppCard(
+                      color: AppColors.ink,
+                      shadow: false,
+                      child: Column(
+                        children: <Widget>[
+                          ExcludeSemantics(
+                            child: Container(
+                              width: 96,
+                              height: 96,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: star ? AppColors.sun : AppColors.inkSoft,
+                                border: Border.all(color: AppColors.sun, width: 4),
+                              ),
+                              child: Icon(Icons.star_rounded, size: 56, color: star ? AppColors.ink : AppColors.sun),
+                            ),
                           ),
-                          child: Icon(Icons.star_rounded, size: 64, color: star ? AppColors.onInk : AppColors.gold),
-                        ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            star ? 'You’re a Star Host' : '${(s.overall * 100).round()}% of the way there',
+                            style: AppText.h2.copyWith(color: AppColors.onInk),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            star
+                                ? 'You pay ${Money.formatBps(s.starRateBps)} commission and get a Star badge on every listing.'
+                                : 'Star Hosts pay ${Money.formatBps(s.starRateBps)} instead of ${Money.formatBps(s.currentRateBps)}, get a badge on every listing and rank higher in Explore.',
+                            style: AppText.body.copyWith(color: AppColors.mutedOnInk),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(star ? 'You’re a Star Host' : '${(s.overall * 100).round()}% of the way there', style: AppText.h2, textAlign: TextAlign.center),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      star
-                          ? 'You pay ${Money.formatBps(s.starRateBps)} commission and get a Star badge on every listing.'
-                          : 'Star Hosts pay ${Money.formatBps(s.starRateBps)} instead of ${Money.formatBps(s.currentRateBps)}, get a badge on every listing and rank higher in Explore.',
-                      style: AppText.bodyMuted,
-                      textAlign: TextAlign.center,
+                    const SizedBox(height: AppSpacing.lg),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        Sticker('${Money.formatBps(s.starRateBps)} commission'),
+                        const Sticker('Star badge', color: AppColors.sky, angle: AppTilt.stickerAlt),
+                        const Sticker('Rank higher', color: AppColors.greenLight),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     for (final (i, c) in s.criteria.indexed)
@@ -70,21 +93,20 @@ class StarHostScreen extends ConsumerWidget {
                                     Expanded(child: Text(c.label, style: AppText.bodyStrong)),
                                     Icon(
                                       c.met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                                      color: c.met ? AppColors.success : AppColors.muted,
+                                      color: c.met ? AppColors.green : AppColors.muted,
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
                                 Text('${c.currentLabel} · target ${c.targetLabel}', style: AppText.caption),
-                                const SizedBox(height: AppSpacing.sm),
-                                ProgressBar(value: c.progress.clamp(0, 1), color: c.met ? AppColors.success : AppColors.sun),
+                                if (!c.met) ...<Widget>[const SizedBox(height: AppSpacing.sm), ProgressBar(value: c.progress.clamp(0, 1))],
                               ],
                             ),
                           ),
                         ),
                       ),
                     const SizedBox(height: AppSpacing.md),
-                    const Text('Checked every night. Status is kept for 90 days once earned.', style: AppText.caption, textAlign: TextAlign.center),
+                    const InfoNote('Checked every night. Status is kept for 90 days once earned.'),
                   ],
                 ),
               ),

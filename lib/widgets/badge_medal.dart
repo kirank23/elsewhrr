@@ -177,11 +177,21 @@ class _BadgePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
-    final outer = _hexagon(size, s * 0.02);
+    final outline = math.max(1.5, s * 0.022).clamp(1.5, 3).toDouble();
+    final outer = _hexagon(size, outline);
     final inner = _hexagon(size, s * 0.11);
 
-    // Drop shadow.
-    canvas.drawPath(outer.shift(Offset(0, s * 0.03)), Paint()..color = AppColors.shadowStrong);
+    // Hard ink shadow and outline.
+    final ink = Paint()..color = AppColors.ink;
+    canvas.drawPath(outer.shift(Offset(0, math.min(3, s * 0.05))), ink);
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = AppColors.ink
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = outline * 2,
+    );
     // Rim with a subtle vertical gradient.
     canvas.drawPath(
       outer,

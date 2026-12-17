@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/extensions/host_x.dart';
 import '../../core/result.dart';
 import '../../domain/credits/credit_allocator.dart';
 import '../../domain/pricing/pricing_engine.dart';
@@ -208,7 +209,17 @@ class MockBackend {
     return db.slotDiscounts.firstWhere((d) => d.slotId == slotId && PricingEngine.dealActive(d, t));
   }
 
-  SlotVm slotVm(Slot s) => SlotVm(slot: s, deal: activeDeal(s.id));
+  /// [forUser] (the signed-in user by default) also sees the seats we hold
+  /// for them from the waitlist.
+  SlotVm slotVm(Slot s, {String? forUser}) {
+    final user = forUser ?? meIdOrNull;
+    final offer = user == null ? null : waitlistOffer(user, s.id);
+    return SlotVm(slot: s, deal: activeDeal(s.id), heldForYou: offer?.seats ?? 0, heldForYouUntil: offer?.offerExpiresAt);
+  }
+
+  /// A live waitlist offer, if there is one.
+  Waitlist? waitlistOffer(String userId, String slotId) =>
+      db.waitlist.firstWhere((w) => w.slotId == slotId && w.userId == userId && w.status == WaitlistStatus.offered && w.offerExpiresAt!.isAfter(now));
 
   /// Upcoming bookable sessions (not cancelled, starting after now).
   List<SlotVm> upcomingSlots(String experienceId) {
@@ -263,12 +274,28 @@ class MockBackend {
     return out;
   }
 
+  /// Either of them blocked the other.
+  bool blockedBetween(String a, String b) => db.blocks.contains('$a|$b') || db.blocks.contains('$b|$a');
+
+  /// Mine, my guests' (as a host), or a trip group I'm in.
+  bool canSeeConversation(String id) {
+    final c = db.conversations.get(id);
+    final me = meIdOrNull;
+    if (c == null || me == null) return false;
+    if (c.userId == me || (c.hostId != null && c.hostId == myHost?.id)) return true;
+    final m = db.conversationMembers.get('$id|$me');
+    return m != null && m.leftAt == null;
+  }
+
+  /// What other people see: a host's listing name, never their surname.
+  String publicName(String userId) => db.hosts.firstWhere((h) => h.userId == userId)?.shortName ?? displayName(userId);
+
   String displayName(String userId) => db.profiles.get(userId)?.fullName ?? 'Guest';
 
   ReviewVm reviewVm(Review r) {
     final me = meIdOrNull;
     final author = db.profiles.get(r.userId);
-    final name = r.showName ? (author?.fullName ?? 'Guest') : 'Wanderture guest';
+    final name = r.showName ? (author?.fullName ?? 'Guest') : 'Elsewhrr guest';
     return ReviewVm(
       review: r,
       authorName: name,
@@ -281,7 +308,6 @@ class MockBackend {
     final e = visibleExperience(raw) ?? raw;
     final host = db.hosts.require(e.hostId);
     final reviews = db.reviews.where((r) => r.experienceId == e.id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final me = meIdOrNull;
     final questIds = db.questItems.where((q) => q.experienceId == e.id).map((q) => q.questId).toSet();
     return ExperienceDetailVm(
       experience: e,
@@ -296,8 +322,13 @@ class MockBackend {
       neighbourhoodName: e.neighbourhoodId == null ? null : db.neighbourhoods.get(e.neighbourhoodId!)?.name,
       quests: <Quest>[for (final id in questIds) ?db.quests.get(id)],
       isWishlisted: wishlistIds().contains(e.id),
-      waitlistedSlotIds: me == null ? const <String>{} : db.waitlist.where((w) => w.userId == me).map((w) => w.slotId).toSet(),
     );
+  }
+
+  HostOfferVm? _offer(Booking b) {
+    final c = db.bookingChanges.firstWhere((c) => c.bookingId == b.id && c.byHost && c.appliedAt == null && c.holdExpiresAt != null);
+    if (c == null) return null;
+    return HostOfferVm(slot: db.slots.require(c.toSlotId), until: c.holdExpiresAt!, reason: db.slots.require(c.fromSlotId).cancelReason ?? 'Session cancelled');
   }
 
   BookingDetailVm bookingVm(Booking b) {
@@ -317,6 +348,7 @@ class MockBackend {
       refunds: db.refunds.where((r) => r.bookingId == b.id).toList(),
       promoCode: b.promoCodeId == null ? null : db.promoCodes.get(b.promoCodeId!)?.code,
       hasReview: db.reviews.firstWhere((r) => r.bookingId == b.id) != null,
+      offer: _offer(b),
     );
   }
 

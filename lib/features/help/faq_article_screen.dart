@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -22,6 +23,7 @@ class _FaqArticleScreenState extends ConsumerState<FaqArticleScreen> {
   bool? _voted;
 
   Future<void> _vote(bool helpful) async {
+    if (!await requireSignIn(context, ref, SignInReason.account) || !mounted) return;
     setState(() => _voted = helpful);
     final r = await ref.read(supportRepositoryProvider).vote(widget.articleId, helpful);
     if (!mounted) return;
@@ -33,6 +35,7 @@ class _FaqArticleScreenState extends ConsumerState<FaqArticleScreen> {
   }
 
   Future<void> _chat(String topic) async {
+    if (!await requireSignIn(context, ref, SignInReason.message)) return;
     final r = await ref.read(supportRepositoryProvider).startChat(topic: topic);
     if (!mounted) return;
     r.fold((id) => context.push(Routes.supportChat(id)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
@@ -42,7 +45,7 @@ class _FaqArticleScreenState extends ConsumerState<FaqArticleScreen> {
   Widget build(BuildContext context) {
     final article = ref.watch(faqArticleProvider(widget.articleId));
     return AppScaffold(
-      topBar: const TopBar(title: 'Help', fallbackRoute: Routes.help),
+      topBar: TopBar(title: article.value?.article.title ?? 'Help', kicker: article.value?.article.topic, fallbackRoute: Routes.help),
       body: AsyncView<FaqArticleVm>(
         value: article,
         onRetry: () => ref.invalidate(faqArticleProvider(widget.articleId)),
@@ -57,9 +60,6 @@ class _FaqArticleScreenState extends ConsumerState<FaqArticleScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Text(a.topic.toUpperCase(), style: AppText.overline),
-                    const SizedBox(height: AppSpacing.xs),
-                    Semantics(header: true, child: Text(a.title, style: AppText.h1)),
                     Text('Updated ${a.updatedAt.longDate}', style: AppText.caption),
                     const SizedBox(height: AppSpacing.lg),
                     MarkdownText(a.bodyMd),
@@ -102,7 +102,7 @@ class _FaqArticleScreenState extends ConsumerState<FaqArticleScreen> {
                     ),
                     if (vm.related.isNotEmpty) ...<Widget>[
                       const SizedBox(height: AppSpacing.xl),
-                      RowGroup(
+                      SettingsGroup(
                         title: 'Related',
                         children: <Widget>[
                           for (final r in vm.related)

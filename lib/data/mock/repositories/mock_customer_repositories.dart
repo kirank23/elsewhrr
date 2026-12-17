@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:math';
 
 import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../core/validators.dart';
+import '../../../domain/discovery/mood.dart';
+import '../../../domain/discovery/ranking.dart';
 import '../../../domain/gamification/level_rules.dart';
+import '../../../domain/gamification/streak_rules.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/city_repository.dart';
@@ -36,11 +40,18 @@ class MockProfileRepository extends MockRepo implements ProfileRepository {
       badgeCount: db.userBadges.where((b) => b.userId == id).length,
       tripsCompleted: db.bookingGuests.where((g) => g.userId == id && g.status == GuestStatus.checkedIn).length,
       cityName: p.homeCityId == null ? 'Mumbai' : (db.cities.get(p.homeCityId!)?.name ?? 'Mumbai'),
+      streakMonths: switch (db.streaks.get(id)) {
+        null => 0,
+        final s => StreakRules.displayMonths(
+          StreakState(currentMonths: s.currentMonths, bestMonths: s.bestMonths, lastMonth: s.lastMonth, freezesLeft: s.freezesLeft),
+          now,
+        ),
+      },
     );
   }
 
   @override
-  Stream<MeVm?> watchMe() => watch(<String>{Tables.profiles, Tables.userBadges, Tables.bookingGuests, Tables.levels}, _me);
+  Stream<MeVm?> watchMe() => watch(<String>{Tables.profiles, Tables.userBadges, Tables.bookingGuests, Tables.levels, Tables.streaks}, _me);
 
   @override
   Future<AppResult<Profile>> getProfile(String userId) => run(() => db.profiles.get(userId) ?? (throw const AppFailure.notFound()));
@@ -52,27 +63,32 @@ class MockProfileRepository extends MockRepo implements ProfileRepository {
   });
 
   @override
-  Future<AppResult<Profile>> completeSetup({required String fullName, required String cityId, required List<String> interests}) => run(() async {
-    final err = Validators.name(fullName);
-    if (err != null) throw AppFailure.validation(err);
-    final p = db.profiles.require(me);
-    var username = p.username;
-    if (username.startsWith('wanderer_')) {
-      final base = fullName.trim().toLowerCase().replaceAll(RegExp(r'[^a-z]+'), '.').replaceAll(RegExp(r'^\.+|\.+$'), '');
-      username = base.length < 3 ? username : base;
-      var i = 2;
-      while (db.profiles.firstWhere((x) => x.username == username && x.id != p.id) != null) {
-        username = '$base${i++}';
-      }
-    }
-    final next = p.copyWith(fullName: fullName.trim(), homeCityId: cityId, interests: interests, username: username, updatedAt: now);
-    db.profiles.put(next);
-    db.meta['selected_city:${p.id}'] = cityId;
-    db.markMetaChanged();
-    final s = backend.session;
-    if (s != null) await backend.setSession(s.copyWith(needsProfileSetup: false));
-    return next;
-  });
+  Future<AppResult<Profile>> completeSetup({required String fullName, required String cityId, required List<String> interests, bool dealAlerts = false}) =>
+      run(() async {
+        final err = Validators.name(fullName);
+        if (err != null) throw AppFailure.validation(err);
+        final p = db.profiles.require(me);
+        var username = p.username;
+        if (username.startsWith('wanderer_')) {
+          final base = fullName.trim().toLowerCase().replaceAll(RegExp(r'[^a-z]+'), '.').replaceAll(RegExp(r'^\.+|\.+$'), '');
+          username = base.length < 3 ? username : base;
+          var i = 2;
+          while (db.profiles.firstWhere((x) => x.username == username && x.id != p.id) != null) {
+            username = '$base${i++}';
+          }
+        }
+        final next = p.copyWith(fullName: fullName.trim(), homeCityId: cityId, interests: interests, username: username, updatedAt: now);
+        db.profiles.put(next);
+        final prefs = db.notificationPreferences.get(p.id) ?? NotificationPreference(userId: p.id);
+        db.notificationPreferences.put(prefs.copyWith(deals: dealAlerts));
+        db.consents.put(Consent(userId: p.id, key: 'marketing', granted: dealAlerts, updatedAt: now));
+        db.meta['selected_city:${p.id}'] = cityId;
+        db.markMetaChanged();
+        db.notify(<String>{'city'});
+        final s = backend.session;
+        if (s != null) await backend.setSession(s.copyWith(needsProfileSetup: false));
+        return next;
+      });
 
   @override
   Future<AppResult<Profile>> update({
@@ -174,7 +190,7 @@ class MockProfileRepository extends MockRepo implements ProfileRepository {
   @override
   Stream<NotificationPreference?> watchNotificationPreferences() => watch(<String>{Tables.notificationPreferences}, () {
     final id = backend.meIdOrNull;
-    return id == null ? null : (db.notificationPreferences.get(id) ?? NotificationPreference(userId: id));
+    return id == null ? null : (db.notificationPreferences.get(id) ?? NotificationPreference(userId: id, deals: false));
   });
 
   @override
@@ -198,7 +214,8 @@ class MockCityRepository extends MockRepo implements CityRepository {
     final id = backend.meIdOrNull;
     final chosen = id == null ? db.meta['selected_city'] : (db.meta['selected_city:$id'] ?? db.profiles.get(id)?.homeCityId);
     final city = chosen is String ? db.cities.get(chosen) : null;
-    return city ?? (db.cities.where((c) => c.isLive)..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))).first;
+    if (city != null && city.isLive) return city;
+    return (db.cities.where((c) => c.isLive)..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))).first;
   }
 
   @override
@@ -309,77 +326,260 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     return out;
   }
 
-  @override
-  Future<AppResult<HomeFeed>> homeFeed(String cityId) => run(() {
-    final city = db.cities.require(cityId);
+  // ------------------------------------------------------------ discover()
+
+  /// Friday 6 pm to Sunday midnight (IST), from now when it has started.
+  (DateTime, DateTime) _nearWeekend() {
+    final (_, to) = _weekend();
+    final from = to.subtract(const Duration(hours: 54));
+    return (from.isBefore(now) ? now : from, to);
+  }
+
+  /// Personal suggestions need an account and the privacy switch on.
+  ViewerSignals _viewer() {
+    final me = backend.meIdOrNull;
+    if (me == null || !(db.consents.firstWhere((c) => c.userId == me && c.key == 'personalised_recommendations')?.granted ?? true)) {
+      return const ViewerSignals();
+    }
+    String? category(String experienceId) => db.experiences.get(experienceId)?.categoryId;
+    return ViewerSignals(
+      interests: <String>{...?db.profiles.get(me)?.interests},
+      affinity: ViewerSignals.affinityOf(
+        bookings: <(String, DateTime)>[
+          for (final b in db.bookings.where((b) => b.userId == me && (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed)))
+            if (category(b.experienceId) case final c?) (c, b.createdAt),
+        ],
+        saves: <(String, DateTime)>[
+          for (final w in db.wishlists.where((w) => w.userId == me))
+            if (category(w.experienceId) case final c?) (c, w.createdAt),
+        ],
+        now: now,
+      ),
+    );
+  }
+
+  Map<String, ListingSignals> _signals((double, double)? position) {
+    final monthAgo = now.subtract(const Duration(days: 30));
+    final soon = now.add(const Duration(days: 14));
+    final booked = <String, int>{};
+    for (final b in db.bookings.where((b) => b.createdAt.isAfter(monthAgo) && (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed))) {
+      booked[b.experienceId] = (booked[b.experienceId] ?? 0) + 1;
+    }
+    final saved = <String, int>{};
+    for (final w in db.wishlists.where((w) => w.createdAt.isAfter(monthAgo))) {
+      saved[w.experienceId] = (saved[w.experienceId] ?? 0) + 1;
+    }
+    final seats = <String, int>{};
+    for (final s in db.slots.where((s) => s.status == SlotStatus.open && s.startsAt.isAfter(now) && s.startsAt.isBefore(soon))) {
+      seats[s.experienceId] = (seats[s.experienceId] ?? 0) + max(0, s.capacity - s.seatsBooked - s.seatsHeld);
+    }
+    return <String, ListingSignals>{
+      for (final e in backend.visibleExperiences())
+        e.id: () {
+          final h = db.hosts.require(e.hostId);
+          return ListingSignals(
+            id: e.id,
+            hostId: e.hostId,
+            categoryId: e.categoryId,
+            createdAt: e.createdAt,
+            ratingAvg: e.ratingAvg,
+            ratingCount: e.ratingCount,
+            bookings30d: booked[e.id] ?? 0,
+            saves30d: saved[e.id] ?? 0,
+            cancellationBps: h.cancellationRateBps,
+            responseMinutes: h.responseMinutesAvg,
+            isStarHost: h.isStarHost,
+            seats14d: seats[e.id] ?? 0,
+            km: position == null ? null : DiscoveryRanking.kmBetween(position.$1, position.$2, e.meetingLat, e.meetingLng),
+          );
+        }(),
+    };
+  }
+
+  DiscoverPage _discover(DiscoverRequest r, {String? cursor, int limit = RankingWeights.pageSize}) {
     final wl = backend.wishlistIds();
     final friends = _friendIds();
-    final visible = backend.visibleExperiences(cityId: cityId);
-    final (wkFrom, wkTo) = _weekend();
-    final weekend = <ExperienceCardVm>[
-      for (final e in visible)
-        if (_firstOpenIn(e.id, wkFrom, wkTo) case final s?) _card(e, slot: s, wishlist: wl, friends: friends),
-    ]..sort((a, b) => b.experience.ratingAvg.compareTo(a.experience.ratingAvg));
-    final deals = _deals(cityId, now, now.add(const Duration(hours: 72)));
-    final group = <ExperienceCardVm>[
-      for (final e in visible)
-        if (e.tags.contains('group event') && backend.nextOpenSlot(e.id) != null) _card(e, wishlist: wl, friends: friends),
+    final myHostId = backend.myHost?.id;
+    final viewer = _viewer();
+    final signals = _signals(r.position);
+    final quests = <QuestProgressVm>[
+      if (r.rail == DiscoverRail.quest)
+        for (final q in _activeQuests(r.cityId))
+          if (r.questId == null || q.id == r.questId) backend.questVm(q, backend.meIdOrNull),
     ];
+    final questIds = <String>{
+      for (final q in quests)
+        if (!q.isComplete)
+          for (final e in q.items)
+            if (!q.completedIds.contains(e.id)) e.id,
+    };
+    final (wkFrom, wkTo) = _nearWeekend();
+
+    final cards = <String, ExperienceCardVm>{};
+    for (final e in backend.visibleExperiences(cityId: r.cityId)) {
+      // Nobody is shown their own listing.
+      if (e.hostId == myHostId) continue;
+      final s = signals[e.id]!;
+      if (r.rail == DiscoverRail.trending && s.bookings30d == 0) continue;
+      if (r.rail == DiscoverRail.quest && !questIds.contains(e.id)) continue;
+      var f = r.filters.copyWith(text: '');
+      if (r.rail == DiscoverRail.nearWeekend) {
+        if (s.km != null && s.km! > RankingWeights.nearKm) continue;
+        final from = f.from == null || f.from!.isBefore(wkFrom) ? wkFrom : f.from!;
+        final to = f.to == null || f.to!.isAfter(wkTo) ? wkTo : f.to!;
+        f = f.copyWith(from: () => from, to: () => to);
+      }
+      final card = _match(e, f, wl, friends);
+      if (card != null) cards[e.id] = card;
+    }
+
+    final ranked = DiscoveryRanking.rank(
+      r.rail,
+      <ListingSignals>[for (final id in cards.keys) signals[id]!],
+      base: DiscoveryRanking.baseScores(signals.values, now),
+      viewer: viewer,
+      now: now,
+    );
+    if (r.sort != DiscoverSort.recommended) {
+      double key(RankedListing x) => switch (r.sort) {
+        DiscoverSort.nearest => -(signals[x.id]!.km ?? 1e6),
+        DiscoverSort.price => -cards[x.id]!.pricePaise.toDouble(),
+        DiscoverSort.rating => cards[x.id]!.experience.ratingAvg,
+        DiscoverSort.recommended => x.score,
+      };
+      final sorted = <RankedListing>[for (final x in ranked) RankedListing(x.id, key(x), x.reason)]
+        ..sort((a, b) => b.score != a.score ? b.score.compareTo(a.score) : b.id.compareTo(a.id));
+      ranked
+        ..clear()
+        ..addAll(sorted);
+    }
+    final (page, next) = DiscoveryRanking.page(ranked, cursor: cursor, limit: limit);
+    DiscoverItem item(ExperienceCardVm card, String? reason) => DiscoverItem(
+      card: card,
+      reason: reason,
+      distanceKm: signals[card.experience.id]!.km,
+      neighbourhood: card.experience.neighbourhoodId == null ? null : db.neighbourhoods.get(card.experience.neighbourhoodId!)?.name,
+    );
+
+    SponsoredItem? sponsored;
+    if (r.rail == DiscoverRail.forYou) {
+      final shown = <String>{for (final x in page) x.id};
+      // Ads follow the filters too, and never repeat a card on the page.
+      final ad = db.sponsoredPlacements.firstWhere(
+        (p) =>
+            p.isActive &&
+            p.cityId == r.cityId &&
+            p.rails.contains('for_you') &&
+            !p.startsAt.isAfter(now) &&
+            p.endsAt.isAfter(now) &&
+            cards.containsKey(p.experienceId) &&
+            !shown.contains(p.experienceId),
+      );
+      if (ad != null) sponsored = SponsoredItem(placementId: ad.id, label: ad.label, item: item(cards[ad.experienceId]!, null));
+    }
+    return DiscoverPage(items: <DiscoverItem>[for (final x in page) item(cards[x.id]!, x.reason)], nextCursor: next, sponsored: sponsored);
+  }
+
+  @override
+  Future<AppResult<DiscoverPage>> discover(DiscoverRequest request, {String? cursor}) => run(() => _discover(request, cursor: cursor));
+
+  List<Quest> _activeQuests(String cityId) =>
+      db.quests.where((q) => q.cityId == cityId && q.isActive && q.endsAt.isAfter(now) && !q.startsAt.isAfter(now)).toList();
+
+  /// This month so far, or last month when nothing has happened yet.
+  WrappedVm? _wrapped() {
     final me = backend.meIdOrNull;
-    final interests = me == null ? const <String>[] : (db.profiles.get(me)?.interests ?? const <String>[]);
-    final done = me == null ? const <String>{} : db.bookings.where((b) => b.userId == me).map((b) => b.experienceId).toSet();
-    double score(Experience e) => e.ratingAvg + (interests.contains(e.categoryId) ? 1 : 0) - (done.contains(e.id) ? 2 : 0) + (e.ratingCount / 1000);
-    final recommended = (visible.where((e) => backend.nextOpenSlot(e.id) != null).toList()..sort((a, b) => score(b).compareTo(score(a))))
-        .take(10)
-        .map((e) => _card(e, wishlist: wl, friends: friends))
-        .toList();
-    QuestProgressVm? quest;
-    final quests = db.quests.where((q) => q.cityId == cityId && q.isActive && q.endsAt.isAfter(now) && !q.startsAt.isAfter(now));
-    final vms = quests.map((q) => backend.questVm(q, me)).toList()
-      ..sort((a, b) {
-        final ac = a.isComplete ? 1 : 0;
-        final bc = b.isComplete ? 1 : 0;
-        if (ac != bc) return ac.compareTo(bc);
-        return b.fraction.compareTo(a.fraction);
-      });
-    if (vms.isNotEmpty && !vms.first.isComplete) quest = vms.first;
+    if (me == null) return null;
+    final ist = now.ist;
+    for (final start in <DateTime>[fromIst(ist.year, ist.month, 1), fromIst(ist.year, ist.month - 1, 1)]) {
+      final end = fromIst(start.ist.year, start.ist.month + 1, 1);
+      final trips = <(DateTime, String?)>[
+        for (final b in db.bookings.where((b) => b.userId == me && b.status == BookingStatus.completed))
+          if (db.slots.require(b.slotId).startsAt case final at when !at.isBefore(start) && at.isBefore(end))
+            (at, db.experiences.get(b.experienceId)?.neighbourhoodId),
+      ];
+      if (trips.isEmpty) continue;
+      return WrappedVm(
+        month: start,
+        trips: trips.length,
+        neighbourhoods: <String>{for (final t in trips) ?t.$2}.length,
+        sunrises: trips.where((t) => t.$1.ist.hour >= 4 && t.$1.ist.hour < 7).length,
+      );
+    }
+    return null;
+  }
+
+  @override
+  Future<AppResult<HomeFeed>> homeFeed(String cityId) => run(() {
+    DiscoverPage row(DiscoverRail rail, {int limit = 10, String? questId, ExperienceQuery filters = const ExperienceQuery()}) => _discover(
+      DiscoverRequest(rail: rail, cityId: cityId, questId: questId, filters: filters),
+      limit: limit,
+    );
+    final personalised = !_viewer().isEmpty;
+    final me = backend.meIdOrNull;
+    final quest = (_activeQuests(
+      cityId,
+    ).map((q) => backend.questVm(q, me)).where((q) => !q.isComplete).toList()..sort((a, b) => b.fraction.compareTo(a.fraction))).firstOrNull;
+    final questCount = quest == null ? 0 : row(DiscoverRail.quest, questId: quest.quest.id, limit: RankingWeights.pageSizeMax).items.length;
+    final mystery = backend.visibleExperiences(cityId: cityId).where((e) => e.isMystery).firstOrNull;
+    final friends = _friendIds();
+    final monthAgo = now.subtract(const Duration(days: 30));
     return HomeFeed(
-      city: city,
-      categories: _categories(),
-      thisWeekend: weekend.take(10).toList(),
-      deals: deals,
-      groupEvents: group,
-      recommended: recommended,
-      activeQuest: quest,
+      city: db.cities.require(cityId),
+      weekend: <WeekendCardVm>[
+        for (final i in row(DiscoverRail.nearWeekend, limit: RankingWeights.pageSizeMax).items)
+          // The mystery has its own card.
+          if (!i.card.experience.isMystery)
+            WeekendCardVm(card: i.card, going: _going(i.card.nextSlot!.slot, friends), isNew: i.card.experience.createdAt.isAfter(monthAgo)),
+      ],
+      picked: row(personalised ? DiscoverRail.forYou : DiscoverRail.trending).items,
+      personalised: personalised,
+      budget: row(DiscoverRail.forYou, filters: const ExperienceQuery(maxPricePaise: Mood.budgetPaise - 1)).items,
+      hasDeals: _deals(cityId, now, now.add(const Duration(hours: 72))).isNotEmpty,
+      activeQuest: questCount == 0 ? null : quest,
+      questCount: questCount,
+      mystery: mystery == null ? null : _mystery(mystery),
+      wrapped: _wrapped(),
     );
   });
+
+  GoingVm _going(Slot slot, Set<String> friends) {
+    final bookings = db.bookings.where((b) => b.slotId == slot.id && b.status == BookingStatus.confirmed).toList();
+    final ids = <String>{for (final b in bookings) b.id};
+    return GoingVm(
+      total: slot.seatsBooked,
+      solo: bookings.where((b) => b.guests == 1).length,
+      friends: <String>{
+        for (final g in db.bookingGuests.where((g) => ids.contains(g.bookingId) && friends.contains(g.userId)))
+          if (db.profiles.get(g.userId!)?.friendsCanSeeTrips ?? false) backend.displayName(g.userId!),
+      }.toList(),
+    );
+  }
+
+  /// The card with the session that fits [q], or null when [e] doesn't match.
+  ExperienceCardVm? _match(Experience e, ExperienceQuery q, Set<String> wl, Set<String> friends) {
+    if (q.categoryIds.isNotEmpty && !q.categoryIds.contains(e.categoryId)) return null;
+    if (q.difficulties.isNotEmpty && !q.difficulties.contains(e.difficulty)) return null;
+    if (q.beginnerOnly && !e.beginnerFriendly) return null;
+    if (q.soloOnly && !e.goodForSolo) return null;
+    final words = q.text.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isNotEmpty) {
+      final hay =
+          '${e.title} ${e.summary} ${e.tags.join(' ')} ${db.categories.get(e.categoryId)?.name ?? ''} ${e.neighbourhoodId == null ? '' : db.neighbourhoods.get(e.neighbourhoodId!)?.name ?? ''} ${db.hosts.get(e.hostId)?.displayName ?? ''}'
+              .toLowerCase();
+      if (!words.every(hay.contains)) return null;
+    }
+    final slot = _firstOpenIn(e.id, q.from ?? now, q.to ?? now.add(const Duration(days: 60)), dealOnly: q.dealsOnly);
+    if ((q.from != null || q.to != null || q.dealsOnly) && slot == null) return null;
+    final card = _card(e, slot: slot, wishlist: wl, friends: friends);
+    return q.maxPricePaise != null && card.pricePaise > q.maxPricePaise! ? null : card;
+  }
 
   @override
   Future<AppResult<List<ExperienceCardVm>>> search(ExperienceQuery q) => run(() {
     final wl = backend.wishlistIds();
     final friends = _friendIds();
-    final text = q.text.trim().toLowerCase();
-    final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final out = <ExperienceCardVm>[];
-    for (final e in backend.visibleExperiences(cityId: q.cityId)) {
-      if (q.categoryIds.isNotEmpty && !q.categoryIds.contains(e.categoryId)) continue;
-      if (q.difficulties.isNotEmpty && !q.difficulties.contains(e.difficulty)) continue;
-      if (q.beginnerOnly && !e.beginnerFriendly) continue;
-      if (q.soloOnly && !e.goodForSolo) continue;
-      if (words.isNotEmpty) {
-        final hay =
-            '${e.title} ${e.summary} ${e.tags.join(' ')} ${db.categories.get(e.categoryId)?.name ?? ''} ${e.neighbourhoodId == null ? '' : db.neighbourhoods.get(e.neighbourhoodId!)?.name ?? ''} ${db.hosts.get(e.hostId)?.displayName ?? ''}'
-                .toLowerCase();
-        if (!words.every(hay.contains)) continue;
-      }
-      final from = q.from ?? now;
-      final to = q.to ?? now.add(const Duration(days: 60));
-      final slot = _firstOpenIn(e.id, from, to, dealOnly: q.dealsOnly);
-      if ((q.from != null || q.to != null || q.dealsOnly) && slot == null) continue;
-      final card = _card(e, slot: slot, wishlist: wl, friends: friends);
-      if (q.maxPricePaise != null && card.pricePaise > q.maxPricePaise!) continue;
-      out.add(card);
-    }
+    final out = <ExperienceCardVm>[for (final e in backend.visibleExperiences(cityId: q.cityId)) ?_match(e, q, wl, friends)];
     int soon(ExperienceCardVm c) => c.nextSlot?.slot.startsAt.millisecondsSinceEpoch ?? 1 << 52;
     switch (q.sort) {
       case ExperienceSort.recommended:
@@ -440,14 +640,19 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
   });
 
   @override
-  Future<AppResult<MysteryVm>> mystery(String cityId) => run(() {
-    final e = backend
-        .visibleExperiences(cityId: cityId)
-        .firstWhere(
-          (e) => e.isMystery,
-          orElse: () =>
-              backend.visibleExperiences().firstWhere((e) => e.isMystery, orElse: () => throw const AppFailure.notFound('No mystery experience this week.')),
-        );
+  Future<AppResult<MysteryVm>> mystery(String cityId) => run(
+    () => _mystery(
+      backend
+          .visibleExperiences(cityId: cityId)
+          .firstWhere(
+            (e) => e.isMystery,
+            orElse: () =>
+                backend.visibleExperiences().firstWhere((e) => e.isMystery, orElse: () => throw const AppFailure.notFound('No mystery experience this week.')),
+          ),
+    ),
+  );
+
+  MysteryVm _mystery(Experience e) {
     final me = backend.meIdOrNull;
     final booking = me == null
         ? null
@@ -467,7 +672,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       revealed: booking != null && !now.isBefore(revealAt),
       bookingCode: booking?.code,
     );
-  });
+  }
 
   @override
   Future<AppResult<List<String>>> popularSearches(String cityId) =>
@@ -514,21 +719,20 @@ class MockSlotRepository extends MockRepo implements SlotRepository {
   MockSlotRepository(super.backend, super.fns);
 
   @override
-  Stream<List<SlotVm>> watchSlots(String experienceId) => watch(<String>{Tables.slots, Tables.slotDiscounts}, () => backend.upcomingSlots(experienceId));
+  Stream<List<SlotVm>> watchSlots(String experienceId) =>
+      watch(<String>{Tables.slots, Tables.slotDiscounts, Tables.waitlist}, () => backend.upcomingSlots(experienceId));
 
   @override
-  Future<AppResult<void>> joinWaitlist(String slotId, int seats) => run(() {
-    if (seats < 1) throw const AppFailure.validation('Choose at least 1 seat.');
-    final existing = db.waitlist.firstWhere((w) => w.slotId == slotId && w.userId == me);
-    if (existing != null) {
-      db.waitlist.put(existing.copyWith(seats: seats));
-      return;
-    }
-    db.waitlist.put(Waitlist(id: Ids.uuid(), slotId: slotId, userId: me, seats: seats, createdAt: now));
+  Stream<Map<String, Waitlist>> watchWaitlist() => watch(<String>{Tables.waitlist}, () {
+    final id = backend.meIdOrNull;
+    return <String, Waitlist>{for (final w in db.waitlist.where((w) => w.userId == id && w.status == WaitlistStatus.waiting)) w.slotId: w};
   });
 
   @override
-  Future<AppResult<void>> leaveWaitlist(String slotId) => run(() => db.waitlist.removeWhere((w) => w.slotId == slotId && w.userId == me));
+  Future<AppResult<void>> joinWaitlist(String slotId, int seats) => tx(() => fns.waitlist.join(me, slotId, seats));
+
+  @override
+  Future<AppResult<void>> leaveWaitlist(String slotId) => tx(() => fns.waitlist.leave(me, slotId));
 }
 
 // ----------------------------------------------------------------- wishlist
@@ -560,6 +764,12 @@ class MockWishlistRepository extends MockRepo implements WishlistRepository {
       return false;
     }
     db.wishlists.put(Wishlist(userId: me, experienceId: experienceId, createdAt: now));
+    return true;
+  }, latency: false);
+
+  @override
+  Future<AppResult<bool>> add(String experienceId) => run(() {
+    if (!db.wishlists.contains('$me|$experienceId')) db.wishlists.put(Wishlist(userId: me, experienceId: experienceId, createdAt: now));
     return true;
   }, latency: false);
 }

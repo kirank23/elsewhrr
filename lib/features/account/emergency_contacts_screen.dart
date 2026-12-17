@@ -21,6 +21,8 @@ class EmergencyContactsScreen extends ConsumerWidget {
     if (ok == true && context.mounted) Toast.show(context, 'Contact added', kind: ToastKind.success);
   }
 
+  static String _masked(String phone) => phone.length < 5 ? phone : '••••• •${phone.substring(phone.length - 4)}';
+
   Future<void> _remove(BuildContext context, WidgetRef ref, EmergencyContact c) async {
     final ok = await ConfirmDialog.show(
       context,
@@ -52,9 +54,21 @@ class EmergencyContactsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  const Text(
-                    'When you tap SOS on trip day, we call 112 and text these people your live location. They can also get your meeting point and time.',
-                    style: AppText.bodyMuted,
+                  AppCard(
+                    color: AppColors.danger,
+                    pop: true,
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.sos_rounded, color: AppColors.onInk, size: AppSizes.iconXl),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            'On trip day, SOS lets you call 112 and text these people your live location. They can also get your meeting point and time.',
+                            style: AppText.small.copyWith(color: AppColors.onInk),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   if (list.isEmpty)
@@ -79,7 +93,7 @@ class EmergencyContactsScreen extends ConsumerWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(c.name, style: AppText.bodyStrong),
-                                      Text(<String>[?c.relation, c.phoneE164].join(' · '), style: AppText.caption),
+                                      Text(<String>[?c.relation, _masked(c.phoneE164)].join(' · '), style: AppText.caption),
                                     ],
                                   ),
                                 ),
@@ -96,11 +110,10 @@ class EmergencyContactsScreen extends ConsumerWidget {
                       ),
                     ),
                   const SizedBox(height: AppSpacing.md),
-                  AppButton.secondary(
-                    label: list.length >= max ? 'You’ve added 3 contacts' : 'Add a contact',
-                    icon: Icons.person_add_alt_1_rounded,
-                    onPressed: list.length >= max ? null : () => _add(context, ref),
-                  ),
+                  if (list.length < max)
+                    DashedAddButton(label: 'Add a contact', onTap: () => _add(context, ref))
+                  else
+                    const Text('You’ve added 3 contacts, the most you can have.', style: AppText.caption, textAlign: TextAlign.center),
                 ],
               ),
             ),

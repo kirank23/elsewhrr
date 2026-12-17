@@ -1,13 +1,13 @@
-import 'package:experiences/app/app.dart';
-import 'package:experiences/app/routes.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/data/providers.dart';
-import 'package:experiences/features/demo/demo_controls_screen.dart';
-import 'package:experiences/features/discover/experience_details_screen.dart';
-import 'package:experiences/features/states/force_update_screen.dart';
-import 'package:experiences/features/states/maintenance_screen.dart';
-import 'package:experiences/features/states/not_found_screen.dart';
-import 'package:experiences/widgets/widgets.dart';
+import 'package:elsewhrr/app/app.dart';
+import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/data/providers.dart';
+import 'package:elsewhrr/features/demo/demo_controls_screen.dart';
+import 'package:elsewhrr/features/discover/experience_details_screen.dart';
+import 'package:elsewhrr/features/states/force_update_screen.dart';
+import 'package:elsewhrr/features/states/maintenance_screen.dart';
+import 'package:elsewhrr/features/states/not_found_screen.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +24,7 @@ void main() {
     await tester.pump(Duration(milliseconds: ms));
   }
 
-  DemoRepository demoOf(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(WandertureApp))).read(demoRepositoryProvider);
+  DemoRepository demoOf(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(ElsewhrrApp))).read(demoRepositoryProvider);
 
   Future<void> tapText(WidgetTester tester, String text) async {
     final f = find.text(text).last;
@@ -80,6 +80,8 @@ void main() {
     await tester.runAsync(() => demo.setFaults(demo.faults.copyWith(maintenance: true)));
     expect(await h.visit(Routes.trips), Routes.maintenance);
     expect(find.byType(MaintenanceScreen), findsOneWidget);
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.pump();
     await tester.runAsync(() => demo.setFaults(demo.faults.copyWith(maintenance: false)));
     await tester.tap(find.text('Try again'));
     await settle(tester, 800);
@@ -92,6 +94,8 @@ void main() {
     await tester.runAsync(() => demo.setFaults(demo.faults.copyWith(forceUpdate: true)));
     expect(await h.visit(Routes.explore), Routes.forceUpdate);
     expect(find.byType(ForceUpdateScreen), findsOneWidget);
+    await tester.ensureVisible(find.text('Update now'));
+    await tester.pump();
     await tester.tap(find.text('Update now'));
     await tester.pump(const Duration(milliseconds: 1600));
     await settle(tester);
@@ -109,16 +113,16 @@ void main() {
 
   testWidgets('Deep links open the right screen', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(430, 932));
-    expect(await h.visit('wanderture://experience/koli-village-sunrise-walk'), '/experience/koli-village-sunrise-walk');
+    expect(await h.visit('elsewhrr://experience/koli-village-sunrise-walk'), '/experience/koli-village-sunrise-walk');
     expect(find.byType(ExperienceDetailsScreen), findsOneWidget);
-    expect(await h.visit('https://wanderture.in/explore'), Routes.explore);
+    expect(await h.visit('https://elsewhrr.com/explore'), Routes.explore);
   });
 
   test('Routes.fromDeepLink maps app and web links', () {
-    expect(Routes.fromDeepLink('wanderture://experience/koli-village-sunrise-walk'), '/experience/koli-village-sunrise-walk');
-    expect(Routes.fromDeepLink('wanderture://booking/WT-ABC123'), '/booking/WT-ABC123');
-    expect(Routes.fromDeepLink('https://wanderture.in/pay/tok123'), '/pay/tok123');
-    expect(Routes.fromDeepLink('https://wanderture.in/search?q=trek'), '/search?q=trek');
+    expect(Routes.fromDeepLink('elsewhrr://experience/koli-village-sunrise-walk'), '/experience/koli-village-sunrise-walk');
+    expect(Routes.fromDeepLink('elsewhrr://booking/EL-ABC123'), '/booking/EL-ABC123');
+    expect(Routes.fromDeepLink('https://elsewhrr.com/pay/tok123'), '/pay/tok123');
+    expect(Routes.fromDeepLink('https://elsewhrr.com/search?q=trek'), '/search?q=trek');
     expect(Routes.fromDeepLink('passport'), '/passport');
   });
 

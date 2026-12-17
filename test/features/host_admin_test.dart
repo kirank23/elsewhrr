@@ -1,12 +1,12 @@
-import 'package:experiences/app/routes.dart';
-import 'package:experiences/core/clock.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/data/models/models.dart';
-import 'package:experiences/features/admin/admin_commission_screen.dart';
-import 'package:experiences/widgets/widgets.dart';
+import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/core/clock.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/data/models/models.dart';
+import 'package:elsewhrr/features/admin/admin_commission_screen.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,14 +41,18 @@ List<String> hostLocations(MockBackend b) {
   final (slot, _) = upcomingGuest(b);
   return <String>[
     Routes.host,
+    Routes.hostCalendar,
     Routes.hostListings,
     Routes.hostEarnings,
     Routes.hostCommission,
     Routes.starHost,
     Routes.fillSeats,
     Routes.hostNextSteps,
+    Routes.hostReviews,
+    Routes.hostPayout,
+    Routes.cancelSession(slot.id),
     Routes.newListing,
-    Routes.editListing(exps.first.id),
+    for (var step = 1; step <= 4; step++) Routes.editListing(exps.first.id, step: step),
     Routes.calendar(exps.first.id),
     Routes.checkIn(slot.id),
   ];
@@ -118,9 +122,11 @@ void main() {
     final h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: true, size: const Size(430, 932));
     await h.visit(Routes.host);
     await settle(tester);
-    expect(find.text('Earned this month'), findsOneWidget);
-    expect(find.textContaining('commission'), findsWidgets);
-    expect(find.text('Next session'), findsOneWidget);
+    expect(find.text('YOU EARNED IN DECEMBER'), findsOneWidget);
+    expect(find.text('after fees and GST'), findsOneWidget);
+    expect(find.text('NEXT UP'), findsOneWidget);
+    await tapText(tester, 'Listings');
+    expect(find.text('Koli village evening walk'), findsOneWidget);
   });
 
   testWidgets('Check-in: Simulate scan checks the next guest in', (tester) async {
@@ -142,8 +148,9 @@ void main() {
 
   testWidgets('AI listing writer fills the title from rough notes', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: true, size: const Size(430, 932));
-    await h.visit(Routes.newListing);
+    await h.visit(Routes.editListing(h.backend.db.experiences.firstWhere((e) => e.slug == 'worli-fort-heritage-walk')!.id));
     await settle(tester);
+    expect(find.textContaining('STEP 2 OF 4'), findsOneWidget, reason: 'a draft opens where the host left off');
     await tester.enterText(
       find.byType(TextField).first,
       'Three hour sunrise walk through Worli Koliwada with fish market, tea with a Koli family and a boat ride.',
@@ -169,7 +176,7 @@ void main() {
     await tester.ensureVisible(rows.first);
     await tester.tap(rows.first);
     await settle(tester);
-    final publish = find.textContaining('Publish');
+    final publish = find.textContaining('Start ');
     if (find.text('You earn per seat', skipOffstage: false).evaluate().isNotEmpty) {
       expect(publish, findsOneWidget);
       await tester.tap(publish);
@@ -213,7 +220,7 @@ void main() {
     for (final l in adminLocations(h.backend)) {
       await h.visit(l);
       expect(find.byType(ErrorState), findsNothing, reason: l);
-      expect(find.text('Wanderture admin'), findsOneWidget, reason: 'sidebar on $l');
+      expect(find.text('Elsewhrr admin'), findsOneWidget, reason: 'sidebar on $l');
     }
   });
 

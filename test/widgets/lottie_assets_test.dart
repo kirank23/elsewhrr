@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:experiences/widgets/app_lottie.dart';
+import 'package:elsewhrr/widgets/app_lottie.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart';
 

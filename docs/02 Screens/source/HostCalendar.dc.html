@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host: calendar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:880px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 20px">
+<div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">DECEMBER</div>
+<h1 class="bg" style="margin:4px 0 0;font-size:36px;line-height:1;font-weight:800">Your <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">calendar</span></h1>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px"><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><button onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="{{d.style}}"><span style="display:block;font-size:11px;font-weight:700">{{d.dow}}</span><span class="bg" style="display:block;font-size:20px;font-weight:800">{{d.n}}</span><span style="display:block;width:6px;height:6px;border-radius:3px;margin:3px auto 0;background:{{d.dot}}"></span></button></sc-for></div>
+</div>
+<div style="padding:18px 20px 0"><span class="bg" style="font-size:22px;font-weight:800">{{label}}</span></div>
+<sc-if value="{{hasSlots}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:10px;padding:12px 20px 0">
+<a href="HostCheckIn.dc.html" style="display:flex;gap:12px;align-items:center;padding:14px;border-radius:22px;background:#FFFFFF;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726;color:#0E1726"><span style="width:6px;align-self:stretch;border-radius:3px;background:#FFC233"></span><span style="flex:1"><span style="display:block;font-size:12px;color:#556070">6:00 am · 3 hrs</span><span class="bg" style="display:block;font-size:17px;font-weight:800;margin-top:2px">Koli village sunrise walk</span></span><span class="bg" style="font-size:18px;font-weight:800">7 / 12</span></a>
+<a href="HostCancelSession.dc.html" style="display:block;text-align:right;margin-top:-4px;font-size:13px;font-weight:700;color:#B42318">Cancel this session</a>
+<a href="FillSeats.dc.html" style="display:flex;gap:12px;align-items:center;padding:14px;border-radius:22px;background:#FFFFFF;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726;color:#0E1726"><span style="width:6px;align-self:stretch;border-radius:3px;background:#FF6B3D"></span><span style="flex:1"><span style="display:block;font-size:12px;color:#556070">4:30 pm · 2 hrs</span><span class="bg" style="display:block;font-size:17px;font-weight:800;margin-top:2px">Koli village evening walk</span></span><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#FF6B3D;color:#FFFFFF;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(3deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">DEAL 20% OFF</span></a>
+</div></sc-if>
+<sc-if value="{{noSlots}}" hint-placeholder-val="{{ false }}"><div style="margin:12px 20px 0;padding:22px;border-radius:22px;border:2px dashed #0E1726;text-align:center;font-size:14px;color:#556070">No sessions this day yet.</div></sc-if>
+<button style="margin:12px 20px 0;width:350px;height:50px;border-radius:25px;border:2px dashed #0E1726;background:#FFFFFF;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add a slot on {{short}}</button><div style="margin:14px 20px 0"><div style="margin-top:10px;padding:2px 16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06)"><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEF1F6"><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Repeat every Saturday</span></span><button role="switch" aria-label="Repeat every Saturday" aria-checked="{{rep}}" onClick="{{repTap}}" style="{{repTrack}}"><span style="{{repKnob}}"></span></button></div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEF1F6"><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Block this day</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px">Guests can't book; existing bookings stay</span></span><button role="switch" aria-label="Block this day" aria-checked="{{blk}}" onClick="{{blkTap}}" style="{{blkTrack}}"><span style="{{blkKnob}}"></span></button></div><a href="FillSeats.dc.html" style="display:flex;align-items:center;gap:12px;padding:12px 0;color:#0E1726;border-bottom:1px solid #EEF1F6"><span style="width:40px;height:40px;border-radius:14px;background:#FF6B3D;border:2px solid #0E1726;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Fill empty seats with a deal</span></span><span style="font-size:13px;font-weight:700;color:#556070"></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556070" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div></div><nav aria-label="Host" style="position:absolute;left:20px;right:20px;bottom:22px;height:68px;border-radius:34px;background:#0E1726;box-shadow:0 10px 30px rgba(14,23,38,0.25);display:flex;align-items:center;justify-content:space-between;padding:0 8px"><a href="HostDashboard.dc.html" aria-label="Today" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#C9D3E3"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg></a><a href="HostCalendar.dc.html" style="height:52px;padding:0 18px;border-radius:26px;background:#FFC233;color:#0E1726;border:2px solid #FFFFFF;box-sizing:border-box;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendar</a><a href="HostMessages.dc.html" aria-label="Inbox" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#C9D3E3"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></a><a href="HostEarnings.dc.html" aria-label="Earnings" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#C9D3E3"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":880}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { d: 20, rep: true, blk: false }; }
+  renderVals() {
+    const busy = [18, 20, 21];
+    const on = 'height:68px;border-radius:16px;border:2px solid #0E1726;background:#FFC233;box-shadow:0 3px 0 #0E1726;padding:0';
+    const off = 'height:68px;border-radius:16px;border:2px solid #D9E0EA;background:#FFFFFF;padding:0';
+    const dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const d = this.state.d;
+    const o = { days: [15, 16, 17, 18, 19, 20, 21].map((n, i) => ({ dow: dows[i], n, on: d === n, style: d === n ? on : off, dot: busy.includes(n) ? '#FF6B3D' : 'transparent', pick: () => this.setState({ d: n }) })),
+      label: names[d - 15] + ' ' + d + ' Dec', short: names[d - 15] + ' ' + d, hasSlots: d === 20, noSlots: d !== 20 };
+    o.rep = this.state.rep; o.repTap = () => this.setState({ rep: !this.state.rep });
+    o.repTrack = 'flex:none;width:56px;height:32px;border-radius:16px;border:2px solid #0E1726;padding:0;position:relative;background:' + (this.state.rep ? '#FFC233' : '#E4E9F1');
+    o.repKnob = 'position:absolute;top:2px;left:' + (this.state.rep ? '26px' : '2px') + ';width:24px;height:24px;border-radius:12px;background:#0E1726';
+    o.blk = this.state.blk; o.blkTap = () => this.setState({ blk: !this.state.blk });
+    o.blkTrack = 'flex:none;width:56px;height:32px;border-radius:16px;border:2px solid #0E1726;padding:0;position:relative;background:' + (this.state.blk ? '#FFC233' : '#E4E9F1');
+    o.blkKnob = 'position:absolute;top:2px;left:' + (this.state.blk ? '26px' : '2px') + ';width:24px;height:24px;border-radius:12px;background:#0E1726';
+    return o;
+  }
+}
+</script>
+</body>
+</html>

@@ -95,7 +95,7 @@ class TicketPane extends ConsumerWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.line),
+            const Divider(height: 1, color: AppColors.divider),
             Expanded(
               child: ListView.builder(
                 reverse: true,

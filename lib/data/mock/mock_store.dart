@@ -10,9 +10,9 @@ abstract class MockStore {
   Future<void> clear();
 }
 
-/// `<app documents>/wanderture_mock_db.json`.
+/// `<app documents>/elsewhrr_mock_db.json`.
 class FileMockStore implements MockStore {
-  FileMockStore({this.fileName = 'wanderture_mock_db.json'});
+  FileMockStore({this.fileName = 'elsewhrr_mock_db.json'});
 
   final String fileName;
   File? _file;

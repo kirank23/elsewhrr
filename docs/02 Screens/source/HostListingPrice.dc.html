@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New listing: price and rules</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea,select{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1120px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 22px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><a href="HostListingPhotos.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span></span></div><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">NEW LISTING · STEP 4 OF 4</div><h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800">Price and <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">rules</span></h1><p style="margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415A">Guests see one price with taxes included. No hidden fees.</p><div style="display:flex;gap:6px;margin-top:12px"><span style="flex:1;height:6px;border-radius:3px;background:#0E1726"></span><span style="flex:1;height:6px;border-radius:3px;background:#0E1726"></span><span style="flex:1;height:6px;border-radius:3px;background:#0E1726"></span><span style="flex:1;height:6px;border-radius:3px;background:#0E1726"></span></div></div>
+<div style="margin:18px 20px 0;padding:16px;border-radius:22px;background:#FFFFFF;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726">
+<div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:14px;font-weight:800">Price per guest</div>
+<span style="display:flex;align-items:center;gap:10px"><button onClick="{{down}}" aria-label="Lower price" style="width:40px;height:40px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span class="bg" style="font-size:28px;font-weight:800;min-width:84px;text-align:center">{{price}}</span><button onClick="{{up}}" aria-label="Raise price" style="width:40px;height:40px;border-radius:20px;border:2px solid #0E1726;background:#FFC233;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
+<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;font-size:14px">
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">Guest pays</span><span>{{price}}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">Elsewhrr fee · 18% (your agreement)</span><span>−{{fee}}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">GST on the fee · 18%</span><span>−{{gst}}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding-top:8px;border-top:1px solid #EEF1F6"><span style="font-weight:800">You get per guest</span><span class="bg" style="font-size:24px;font-weight:800;color:#15803D">{{net}}</span></div>
+</div>
+<div style="margin-top:8px;font-size:11px;color:#556070;line-height:1.4">Before GST TCS and income-tax TDS, which apply only where the law requires. <a href="HostCommission.dc.html" style="font-weight:700">How fees work</a></div>
+</div>
+<div style="margin:18px 20px 0"><div style="font-size:14px;font-weight:800">Cancellation rule</div><div style="font-size:12px;color:#556070;margin-top:2px">Shown to guests before they pay</div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+<sc-for list="{{policies}}" as="p" hint-placeholder-count="3"><button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}"><span style="display:block;font-weight:800;font-size:15px">{{p.name}}</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px">{{p.sub}}</span></button></sc-for>
+</div></div>
+<div style="margin:16px 20px 0;padding:14px 16px;border-radius:18px;background:#EEF6FF;font-size:13px;line-height:1.45;color:#33415A">If <b style="color:#0E1726">you</b> cancel, every guest gets a full refund whatever rule you pick.</div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 24px;background:#FFFFFF;border-top:1px solid #EEF1F6"><a href="HostNextSteps.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:27px;background:#FFC233;color:#0E1726;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726;font-weight:800;font-size:15px;box-sizing:border-box">Submit for review</a><p style="margin:8px 0 0;font-size:12px;color:#556070;text-align:center">Our team replies in 1 to 2 days. Add dates once it's approved.</p></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1120}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = {"price": 899, "pol": 0}; }
+  renderVals() {
+    const inr = (n) => '\u20b9' + Math.round(n).toLocaleString('en-IN');
+    const p = this.state.price, fee = Math.round(p * 0.18), gst = Math.round(fee * 0.18);
+    const pols = [{ name: 'Flexible', sub: 'Free cancellation until 24 hrs before. Most popular.' }, { name: 'Moderate', sub: 'Free until 3 days before, then 50% back.' }, { name: 'Strict', sub: 'Free until 7 days before, then no refund.' }];
+    const on = 'display:block;width:100%;text-align:left;padding:14px 16px;border-radius:18px;border:2px solid #0E1726;background:#FFF2C9;font-family:inherit;color:#0E1726';
+    const off = 'display:block;width:100%;text-align:left;padding:14px 16px;border-radius:18px;border:2px solid #E4E9F1;background:#FFFFFF;font-family:inherit;color:#0E1726';
+    return { price: inr(p), fee: inr(fee), gst: inr(gst), net: inr(p - fee - gst),
+      up: () => this.setState({ price: Math.min(20000, p + 50) }), down: () => this.setState({ price: Math.max(99, p - 50) }),
+      policies: pols.map((x, i) => ({ ...x, on: i === this.state.pol, style: i === this.state.pol ? on : off, pick: () => this.setState({ pol: i }) })) };
+  }
+}
+</script>
+</body>
+</html>

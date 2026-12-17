@@ -30,3 +30,9 @@ extension StringX on String {
 
   String get firstName => trim().split(RegExp(r'\s+')).first;
 }
+
+/// "Aditi", "Aditi and Sahil", "Aditi, Sahil and Neha".
+String joinNames(Iterable<String> names) {
+  final l = names.toList();
+  return l.length < 2 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} and ${l.last}';
+}

@@ -1,6 +1,6 @@
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/models/models.dart';
-import 'package:experiences/domain/commission/commission_resolver.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/models/models.dart';
+import 'package:elsewhrr/domain/commission/commission_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';

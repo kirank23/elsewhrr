@@ -106,7 +106,7 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
                             liveRegion: true,
                             child: Text(
                               _message!,
-                              style: AppText.small.copyWith(color: _ok ? AppColors.success : AppColors.danger, fontWeight: FontWeight.w600),
+                              style: AppText.small.copyWith(color: _ok ? AppColors.green : AppColors.danger, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -128,43 +128,32 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
                       child: Opacity(
                         opacity: vm.usable ? 1 : 0.6,
-                        child: AppCard(
-                          child: Row(
+                        child: TicketCard(
+                          color: vm.usable ? AppColors.surface : AppColors.bg,
+                          main: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: <Widget>[
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                                decoration: BoxDecoration(
-                                  color: vm.usable ? AppColors.sunLight : AppColors.background,
-                                  borderRadius: AppRadii.smR,
-                                  border: Border.all(color: AppColors.sun),
-                                ),
-                                child: Text(vm.promo.code, style: AppText.small.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1)),
+                              Text(vm.promo.code, style: AppText.h3),
+                              Text(vm.promo.title, style: AppText.bodyStrong),
+                              Text(_describe(vm), style: AppText.caption),
+                              Text(
+                                vm.usable ? 'Valid till ${vm.promo.endsAt.longDate}' : (vm.reason ?? 'Not available'),
+                                style: AppText.caption.copyWith(color: vm.usable ? AppColors.muted : AppColors.danger),
                               ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(vm.promo.title, style: AppText.bodyStrong),
-                                    Text(_describe(vm), style: AppText.caption),
-                                    Text(
-                                      vm.usable ? 'Valid till ${vm.promo.endsAt.longDate}' : (vm.reason ?? 'Not available'),
-                                      style: AppText.caption.copyWith(color: vm.usable ? AppColors.muted : AppColors.danger),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (vm.usable)
-                                AppIconButton(
-                                  icon: Icons.copy_rounded,
-                                  label: 'Copy ${vm.promo.code}',
+                            ],
+                          ),
+                          stub: vm.usable
+                              ? AppButton.ghost(
+                                  label: 'Copy',
+                                  semanticLabel: 'Copy ${vm.promo.code}',
+                                  size: AppButtonSize.small,
                                   onPressed: () {
                                     Clipboard.setData(ClipboardData(text: vm.promo.code));
                                     Toast.show(context, '${vm.promo.code} copied');
                                   },
-                                ),
-                            ],
-                          ),
+                                )
+                              : const Icon(Icons.block_rounded, color: AppColors.muted, semanticLabel: 'Not available'),
                         ),
                       ),
                     ),

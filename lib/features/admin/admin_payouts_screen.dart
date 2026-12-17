@@ -117,7 +117,6 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
                       leading: canRelease
                           ? Checkbox(
                               value: _picked.contains(p.payout.id),
-                              activeColor: AppColors.ink,
                               onChanged: (v) => setState(() => v! ? _picked.add(p.payout.id) : _picked.remove(p.payout.id)),
                             )
                           : Avatar(name: p.hostName, size: AppSizes.avatarMd),

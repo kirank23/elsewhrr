@@ -34,7 +34,7 @@ abstract final class BadgeSheet {
               Text(hidden ? 'Keep exploring to discover this one.' : b.description, style: AppText.body, textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.md),
               if (vm.earned)
-                StatusPill(label: 'Earned ${vm.earnedAt!.longDate}', icon: Icons.check_rounded, color: AppColors.successLight)
+                StatusPill(label: 'Earned ${vm.earnedAt!.longDate}', icon: Icons.check_rounded, color: AppColors.greenLight)
               else if (vm.progress > 0) ...<Widget>[
                 ProgressBar(value: vm.progress, semanticLabel: '${(vm.progress * 100).round()}% of the way'),
                 const SizedBox(height: AppSpacing.xs),

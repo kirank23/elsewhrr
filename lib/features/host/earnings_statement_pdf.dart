@@ -18,7 +18,7 @@ abstract final class EarningsStatementPdf {
   };
 
   static Future<void> share({required Host host, required EarningsVm vm, required DateTime now}) async {
-    final doc = pw.Document(title: 'Earnings statement', author: 'Wanderture');
+    final doc = pw.Document(title: 'Earnings statement', author: 'Elsewhrr');
     final theme = await InvoicePdf.theme();
     const ink = PdfColor.fromInt(0xFF14171F);
     const muted = PdfColor.fromInt(0xFF5B6472);
@@ -47,7 +47,7 @@ abstract final class EarningsStatementPdf {
         margin: const pw.EdgeInsets.all(40),
         build: (ctx) => <pw.Widget>[
           pw.Text(
-            'Wanderture',
+            'Elsewhrr',
             style: const pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: ink),
           ),
           pw.SizedBox(height: 4),
@@ -60,9 +60,11 @@ abstract final class EarningsStatementPdf {
           ),
           pw.SizedBox(height: 8),
           kv('Bookings (gross)', InvoicePdf.inr(vm.grossThisMonthPaise)),
-          kv('Wanderture commission', InvoicePdf.inr(-vm.commissionThisMonthPaise)),
-          kv('Refunds deducted', InvoicePdf.inr(-vm.refundsDeductedPaise)),
-          kv('Paid to you', InvoicePdf.inr(vm.paidThisMonthPaise), bold: true),
+          kv('Elsewhrr fee', InvoicePdf.inr(-vm.commissionThisMonthPaise)),
+          kv('GST on the fee (18%)', InvoicePdf.inr(-vm.feeGstThisMonthPaise)),
+          kv('Your share', InvoicePdf.inr(vm.grossThisMonthPaise - vm.commissionThisMonthPaise - vm.feeGstThisMonthPaise), bold: true),
+          pw.SizedBox(height: 8),
+          kv('Paid to you this month', InvoicePdf.inr(vm.paidThisMonthPaise)),
           kv('On hold', InvoicePdf.inr(vm.onHoldPaise)),
           pw.SizedBox(height: 24),
           pw.Text(
@@ -84,13 +86,13 @@ abstract final class EarningsStatementPdf {
           ),
           pw.SizedBox(height: 24),
           pw.Text(
-            'Payouts are released 24 hours after each session. Demo statement: no real money has moved.',
+            'We pay every Friday, for sessions that ended at least 24 hours earlier. Demo statement: no real money has moved.',
             style: const pw.TextStyle(color: muted, fontSize: 9),
           ),
         ],
       ),
     );
     final bytes = await doc.save();
-    await Printing.sharePdf(bytes: bytes, filename: 'wanderture-earnings-${now.ist.year}-${now.ist.month.toString().padLeft(2, '0')}.pdf');
+    await Printing.sharePdf(bytes: bytes, filename: 'elsewhrr-earnings-${now.ist.year}-${now.ist.month.toString().padLeft(2, '0')}.pdf');
   }
 }

@@ -99,25 +99,7 @@ class _QuizState extends ConsumerState<_Quiz> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  for (var i = 0; i < qs.length; i++)
-                    Expanded(
-                      child: Container(
-                        height: 6,
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          borderRadius: AppRadii.pillR,
-                          color: switch (_answers[qs[i].id]?.correct) {
-                            true => AppColors.success,
-                            false => AppColors.danger,
-                            null => i == _index ? AppColors.ink : AppColors.line,
-                          },
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              StepBar(done: _answers.length, total: qs.length),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 widget.vm.xpLeftToday > 0 ? '+10 XP per correct answer · ${widget.vm.xpLeftToday} XP left today' : 'Daily trivia XP reached. Play for fun!',
@@ -143,23 +125,38 @@ class _QuizState extends ConsumerState<_Quiz> {
         const SizedBox(height: AppSpacing.sm),
         Semantics(header: true, child: Text(q.question, style: AppText.h2)),
         const SizedBox(height: AppSpacing.lg),
-        for (final (j, option) in q.options.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: _Option(
-              label: option,
-              state: answer == null
-                  ? (chosen == j ? _OptionState.pending : _OptionState.idle)
-                  : j == answer.correctIndex
-                  ? _OptionState.correct
-                  : (j == chosen ? _OptionState.wrong : _OptionState.idle),
-              onTap: answer == null ? () => _answer(q.id, j) : null,
-            ),
-          ),
+        LayoutBuilder(
+          builder: (context, c) {
+            // Two by two, unless long answers or large text need the width.
+            final single = MediaQuery.textScalerOf(context).scale(150) * 2 > c.maxWidth;
+            final width = single ? c.maxWidth : (c.maxWidth - AppSpacing.md) / 2;
+            return Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.md,
+              children: <Widget>[
+                for (final (j, option) in q.options.indexed)
+                  SizedBox(
+                    width: width,
+                    child: _Option(
+                      label: option,
+                      tall: !single,
+                      state: answer == null
+                          ? (chosen == j ? _OptionState.pending : _OptionState.idle)
+                          : j == answer.correctIndex
+                          ? _OptionState.correct
+                          : (j == chosen ? _OptionState.wrong : _OptionState.idle),
+                      onTap: answer == null ? () => _answer(q.id, j) : null,
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: AppSpacing.sm),
         if (answer != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           AppCard(
-            color: answer.correct ? AppColors.successLight : AppColors.dangerLight,
+            color: answer.correct ? AppColors.greenLight : AppColors.dangerLight,
             shadow: false,
             child: Semantics(
               liveRegion: true,
@@ -185,13 +182,13 @@ class _QuizState extends ConsumerState<_Quiz> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const SizedBox(height: AppSpacing.lg),
-        Icon(correct == total ? Icons.emoji_events_rounded : Icons.school_rounded, size: 64, color: correct == total ? AppColors.gold : AppColors.link),
+        Icon(correct == total ? Icons.emoji_events_rounded : Icons.school_rounded, size: 64, color: correct == total ? AppColors.gold : AppColors.royal),
         const SizedBox(height: AppSpacing.md),
         Text('$correct of $total correct', style: AppText.h1, textAlign: TextAlign.center),
         if (_xpEarned > 0)
           Text(
             '+$_xpEarned XP',
-            style: AppText.h3.copyWith(color: AppColors.success),
+            style: AppText.h3.copyWith(color: AppColors.green),
             textAlign: TextAlign.center,
           ),
         const SizedBox(height: AppSpacing.md),
@@ -208,19 +205,20 @@ class _QuizState extends ConsumerState<_Quiz> {
 enum _OptionState { idle, pending, correct, wrong }
 
 class _Option extends StatelessWidget {
-  const _Option({required this.label, required this.state, required this.onTap});
+  const _Option({required this.label, required this.state, required this.onTap, this.tall = false});
 
   final String label;
   final _OptionState state;
+  final bool tall;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final (bg, border, icon) = switch (state) {
-      _OptionState.idle => (AppColors.surface, AppColors.line, null),
-      _OptionState.pending => (AppColors.skyLight, AppColors.link, null),
-      _OptionState.correct => (AppColors.successLight, AppColors.success, Icons.check_circle_rounded),
-      _OptionState.wrong => (AppColors.dangerLight, AppColors.danger, Icons.cancel_rounded),
+      _OptionState.idle => (AppColors.surface, AppColors.ink, null),
+      _OptionState.pending => (AppColors.sun, AppColors.ink, null),
+      _OptionState.correct => (AppColors.greenLight, AppColors.ink, Icons.check_circle_rounded),
+      _OptionState.wrong => (AppColors.coral, AppColors.ink, Icons.cancel_rounded),
     };
     return Semantics(
       button: onTap != null,
@@ -230,13 +228,13 @@ class _Option extends StatelessWidget {
         color: bg,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadii.mdR,
-          side: BorderSide(color: border, width: 1.5),
+          side: BorderSide(color: border, width: AppSizes.outline),
         ),
         child: InkWell(
           onTap: onTap,
           customBorder: const RoundedRectangleBorder(borderRadius: AppRadii.mdR),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: BoxConstraints(minHeight: tall ? 104 : 52),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
               child: Row(

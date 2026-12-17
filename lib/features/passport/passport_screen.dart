@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/repositories/repositories.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/customer_providers.dart';
 import '../common/gamification_providers.dart';
 import '../discover/home_screen.dart' show QuestProgressCard;
 import 'badge_sheet.dart';
@@ -24,19 +26,24 @@ class PassportScreen extends ConsumerWidget {
       topBar: TopBar(
         title: 'Passport',
         showBack: false,
-        actions: <Widget>[AppIconButton(icon: Icons.leaderboard_outlined, label: 'Squad and leaderboard', onPressed: () => context.push(Routes.squad))],
+        actions: <Widget>[
+          AppIconButton(icon: Icons.leaderboard_outlined, label: 'Squad and leaderboard', filled: true, onPressed: () => context.push(Routes.squad)),
+        ],
       ),
       body: AsyncView<PassportVm?>(
         value: passport,
         onRetry: () => ref.invalidate(passportProvider),
         skeleton: const SkeletonList(count: 5),
         isEmpty: (v) => v == null,
-        empty: EmptyState(
-          icon: Icons.workspace_premium_outlined,
-          title: 'Your passport is waiting',
-          message: 'Log in to collect badges and XP from every trip.',
-          actionLabel: 'Log in',
-          onAction: () => context.go(Routes.login),
+        empty: Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
+          child: EmptyState(
+            icon: Icons.workspace_premium_outlined,
+            title: 'Your passport is waiting',
+            message: 'Log in to collect badges and XP from every trip.',
+            actionLabel: 'Log in',
+            onAction: () => requireSignIn(context, ref, SignInReason.account),
+          ),
         ),
         builder: (context, v) => _PassportBody(vm: v!),
       ),
@@ -44,10 +51,19 @@ class PassportScreen extends ConsumerWidget {
   }
 }
 
-class _PassportBody extends StatelessWidget {
+class _PassportBody extends ConsumerStatefulWidget {
   const _PassportBody({required this.vm});
 
   final PassportVm vm;
+
+  @override
+  ConsumerState<_PassportBody> createState() => _PassportBodyState();
+}
+
+class _PassportBodyState extends ConsumerState<_PassportBody> {
+  bool _allQuests = false;
+
+  PassportVm get vm => widget.vm;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +73,8 @@ class _PassportBody extends StatelessWidget {
     final done = vm.quests.where((q) => q.isComplete).toList();
     final wide = MediaQuery.sizeOf(context).width >= Breakpoints.compact;
     final cross = wide ? 5 : 3;
+    final credits = ref.watch(creditSummaryProvider).value?.balancePaise;
+    final featured = active.firstOrNull;
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
       children: <Widget>[
@@ -64,69 +82,42 @@ class _PassportBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              AppCard(
-                onTap: () => context.push(Routes.levels),
-                semanticLabel:
-                    '${l.current.name}, ${l.xp} XP. ${l.xpToNext == null ? 'Top level' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}'}. Open levels',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Avatar(name: vm.profile.fullName, url: vm.profile.avatarUrl, size: AppSizes.avatarLg, ring: true),
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text('Level ${l.current.id} · ${l.current.name}', style: AppText.h3),
-                              Text('${Money.groupIndian(l.xp)} XP', style: AppText.bodyMuted),
-                            ],
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right_rounded),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    ProgressBar(value: l.fraction.clamp(0, 1).toDouble()),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(l.next == null ? 'Top level reached. Legend!' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}', style: AppText.caption),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
                 children: <Widget>[
-                  Expanded(
-                    child: StatTile(
-                      label: 'Month streak',
-                      value: '${vm.streakMonths}',
-                      icon: Icons.local_fire_department_rounded,
-                      onTap: () => context.push(Routes.levels),
-                    ),
+                  AppChip(
+                    label: 'Level ${l.current.id} · ${l.current.name}',
+                    icon: Icons.bolt_rounded,
+                    selected: true,
+                    onTap: () => context.push(Routes.levels),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: StatTile(label: 'Badges', value: '$earned/${vm.badges.length}', icon: Icons.military_tech_rounded),
+                  AppChip(
+                    label: credits == null ? 'Credits' : '${Money.format(credits)} credits',
+                    icon: Icons.savings_rounded,
+                    onTap: () => context.push(Routes.credits),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: StatTile(
-                      label: 'Areas',
-                      value: '${vm.neighbourhoodsExplored}/${vm.neighbourhoodsTotal}',
-                      icon: Icons.map_rounded,
-                      onTap: () => context.push(Routes.neighbourhoodMap),
-                    ),
-                  ),
+                  AppChip(label: '${vm.streakMonths}-month streak', icon: Icons.local_fire_department_rounded, onTap: () => context.push(Routes.levels)),
                 ],
               ),
+              const SizedBox(height: AppSpacing.md),
+              ProgressBar(
+                value: l.fraction.clamp(0, 1).toDouble(),
+                semanticLabel: l.next == null ? 'Top level' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}',
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '${Money.groupIndian(l.xp)} XP · ${l.next == null ? 'top level reached. Legend!' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}'}',
+                style: AppText.caption,
+              ),
+              if (featured != null) ...<Widget>[const SizedBox(height: AppSpacing.lg), _FeaturedQuest(vm: featured)],
               const SizedBox(height: AppSpacing.xl),
               const SectionHeader(
                 title: 'Play',
                 padding: EdgeInsets.only(bottom: AppSpacing.sm),
               ),
               SizedBox(
-                height: 112,
+                height: 124 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: <Widget>[
@@ -153,68 +144,76 @@ class _PassportBody extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              SectionHeader(
-                title: 'Quests',
-                subtitle: active.isEmpty ? null : '${active.length} in progress',
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              SegmentedTabs<bool>(
+                selected: _allQuests,
+                onChanged: (v) => setState(() => _allQuests = v),
+                tabs: const <(bool, String)>[(false, 'My badges'), (true, 'All quests')],
               ),
-              if (vm.quests.isEmpty)
-                const EmptyState(compact: true, icon: Icons.flag_outlined, title: 'No quests in your city yet', message: 'New quests drop every season.'),
-              for (final q in active)
-                Padding(
+              const SizedBox(height: AppSpacing.lg),
+              if (_allQuests) ...<Widget>[
+                SectionHeader(
+                  title: 'Quests',
+                  subtitle: active.isEmpty ? null : '${active.length} in progress',
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: QuestProgressCard(vm: q),
                 ),
-              for (final q in done)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: AppCard(
-                    color: AppColors.successLight,
-                    shadow: false,
-                    onTap: () => context.push(Routes.quest(q.quest.id)),
-                    child: Row(
-                      children: <Widget>[
-                        const Icon(Icons.verified_rounded, color: AppColors.success),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(child: Text('${q.quest.name} · complete', style: AppText.bodyStrong)),
-                        const Icon(Icons.chevron_right_rounded),
-                      ],
+                if (vm.quests.isEmpty)
+                  const EmptyState(compact: true, icon: Icons.flag_outlined, title: 'No quests in your city yet', message: 'New quests drop every season.'),
+                for (final q in active)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: QuestProgressCard(vm: q),
+                  ),
+                for (final q in done)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: AppCard(
+                      color: AppColors.greenLight,
+                      shadow: false,
+                      onTap: () => context.push(Routes.quest(q.quest.id)),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(Icons.verified_rounded, color: AppColors.green),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: Text('${q.quest.name} · complete', style: AppText.bodyStrong)),
+                          const Icon(Icons.chevron_right_rounded),
+                        ],
+                      ),
                     ),
                   ),
+              ] else ...<Widget>[
+                SectionHeader(
+                  title: 'Badges',
+                  subtitle: '$earned earned',
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 ),
-              const SizedBox(height: AppSpacing.xl),
-              SectionHeader(
-                title: 'Badges',
-                subtitle: '$earned earned',
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              ),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cross,
-                  mainAxisSpacing: AppSpacing.md,
-                  crossAxisSpacing: AppSpacing.sm,
-                  childAspectRatio: 0.72,
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cross,
+                    mainAxisSpacing: AppSpacing.md,
+                    crossAxisSpacing: AppSpacing.sm,
+                    childAspectRatio: 0.72,
+                  ),
+                  itemCount: vm.badges.length,
+                  itemBuilder: (context, i) => _BadgeCell(vm: vm.badges[i]),
                 ),
-                itemCount: vm.badges.length,
-                itemBuilder: (context, i) => _BadgeCell(vm: vm.badges[i]),
-              ),
+              ],
               const SizedBox(height: AppSpacing.xl),
               AppCard(
-                color: AppColors.sunLight,
+                color: AppColors.ink,
                 shadow: false,
                 onTap: () => context.push(Routes.invite),
                 child: Row(
                   children: <Widget>[
-                    const Icon(Icons.card_giftcard_rounded, size: 32),
+                    const Icon(Icons.card_giftcard_rounded, size: 32, color: AppColors.sun),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('Invite friends, get ${Money.format(vm.referralRewardPaise)}', style: AppText.title),
-                          Text('Your code: ${vm.referralCode}', style: AppText.small),
+                          Text('Invite friends, get ${Money.format(vm.referralRewardPaise)}', style: AppText.h3.copyWith(color: AppColors.onInk)),
+                          Text('Your code: ${vm.referralCode}', style: AppText.small.copyWith(color: AppColors.mutedOnInk)),
                         ],
                       ),
                     ),
@@ -226,6 +225,71 @@ class _PassportBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The quest to focus on now, with its badge and a checklist.
+class _FeaturedQuest extends StatelessWidget {
+  const _FeaturedQuest({required this.vm});
+
+  final QuestProgressVm vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      pop: true,
+      onTap: () => context.push(Routes.quest(vm.quest.id)),
+      semanticLabel: '${vm.quest.name}. ${vm.done} of ${vm.target} done. Open quest',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              BadgeMedal(
+                category: vm.badge.category,
+                tier: vm.badge.tier,
+                label: vm.badge.name,
+                city: vm.cityName,
+                state: BadgeMedalState.progress,
+                progress: vm.fraction,
+                size: 88,
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(vm.quest.name, style: AppText.h2),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('${vm.done} of ${vm.target} done', style: AppText.smallMuted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ProgressBar(value: vm.fraction, height: 14, semanticLabel: '${vm.done} of ${vm.target} done'),
+          const SizedBox(height: AppSpacing.md),
+          for (final e in vm.items.take(4))
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    vm.completedIds.contains(e.id) ? Icons.check_circle_rounded : Icons.circle_outlined,
+                    size: AppSizes.iconMd,
+                    color: vm.completedIds.contains(e.id) ? AppColors.green : AppColors.muted,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(e.title, style: AppText.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

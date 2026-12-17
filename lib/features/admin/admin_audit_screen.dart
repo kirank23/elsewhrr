@@ -60,7 +60,7 @@ class _AdminAuditScreenState extends ConsumerState<AdminAuditScreen> {
                   const SizedBox(height: AppSpacing.xs),
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: const BoxDecoration(color: AppColors.background, borderRadius: AppRadii.smR),
+                    decoration: const BoxDecoration(color: AppColors.bg, borderRadius: AppRadii.smR),
                     child: SelectableText(
                       enc.convert(data),
                       style: AppText.caption.copyWith(fontFamily: 'monospace', color: AppColors.ink),

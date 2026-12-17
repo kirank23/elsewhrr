@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -30,18 +31,25 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     final outgoing = ref.watch(outgoingRequestsProvider).value ?? const <PersonVm>[];
     final inCount = incoming.value?.length ?? 0;
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.none),
       topBar: TopBar(
         title: 'Friends',
         fallbackRoute: Routes.profile,
-        actions: <Widget>[AppIconButton(icon: Icons.person_add_alt_1_rounded, label: 'Add friends', onPressed: () => context.push(Routes.addFriends))],
+        actions: <Widget>[
+          AppIconButton(icon: Icons.person_add_alt_1_rounded, label: 'Add friends', filled: true, onPressed: () => context.push(Routes.addFriends)),
+        ],
       ),
       body: Column(
         children: <Widget>[
-          ChipRow(
-            children: <Widget>[
-              AppChip(label: 'Friends', selected: _tab == 0, onTap: () => setState(() => _tab = 0)),
-              AppChip(label: inCount > 0 ? 'Requests · $inCount' : 'Requests', selected: _tab == 1, onTap: () => setState(() => _tab = 1)),
-            ],
+          Padding(
+            padding: AppSpacing.pageInsets,
+            child: ContentWidth(
+              child: SegmentedTabs<int>(
+                selected: _tab,
+                onChanged: (v) => setState(() => _tab = v),
+                tabs: <(int, String)>[(0, 'Friends'), (1, inCount > 0 ? 'Requests · $inCount' : 'Requests')],
+              ),
+            ),
           ),
           Expanded(
             child: IndexedStack(
@@ -65,7 +73,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                         ? list
                         : list.where((p) => p.profile.fullName.toLowerCase().contains(q) || p.profile.username.toLowerCase().contains(q)).toList();
                     return ListView(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.huge),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.navClearance),
                       children: <Widget>[
                         ContentWidth(
                           child: Column(
@@ -105,7 +113,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                     onAction: () => context.push(Routes.addFriends),
                   ),
                   builder: (context, list) => ListView(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.huge),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.navClearance),
                     children: <Widget>[
                       ContentWidth(
                         child: Column(

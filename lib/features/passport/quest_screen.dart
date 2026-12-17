@@ -22,7 +22,7 @@ class QuestScreen extends ConsumerWidget {
     final quest = ref.watch(questProvider(questId));
     final now = ref.watch(clockProvider).now();
     return AppScaffold(
-      topBar: TopBar(title: quest.value?.quest.name ?? 'Quest', fallbackRoute: Routes.passport),
+      topBar: TopBar(title: quest.value?.quest.name ?? 'Quest', kicker: 'Quest', fallbackRoute: Routes.passport),
       body: AsyncView<QuestProgressVm>(
         value: quest,
         onRetry: () => ref.invalidate(questProvider(questId)),
@@ -51,8 +51,6 @@ class QuestScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    Text(q.name, style: AppText.h1, textAlign: TextAlign.center),
-                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       <String>[
                         ?v.cityName,
@@ -65,6 +63,7 @@ class QuestScreen extends ConsumerWidget {
                     Text(q.description, style: AppText.body, textAlign: TextAlign.center),
                     const SizedBox(height: AppSpacing.xl),
                     AppCard(
+                      pop: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
@@ -75,11 +74,7 @@ class QuestScreen extends ConsumerWidget {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.sm),
-                          ProgressBar(
-                            value: v.fraction,
-                            color: v.isComplete ? AppColors.success : AppColors.sun,
-                            semanticLabel: '${v.done} of ${v.target} done',
-                          ),
+                          ProgressBar(value: v.fraction, color: v.isComplete ? AppColors.green : AppColors.sun, semanticLabel: '${v.done} of ${v.target} done'),
                           const SizedBox(height: AppSpacing.sm),
                           const Text('Progress counts when your host checks you in.', style: AppText.caption),
                         ],
@@ -118,7 +113,7 @@ class QuestScreen extends ConsumerWidget {
                     ),
                     if (!v.isComplete && next != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.xl),
-                      AppButton(label: 'Book next: ${next.title}', onPressed: () => context.push(Routes.experience(next.slug))),
+                      AppButton(label: 'Book next: ${next.title}', variant: AppButtonVariant.sun, onPressed: () => context.push(Routes.experience(next.slug))),
                     ],
                   ],
                 ),
@@ -156,7 +151,7 @@ class _QuestItem extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Icon(
             done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-            color: done ? AppColors.success : AppColors.muted,
+            color: done ? AppColors.green : AppColors.muted,
             semanticLabel: done ? 'Done' : 'To do',
           ),
           const SizedBox(width: AppSpacing.xs),

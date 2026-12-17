@@ -189,29 +189,41 @@ class CheckInGuestFn extends MockFunction {
   }
 }
 
-/// `release-payouts`: 24 h after check-in.
+/// `release-payouts`: every Friday, for sessions that ended at least 24 h
+/// earlier. Hosts who aren't verified with Razorpay yet are paid once they are.
 class ReleasePayoutsFn extends MockFunction {
   ReleasePayoutsFn(super.backend);
 
   @override
   String get name => 'release-payouts';
 
+  /// The session ran, or the guest cancelled too late for a full refund.
+  bool _earned(Payout p) {
+    final b = db.bookings.get(p.bookingId);
+    if (b == null) return false;
+    return b.status == BookingStatus.completed || (b.status == BookingStatus.cancelledByUser && !db.slots.require(b.slotId).endsAt.isAfter(now));
+  }
+
+  bool _verified(Payout p) => db.hosts.require(p.hostId).payoutStatus == HostPayoutStatus.active;
+
   /// Releases due payouts (or the given ones, admin override). Returns count.
   int call({List<String>? payoutIds}) {
     final due = payoutIds != null
-        ? payoutIds.map(db.payouts.get).whereType<Payout>().where((p) => p.status != PayoutStatus.paid && p.status != PayoutStatus.reversed).toList()
+        ? payoutIds
+              .map(db.payouts.get)
+              .whereType<Payout>()
+              .where((p) => p.status != PayoutStatus.paid && p.status != PayoutStatus.reversed && _verified(p))
+              .toList()
         : db.payouts.where((p) {
             if (p.status == PayoutStatus.paid || p.status == PayoutStatus.reversed) return false;
-            final b = db.bookings.get(p.bookingId);
-            return b != null && b.status == BookingStatus.completed && !p.releaseAt.isAfter(now);
+            return _earned(p) && _verified(p) && !p.releaseAt.isAfter(now);
           });
     for (final p in due) {
       db.payouts.put(p.copyWith(status: PayoutStatus.paid, paidAt: now, gatewayTransferId: Ids.gateway('trf')));
     }
     // Completed bookings with future release become scheduled.
     for (final p in db.payouts.where((p) => p.status == PayoutStatus.onHold)) {
-      final b = db.bookings.get(p.bookingId);
-      if (b != null && b.status == BookingStatus.completed) db.payouts.put(p.copyWith(status: PayoutStatus.scheduled));
+      if (_earned(p)) db.payouts.put(p.copyWith(status: PayoutStatus.scheduled));
     }
     return due.length;
   }

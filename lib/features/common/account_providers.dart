@@ -45,6 +45,10 @@ final friendsProvider = StreamProvider.autoDispose<List<PersonVm>>((ref) => ref.
 final incomingRequestsProvider = StreamProvider.autoDispose<List<PersonVm>>((ref) => ref.watch(socialRepositoryProvider).watchIncomingRequests());
 final outgoingRequestsProvider = StreamProvider.autoDispose<List<PersonVm>>((ref) => ref.watch(socialRepositoryProvider).watchOutgoingRequests());
 
+final blockedPeopleProvider = StreamProvider.autoDispose<List<BlockedPersonVm>>((ref) => ref.watch(socialRepositoryProvider).watchBlocked());
+
+final linkedAccountsProvider = StreamProvider.autoDispose<Set<SocialProvider>>((ref) => ref.watch(authRepositoryProvider).watchLinked());
+
 final peopleYouWentWithProvider = FutureProvider.autoDispose<List<PersonVm>>(
   (ref) => fetchCached(ref, 'went-with', () => ref.read(socialRepositoryProvider).peopleYouWentWith()),
 );

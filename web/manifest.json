@@ -1,11 +1,11 @@
 {
-    "name": "Wanderture",
-    "short_name": "Wanderture",
+    "name": "Elsewhrr",
+    "short_name": "Elsewhrr",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#BCDCF7",
     "theme_color": "#BCDCF7",
-    "description": "Offbeat local experiences across India.",
+    "description": "Elsewhrr is a marketplace for offbeat local experiences in India. Find something unusual near you, book it with trusted hosts and split the cost with friends.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +21,7 @@ class DemoControlsScreen extends ConsumerStatefulWidget {
   static const Map<DemoEvent, (String, String, IconData)> events = <DemoEvent, (String, String, IconData)>{
     DemoEvent.friendPays: ('Friend pays their share', 'Next unpaid share on Rohan’s split booking', Icons.person_add_alt_1_rounded),
     DemoEvent.allFriendsPay: ('All friends pay', 'Confirms the split booking', Icons.groups_rounded),
-    DemoEvent.splitHoldExpires: ('Split hold expires', 'Unpaid split booking releases its seats', Icons.timer_off_outlined),
+    DemoEvent.splitHoldExpires: ('Split hold expires', 'Unpaid seats are dropped, the rest is confirmed', Icons.timer_off_outlined),
     DemoEvent.hostChecksInRohan: ('Host checks Rohan in', 'XP, quest progress and badge celebration', Icons.qr_code_scanner_rounded),
     DemoEvent.hostCancelsSession: ('Host cancels a session', 'Refund, goodwill credit and a notification', Icons.event_busy_rounded),
     DemoEvent.newDealOnWishlist: ('New deal on a wishlisted experience', 'Sends a deal notification', Icons.local_offer_rounded),
@@ -113,11 +114,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
     final offset = _demo.clockOffset;
     final signedIn = session != null;
     return AppScaffold(
-      topBar: TopBar(
-        title: 'Demo controls',
-        subtitle: 'Wanderture ${AppInfo.version} · demo build',
-        fallbackRoute: signedIn ? homeFor(session) : Routes.welcome,
-      ),
+      topBar: TopBar(title: 'Demo controls', subtitle: 'Elsewhrr ${AppInfo.version} · demo build', fallbackRoute: signedIn ? homeFor(session) : Routes.welcome),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
         children: <Widget>[
@@ -138,6 +135,20 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                     ],
                   ),
                 ),
+                if (kDebugMode) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  AppCard(
+                    onTap: () => context.push(Routes.designSystem),
+                    child: const Row(
+                      children: <Widget>[
+                        Icon(Icons.palette_rounded),
+                        SizedBox(width: AppSpacing.md),
+                        Expanded(child: Text('Design system', style: AppText.bodyStrong)),
+                        Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.xl),
                 const SectionHeader(
                   title: 'Switch user',
@@ -148,7 +159,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: AppCard(
                       onTap: _switching != null ? null : () => _switch(a),
-                      color: session?.userId == a.userId ? AppColors.sunLight : AppColors.surface,
+                      color: session?.userId == a.userId ? AppColors.sun : AppColors.surface,
                       semanticLabel: 'Switch to ${a.name}, ${a.role}${session?.userId == a.userId ? ', current user' : ''}',
                       child: Row(
                         children: <Widget>[
@@ -166,7 +177,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                           if (_switching == a.userId)
                             const Icon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Working')
                           else if (session?.userId == a.userId)
-                            const Icon(Icons.check_circle_rounded, color: AppColors.success),
+                            const Icon(Icons.check_circle_rounded),
                         ],
                       ),
                     ),
@@ -221,7 +232,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                   child: Column(
                     children: <Widget>[
                       for (final (i, e) in DemoEvent.values.indexed) ...<Widget>[
-                        if (i > 0) const Divider(height: 1, color: AppColors.line),
+                        if (i > 0) const Divider(height: 1, color: AppColors.divider),
                         SettingsRow(
                           title: DemoControlsScreen.events[e]!.$1,
                           subtitle: DemoControlsScreen.events[e]!.$2,

@@ -32,6 +32,7 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<BookingGuest>(BookingGuest.table, BookingGuest.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<PaymentShare>(PaymentShare.table, PaymentShare.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Payment>(Payment.table, Payment.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<BookingChange>(BookingChange.table, BookingChange.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Refund>(Refund.table, Refund.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Payout>(Payout.table, Payout.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<PromoRedemption>(PromoRedemption.table, PromoRedemption.fromJson, (r) => r.toJson(), (r) => r.pk),
@@ -63,15 +64,18 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<GreatGuestAward>(GreatGuestAward.table, GreatGuestAward.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<StarHostProgress>(StarHostProgress.table, StarHostProgress.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Referral>(Referral.table, Referral.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<SponsoredPlacement>(SponsoredPlacement.table, SponsoredPlacement.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<FriendRequest>(FriendRequest.table, FriendRequest.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Friendship>(Friendship.table, Friendship.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Block>(Block.table, Block.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Report>(Report.table, Report.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Conversation>(Conversation.table, Conversation.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<ConversationMember>(ConversationMember.table, ConversationMember.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Message>(Message.table, Message.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<AppNotification>(AppNotification.table, AppNotification.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<NotificationPreference>(NotificationPreference.table, NotificationPreference.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<SupportTicket>(SupportTicket.table, SupportTicket.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<SosAlert>(SosAlert.table, SosAlert.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<FaqArticle>(FaqArticle.table, FaqArticle.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<FaqVote>(FaqVote.table, FaqVote.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<LegalDocument>(LegalDocument.table, LegalDocument.fromJson, (r) => r.toJson(), (r) => r.pk),
@@ -111,6 +115,7 @@ abstract final class Tables {
   static const String bookingGuests = 'booking_guests';
   static const String paymentShares = 'payment_shares';
   static const String payments = 'payments';
+  static const String bookingChanges = 'booking_changes';
   static const String refunds = 'refunds';
   static const String payouts = 'payouts';
   static const String promoRedemptions = 'promo_redemptions';
@@ -142,15 +147,18 @@ abstract final class Tables {
   static const String greatGuestAwards = 'great_guest_awards';
   static const String starHostProgress = 'star_host_progress';
   static const String referrals = 'referrals';
+  static const String sponsoredPlacements = 'sponsored_placements';
   static const String friendRequests = 'friend_requests';
   static const String friendships = 'friendships';
   static const String blocks = 'blocks';
   static const String reports = 'reports';
   static const String conversations = 'conversations';
+  static const String conversationMembers = 'conversation_members';
   static const String messages = 'messages';
   static const String notifications = 'notifications';
   static const String notificationPreferences = 'notification_preferences';
   static const String supportTickets = 'support_tickets';
+  static const String sosAlerts = 'sos_alerts';
   static const String faqArticles = 'faq_articles';
   static const String faqVotes = 'faq_votes';
   static const String legalDocuments = 'legal_documents';
@@ -190,6 +198,7 @@ extension MockTables on MockDatabase {
   MockTable<BookingGuest> get bookingGuests => table<BookingGuest>(Tables.bookingGuests);
   MockTable<PaymentShare> get paymentShares => table<PaymentShare>(Tables.paymentShares);
   MockTable<Payment> get payments => table<Payment>(Tables.payments);
+  MockTable<BookingChange> get bookingChanges => table<BookingChange>(Tables.bookingChanges);
   MockTable<Refund> get refunds => table<Refund>(Tables.refunds);
   MockTable<Payout> get payouts => table<Payout>(Tables.payouts);
   MockTable<PromoRedemption> get promoRedemptions => table<PromoRedemption>(Tables.promoRedemptions);
@@ -221,15 +230,18 @@ extension MockTables on MockDatabase {
   MockTable<GreatGuestAward> get greatGuestAwards => table<GreatGuestAward>(Tables.greatGuestAwards);
   MockTable<StarHostProgress> get starHostProgress => table<StarHostProgress>(Tables.starHostProgress);
   MockTable<Referral> get referrals => table<Referral>(Tables.referrals);
+  MockTable<SponsoredPlacement> get sponsoredPlacements => table<SponsoredPlacement>(Tables.sponsoredPlacements);
   MockTable<FriendRequest> get friendRequests => table<FriendRequest>(Tables.friendRequests);
   MockTable<Friendship> get friendships => table<Friendship>(Tables.friendships);
   MockTable<Block> get blocks => table<Block>(Tables.blocks);
   MockTable<Report> get reports => table<Report>(Tables.reports);
   MockTable<Conversation> get conversations => table<Conversation>(Tables.conversations);
+  MockTable<ConversationMember> get conversationMembers => table<ConversationMember>(Tables.conversationMembers);
   MockTable<Message> get messages => table<Message>(Tables.messages);
   MockTable<AppNotification> get notifications => table<AppNotification>(Tables.notifications);
   MockTable<NotificationPreference> get notificationPreferences => table<NotificationPreference>(Tables.notificationPreferences);
   MockTable<SupportTicket> get supportTickets => table<SupportTicket>(Tables.supportTickets);
+  MockTable<SosAlert> get sosAlerts => table<SosAlert>(Tables.sosAlerts);
   MockTable<FaqArticle> get faqArticles => table<FaqArticle>(Tables.faqArticles);
   MockTable<FaqVote> get faqVotes => table<FaqVote>(Tables.faqVotes);
   MockTable<LegalDocument> get legalDocuments => table<LegalDocument>(Tables.legalDocuments);

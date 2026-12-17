@@ -6,6 +6,8 @@ import '../../../core/money.dart';
 import '../../../core/result.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/deals/deal_rules.dart';
+import '../../../domain/hosts/onboarding_steps.dart';
+import '../../../domain/refunds/cancellation_policy.dart';
 import '../../../domain/reviews/review_level_decider.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
@@ -21,6 +23,24 @@ class SubmitListingFn extends MockFunction {
 
   @override
   String get name => 'submit-listing';
+
+  static String? _text(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+
+  /// Photos travel in the version snapshot, so guests only see approved ones.
+  static List<String>? photosIn(Map<String, dynamic> snapshot) => (snapshot['photos'] as List<dynamic>?)?.cast<String>();
+
+  void putPhotos(Experience e, List<String> urls) {
+    final old = <String, ExperiencePhoto>{for (final p in db.experiencePhotos.where((p) => p.experienceId == e.id)) p.url: p};
+    for (final p in old.values) {
+      db.experiencePhotos.remove(p.id);
+    }
+    for (final (i, url) in urls.indexed) {
+      db.experiencePhotos.put(
+        old[url]?.copyWith(sortOrder: i) ??
+            ExperiencePhoto(id: Ids.uuid(), experienceId: e.id, url: url, sortOrder: i, alt: i == 0 ? e.title : '${e.title}, photo ${i + 1}'),
+      );
+    }
+  }
 
   Experience applyDraft(Experience? base, ListingDraft d, Host host) {
     final slugBase = d.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
@@ -56,6 +76,10 @@ class SubmitListingFn extends MockFunction {
       cancellationHours: d.cancellationHours,
       beginnerFriendly: d.beginnerFriendly,
       goodForSolo: d.goodForSolo,
+      lateRefundPercent: d.lateRefundPercent,
+      safetyNotes: _text(d.safetyNotes),
+      rainPlan: _text(d.rainPlan),
+      draftStep: d.draftStep,
       isMystery: base?.isMystery ?? false,
       status: base?.status ?? ExperienceStatus.draft,
       liveVersionId: base?.liveVersionId,
@@ -72,6 +96,7 @@ class SubmitListingFn extends MockFunction {
     final base = draft.experienceId == null ? null : db.experiences.get(draft.experienceId!);
     final next = applyDraft(base, draft, host);
     final liveSnapshot = base?.liveVersionId == null ? null : db.experienceVersions.get(base!.liveVersionId!)?.snapshot;
+    Map<String, dynamic> snapshot(Experience e) => <String, dynamic>{...e.toJson(), 'photos': draft.photoUrls};
     final kind = ReviewLevelDecider.classify(liveSnapshot, next.toJson());
     final approved = db.experiences.where((e) => e.hostId == host.id && e.liveVersionId != null).isNotEmpty;
     final autoCount = db.listingReviews
@@ -99,24 +124,28 @@ class SubmitListingFn extends MockFunction {
         id: Ids.uuid(),
         experienceId: next.id,
         version: versionNo,
-        snapshot: next.toJson(),
+        snapshot: snapshot(next),
         changeKind: kind.dbValue,
         createdAt: now,
       );
       var saved = next;
       if (decision.liveImmediately) {
         saved = next.copyWith(status: ExperienceStatus.live, liveVersionId: version.id);
-        db.experienceVersions.put(version.copyWith(snapshot: saved.toJson()));
+        db.experienceVersions.put(version.copyWith(snapshot: snapshot(saved)));
+        putPhotos(saved, draft.photoUrls);
       } else {
         saved = next.copyWith(status: ExperienceStatus.inReview);
-        db.experienceVersions.put(version.copyWith(snapshot: saved.toJson()));
+        db.experienceVersions.put(version.copyWith(snapshot: snapshot(saved)));
+        if (saved.liveVersionId == null) putPhotos(saved, draft.photoUrls);
       }
       db.experiences.put(saved);
       if (base == null || base.pricePaise != saved.pricePaise) {
         db.priceHistory.put(PriceHistory(id: Ids.uuid(), experienceId: saved.id, pricePaise: saved.pricePaise, effectiveFrom: now));
       }
       // Any older pending review for this listing is superseded.
-      for (final r in db.listingReviews.where((r) => r.experienceId == saved.id && r.status == ListingReviewStatus.pending)) {
+      for (final r in db.listingReviews.where(
+        (r) => r.experienceId == saved.id && (r.status == ListingReviewStatus.pending || r.status == ListingReviewStatus.changesRequested),
+      )) {
         db.listingReviews.put(r.copyWith(status: ListingReviewStatus.rejected, rejectReason: 'Superseded by a newer version', decidedAt: now));
       }
       if (decision.level != ReviewLevel.auto) {
@@ -137,8 +166,8 @@ class SubmitListingFn extends MockFunction {
           ),
         );
       }
-      if (!(host.onboardingSteps['first_listing'] ?? false)) {
-        db.hosts.put(host.copyWith(onboardingSteps: <String, bool>{...host.onboardingSteps, 'first_listing': true}));
+      if (!(host.onboardingSteps[OnboardingSteps.firstListing] ?? false)) {
+        db.hosts.put(host.copyWith(onboardingSteps: <String, bool>{...host.onboardingSteps, OnboardingSteps.firstListing: true}));
       }
       return SubmitResult(experience: saved, level: decision.level.dbValue, etaLabel: decision.etaLabel, liveNow: decision.liveImmediately, flags: flags);
     });
@@ -166,6 +195,18 @@ class AdminReviewListingFn extends MockFunction {
           final v = db.experienceVersions.require(r.versionId);
           final approved = Experience.fromJson(v.snapshot).copyWith(status: ExperienceStatus.live, liveVersionId: v.id, updatedAt: now);
           db.experiences.put(approved.copyWith(ratingAvg: e.ratingAvg, ratingCount: e.ratingCount));
+          final photos = SubmitListingFn.photosIn(v.snapshot);
+          if (photos != null) SubmitListingFn(backend).putPhotos(approved, photos);
+          db.hosts.put(
+            host.copyWith(
+              onboardingSteps: <String, bool>{
+                ...host.onboardingSteps,
+                OnboardingSteps.goLive: true,
+                // A full review includes the trial visit.
+                if (r.level == ReviewLevel.full) OnboardingSteps.trialVisit: true,
+              },
+            ),
+          );
           notify(host.userId, NotificationType.host, 'Listing approved', '${approved.title} is live. Add sessions so guests can book.', '/host/listings');
         case ListingReviewStatus.changesRequested:
           if (e.liveVersionId == null) db.experiences.put(e.copyWith(status: ExperienceStatus.changesRequested));
@@ -251,7 +292,7 @@ class CreateDealFn extends MockFunction {
             NotificationType.deal,
             '$percent% off ${exp.title}',
             '${slot.startsAt.dayTime} is now ${Money.format(e.value.dealPricePaise)} (was ${Money.format(e.value.referencePricePaise)}). ${backend.slotVm(slot).seatsLeft} seats left.',
-            'wanderture://experience/${exp.slug}',
+            'elsewhrr://experience/${exp.slug}',
           );
         }
       }
@@ -455,9 +496,9 @@ class RequestDataExportFn extends MockFunction {
           final r2 = db.dataExportRequests.get(req.id);
           if (r2 == null) return;
           db.dataExportRequests.put(
-            r2.copyWith(status: ExportStatus.ready, fileUrl: 'wanderture-export-${req.id.substring(0, 8)}.json', completedAt: backend.now),
+            r2.copyWith(status: ExportStatus.ready, fileUrl: 'elsewhrr-export-${req.id.substring(0, 8)}.json', completedAt: backend.now),
           );
-          notify(me, NotificationType.system, 'Your data is ready', 'Your Wanderture data export is ready to download.', '/account/privacy');
+          notify(me, NotificationType.system, 'Your data is ready', 'Your Elsewhrr data export is ready to download.', '/account/privacy');
         });
       }),
     );
@@ -513,10 +554,12 @@ class SupportAssistantReplyFn extends MockFunction {
           final r = refunds.first;
           return 'Your refund of ${Money.format(r.amountPaise)} for ${e.title} is ${r.status == RefundStatus.processed ? 'processed' : 'on its way'}. UPI refunds usually arrive within 2 working days; cards take 5–7.';
         }
-        final hoursLeft = slot.startsAt.subtract(Duration(hours: e.cancellationHours)).difference(now).inHours;
-        return hoursLeft >= 0
-            ? 'You can cancel ${e.title} (${booking.code}) for a full refund for about $hoursLeft more hours. Open Trips → Manage booking → Cancel to see the exact amount.'
-            : '${e.title} starts within ${e.cancellationHours} hours, so cancelling now isn’t refundable under our policy. If something went wrong, tap “Talk to a person”.';
+        final until = slot.startsAt.subtract(Duration(hours: booking.cancellationHours));
+        return until.isAfter(now)
+            ? '${CancellationPolicy.freeUntil(until, now)} for ${e.title} (${booking.code}). Open Trips → Manage booking → Cancel to see the exact amount.'
+            : booking.lateRefundPercent > 0
+            ? '${e.title} starts within ${CancellationPolicy.window(booking.cancellationHours)}, so you’d get ${booking.lateRefundPercent}% back if you cancel now. Open Trips → Manage booking → Cancel to see the exact amount.'
+            : '${e.title} starts within ${CancellationPolicy.window(booking.cancellationHours)}, so cancelling now isn’t refundable under our policy. If something went wrong, tap “Talk to a person”.';
       }
       if (RegExp(r'meet|where|location|address').hasMatch(q)) {
         return 'For ${e.title} on ${slot.startsAt.dayTime}, meet at: ${e.meetingPointName}. Open Trip day for directions.';

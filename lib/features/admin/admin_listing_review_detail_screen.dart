@@ -33,6 +33,10 @@ class AdminListingReviewDetailScreen extends ConsumerWidget {
     'min_age': 'Minimum age',
     'difficulty': 'Difficulty',
     'cancellation_hours': 'Cancellation window',
+    'late_refund_percent': 'Refund after that (%)',
+    'safety_notes': 'Safety notes',
+    'rain_plan': 'If it rains',
+    'photos': 'Photos',
     'tags': 'Tags',
     'category_id': 'Category',
     'neighbourhood_id': 'Neighbourhood',
@@ -137,7 +141,7 @@ class _DetailState extends ConsumerState<_Detail> {
         ),
         const SizedBox(height: AppSpacing.lg),
         AppCard(
-          color: r.review.aiFlags.isEmpty ? AppColors.successLight : AppColors.dangerLight,
+          color: r.review.aiFlags.isEmpty ? AppColors.greenLight : AppColors.dangerLight,
           shadow: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,7 +190,7 @@ class _DetailState extends ConsumerState<_Detail> {
           child: Column(
             children: <Widget>[
               for (final (i, k) in keys.indexed) ...<Widget>[
-                if (i > 0) const Divider(height: 1, color: AppColors.line),
+                if (i > 0) const Divider(height: 1, color: AppColors.divider),
                 _DiffRow(
                   label: AdminListingReviewDetailScreen.fieldLabels[k]!,
                   now: AdminListingReviewDetailScreen.show(k, snap[k]),

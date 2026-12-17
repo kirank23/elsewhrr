@@ -123,8 +123,32 @@ abstract final class PricingEngine {
     return (total - share * (payers - 1), share);
   }
 
+  /// A split booking after unpaid payers are dropped. The seats kept are the
+  /// ones the remaining money covers in full. With more guests than payers a
+  /// share can cover part of a seat; the organiser gets that part back.
+  static ({int guests, Paise totalPaise, Paise refundPaise}) afterDrop({
+    required int guests,
+    required int payers,
+    required int payersLeft,
+    required Paise totalPaise,
+    required Paise keptPaise,
+  }) {
+    final seats = (guests * keptPaise ~/ totalPaise).clamp(payersLeft, guests);
+    final worth = (totalPaise * seats / guests).ceil();
+    final refund = guests > payers && keptPaise > worth ? Money.floorToRupee(keptPaise - worth) : 0;
+    return (guests: seats, totalPaise: keptPaise - refund, refundPaise: refund);
+  }
+
   /// Step 7: commission = roundToRupee(base × rate / 10000), half up.
   static Paise commission(Paise base, int rateBps) => Money.divRoundHalfUp(base * rateBps, 10000 * Money.paisePerRupee) * Money.paisePerRupee;
+
+  static const int gstOnFeeBps = 1800;
+
+  /// GST on Elsewhrr's fee, taken from the host's share. ₹162 → ₹29.
+  static Paise gstOnFee(Paise commissionPaise) => commission(commissionPaise, gstOnFeeBps);
+
+  /// What the host gets: base − commission − GST on the commission.
+  static Paise hostShare(Paise base, Paise commissionPaise) => base - commissionPaise - gstOnFee(commissionPaise);
 
   /// Commission base: host-funded promo → total; otherwise subtotal
   /// (platform-funded promos and credits never reduce the host's base).
@@ -166,7 +190,7 @@ abstract final class PricingEngine {
       commissionScope: i.commission.scope,
       commissionRuleId: i.commission.ruleId,
       commissionPaise: commissionPaise,
-      hostSharePaise: base - commissionPaise,
+      hostSharePaise: hostShare(base, commissionPaise),
     );
   }
 }

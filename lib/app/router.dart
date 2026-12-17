@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/enums/enums.dart';
 import '../data/providers.dart';
+import '../domain/discovery/ranking.dart';
 import '../features/account/account_settings_screen.dart';
+import '../features/account/blocked_people_screen.dart';
 import '../features/account/currency_screen.dart';
 import '../features/account/data_privacy_screen.dart';
 import '../features/account/delete_account_screen.dart';
@@ -37,32 +41,42 @@ import '../features/auth/profile_setup_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/booking/booking_confirmed_screen.dart';
 import '../features/booking/checkout_screen.dart';
-import '../features/booking/payment_pending_screen.dart';
-import '../features/booking/share_pay_screen.dart';
+import '../features/booking/friend_pay_screen.dart';
+import '../features/booking/payment_status_screen.dart';
+import '../features/booking/pick_date_screen.dart';
+import '../features/booking/split_waiting_screen.dart';
+import '../features/common/payment_flow.dart';
 import '../features/demo/demo_controls_screen.dart';
+import '../features/demo/design_system_screen.dart';
 import '../features/discover/experience_details_screen.dart';
 import '../features/discover/home_screen.dart';
 import '../features/discover/last_minute_deals_screen.dart';
 import '../features/discover/mystery_screen.dart';
 import '../features/discover/plan_weekend_screen.dart';
 import '../features/discover/search_results_screen.dart';
+import '../features/discover/see_all_screen.dart';
 import '../features/discover/wishlist_screen.dart';
 import '../features/help/faq_article_screen.dart';
 import '../features/help/help_center_screen.dart';
 import '../features/help/support_chat_screen.dart';
 import '../features/host/become_host_screen.dart';
 import '../features/host/calendar_slots_screen.dart';
+import '../features/host/cancel_session_screen.dart';
 import '../features/host/commission_fees_screen.dart';
 import '../features/host/earnings_screen.dart';
 import '../features/host/fill_empty_seats_screen.dart';
 import '../features/host/guest_check_in_screen.dart';
+import '../features/host/host_chat_screen.dart';
 import '../features/host/host_dashboard_screen.dart';
+import '../features/host/host_messages_screen.dart';
 import '../features/host/host_next_steps_screen.dart';
-import '../features/host/listing_editor_screen.dart';
+import '../features/host/host_reviews_screen.dart';
+import '../features/host/listing_flow_screen.dart';
 import '../features/host/listings_screen.dart';
+import '../features/host/payout_setup_screen.dart';
 import '../features/host/star_host_screen.dart';
-import '../features/messages/chat_thread_screen.dart';
-import '../features/messages/messages_screen.dart';
+import '../features/messages/guest_chat_screen.dart';
+import '../features/messages/inbox_screen.dart';
 import '../features/money/credits_screen.dart';
 import '../features/money/payment_methods_screen.dart';
 import '../features/money/payments_invoices_screen.dart';
@@ -76,6 +90,8 @@ import '../features/passport/quest_screen.dart';
 import '../features/reviews/experience_reviews_screen.dart';
 import '../features/reviews/my_reviews_screen.dart';
 import '../features/reviews/write_review_screen.dart';
+import '../features/safety/report_screen.dart';
+import '../features/safety/sos_screen.dart';
 import '../features/social/add_friends_screen.dart';
 import '../features/social/friend_profile_screen.dart';
 import '../features/social/friends_screen.dart';
@@ -85,8 +101,10 @@ import '../features/social/squad_screen.dart';
 import '../features/states/force_update_screen.dart';
 import '../features/states/maintenance_screen.dart';
 import '../features/states/not_found_screen.dart';
+import '../features/trips/booking_cancelled_screen.dart';
 import '../features/trips/manage_booking_screen.dart';
 import '../features/trips/my_trips_screen.dart';
+import '../features/trips/reschedule_screen.dart';
 import '../features/trips/story_cards_screen.dart';
 import '../features/trips/trip_day_screen.dart';
 import '../features/trips/trip_trivia_screen.dart';
@@ -99,11 +117,21 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(deb
 /// Re-runs redirects when the session or demo fault settings change.
 class _RouterRefresh extends ChangeNotifier {
   _RouterRefresh(Ref ref) {
-    _subs.add(ref.read(authRepositoryProvider).watchSession().listen((_) => notifyListeners()));
+    _subs.add(ref.read(authRepositoryProvider).watchSession().listen((_) => _onSession()));
     _subs.add(ref.read(demoRepositoryProvider).watchFaults().listen((_) => notifyListeners()));
   }
 
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
+
+  /// The page at the bottom of the stack, set once the router exists.
+  String Function()? basePath;
+
+  /// Browsable pages stay put when someone signs in or out. Refreshing them
+  /// would restore the sign-in screens that are being closed on top.
+  void _onSession() {
+    final path = basePath?.call();
+    if (path == null || !Routes.isBrowsable(path)) notifyListeners();
+  }
 
   @override
   void dispose() {
@@ -141,6 +169,14 @@ GoRoute _tab(String path, Widget child) => GoRoute(
   pageBuilder: (context, s) => NoTransitionPage<void>(key: s.pageKey, child: child),
 );
 
+SignInReason _reasonFor(String path) {
+  if (path == Routes.squad) return SignInReason.squad;
+  if (path.startsWith(Routes.messages) || path.startsWith('/help/chat/')) return SignInReason.message;
+  if (path.startsWith('/checkout/')) return SignInReason.book;
+  if (path == Routes.wishlist) return SignInReason.save;
+  return SignInReason.account;
+}
+
 /// Where a signed-in user lands.
 String homeFor(AppSession s) {
   if (s.hostMode && s.isHost) return Routes.host;
@@ -156,7 +192,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   String? redirect(BuildContext context, GoRouterState state) {
     final uri = state.uri;
-    if (uri.scheme == 'wanderture' || uri.scheme == 'https') return Routes.fromDeepLink(uri.toString());
+    if (uri.scheme == 'elsewhrr' || uri.scheme == 'https') return Routes.fromDeepLink(uri.toString());
     final path = uri.path;
     final faults = demo.faults;
     if (path != Routes.demo) {
@@ -167,28 +203,39 @@ final routerProvider = Provider<GoRouter>((ref) {
     if ((path == Routes.maintenance && !faults.maintenance) || (path == Routes.forceUpdate && !faults.forceUpdate)) {
       return s == null ? Routes.welcome : homeFor(s);
     }
-    if (s == null) return Routes.isPublic(path) ? null : Routes.welcome;
-    if (s.needsProfileSetup) return path == Routes.setup || path == Routes.demo ? null : Routes.setup;
-    if (path == '/' || path == Routes.welcome || path == Routes.login || path == Routes.otpPath || path == Routes.setup) return homeFor(s);
+    if (s == null) {
+      if (path == Routes.root || path == Routes.setup) return Routes.welcome;
+      return Routes.isPublic(path) ? null : Routes.signIn(reason: _reasonFor(path), from: uri.toString());
+    }
+    // `from` is the page that asked for sign-in.
+    final from = path == Routes.login || path == Routes.setup ? uri.queryParameters['from'] : null;
+    final isEntry = path == Routes.root || path == Routes.welcome || path == Routes.login || path == Routes.otpPath;
+    if (s.needsProfileSetup) {
+      if (path == Routes.setup || path == Routes.demo) return null;
+      if (isEntry) return Routes.setupThen(from);
+      // Still browsing: requireSignIn opens Profile setup when it's needed.
+      return Routes.isPublic(path) ? null : Routes.setupThen(uri.toString());
+    }
+    if (isEntry || path == Routes.setup) return from ?? homeFor(s);
     if (path.startsWith(Routes.admin) && !s.isAdmin) return homeFor(s);
     if (path.startsWith(Routes.host) && path != Routes.hostApply && path != Routes.hostNextSteps && !s.isHost) return Routes.hostApply;
     return null;
   }
 
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: Routes.explore,
+    initialLocation: Routes.root,
     refreshListenable: refresh,
     redirect: redirect,
     errorPageBuilder: (context, s) => _page(s, const NotFoundScreen()),
     routes: <RouteBase>[
-      GoRoute(path: '/', redirect: (context, s) => Routes.explore),
+      GoRoute(path: Routes.root, redirect: (context, s) => Routes.explore),
 
       // ---------------------------------------------------------- auth
       _route(Routes.welcome, (s) => const WelcomeScreen()),
-      _route(Routes.login, (s) => const LoginScreen()),
-      _route(Routes.otpPath, (s) => OtpScreen(phone: s.uri.queryParameters['phone'])),
-      _route(Routes.setup, (s) => const ProfileSetupScreen()),
+      _route(Routes.login, (s) => LoginScreen(reason: SignInReason.values.asNameMap()[s.uri.queryParameters['why']], from: s.uri.queryParameters['from'])),
+      _route(Routes.otpPath, (s) => OtpScreen(phone: s.uri.queryParameters['phone'], returning: s.uri.queryParameters['returning'] == '1')),
+      _route(Routes.setup, (s) => ProfileSetupScreen(from: s.uri.queryParameters['from'])),
 
       // ------------------------------------------------ customer tabs
       StatefulShellRoute.indexedStack(
@@ -204,26 +251,40 @@ final routerProvider = Provider<GoRouter>((ref) {
       // -------------------------------------------- discover and book
       _route(Routes.searchPath, (s) => SearchResultsScreen(query: s.uri.queryParameters['q'], category: s.uri.queryParameters['cat'])),
       _route(
+        '/see-all/:rail',
+        (s) => SeeAllScreen(rail: DiscoverRail.values.asNameMap()[s.pathParameters['rail']] ?? DiscoverRail.forYou, questId: s.uri.queryParameters['quest']),
+      ),
+      _route(
         '/experience/:slug',
         (s) => ExperienceDetailsScreen(slug: s.pathParameters['slug']!, heroScope: s.extra is String ? s.extra! as String : ''),
-        routes: <RouteBase>[_route('reviews', (s) => ExperienceReviewsScreen(slug: s.pathParameters['slug']!))],
+        routes: <RouteBase>[
+          _route('reviews', (s) => ExperienceReviewsScreen(slug: s.pathParameters['slug']!)),
+          _route('dates', (s) => PickDateScreen(slug: s.pathParameters['slug']!, slotId: s.uri.queryParameters['slot'])),
+        ],
       ),
       _route(Routes.deals, (s) => const LastMinuteDealsScreen()),
       _route(Routes.mystery, (s) => const MysteryScreen()),
       _route(Routes.wishlist, (s) => const WishlistScreen()),
-      _route('/checkout/:slotId', (s) => CheckoutScreen(slotId: s.pathParameters['slotId']!)),
+      _route('/checkout/:slotId', (s) => CheckoutScreen(slotId: s.pathParameters['slotId']!, guests: int.tryParse(s.uri.queryParameters['guests'] ?? ''))),
+      _route(
+        '/payment/:orderId',
+        (s) => PaymentStatusScreen(orderId: s.pathParameters['orderId']!, hint: s.extra is PaymentHint ? s.extra! as PaymentHint : const PaymentHint()),
+      ),
       _route(
         '/booking/:code',
         (s) => ManageBookingScreen(code: s.pathParameters['code']!),
         routes: <RouteBase>[
           _route('confirmed', (s) => BookingConfirmedScreen(code: s.pathParameters['code']!)),
-          _route('pending', (s) => PaymentPendingScreen(code: s.pathParameters['code']!)),
+          _route('waiting', (s) => SplitWaitingScreen(code: s.pathParameters['code']!)),
+          _route('change-date', (s) => RescheduleScreen(code: s.pathParameters['code']!)),
+          _route('cancelled', (s) => BookingCancelledScreen(code: s.pathParameters['code']!)),
           _route('trip-day', (s) => TripDayScreen(code: s.pathParameters['code']!)),
+          _route('sos', (s) => SosScreen(code: s.pathParameters['code']!)),
           _route('review', (s) => WriteReviewScreen(code: s.pathParameters['code']!)),
           _route('trivia', (s) => TripTriviaScreen(code: s.pathParameters['code']!)),
         ],
       ),
-      _route('/pay/:token', (s) => SharePayScreen(token: s.pathParameters['token']!)),
+      _route('/pay/:token', (s) => FriendPayScreen(token: s.pathParameters['token']!)),
 
       // ------------------------------------------- passport and games
       _route('/quest/:questId', (s) => QuestScreen(questId: s.pathParameters['questId']!)),
@@ -238,6 +299,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.editProfile, (s) => const EditProfileScreen()),
       _route(Routes.accountSettings, (s) => const AccountSettingsScreen()),
       _route(Routes.privacy, (s) => const DataPrivacyScreen()),
+      _route(Routes.blockedPeople, (s) => const BlockedPeopleScreen()),
       _route(Routes.language, (s) => const LanguageScreen()),
       _route(Routes.currency, (s) => const CurrencyScreen()),
       _route(Routes.deleteAccount, (s) => const DeleteAccountScreen()),
@@ -270,10 +332,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.invite, (s) => const InviteScreen()),
       _route(Routes.squad, (s) => const SquadScreen()),
       _route('/friend/:username', (s) => FriendProfileScreen(username: s.pathParameters['username']!)),
+      _route(Routes.messages, (s) => const InboxScreen(), routes: <RouteBase>[_route(':id', (s) => GuestChatScreen(conversationId: s.pathParameters['id']!))]),
+
       _route(
-        Routes.messages,
-        (s) => const MessagesScreen(),
-        routes: <RouteBase>[_route(':id', (s) => ChatThreadScreen(conversationId: s.pathParameters['id']!))],
+        '/report/:target/:targetId',
+        (s) => ReportScreen(type: ReportTarget.values.asNameMap()[s.pathParameters['target']] ?? ReportTarget.user, id: s.pathParameters['targetId']!),
       ),
 
       // ----------------------------------------------------------- host
@@ -281,24 +344,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, s, shell) => HostShell(shell: shell),
         branches: <StatefulShellBranch>[
           StatefulShellBranch(routes: <RouteBase>[_tab(Routes.host, const HostDashboardScreen())]),
-          StatefulShellBranch(routes: <RouteBase>[_tab(Routes.hostListings, const ListingsScreen())]),
+          StatefulShellBranch(routes: <RouteBase>[_tab(Routes.hostCalendar, const CalendarSlotsScreen())]),
+          StatefulShellBranch(routes: <RouteBase>[_tab(Routes.hostMessages, const HostMessagesScreen())]),
           StatefulShellBranch(routes: <RouteBase>[_tab(Routes.hostEarnings, const EarningsScreen())]),
-          StatefulShellBranch(routes: <RouteBase>[_tab(Routes.hostProfile, const ProfileScreen())]),
         ],
       ),
+      _route(Routes.hostListings, (s) => const ListingsScreen()),
+      _route(Routes.hostProfile, (s) => const ProfileScreen()),
       _route(Routes.hostApply, (s) => const BecomeHostScreen()),
       _route(Routes.hostNextSteps, (s) => const HostNextStepsScreen()),
-      _route(Routes.newListing, (s) => const ListingEditorScreen()),
-      _route('/host/listing/:id/edit', (s) => ListingEditorScreen(experienceId: s.pathParameters['id'])),
+      _route(Routes.newListing, (s) => const ListingFlowScreen()),
+      _route('/host/listing/:id/edit', (s) => ListingFlowScreen(experienceId: s.pathParameters['id'], step: int.tryParse(s.uri.queryParameters['step'] ?? ''))),
+      _route(Routes.hostReviews, (s) => const HostReviewsScreen()),
+      _route(Routes.hostPayout, (s) => const PayoutSetupScreen()),
+      _route('/host/session/:slotId/cancel', (s) => CancelSessionScreen(slotId: s.pathParameters['slotId']!)),
       _route('/host/listing/:id/calendar', (s) => CalendarSlotsScreen(experienceId: s.pathParameters['id']!)),
       _route(Routes.fillSeats, (s) => const FillEmptySeatsScreen()),
       _route('/host/check-in/:slotId', (s) => GuestCheckInScreen(slotId: s.pathParameters['slotId']!)),
       _route(Routes.hostCommission, (s) => const CommissionFeesScreen()),
-      _route(
-        Routes.hostMessages,
-        (s) => const MessagesScreen(asHost: true),
-        routes: <RouteBase>[_route(':id', (s) => ChatThreadScreen(conversationId: s.pathParameters['id']!, asHost: true))],
-      ),
+      _route('/host/messages/:id', (s) => HostChatScreen(conversationId: s.pathParameters['id']!)),
       _route(Routes.starHost, (s) => const StarHostScreen()),
 
       // ---------------------------------------------------------- admin
@@ -326,10 +390,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // ------------------------------------------------ states and demo
       _route(Routes.demo, (s) => const DemoControlsScreen()),
+      if (kDebugMode) _route(Routes.designSystem, (s) => const DesignSystemScreen()),
       _route(Routes.maintenance, (s) => const MaintenanceScreen()),
       _route(Routes.forceUpdate, (s) => const ForceUpdateScreen()),
     ],
   );
+  refresh.basePath = () => router.routerDelegate.currentConfiguration.uri.path;
+  return router;
 });
 
 GoRoute _adminRoute(String path, Widget Function(GoRouterState s) build) => GoRoute(

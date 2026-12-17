@@ -1,12 +1,12 @@
-import 'package:experiences/core/result.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/functions/mock_functions.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/data/models/models.dart';
-import 'package:experiences/data/repositories/booking_repository.dart';
-import 'package:experiences/data/repositories/payment_gateway.dart';
+import 'package:elsewhrr/core/result.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/data/models/models.dart';
+import 'package:elsewhrr/data/repositories/booking_repository.dart';
+import 'package:elsewhrr/data/repositories/payment_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_backend.dart';
@@ -38,7 +38,7 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
-  test('golden quote: ₹3,596 − ₹719 = ₹2,877; 719×3 + 720; commission ₹647; host ₹2,949', () {
+  test('golden quote: ₹3,596 − ₹719 = ₹2,877; 719×3 + 720; commission ₹647; host ₹2,833', () {
     final q = fns.quotePrice(SeedIds.rohan, goldenRequest()).quote;
     expect(q.subtotalPaise, 359600);
     expect(q.promoDiscountPaise, 71900);
@@ -46,7 +46,7 @@ void main() {
     expect(q.shares, <int>[72000, 71900, 71900, 71900]);
     expect(q.commissionRateBps, 1800);
     expect(q.commissionPaise, 64700);
-    expect(q.hostSharePaise, 294900);
+    expect(q.hostSharePaise, 283300);
     expect(q.platformNetPaise, -7200);
   });
 
@@ -73,7 +73,7 @@ void main() {
     final slot = db.slots.require(slotBefore.id);
     expect(slot.seatsHeld, slotBefore.seatsHeld);
     expect(slot.seatsBooked, slotBefore.seatsBooked + 4);
-    expect(db.payouts.firstWhere((p) => p.bookingId == booking.id)!.amountPaise, 294900);
+    expect(db.payouts.firstWhere((p) => p.bookingId == booking.id)!.amountPaise, 283300);
     expect(db.promoRedemptions.where((r) => r.bookingId == booking.id).length, 1);
 
     // Webhooks are idempotent.
@@ -94,20 +94,6 @@ void main() {
     expect(db.profiles.require(SeedIds.rohan).xp, xpBefore + 100);
     final again = await fns.checkInGuest(qrToken: guest.qrToken, allowEarly: true);
     expect(again.alreadyCheckedIn, isTrue);
-  });
-
-  test('expired split hold releases seats and refunds paid shares', () async {
-    final slotBefore = plainKoliSlot();
-    final res = await fns.createOrder(SeedIds.rohan, goldenRequest());
-    await fns.verifyPayment(res.order!, const PaymentOutcome(PaymentOutcomeKind.success));
-    await settle();
-    final (_, _, clock) = (b, fns, b.clock as dynamic);
-    clock.advance(const Duration(minutes: 121));
-    final n = await fns.expireHolds();
-    expect(n, greaterThanOrEqualTo(1));
-    expect(db.bookings.require(res.booking.id).status, BookingStatus.expired);
-    expect(db.slots.require(slotBefore.id).seatsHeld, slotBefore.seatsHeld);
-    expect(db.refunds.where((r) => r.bookingId == res.booking.id).fold<int>(0, (a, r) => a + r.amountPaise), 72000);
   });
 
   test('host cancellation refunds in full and adds ₹200 goodwill credit', () async {

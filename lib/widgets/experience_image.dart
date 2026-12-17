@@ -75,7 +75,7 @@ class ImagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.categoryGradients[categoryId] ?? const <Color>[AppColors.headerTop, AppColors.link];
+    final colors = AppColors.categoryGradients[categoryId] ?? const <Color>[AppColors.sky, AppColors.royal];
     return CustomPaint(
       painter: _PlaceholderPainter(colors, seed),
       child: LayoutBuilder(

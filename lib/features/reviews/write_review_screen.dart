@@ -82,20 +82,9 @@ class WriteReviewScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    const AppCard(
-                      color: AppColors.sunLight,
-                      shadow: false,
-                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(Icons.bolt_rounded),
-                          SizedBox(width: AppSpacing.sm),
-                          Expanded(child: Text('Earn +30 XP for your review. Your words help hosts and future guests.', style: AppText.small)),
-                        ],
-                      ),
-                    ),
+                    const InfoNote('Your words help hosts and future guests.', icon: Icons.favorite_rounded),
                     const SizedBox(height: AppSpacing.xl),
-                    ReviewForm(submitLabel: 'Post review', onSubmit: (d) => _submit(context, ref, v, d)),
+                    ReviewForm(submitLabel: 'Post review · +30 XP', onSubmit: (d) => _submit(context, ref, v, d)),
                   ],
                 ),
               ),

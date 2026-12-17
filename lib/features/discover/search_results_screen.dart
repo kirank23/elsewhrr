@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/shells.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
@@ -65,6 +66,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     final results = ref.watch(searchResultsProvider(q));
     final filters = _query.activeFilterCount;
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.explore),
       topBar: TopBar(title: city == null ? 'Search' : 'Search in ${city.name}'),
       body: Column(
         children: <Widget>[
@@ -106,37 +108,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                 actionLabel: filters > 0 ? 'Clear filters' : null,
                 onAction: filters > 0 ? () => setState(() => _query = _query.cleared()) : null,
               ),
-              builder: (context, list) => LayoutBuilder(
-                builder: (context, c) {
-                  final columns = c.maxWidth >= 840 ? 3 : (c.maxWidth >= 600 ? 2 : 1);
-                  if (columns == 1) {
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
-                      itemCount: list.length + 1,
-                      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                      itemBuilder: (context, i) => i == 0
-                          ? Text('${list.length} ${list.length == 1 ? 'experience' : 'experiences'}', style: AppText.smallMuted)
-                          : StaggerIn(
-                              index: i,
-                              child: ExperienceTile(vm: list[i - 1], compact: true, heroScope: 'search'),
-                            ),
-                    );
-                  }
-                  return GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      mainAxisSpacing: AppSpacing.lg,
-                      crossAxisSpacing: AppSpacing.lg,
-                      mainAxisExtent: 300 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
-                    ),
-                    itemCount: list.length,
-                    itemBuilder: (context, i) => StaggerIn(
-                      index: i,
-                      child: ExperienceTile(vm: list[i], heroScope: 'search'),
-                    ),
-                  );
-                },
+              builder: (context, list) => ExperienceGrid(
+                items: list,
+                scope: 'search',
+                bottomPadding: AppSpacing.navClearance,
+                header: Text('${list.length} ${list.length == 1 ? 'experience' : 'experiences'}', style: AppText.smallMuted),
               ),
             ),
           ),
@@ -200,9 +176,12 @@ enum _DateRange { any, today, weekend, week }
 
 /// Filters for search: categories, budget, difficulty, dates and more.
 class FiltersSheet extends ConsumerStatefulWidget {
-  const FiltersSheet({super.key, required this.initial});
+  const FiltersSheet({super.key, required this.initial, this.showCount = true});
 
   final ExperienceQuery initial;
+
+  /// Search knows how many listings match; a "See all" row doesn't.
+  final bool showCount;
 
   @override
   ConsumerState<FiltersSheet> createState() => _FiltersSheetState();
@@ -238,6 +217,7 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[];
+    final count = widget.showCount ? ref.watch(searchResultsProvider(_q.copyWith(cityId: ref.watch(currentCityProvider).value?.id))).value?.length : null;
     return Column(
       children: <Widget>[
         Expanded(
@@ -351,7 +331,10 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   flex: 2,
-                  child: AppButton(label: 'Show results', onPressed: () => Navigator.of(context).pop(_q)),
+                  child: AppButton(
+                    label: count == null ? 'Show results' : 'Show $count ${count == 1 ? 'result' : 'results'}',
+                    onPressed: () => Navigator.of(context).pop(_q),
+                  ),
                 ),
               ],
             ),

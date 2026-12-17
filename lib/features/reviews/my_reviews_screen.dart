@@ -63,11 +63,15 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
       topBar: const TopBar(title: 'My reviews', fallbackRoute: Routes.profile),
       body: Column(
         children: <Widget>[
-          ChipRow(
-            children: <Widget>[
-              AppChip(label: pending > 0 ? 'To write · $pending' : 'To write', selected: !_written, onTap: () => setState(() => _written = false)),
-              AppChip(label: 'Written', selected: _written, onTap: () => setState(() => _written = true)),
-            ],
+          Padding(
+            padding: AppSpacing.pageInsets,
+            child: ContentWidth(
+              child: SegmentedTabs<bool>(
+                selected: _written,
+                onChanged: (v) => setState(() => _written = v),
+                tabs: <(bool, String)>[(false, pending > 0 ? 'To write · $pending' : 'To write'), (true, 'Written')],
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Expanded(
@@ -141,6 +145,7 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                           index: i,
                           child: ContentWidth(
                             child: AppCard(
+                              pop: true,
                               onTap: () => context.push(Routes.writeReview(vm.booking.code)),
                               child: Row(
                                 children: <Widget>[

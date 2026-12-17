@@ -16,7 +16,7 @@ class ExperienceReviewsVm {
   final Experience experience;
   final double average;
 
-  /// Lifetime count (includes reviews from before Wanderture imported them).
+  /// Lifetime count (includes reviews from before Elsewhrr imported them).
   final int totalCount;
   final Map<int, int> distribution;
   final Map<String, int> tagCounts;
@@ -57,6 +57,5 @@ abstract interface class ReviewRepository {
   });
   Future<AppResult<void>> edit(String reviewId, {required int rating, required List<String> tags, String? body, bool showName});
   Future<AppResult<void>> toggleHelpful(String reviewId);
-  Future<AppResult<void>> report(String reviewId, String reason);
   Future<AppResult<void>> reply(String reviewId, String reply);
 }

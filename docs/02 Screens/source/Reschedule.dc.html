@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Change date</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea,select{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1000px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 22px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><a href="ManageBooking.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span></span></div><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">BOOKING WT-4821</div><h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800">Change <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">date</span></h1><p style="margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415A">Free until Fri 6 am. Same 4 guests.</p></div>
+<div style="margin:16px 20px 0;padding:14px 16px;border-radius:18px;background:#FFFFFF;border:2px dashed #D9E0EA;display:flex;justify-content:space-between;align-items:center">
+<span><span style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#556070">NOW</span><span style="display:block;font-weight:700;font-size:15px;margin-top:4px;text-decoration:line-through;color:#556070">Sat 20 Dec · 6:00 am</span></span><span style="display:inline-block;padding:4px 9px;border-radius:9px;background:#DCFCE7;color:#14532D;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(2deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">FREE CHANGE</span>
+</div>
+<div style="margin:16px 20px 0">
+<div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#556070">MOVE TO</div>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="4"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.style}}"><span style="flex:1;text-align:left"><span style="display:block;font-weight:800;font-size:16px">{{o.when}}</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px">{{o.sub}}</span></span><span style="font-size:12px;font-weight:800;color:{{o.noteColor}}">{{o.note}}</span></button></sc-for>
+</div>
+</div>
+<div style="margin:16px 20px 0;padding:16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);font-size:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:700">{{diffLabel}}</span><span class="bg" style="font-size:22px;font-weight:800;color:{{diffColor}}">{{diff}}</span></div>
+<div style="margin:12px 20px 0;display:flex;gap:10px;align-items:flex-start;font-size:12px;color:#33415A;line-height:1.45"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Aditi, Sahil and Neha get the new date on WhatsApp. Your quest reward and tickets move with the booking.</span></div>
+<div style="position:absolute;left:20px;right:20px;bottom:24px"><a href="MyTrips.dc.html" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:27px;background:#0E1726;color:#FFFFFF;font-weight:800;font-size:15px;box-sizing:border-box">Move my booking</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = {"o": 0}; }
+  renderVals() {
+    const opts = [
+      { when: 'Sun 21 Dec · 6:00 am', sub: 'Sunrise walk · 9 seats left', price: 899 },
+      { when: 'Sat 27 Dec · 4:30 pm', sub: 'Evening walk · 8 seats left', price: 719 },
+      { when: 'Sun 28 Dec · 6:00 am', sub: 'Sunrise walk · 12 seats left', price: 899 },
+      { when: 'Sat 3 Jan · 6:00 am', sub: 'New Year special · 12 seats left', price: 999 },
+    ];
+    const on = 'display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:20px;border:2px solid #0E1726;background:#FFFFFF;box-shadow:0 3px 0 #0E1726;color:#0E1726;font-family:inherit';
+    const off = 'display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:20px;border:2px solid #E4E9F1;background:#FFFFFF;color:#0E1726;font-family:inherit';
+    const sel = opts[this.state.o];
+    const d = (sel.price - 899) * 4;
+    const inr = (n) => '\u20b9' + Math.abs(n).toLocaleString('en-IN');
+    return {
+      opts: opts.map((x, i) => {
+        const dd = (x.price - 899) * 4;
+        return { when: x.when, sub: x.sub, on: i === this.state.o, style: i === this.state.o ? on : off,
+          note: dd === 0 ? 'SAME PRICE' : (dd < 0 ? inr(dd) + ' BACK' : '+' + inr(dd)), noteColor: dd < 0 ? '#15803D' : (dd > 0 ? '#B42318' : '#556070'),
+          pick: () => this.setState({ o: i }) };
+      }),
+      diffLabel: d === 0 ? 'No extra cost' : (d < 0 ? 'Refunded to how you paid' : 'You pay the difference'),
+      diff: d === 0 ? '\u20b90' : (d < 0 ? inr(d) : '+' + inr(d)),
+      diffColor: d < 0 ? '#15803D' : '#0E1726',
+    };
+  }
+}
+</script>
+</body>
+</html>

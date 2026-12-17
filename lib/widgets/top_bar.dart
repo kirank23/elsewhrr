@@ -3,13 +3,19 @@ import 'package:go_router/go_router.dart';
 
 import '../theme/theme.dart';
 import 'app_button.dart';
+import 'app_scaffold.dart';
 
-/// Back button, title and actions. Back falls back to [fallbackRoute] when
-/// there is nothing to pop (deep links), so there are no dead ends.
+/// Page header on the sky gradient: back button and actions, then the screen
+/// title with one highlighted word. Shrinks to a single row while the page is
+/// scrolled. Back falls back to [fallbackRoute] when there is nothing to pop
+/// (deep links), so there are no dead ends.
 class TopBar extends StatelessWidget implements PreferredSizeWidget {
   const TopBar({
     super.key,
     this.title,
+    this.highlight,
+    this.plain = false,
+    this.kicker,
     this.actions = const <Widget>[],
     this.showBack = true,
     this.fallbackRoute = '/',
@@ -19,6 +25,13 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   final String? title;
+
+  /// Retained for API compatibility. Everyday page titles are unhighlighted.
+  final String? highlight;
+
+  /// One compact row with no highlight: chats and titles that are names.
+  final bool plain;
+  final String? kicker;
   final String? subtitle;
   final List<Widget> actions;
   final bool showBack;
@@ -31,14 +44,34 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: transparent ? Colors.transparent : AppColors.background,
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: preferredSize.height,
+    final compact = plain || HeaderCollapse.of(context);
+    final t = title;
+    // Without a back button the large title shares the row with the actions.
+    final inline = t == null
+        ? const SizedBox.shrink()
+        : compact
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Semantics(
+                header: true,
+                child: Text(t, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              if (plain && subtitle != null) Text(subtitle!, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
+          )
+        : showBack
+        ? const SizedBox.shrink()
+        : Text(t, style: AppText.h1, maxLines: 2, overflow: TextOverflow.ellipsis);
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: preferredSize.height),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
             child: Row(
               children: <Widget>[
                 if (showBack)
@@ -57,28 +90,38 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                         },
                   )
                 else
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: AppSpacing.xs),
                 const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: title == null
-                      ? const SizedBox.shrink()
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Semantics(
-                              header: true,
-                              child: Text(title!, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            ),
-                            if (subtitle != null) Text(subtitle!, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ],
-                        ),
-                ),
+                Expanded(child: inline),
                 ...actions,
               ],
             ),
           ),
         ),
+        if (!compact && t != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (kicker != null) Text(kicker!.toUpperCase(), style: AppText.overline),
+                if (showBack) Text(t, style: AppText.h1, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (subtitle != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(subtitle!, style: AppText.small.copyWith(color: AppColors.inkSoft)),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+    return Material(
+      color: transparent ? Colors.transparent : AppColors.bg,
+      child: SafeArea(
+        bottom: false,
+        child: MediaQuery.disableAnimationsOf(context)
+            ? header
+            : AnimatedSize(duration: AppDurations.state, curve: AppDurations.enter, alignment: Alignment.topLeft, child: header),
       ),
     );
   }

@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
 
-/// Six boxes backed by one hidden field: supports paste and SMS autofill.
+/// Six boxes backed by one hidden field. Filled boxes turn marigold and tilt.
+/// Supports paste and SMS autofill.
 class OtpField extends StatefulWidget {
   const OtpField({super.key, required this.onCompleted, this.onChanged, this.hasError = false, this.enabled = true, this.length = 6});
 
@@ -65,17 +66,19 @@ class OtpFieldState extends State<OtpField> {
                 Flexible(
                   child: AnimatedContainer(
                     duration: AppDurations.tap,
+                    transformAlignment: Alignment.center,
+                    transform: Matrix4.rotationZ(i < text.length ? AppTilt.radians(i.isEven ? -3 : 3) : 0),
                     constraints: const BoxConstraints(maxWidth: AppSizes.otpBox),
                     height: AppSizes.otpBox + 8,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: i < text.length ? AppColors.sun : AppColors.surface,
                       borderRadius: AppRadii.mdR,
                       border: Border.all(
-                        width: 1.5,
+                        width: AppSizes.outline,
                         color: widget.hasError
                             ? AppColors.danger
-                            : (_focus.hasFocus && i == text.length.clamp(0, widget.length - 1))
+                            : i < text.length || (_focus.hasFocus && i == text.length.clamp(0, widget.length - 1))
                             ? AppColors.ink
                             : AppColors.line,
                       ),

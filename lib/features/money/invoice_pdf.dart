@@ -19,19 +19,19 @@ abstract final class InvoicePdf {
   }
 
   static Future<pw.ThemeData> theme() async {
-    final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-Regular.ttf'));
-    final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-Bold.ttf'));
+    final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/DMSans-Regular.ttf'));
+    final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/DMSans-Bold.ttf'));
     return pw.ThemeData.withFont(base: regular, bold: bold);
   }
 
   static Future<Uint8List> build(InvoiceVm inv) async {
     final d = inv.detail;
     final b = d.booking;
-    final doc = pw.Document(title: 'Invoice ${inv.invoiceNumber}', author: 'Wanderture');
+    final doc = pw.Document(title: 'Invoice ${inv.invoiceNumber}', author: 'Elsewhrr');
     final pdfTheme = await theme();
-    const ink = PdfColor.fromInt(0xFF14171F);
-    const muted = PdfColor.fromInt(0xFF5B6472);
-    const line = PdfColor.fromInt(0xFFE6EAF0);
+    const ink = PdfColor.fromInt(0xFF0E1726);
+    const muted = PdfColor.fromInt(0xFF556070);
+    const line = PdfColor.fromInt(0xFFD9E0EA);
 
     pw.Widget row(String label, String value, {bool bold = false}) => pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 4),
@@ -67,7 +67,7 @@ abstract final class InvoicePdf {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: <pw.Widget>[
                       pw.Text(
-                        'Wanderture',
+                        'Elsewhrr',
                         style: const pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: ink),
                       ),
                       pw.SizedBox(height: 4),
@@ -133,7 +133,7 @@ abstract final class InvoicePdf {
             ],
             pw.Spacer(),
             pw.Text(
-              'This is a computer-generated invoice. Wanderture acts as a marketplace; the experience is provided by the host named above.',
+              'This is a computer-generated invoice. Elsewhrr acts as a marketplace; the experience is provided by the host named above.',
               style: const pw.TextStyle(color: muted, fontSize: 9),
             ),
           ],

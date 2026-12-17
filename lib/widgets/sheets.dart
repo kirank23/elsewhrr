@@ -21,11 +21,20 @@ abstract final class BottomSheetX {
       enableDrag: dismissible,
       backgroundColor: AppColors.surface,
       barrierColor: AppColors.scrim,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetR),
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadii.sheetR,
+        side: BorderSide(width: AppSizes.outline),
+      ),
       constraints: const BoxConstraints(maxWidth: 640),
       builder: (ctx) {
+        final body = MediaQuery.removePadding(
+          context: ctx,
+          removeBottom: true,
+          child: Builder(builder: builder),
+        );
         final content = Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+          // Above the keyboard, or above the phone's own navigation bar.
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom + MediaQuery.paddingOf(ctx).bottom),
           child: Column(
             mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,7 +46,7 @@ abstract final class BottomSheetX {
                   padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.lg, AppSpacing.xxl, AppSpacing.xs),
                   child: Semantics(header: true, child: Text(title, style: AppText.h2)),
                 ),
-              if (fullHeight) Expanded(child: builder(ctx)) else Flexible(child: builder(ctx)),
+              if (fullHeight) Expanded(child: body) else Flexible(child: body),
             ],
           ),
         );
@@ -56,7 +65,7 @@ class DragHandle extends StatelessWidget {
       child: Container(
         width: AppSizes.dragHandleWidth,
         height: AppSizes.dragHandleHeight,
-        decoration: const BoxDecoration(color: AppColors.line, borderRadius: AppRadii.pillR),
+        decoration: const BoxDecoration(color: AppColors.ink, borderRadius: AppRadii.pillR),
       ),
     );
   }
@@ -120,9 +129,9 @@ abstract final class Toast {
       ToastKind.error => Icons.error_outline_rounded,
     };
     final iconColor = switch (kind) {
-      ToastKind.info => AppColors.skyLight,
-      ToastKind.success => AppColors.mapExplored,
-      ToastKind.error => AppColors.sun,
+      ToastKind.info => AppColors.sky,
+      ToastKind.success => AppColors.sun,
+      ToastKind.error => AppColors.coral,
     };
     messenger
       ..hideCurrentSnackBar()

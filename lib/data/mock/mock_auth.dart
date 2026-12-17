@@ -89,6 +89,43 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
     return _signIn(profile);
   });
 
+  static String _linkKey(SocialProvider p) => 'social_${p.name}_user';
+
+  @override
+  Stream<Set<SocialProvider>> watchLinked() => watch(<String>{'linked_accounts'}, () {
+    final id = backend.meIdOrNull;
+    return <SocialProvider>{
+      for (final p in SocialProvider.values)
+        if (id != null && db.meta[_linkKey(p)] == id) p,
+    };
+  });
+
+  @override
+  Future<AppResult<void>> link(SocialProvider provider) => run(() {
+    final key = _linkKey(provider);
+    final owner = db.meta[key];
+    if (owner is String && owner != me && db.profiles.get(owner) != null) {
+      throw const AppFailure.conflict('That account already belongs to another Elsewhrr profile.');
+    }
+    db.meta[key] = me;
+    _linksChanged();
+  });
+
+  @override
+  Future<AppResult<void>> unlink(SocialProvider provider) => run(() {
+    final others = SocialProvider.values.where((p) => p != provider && db.meta[_linkKey(p)] == me);
+    if (db.profiles.require(me).phoneE164 == null && others.isEmpty) {
+      throw const AppFailure.validation('Add a phone number first, or you won’t be able to log in.');
+    }
+    if (db.meta[_linkKey(provider)] == me) db.meta.remove(_linkKey(provider));
+    _linksChanged();
+  });
+
+  void _linksChanged() {
+    db.markMetaChanged();
+    db.notify(<String>{'linked_accounts'});
+  }
+
   Profile _createProfile({String? phone, String? email}) {
     final id = Ids.uuid();
     final p = Profile(
@@ -97,19 +134,21 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
       username: 'wanderer_${id.substring(0, 6)}',
       phoneE164: phone,
       email: email,
-      referralCode: 'WT${Ids.token(6).toUpperCase()}',
+      referralCode: 'EL${Ids.token(6).toUpperCase()}',
       createdAt: now,
       updatedAt: now,
     );
     db.profiles.put(p);
     db.userRoles.put(UserRole(userId: id, role: AppRole.customer, grantedAt: now));
-    db.notificationPreferences.put(NotificationPreference(userId: id));
+    // Marketing stays off until the user says yes.
+    db.notificationPreferences.put(NotificationPreference(userId: id, deals: false));
     db.streaks.put(Streak(userId: id));
     return p;
   }
 
   Future<AppSession> _signIn(Profile p) async {
-    final s = AppSession(userId: p.id, phoneE164: p.phoneE164, roles: backend.rolesOf(p.id), needsProfileSetup: p.fullName.trim().isEmpty);
+    final state = fns.mySessionState(p.id);
+    final s = AppSession(userId: p.id, phoneE164: p.phoneE164, roles: state.roles, needsProfileSetup: state.startScreen == StartScreen.profileSetup);
     await backend.setSession(s);
     return s;
   }
@@ -144,8 +183,8 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
   Future<void> refreshSession() async {
     final s = backend.session;
     if (s == null) return;
-    final p = db.profiles.get(s.userId);
-    await backend.setSession(s.copyWith(roles: backend.rolesOf(s.userId), needsProfileSetup: p == null || p.fullName.trim().isEmpty));
+    final state = fns.mySessionState(s.userId);
+    await backend.setSession(s.copyWith(roles: state.roles, needsProfileSetup: state.startScreen == StartScreen.profileSetup));
   }
 }
 

@@ -1,6 +1,6 @@
-import 'package:experiences/app/routes.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +30,10 @@ void main() {
     expect(find.text('₹899 × 4 guests'), findsOneWidget);
     expect(find.text('₹3,596'), findsWidgets);
 
+    await tester.ensureVisible(find.text('Promo code'));
+    await tester.tap(find.text('Promo code'));
+    await settle();
+    await tester.ensureVisible(find.text('Apply'));
     await tester.enterText(find.byType(TextField).first, 'monsoon20');
     await tester.tap(find.text('Apply'));
     await settle();

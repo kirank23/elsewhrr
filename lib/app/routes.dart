@@ -1,12 +1,37 @@
+import '../data/enums/enums.dart';
+
+/// Why we are asking someone to sign in (shown on the Login screen).
+enum SignInReason {
+  book('Sign in to book. We’ll bring you straight back.'),
+  save('Sign in to save this. We’ll bring you straight back.'),
+  message('Sign in to send a message. We’ll bring you straight back.'),
+  squad('Sign in to join a squad. We’ll bring you straight back.'),
+  account('Sign in to carry on. We’ll bring you straight back.');
+
+  const SignInReason(this.prompt);
+
+  final String prompt;
+}
+
 /// Every route path in one place. Use the builders, never string literals,
 /// so links stay correct ("typed routes" without extra code generation).
 abstract final class Routes {
   // Account / auth
+
+  /// Sends people to their first screen: Welcome, Profile setup or Home.
+  static const String root = '/';
   static const String welcome = '/welcome';
   static const String login = '/login';
-  static String otp(String phone) => '/otp?phone=${Uri.encodeQueryComponent(phone)}';
+
+  /// Login with a reason, and optionally the page to open afterwards.
+  static String signIn({SignInReason reason = SignInReason.account, String? from}) =>
+      Uri(path: login, queryParameters: <String, String>{'why': reason.name, 'from': ?from}).toString();
+
+  /// [returning] hands the result back to Login instead of going to Home.
+  static String otp(String phone, {bool returning = false}) => '/otp?phone=${Uri.encodeQueryComponent(phone)}${returning ? '&returning=1' : ''}';
   static const String otpPath = '/otp';
   static const String setup = '/setup';
+  static String setupThen(String? from) => from == null ? setup : Uri(path: setup, queryParameters: <String, String>{'from': from}).toString();
 
   // Customer tabs
   static const String explore = '/explore';
@@ -21,16 +46,26 @@ abstract final class Routes {
   }
 
   static const String searchPath = '/search';
+
+  /// A whole row from Home. [rail] is a `DiscoverRail` name.
+  static String seeAll(String rail, {String? questId}) =>
+      Uri(path: '/see-all/$rail', queryParameters: questId == null ? null : <String, String>{'quest': questId}).toString();
   static String experience(String slug) => '/experience/$slug';
+  static String pickDate(String slug, {String? slotId}) =>
+      slotId == null ? '/experience/$slug/dates' : Uri(path: '/experience/$slug/dates', queryParameters: <String, String>{'slot': slotId}).toString();
   static String experienceReviews(String slug) => '/experience/$slug/reviews';
   static const String deals = '/deals';
   static const String mystery = '/mystery';
   static const String wishlist = '/wishlist';
-  static String checkout(String slotId) => '/checkout/$slotId';
+  static String checkout(String slotId, {int? guests}) => '/checkout/$slotId${guests == null ? '' : '?guests=$guests'}';
+  static String payment(String orderId) => '/payment/$orderId';
   static String booking(String code) => '/booking/$code';
   static String bookingConfirmed(String code) => '/booking/$code/confirmed';
-  static String paymentPending(String code) => '/booking/$code/pending';
+  static String splitWaiting(String code) => '/booking/$code/waiting';
+  static String changeDate(String code) => '/booking/$code/change-date';
+  static String bookingCancelled(String code) => '/booking/$code/cancelled';
   static String tripDay(String code) => '/booking/$code/trip-day';
+  static String sos(String code) => '/booking/$code/sos';
   static String writeReview(String code) => '/booking/$code/review';
   static String trivia(String code) => '/booking/$code/trivia';
   static String pay(String token) => '/pay/$token';
@@ -48,6 +83,7 @@ abstract final class Routes {
   static const String editProfile = '/profile/edit';
   static const String accountSettings = '/account/settings';
   static const String privacy = '/account/privacy';
+  static const String blockedPeople = '/account/blocked';
   static const String language = '/account/language';
   static const String currency = '/account/currency';
   static const String deleteAccount = '/account/delete';
@@ -75,22 +111,27 @@ abstract final class Routes {
   static String friend(String username) => '/friend/$username';
   static const String messages = '/messages';
   static String thread(String conversationId) => '/messages/$conversationId';
+  static String report(ReportTarget target, String id) => '/report/${target.name}/$id';
 
   // Host
   static const String host = '/host';
+  static const String hostCalendar = '/host/calendar';
   static const String hostListings = '/host/listings';
   static const String hostEarnings = '/host/earnings';
   static const String hostProfile = '/host/profile';
   static const String hostApply = '/host/apply';
   static const String hostNextSteps = '/host/next-steps';
   static const String newListing = '/host/listing/new';
-  static String editListing(String id) => '/host/listing/$id/edit';
+  static String editListing(String id, {int? step}) => '/host/listing/$id/edit${step == null ? '' : '?step=$step'}';
   static String calendar(String experienceId) => '/host/listing/$experienceId/calendar';
   static const String fillSeats = '/host/deals';
   static String checkIn(String slotId) => '/host/check-in/$slotId';
   static const String hostCommission = '/host/commission';
   static const String hostMessages = '/host/messages';
   static String hostThread(String conversationId) => '/host/messages/$conversationId';
+  static const String hostReviews = '/host/reviews';
+  static const String hostPayout = '/host/payout';
+  static String cancelSession(String slotId) => '/host/session/$slotId/cancel';
   static const String starHost = '/host/star';
 
   // Admin
@@ -113,26 +154,48 @@ abstract final class Routes {
 
   // States and demo
   static const String demo = '/demo';
+
+  /// Widget catalogue, debug builds only.
+  static const String designSystem = '/design-system';
   static const String maintenance = '/maintenance';
   static const String forceUpdate = '/update';
 
+  /// Screens a visitor can look around without an account. Passport and Trips
+  /// are tabs, so they open and show their own "Log in" state.
+  static bool isBrowsable(String path) =>
+      path == explore ||
+      path == plan ||
+      path == passport ||
+      path == trips ||
+      path == searchPath ||
+      path == deals ||
+      path == mystery ||
+      path == help ||
+      path.startsWith('/see-all/') ||
+      path.startsWith('/experience/') ||
+      path.startsWith('/quest/') ||
+      path.startsWith('/help/article/');
+
   /// Routes reachable without signing in.
   static bool isPublic(String path) =>
+      isBrowsable(path) ||
       path == welcome ||
       path == login ||
       path == otpPath ||
       path == demo ||
+      path == designSystem ||
       path == maintenance ||
       path == forceUpdate ||
       path.startsWith('/pay/') ||
+      path.startsWith('/payment/') ||
       path.startsWith('/account/legal');
 
-  /// Turns a stored deep link (`wanderture://experience/x`, `/booking/X`,
-  /// `https://wanderture.in/pay/t`) into an in-app location.
+  /// Turns a stored deep link (`elsewhrr://experience/x`, `/booking/X`,
+  /// `https://elsewhrr.com/pay/t`) into an in-app location.
   static String fromDeepLink(String link) {
     final uri = Uri.tryParse(link);
     if (uri == null) return explore;
-    if (uri.scheme == 'wanderture') {
+    if (uri.scheme == 'elsewhrr') {
       final path = '/${uri.host}${uri.path}';
       return uri.hasQuery ? '$path?${uri.query}' : path;
     }

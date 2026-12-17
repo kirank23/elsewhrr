@@ -1,17 +1,18 @@
 import 'dart:async';
 
-import 'package:experiences/core/result.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/functions/mock_functions.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/repositories/mock_booking_repositories.dart';
-import 'package:experiences/data/mock/repositories/mock_customer_repositories.dart';
-import 'package:experiences/data/mock/repositories/mock_demo_repository.dart';
-import 'package:experiences/data/mock/repositories/mock_host_repositories.dart';
-import 'package:experiences/data/mock/repositories/mock_platform_repositories.dart';
-import 'package:experiences/data/mock/repositories/mock_social_repositories.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/data/repositories/repositories.dart';
+import 'package:elsewhrr/core/result.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_booking_repositories.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_customer_repositories.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_demo_repository.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_host_repositories.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_platform_repositories.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_social_repositories.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/data/repositories/repositories.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_backend.dart';
@@ -39,11 +40,19 @@ void main() {
   test('customer reads (Rohan)', () async {
     await signIn(b, SeedIds.rohan);
     final exp = MockExperienceRepository(b, f);
-    final city = (await ok(MockCityRepository(b, f).cities())).first;
+    final cityRepo = MockCityRepository(b, f);
+    final cities = await ok(cityRepo.cities());
+    expect(cities.map((c) => c.name), <String>['Mumbai'], reason: 'only Mumbai is open for now');
+    final city = cities.first;
+    await cityRepo.selectCity(SeedIds.city('pune'));
+    expect((await first(cityRepo.watchSelectedCity()))?.name, 'Mumbai', reason: 'a hidden city can’t stay selected');
+    for (final w in b.db.wishlists.where((w) => w.userId == SeedIds.rohan)) {
+      expect(b.db.experiences.require(w.experienceId).cityId, SeedIds.mumbai);
+    }
     expect(await first(MockCityRepository(b, f).watchSelectedCity()), isNotNull);
     final feed = await ok(exp.homeFeed(city.id));
-    expect(feed.deals, isNotEmpty);
-    expect(feed.recommended, isNotEmpty);
+    expect(feed.weekend, isNotEmpty);
+    expect(feed.picked, isNotEmpty);
     expect(feed.activeQuest?.quest.name, 'Mumbai Monsoon Trail');
     expect(await ok(exp.search(ExperienceQuery(cityId: city.id, text: 'koli'))), isNotEmpty);
     for (final s in ExperienceSort.values) {
@@ -83,13 +92,13 @@ void main() {
     final upcoming = trips.firstWhere((t) => t.booking.status == BookingStatus.awaitingFriends);
     await ok(booking.refundQuote(upcoming.booking.id));
     final pending = upcoming.shares.firstWhere((s) => s.status == ShareStatus.pending);
-    expect(await ok(booking.remindFriend(pending.id)), contains('wanderture.in/pay/'));
+    expect(await ok(booking.remindFriend(pending.id)), contains('elsewhrr.com/pay/'));
 
     final pay = MockPaymentRepository(b, f);
     expect(await first(pay.watchMethods()), isNotEmpty);
     expect(await first(pay.watchHistory()), isNotEmpty);
     final token = Uri.parse(pending.paymentLinkUrl!).pathSegments.last;
-    await ok(pay.shareByToken(token));
+    expect((await first(pay.watchShare(token))).isOrganiser, isTrue);
     expect(await ok(MockPromoRepository(b, f).myCodes()), isNotEmpty);
     expect((await first(MockCreditRepository(b, f).watchSummary())).balancePaise, 60000);
 

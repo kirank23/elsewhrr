@@ -5,13 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/extensions/iterable_x.dart';
 import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/refunds/cancellation_policy.dart';
+import '../../domain/refunds/refund_calculator.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
-import '../booking/booking_confirmed_screen.dart' show ShareLinksCard;
 import '../common/booking_labels.dart';
 import '../common/customer_providers.dart';
 import '../common/payment_flow.dart';
@@ -24,9 +26,16 @@ class ManageBookingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final vm = ref.watch(bookingProvider(code)).value;
     return AppScaffold(
-      topBar: TopBar(title: 'Booking $code', fallbackRoute: Routes.trips),
-      body: BookingDetailPane(code: code),
+      topBar: TopBar(
+        title: 'Manage your plan',
+        highlight: 'plan',
+        kicker: 'Booking $code',
+        subtitle: vm == null ? null : '${vm.experience.title} · ${vm.slot.startsAt.dayTime}',
+        fallbackRoute: Routes.trips,
+      ),
+      body: BookingDetailPane(code: code, showTitle: false),
     );
   }
 }
@@ -34,9 +43,12 @@ class ManageBookingScreen extends ConsumerWidget {
 /// The body of Manage booking, also used as the detail pane of My trips on
 /// tablets.
 class BookingDetailPane extends ConsumerWidget {
-  const BookingDetailPane({super.key, required this.code});
+  const BookingDetailPane({super.key, required this.code, this.showTitle = true});
 
   final String code;
+
+  /// Off when the page header already names the experience.
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,15 +65,16 @@ class BookingDetailPane extends ConsumerWidget {
         actionLabel: 'My trips',
         onAction: () => context.go(Routes.trips),
       ),
-      builder: (context, vm) => _Detail(vm: vm!),
+      builder: (context, vm) => _Detail(vm: vm!, showTitle: showTitle),
     );
   }
 }
 
 class _Detail extends ConsumerStatefulWidget {
-  const _Detail({required this.vm});
+  const _Detail({required this.vm, required this.showTitle});
 
   final BookingDetailVm vm;
+  final bool showTitle;
 
   @override
   ConsumerState<_Detail> createState() => _DetailState();
@@ -69,6 +82,7 @@ class _Detail extends ConsumerStatefulWidget {
 
 class _DetailState extends ConsumerState<_Detail> {
   bool _busy = false;
+  String? _reason;
 
   BookingDetailVm get vm => widget.vm;
   Booking get b => vm.booking;
@@ -85,39 +99,47 @@ class _DetailState extends ConsumerState<_Detail> {
     }
   }
 
-  Future<void> _cancel() => _withBusy(() async {
-    final repo = ref.read(bookingRepositoryProvider);
-    final q = await repo.refundQuote(b.id);
-    if (!mounted) return;
-    final quote = q.valueOrNull;
-    if (quote == null) {
-      Toast.show(context, q.failureOrNull!.message, kind: ToastKind.error);
-      return;
-    }
-    final refundText = quote.eligible
-        ? 'You’ll get ${Money.format(quote.totalPaise)} back'
-              '${quote.creditsPaise > 0 ? ' (${Money.format(quote.cashPaise)} to your payment method, ${Money.format(quote.creditsPaise)} as credits)' : ' to your original payment method'}'
-              '${vm.shares.length > 1 ? '. Friends get their own shares back' : ''}. Refunds take 5–7 working days.'
-        : 'It’s less than ${vm.experience.cancellationHours} hours to the start, so this booking can’t be refunded.';
+  Future<void> _cancel(RefundQuote quote) => _withBusy(() async {
     final ok = await ConfirmDialog.show(
       context,
       title: 'Cancel this booking?',
-      message: refundText,
+      message: quote.totalPaise > 0
+          ? 'Your seats go back on sale and ${Money.format(quote.totalPaise)} is refunded. You can’t undo this.'
+          : b.status == BookingStatus.pendingPayment
+          ? 'Your seats go back on sale. You can’t undo this.'
+          : 'Your seats go back on sale and there’s no refund. You can’t undo this.',
       confirmLabel: 'Cancel booking',
       cancelLabel: 'Keep it',
       destructive: true,
     );
     if (!ok || !mounted) return;
-    final r = await repo.cancel(b.id, reason: 'Cancelled by guest');
+    await _cancelNow(_reason ?? 'Cancelled by guest');
+  });
+
+  Future<void> _cancelNow(String reason) async {
+    final r = await ref.read(bookingRepositoryProvider).cancel(b.id, reason: reason);
+    if (!mounted) return;
+    r.fold((_) => context.go(Routes.bookingCancelled(b.code)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
+  }
+
+  Future<void> _move(HostOfferVm offer) => _withBusy(() async {
+    final r = await ref.read(bookingRepositoryProvider).acceptOffer(b.id);
     if (!mounted) return;
     r.fold(
-      (q) => Toast.show(
-        context,
-        q.totalPaise > 0 ? 'Cancelled. ${Money.format(q.totalPaise)} refund is on its way.' : 'Booking cancelled.',
-        kind: ToastKind.success,
-      ),
+      (_) => Toast.show(context, 'You’re moved to ${offer.slot.startsAt.dayTime}.', kind: ToastKind.success),
       (f) => Toast.show(context, f.message, kind: ToastKind.error),
     );
+  });
+
+  Future<void> _takeRefund() => _withBusy(() async {
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Take the refund?',
+      message: 'You get everything back, plus a ₹200 credit. Your booking ends here.',
+      confirmLabel: 'Take the refund',
+      cancelLabel: 'Not yet',
+    );
+    if (ok && mounted) await _cancelNow('Host cancelled');
   });
 
   Future<void> _reduceGuests() => _withBusy(() async {
@@ -153,19 +175,6 @@ class _DetailState extends ConsumerState<_Detail> {
       (q) => Toast.show(context, 'Updated. ${Money.format(q.totalPaise)} refund is on its way.', kind: ToastKind.success),
       (f) => Toast.show(context, f.message, kind: ToastKind.error),
     );
-  });
-
-  Future<void> _changeDate() => _withBusy(() async {
-    final slotId = await BottomSheetX.show<String>(
-      context,
-      title: 'Change date',
-      fullHeight: true,
-      builder: (ctx) => _DatePicker(experienceId: vm.experience.id, currentSlotId: b.slotId, guests: b.guests),
-    );
-    if (slotId == null || !mounted) return;
-    final r = await ref.read(bookingRepositoryProvider).changeDate(b.id, slotId);
-    if (!mounted) return;
-    r.fold((nb) => Toast.show(context, 'Moved. Same price, no fee.', kind: ToastKind.success), (f) => Toast.show(context, f.message, kind: ToastKind.error));
   });
 
   Future<void> _invoice() => _withBusy(() async {
@@ -207,57 +216,98 @@ class _DetailState extends ConsumerState<_Detail> {
     final status = b.status;
     final organiser = _isOrganiser;
     final upcoming = status.isUpcomingLike && !started;
-    final canChange = organiser && status == BookingStatus.confirmed && !started;
-    final myGuest = vm.guests.where((g) => g.isOrganiser).firstOrNull;
+    final offer = vm.offer;
+    final canChange = organiser && status == BookingStatus.confirmed && !started && offer == null;
+    final canMove = canChange && vm.freeUntil.isAfter(now);
+    final mine = vm.guests.any((g) => g.userId != null && g.userId == ref.read(sessionProvider).value?.userId);
+    final replies = vm.host.responseMinutesAvg;
+    const gap = SizedBox(height: AppSpacing.md);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.huge),
       children: <Widget>[
         ContentWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              AppCard(
-                onTap: () => context.push(Routes.experience(vm.experience.slug)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    ClipRRect(
-                      borderRadius: AppRadii.mdR,
-                      child: ExperienceImage(url: vm.coverImage, categoryId: vm.experience.categoryId, alt: vm.experience.title, height: 140),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    status.pill,
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(vm.experience.title, style: AppText.h3),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(vm.slot.startsAt.dayTime, style: AppText.body),
-                    Text('Hosted by ${vm.host.displayName} · ${vm.experience.meetingPointName}', style: AppText.caption),
-                  ],
-                ),
-              ),
-              if (status == BookingStatus.confirmed && !vm.slot.endsAt.isBefore(now) && myGuest != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
+              if (widget.showTitle) ...<Widget>[
+                Text(vm.experience.title, style: AppText.h2),
+                Text('${b.code} · ${vm.slot.startsAt.dayTime}', style: AppText.bodyMuted),
+                gap,
+              ],
+              Align(alignment: Alignment.centerLeft, child: offer == null ? status.pill : offerPill),
+              gap,
+              if (offer != null) ...<Widget>[
+                _OfferCard(offer: offer, organiser: organiser, busy: _busy, onMove: () => _move(offer), onRefund: _takeRefund),
+                gap,
+              ],
+              if (status == BookingStatus.confirmed && offer == null && !vm.slot.endsAt.isBefore(now) && mine) ...<Widget>[
                 AppButton(label: 'Open trip day', icon: Icons.qr_code_2_rounded, onPressed: () => context.push(Routes.tripDay(b.code))),
+                gap,
               ],
               if (status == BookingStatus.pendingPayment && organiser) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
                 AppButton(label: 'Complete payment', loading: _busy, onPressed: _busy ? null : _retryPayment),
+                gap,
               ],
-              if (status == BookingStatus.awaitingFriends) ...<Widget>[const SizedBox(height: AppSpacing.md), ShareLinksCard(vm: vm)],
+              if (status == BookingStatus.awaitingFriends) ...<Widget>[
+                AppButton(
+                  label: 'See who’s paid',
+                  icon: Icons.groups_rounded,
+                  variant: AppButtonVariant.sun,
+                  onPressed: () => context.push(Routes.splitWaiting(b.code)),
+                ),
+                gap,
+              ],
+              if (status.isCancelledLike) ...<Widget>[
+                AppButton(
+                  label: vm.refunds.isEmpty ? 'See what happened' : 'Track the refund',
+                  icon: Icons.currency_rupee_rounded,
+                  onPressed: () => context.push(Routes.bookingCancelled(b.code)),
+                ),
+                gap,
+              ],
               if (status == BookingStatus.completed && !vm.hasReview && organiser) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
                 AppButton(
                   label: 'Rate it · +30 XP',
                   icon: Icons.star_rounded,
                   variant: AppButtonVariant.sun,
                   onPressed: () => context.push(Routes.writeReview(b.code)),
                 ),
+                gap,
               ],
               if (status == BookingStatus.completed) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
                 AppButton.secondary(label: 'Play trip trivia', icon: Icons.quiz_rounded, onPressed: () => context.push(Routes.trivia(b.code))),
+                gap,
               ],
-              const SizedBox(height: AppSpacing.xl),
+              _price(status),
+              gap,
+              _Tiles(
+                children: <Widget>[
+                  if (canMove)
+                    _Tile(
+                      icon: Icons.event_rounded,
+                      title: 'Change date',
+                      detail: 'Free until ${vm.freeUntil.deadline(now)}',
+                      onTap: () => context.push(Routes.changeDate(b.code)),
+                    ),
+                  if (organiser && !b.status.isOnHold && status != BookingStatus.expired)
+                    _Tile(icon: Icons.receipt_long_rounded, title: 'Invoice', detail: 'Download PDF', onTap: _busy ? null : _invoice),
+                  if (!status.isCancelledLike)
+                    _Tile(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: 'Message ${vm.host.displayName.firstName}',
+                      detail: replies == null ? 'Ask your host' : 'Usually replies in ${replies < 60 ? '$replies min' : '${(replies / 60).round()} h'}',
+                      onTap: _busy ? null : _message,
+                    ),
+                  _Tile(icon: Icons.help_outline_rounded, title: 'Get help', detail: 'Chat with support', onTap: () => context.push(Routes.help)),
+                  _Tile(
+                    icon: Icons.explore_outlined,
+                    title: 'The experience',
+                    detail: vm.experience.meetingPointName,
+                    onTap: () => context.push(Routes.experience(vm.experience.slug)),
+                  ),
+                ],
+              ),
+              gap,
               _Group(
                 title: 'Guests',
                 child: Column(
@@ -274,6 +324,9 @@ class _DetailState extends ConsumerState<_Detail> {
                               GuestStatus.checkedIn => 'Checked in',
                               GuestStatus.noShow => 'No-show',
                               GuestStatus.cancelled => 'Removed',
+                              _ when status.isCancelledLike => 'Cancelled',
+                              _ when status == BookingStatus.completed => 'Went',
+                              _ when status == BookingStatus.awaitingFriends && vm.unpaidShares.any((s) => s.payerName == g.name) => 'Not paid yet',
                               _ => 'Going',
                             }, style: AppText.caption),
                           ],
@@ -287,55 +340,224 @@ class _DetailState extends ConsumerState<_Detail> {
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              _Group(
-                title: 'Price details',
-                child: Column(
-                  children: <Widget>[
-                    KeyValueRow(
-                      label: '${Money.format(b.seatPricePaise)} × ${b.guests}',
-                      value: Money.format(b.subtotalPaise),
-                      hint: b.isDeal ? 'Deal price' : null,
-                    ),
-                    if (b.promoDiscountPaise > 0)
-                      KeyValueRow(label: 'Promo ${vm.promoCode ?? ''}'.trim(), value: '−${Money.format(b.promoDiscountPaise)}', valueColor: AppColors.success),
-                    KeyValueRow(label: 'Total', value: Money.format(b.totalPaise), emphasis: true),
-                    if (b.creditsUsedPaise > 0) KeyValueRow(label: 'Paid with credits', value: Money.format(b.creditsUsedPaise)),
-                    if (b.isSplit)
-                      for (final s in vm.shares) KeyValueRow(label: '${s.payerName}’s share', value: '${Money.format(s.amountPaise)} · ${s.status.name}'),
-                    for (final r in vm.refunds)
-                      KeyValueRow(
-                        label: 'Refund ${r.status == RefundStatus.processed ? 'processed' : 'pending'}',
-                        value: '−${Money.format(r.amountPaise + r.creditsReturnedPaise)}',
-                        valueColor: AppColors.success,
-                        hint: r.reason,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              RowGroup(
-                children: <Widget>[
-                  if (!status.isCancelledLike) SettingsRow(title: 'Message host', icon: Icons.chat_bubble_outline_rounded, onTap: _busy ? null : _message),
-                  if (canChange)
-                    SettingsRow(title: 'Change date', subtitle: 'Free, same price', icon: Icons.event_repeat_rounded, onTap: _busy ? null : _changeDate),
-                  if (b.status != BookingStatus.pendingPayment && b.status != BookingStatus.expired)
-                    SettingsRow(title: 'Invoice (PDF)', icon: Icons.receipt_long_rounded, onTap: _busy ? null : _invoice),
-                  SettingsRow(title: 'Get help with this booking', icon: Icons.support_agent_rounded, onTap: () => context.push(Routes.help)),
-                  if (upcoming && organiser)
-                    SettingsRow(title: 'Cancel booking', icon: Icons.cancel_outlined, destructive: true, onTap: _busy ? null : _cancel),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Free cancellation until ${vm.slot.startsAt.subtract(Duration(hours: vm.experience.cancellationHours)).dayTime}.',
-                style: AppText.caption,
-                textAlign: TextAlign.center,
-              ),
+              if (upcoming && organiser && offer == null) ...<Widget>[const SizedBox(height: AppSpacing.lg), _cancelCard(now)],
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _price(BookingStatus status) {
+    final me = ref.read(sessionProvider).value?.userId;
+    final paidShares = vm.shares.where((s) => s.status == ShareStatus.paid).toList();
+    final myShare = paidShares.where((s) => s.payerUserId != null && s.payerUserId == me).firstOrNull;
+    final friendsPaid = paidShares.where((s) => s != myShare).length;
+    final method = vm.payments.where((p) => p.shareId != null && p.shareId == myShare?.id && p.status != PaymentStatus.created).firstOrNull?.method;
+    final how = switch (method) {
+      PaymentMethodType.upiApp || PaymentMethodType.upiId => ' by UPI',
+      PaymentMethodType.card => ' by card',
+      _ => '',
+    };
+    final settled = status == BookingStatus.confirmed || status == BookingStatus.completed;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          KeyValueRow(
+            label: '${Money.format(b.seatPricePaise)} × ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'}',
+            value: Money.format(b.subtotalPaise),
+            hint: b.isDeal ? 'Deal price' : null,
+          ),
+          if (b.promoDiscountPaise > 0)
+            KeyValueRow(label: 'Promo ${vm.promoCode ?? ''}'.trim(), value: '−${Money.format(b.promoDiscountPaise)}', valueColor: AppColors.green),
+          KeyValueRow(label: settled ? 'Paid' : 'Total', value: Money.format(b.totalPaise), emphasis: true),
+          if (b.creditsUsedPaise > 0) KeyValueRow(label: 'Paid with credits', value: Money.format(b.creditsUsedPaise)),
+          for (final r in vm.refunds)
+            KeyValueRow(
+              label: r.status == RefundStatus.processed ? 'Refunded' : 'Refund on its way',
+              value: '−${Money.format(r.amountPaise + r.creditsReturnedPaise)}',
+              valueColor: AppColors.green,
+              hint: r.reason,
+            ),
+          if (b.isSplit && paidShares.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: <Widget>[
+                AvatarStack(names: paidShares.map((s) => s.payerName).toList()),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    <String>[
+                      if (myShare != null) 'You paid ${Money.format(myShare.amountPaise)}$how',
+                      if (friendsPaid > 0) '$friendsPaid ${friendsPaid == 1 ? 'friend' : 'friends'} paid',
+                    ].join(' · '),
+                    style: AppText.caption,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _cancelCard(DateTime now) {
+    final quote = ref.watch(refundQuoteProvider(b));
+    final free = vm.freeUntil.isAfter(now);
+    return AppCard(
+      pop: true,
+      child: AsyncView<RefundQuote>(
+        value: quote,
+        onRetry: () => ref.invalidate(refundQuoteProvider(b)),
+        skeleton: const SizedBox(height: 120),
+        builder: (context, q) {
+          final back = q.totalPaise;
+          final waiting = b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Semantics(header: true, child: const Text('Cancel booking', style: AppText.h3)),
+              if (free && !waiting)
+                Text(
+                  CancellationPolicy.freeUntil(vm.freeUntil, now),
+                  style: AppText.small.copyWith(color: AppColors.green, fontWeight: FontWeight.w700),
+                ),
+              const SizedBox(height: AppSpacing.sm),
+              if (back > 0)
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  children: <Widget>[
+                    Text(Money.format(back), style: AppText.display),
+                    Text(q.payerRefunds.length > 1 ? 'back to everyone' : 'back to you', style: AppText.bodyMuted),
+                  ],
+                ),
+              Text(
+                back > 0
+                    ? '${!free && q.refundPercent < 100 ? 'It’s less than ${CancellationPolicy.window(b.cancellationHours)} to the start, so you get ${q.refundPercent}% back. ' : ''}${q.payerRefunds.length > 1 ? 'Each person gets refunded to the UPI or card they paid with' : 'It goes back to the UPI or card you paid with'}'
+                          '${q.creditsPaise > 0 ? ', and ${Money.format(q.creditsPaise)} comes back as credits' : ''}. Banks usually take a few working days.'
+                    : b.status == BookingStatus.pendingPayment
+                    ? 'You haven’t paid yet, so there’s nothing to refund.'
+                    : 'It’s less than ${CancellationPolicy.window(b.cancellationHours)} to the start, so there’s no refund.',
+                style: AppText.smallMuted,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const Text('Why? (optional)', style: AppText.title),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: <Widget>[
+                  for (final r in const <String>['Plans changed', 'Weather', 'Booked by mistake', 'Other'])
+                    AppChip(label: r, selected: _reason == r, onTap: () => setState(() => _reason = _reason == r ? null : r)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppButton(
+                label: back > 0 ? 'Cancel and refund ${Money.format(back)}' : 'Cancel booking',
+                variant: AppButtonVariant.danger,
+                loading: _busy,
+                onPressed: _busy ? null : () => _cancel(q),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The host cancelled and offers another date: move for free or take it all
+/// back.
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({required this.offer, required this.organiser, required this.busy, required this.onMove, required this.onRefund});
+
+  final HostOfferVm offer;
+  final bool organiser;
+  final bool busy;
+  final VoidCallback onMove;
+  final VoidCallback onRefund;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    pop: true,
+    color: AppColors.sunLight,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Text('Your host cancelled this date', style: AppText.h3),
+        Text('Reason: ${offer.reason}', style: AppText.small),
+        const SizedBox(height: AppSpacing.md),
+        Text('They’ve kept your seats on ${offer.slot.startsAt.dayTime}. Move for free, or get everything back plus a ₹200 credit.', style: AppText.body),
+        const SizedBox(height: AppSpacing.md),
+        if (organiser) ...<Widget>[
+          AppButton(label: 'Move for free', loading: busy, onPressed: busy ? null : onMove),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton.secondary(label: 'Take the refund', onPressed: busy ? null : onRefund),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        Text(
+          '${organiser ? 'Choose' : 'The organiser chooses'} by ${offer.until.weekdayTime}. After that we refund everyone automatically.',
+          style: AppText.caption,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Two tiles per row, one on narrow screens with large text.
+class _Tiles extends StatelessWidget {
+  const _Tiles({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final per = c.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 250 ? 1 : 2;
+        return Column(
+          spacing: AppSpacing.md,
+          children: <Widget>[
+            for (var i = 0; i < children.length; i += per)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.md,
+                  children: <Widget>[for (final t in children.skip(i).take(per)) Expanded(child: t)],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.icon, required this.title, required this.detail, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String detail;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      semanticLabel: '$title. $detail',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, size: AppSizes.iconMd),
+          const SizedBox(height: AppSpacing.sm),
+          Text(title, style: AppText.title),
+          Text(detail, style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ],
+      ),
     );
   }
 }
@@ -395,53 +617,6 @@ class _GuestCountPickerState extends State<_GuestCountPicker> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _DatePicker extends ConsumerWidget {
-  const _DatePicker({required this.experienceId, required this.currentSlotId, required this.guests});
-
-  final String experienceId;
-  final String currentSlotId;
-  final int guests;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final slots = ref.watch(slotsProvider(experienceId));
-    final now = ref.read(clockProvider).now();
-    return AsyncView<List<SlotVm>>(
-      value: slots,
-      onRetry: () => ref.invalidate(slotsProvider(experienceId)),
-      skeleton: const SkeletonList(count: 4, withAvatar: false),
-      builder: (context, list) {
-        final options = list
-            .where((s) => s.slot.id != currentSlotId && s.slot.startsAt.isAfter(now) && s.slot.status == SlotStatus.open && s.seatsLeft >= guests)
-            .toList();
-        if (options.isEmpty) {
-          return const EmptyState(
-            icon: Icons.event_busy_rounded,
-            title: 'No other dates with room',
-            message: 'Try again later, or cancel for a refund if you can’t make it.',
-          );
-        }
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl),
-          children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
-              child: Text('You keep the price you paid. No fee.', style: AppText.smallMuted),
-            ),
-            for (final s in options)
-              SettingsRow(
-                title: s.slot.startsAt.dayTime,
-                subtitle: '${s.seatsLeft} seats left',
-                icon: Icons.event_available_rounded,
-                onTap: () => Navigator.of(context).pop(s.slot.id),
-              ),
-          ],
-        );
-      },
     );
   }
 }

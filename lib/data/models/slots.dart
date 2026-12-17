@@ -21,6 +21,9 @@ abstract class Slot with _$Slot {
     @Default(0) int seatsHeld,
     @Default(SlotStatus.open) SlotStatus status,
     String? repeatRule,
+    DateTime? cancelledAt,
+    String? cancelReason,
+    @Default(false) bool cancellationExcused,
     required DateTime createdAt,
   }) = _Slot;
 

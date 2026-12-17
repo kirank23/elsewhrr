@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
@@ -120,7 +121,7 @@ class _PlanWeekendScreenState extends ConsumerState<PlanWeekendScreen> {
               const SizedBox(height: AppSpacing.sm),
               Wrap(
                 spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
+                runSpacing: AppSpacing.md,
                 children: <Widget>[
                   for (final b in _budgets) AppChip(label: 'Up to ${Money.format(b)}', selected: _budget == b, onTap: () => setState(() => _budget = b)),
                 ],
@@ -146,7 +147,7 @@ class _PlanWeekendScreenState extends ConsumerState<PlanWeekendScreen> {
                 minLines: 1,
               ),
               const SizedBox(height: AppSpacing.xl),
-              AppButton(label: 'Plan it', icon: Icons.auto_awesome_rounded, onPressed: _plan),
+              AppButton(label: 'Plan it', variant: AppButtonVariant.violet, icon: Icons.auto_awesome_rounded, onPressed: _plan),
             ],
           ),
         ),
@@ -179,7 +180,7 @@ class _Tiles<T> extends StatelessWidget {
               final w = (c.maxWidth - AppSpacing.sm * (cols - 1)) / cols;
               return Wrap(
                 spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
+                runSpacing: AppSpacing.md,
                 children: <Widget>[
                   for (final (v, label, icon) in options)
                     SizedBox(
@@ -197,7 +198,8 @@ class _Tiles<T> extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: v == value ? AppColors.sun : AppColors.surface,
                               borderRadius: AppRadii.mdR,
-                              border: Border.all(color: v == value ? AppColors.sun : AppColors.line),
+                              border: Border.all(color: v == value ? AppColors.ink : AppColors.line, width: AppSizes.outline),
+                              boxShadow: v == value ? AppShadows.pop : AppShadows.none,
                             ),
                             child: Row(
                               children: <Widget>[
@@ -272,7 +274,7 @@ class _ThinkingState extends State<_Thinking> with SingleTickerProviderStateMixi
                       width: 14,
                       height: 14,
                       transform: Matrix4.translationValues(0, -8 * math.sin((_c.value * 2 * math.pi) + i * 0.9).clamp(0, 1), 0),
-                      decoration: const BoxDecoration(color: AppColors.sun, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(color: AppColors.violet, shape: BoxShape.circle),
                     ),
                 ],
               ),
@@ -286,14 +288,14 @@ class _ThinkingState extends State<_Thinking> with SingleTickerProviderStateMixi
   }
 }
 
-class _Plans extends StatelessWidget {
+class _Plans extends ConsumerWidget {
   const _Plans({required this.plans, required this.onAgain});
 
   final List<WeekendPlan> plans;
   final VoidCallback onAgain;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
       children: <Widget>[
@@ -307,18 +309,13 @@ class _Plans extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                     child: AppCard(
+                      pop: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           Row(
                             children: <Widget>[
-                              Container(
-                                width: 32,
-                                height: 32,
-                                alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: AppColors.sun, shape: BoxShape.circle),
-                                child: Text('${i + 1}', style: AppText.title),
-                              ),
+                              Sticker('Plan ${i + 1}', color: AppColors.violet),
                               const SizedBox(width: AppSpacing.md),
                               Expanded(child: Text(p.title, style: AppText.h3)),
                             ],
@@ -351,7 +348,7 @@ class _Plans extends StatelessWidget {
                                         children: <Widget>[
                                           Text(item.card.experience.title, style: AppText.bodyStrong),
                                           Text(
-                                            '${item.slot.slot.startsAt.dayTime} · ${Money.format(item.slot.deal?.dealPricePaise ?? item.card.experience.pricePaise)}',
+                                            '${item.slot.slot.startsAt.dayTime} · ${Money.format(item.slot.deal?.dealPricePaise ?? item.card.experience.pricePaise)} $inclTaxes',
                                             style: AppText.caption,
                                           ),
                                           const SizedBox(height: AppSpacing.xxs),
@@ -363,13 +360,13 @@ class _Plans extends StatelessWidget {
                                       label: 'Book',
                                       size: AppButtonSize.small,
                                       expand: false,
-                                      onPressed: () => context.push(Routes.checkout(item.slot.slot.id)),
+                                      onPressed: () => openCheckout(context, ref, item.slot.slot.id),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                          const Divider(color: AppColors.line),
+                          const Divider(color: AppColors.divider),
                           KeyValueRow(label: 'Per person', value: Money.format(p.totalPerPersonPaise), emphasis: true),
                         ],
                       ),

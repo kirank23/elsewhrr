@@ -5,13 +5,16 @@ import 'booking_repository.dart';
 enum PaymentOutcomeKind { success, failure, pending, cancelled }
 
 class PaymentOutcome {
-  const PaymentOutcome(this.kind, {this.paymentId, this.method, this.failureReason});
+  const PaymentOutcome(this.kind, {this.paymentId, this.method, this.payTo, this.failureReason});
 
   final PaymentOutcomeKind kind;
   final String? paymentId;
 
   /// payment_method_type db value.
   final String? method;
+
+  /// The UPI ID, app or bank that was asked to pay.
+  final String? payTo;
   final String? failureReason;
 }
 

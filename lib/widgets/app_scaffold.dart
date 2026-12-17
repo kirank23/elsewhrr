@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'chat.dart';
+import 'pay_bars.dart';
+import 'top_bar.dart';
 
 /// Sky-blue header gradient with a soft sun glow at the bottom.
 class HeaderGradient extends StatelessWidget {
-  const HeaderGradient({super.key, this.height = 280});
+  const HeaderGradient({super.key, this.height = 220});
 
   final double height;
 
@@ -16,25 +19,20 @@ class HeaderGradient extends StatelessWidget {
         width: double.infinity,
         child: const DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[AppColors.headerTop, AppColors.headerBottom, AppColors.background],
-              stops: <double>[0, 0.7, 1],
-            ),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[AppColors.sky, AppColors.skyLight]),
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(center: Alignment(0.6, 1.1), radius: 0.9, colors: <Color>[AppColors.glow, Color(0x00FFC83D)]),
+              gradient: RadialGradient(center: Alignment(0, 1), radius: 0.9, colors: <Color>[AppColors.sunGlow, Color(0x00FFDF8A)], stops: <double>[0, 0.6]),
             ),
-            // Fades the glow into the page, so the header has no hard edge.
+            // Fades the last stretch into the page, so there is no hard edge.
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: <Color>[Color(0x00F6F8FB), AppColors.background],
-                  stops: <double>[0.55, 1],
+                  colors: <Color>[Color(0x00F3F6FB), AppColors.bg],
+                  stops: <double>[0.6, 1],
                 ),
               ),
             ),
@@ -45,19 +43,32 @@ class HeaderGradient extends StatelessWidget {
   }
 }
 
+/// Tells the [TopBar] above a scrolled page to shrink to its compact form.
+class HeaderCollapse extends InheritedWidget {
+  const HeaderCollapse({super.key, required this.collapsed, required super.child});
+
+  final bool collapsed;
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HeaderCollapse>()?.collapsed ?? false;
+
+  @override
+  bool updateShouldNotify(HeaderCollapse oldWidget) => oldWidget.collapsed != collapsed;
+}
+
 /// Page scaffold: header gradient, safe areas, and bottom padding so the
 /// floating nav never covers content.
-class AppScaffold extends StatelessWidget {
+class AppScaffold extends StatefulWidget {
   const AppScaffold({
     super.key,
     required this.body,
     this.topBar,
     this.gradient = true,
-    this.gradientHeight = 280,
+    this.gradientHeight = 220,
     this.bottomBar,
     this.floatingAction,
     this.hasFloatingNav = false,
-    this.backgroundColor = AppColors.background,
+    this.nav,
+    this.backgroundColor = AppColors.bg,
     this.safeTop = true,
   });
 
@@ -72,41 +83,77 @@ class AppScaffold extends StatelessWidget {
 
   /// True when shown inside a shell with the floating pill nav.
   final bool hasFloatingNav;
+
+  /// Floating nav for a pushed page that still shows the tabs.
+  final Widget? nav;
   final Color backgroundColor;
   final bool safeTop;
 
   @override
+  State<AppScaffold> createState() => _AppScaffoldState();
+}
+
+class _AppScaffoldState extends State<AppScaffold> {
+  bool _collapsed = false;
+
+  /// Collapses the large title once the page scrolls; it comes back at the
+  /// top. Short pages never collapse, so the layout can't oscillate.
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (widget.topBar == null || n.metrics.axis != Axis.vertical) return false;
+    final next = _collapsed ? n.metrics.pixels > 4 : n.metrics.pixels > 32 && n.metrics.maxScrollExtent > 240;
+    if (next != _collapsed) setState(() => _collapsed = next);
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final AppScaffold(:topBar, :gradient, :gradientHeight, :bottomBar, :floatingAction, :hasFloatingNav, :nav, :backgroundColor, :safeTop, :body) = widget;
     return Scaffold(
       backgroundColor: backgroundColor,
-      extendBody: hasFloatingNav,
+      extendBody: hasFloatingNav || nav != null,
       floatingActionButton: floatingAction,
       bottomNavigationBar: bottomBar == null
-          ? null
-          : Container(
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                boxShadow: AppShadows.raised,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.md), child: bottomBar),
-              ),
-            ),
+          ? nav
+          : (bottomBar is StickyBar || bottomBar is BookBar || bottomBar is ChatComposer ? bottomBar : StickyBar(child: bottomBar)),
       body: Stack(
         children: <Widget>[
           if (gradient) HeaderGradient(height: gradientHeight),
           Column(
             children: <Widget>[
-              if (topBar != null) topBar! else if (safeTop) SizedBox(height: MediaQuery.paddingOf(context).top),
+              if (topBar != null) HeaderCollapse(collapsed: _collapsed, child: topBar) else if (safeTop) SizedBox(height: MediaQuery.paddingOf(context).top),
               Expanded(
-                child: MediaQuery.removePadding(context: context, removeTop: true, child: body),
+                child: NotificationListener<ScrollUpdateNotification>(
+                  onNotification: _onScroll,
+                  child: _SafeBody(floatingNav: hasFloatingNav || nav != null, topDone: topBar != null || safeTop, child: body),
+                ),
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Keeps the page clear of the phone's own navigation bar and of a camera
+/// cut-out at the side, so the last button can always be scrolled into view.
+/// The floating nav already leaves [AppSpacing.navClearance] for itself.
+class _SafeBody extends StatelessWidget {
+  const _SafeBody({required this.floatingNav, required this.topDone, required this.child});
+
+  final bool floatingNav;
+
+  /// False when the page draws behind the status bar and must clear it itself.
+  final bool topDone;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = MediaQuery.paddingOf(context);
+    final bottom = floatingNav ? p.bottom - AppSizes.navHeight - AppSizes.navGap : p.bottom;
+    return Padding(
+      padding: EdgeInsets.only(left: p.left, right: p.right, bottom: bottom > 0 ? bottom : 0),
+      child: MediaQuery.removePadding(context: context, removeTop: topDone, removeLeft: true, removeRight: true, removeBottom: true, child: child),
     );
   }
 }

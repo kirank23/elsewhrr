@@ -21,7 +21,13 @@ _Host _$HostFromJson(Map<String, dynamic> json) => _Host(
   responseMinutesAvg: (json['response_minutes_avg'] as num?)?.toInt(),
   cancellationRateBps: (json['cancellation_rate_bps'] as num?)?.toInt() ?? 0,
   guestsHosted: (json['guests_hosted'] as num?)?.toInt() ?? 0,
+  vendorType:
+      $enumDecodeNullable(_$VendorTypeEnumMap, json['vendor_type']) ??
+      VendorType.individual,
   payoutAccountRef: json['payout_account_ref'] as String?,
+  payoutStatus:
+      $enumDecodeNullable(_$HostPayoutStatusEnumMap, json['payout_status']) ??
+      HostPayoutStatus.notStarted,
   onboardingSteps:
       (json['onboarding_steps'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, e as bool),
@@ -43,7 +49,24 @@ Map<String, dynamic> _$HostToJson(_Host instance) => <String, dynamic>{
   'response_minutes_avg': instance.responseMinutesAvg,
   'cancellation_rate_bps': instance.cancellationRateBps,
   'guests_hosted': instance.guestsHosted,
+  'vendor_type': _$VendorTypeEnumMap[instance.vendorType]!,
   'payout_account_ref': instance.payoutAccountRef,
+  'payout_status': _$HostPayoutStatusEnumMap[instance.payoutStatus]!,
   'onboarding_steps': instance.onboardingSteps,
   'created_at': instance.createdAt.toIso8601String(),
+};
+
+const _$VendorTypeEnumMap = {
+  VendorType.individual: 'individual',
+  VendorType.smallBusiness: 'small_business',
+  VendorType.agency: 'agency',
+  VendorType.venue: 'venue',
+  VendorType.ngo: 'ngo',
+};
+
+const _$HostPayoutStatusEnumMap = {
+  HostPayoutStatus.notStarted: 'not_started',
+  HostPayoutStatus.pending: 'pending',
+  HostPayoutStatus.active: 'active',
+  HostPayoutStatus.actionNeeded: 'action_needed',
 };

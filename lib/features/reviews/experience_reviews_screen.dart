@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
-import '../../core/result.dart';
+import '../../app/sign_in.dart';
+import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
-import '../common/report_sheet.dart';
 import '../discover/experience_details_screen.dart' show ReviewTile;
 
 class ExperienceReviewsScreen extends ConsumerStatefulWidget {
@@ -33,24 +34,15 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
   };
 
   Future<void> _helpful(String id, (String, ReviewFilter) key) async {
+    if (!await requireSignIn(context, ref, SignInReason.account)) return;
     final r = await ref.read(reviewRepositoryProvider).toggleHelpful(id);
     if (!mounted) return;
     r.fold((_) => ref.invalidate(experienceReviewsProvider(key)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
   }
 
   Future<void> _report(String id) async {
-    final reason = await ReportSheet.show(
-      context,
-      title: 'Report review',
-      reasons: const <String>['Not about this experience', 'Offensive', 'Spam or advertising', 'Shares private info', 'Something else'],
-    );
-    if (reason == null || !mounted) return;
-    final AppResult<void> r = await ref.read(reviewRepositoryProvider).report(id, reason.$2 == null ? reason.$1 : '${reason.$1}: ${reason.$2}');
-    if (!mounted) return;
-    r.fold(
-      (_) => Toast.show(context, 'Thanks. We’ll review it within 24 hours.', kind: ToastKind.success),
-      (f) => Toast.show(context, f.message, kind: ToastKind.error),
-    );
+    if (!await requireSignIn(context, ref, SignInReason.account) || !mounted) return;
+    await context.push(Routes.report(ReportTarget.review, id));
   }
 
   @override
@@ -58,10 +50,18 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
     final detail = ref.watch(experienceDetailProvider(widget.slug));
     final myId = ref.watch(sessionProvider).value?.userId;
     final id = detail.value?.experience.id;
+    final bookable = detail.value?.slots.any((s) => s.slot.status == SlotStatus.open || s.slot.status == SlotStatus.full) ?? false;
     final key = (id ?? '', _filter);
     final reviews = id == null ? null : ref.watch(experienceReviewsProvider(key));
     return AppScaffold(
-      topBar: TopBar(title: detail.value?.experience.title ?? 'Reviews', subtitle: 'Reviews', fallbackRoute: Routes.experience(widget.slug)),
+      topBar: TopBar(title: 'Reviews', subtitle: detail.value?.experience.title, fallbackRoute: Routes.experience(widget.slug)),
+      bottomBar: !bookable
+          ? null
+          : StickyBar(
+              child: ContentWidth(
+                child: AppButton(label: 'Check dates', onPressed: () => context.push(Routes.pickDate(widget.slug))),
+              ),
+            ),
       body: id == null
           ? AsyncView<ExperienceDetailVm?>(
               value: detail,
@@ -86,6 +86,7 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           AppCard(
+                            pop: true,
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
@@ -135,9 +136,11 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
                             Wrap(
                               spacing: AppSpacing.sm,
                               runSpacing: AppSpacing.sm,
-                              children: <Widget>[for (final t in tags.take(8)) StatusPill(label: '${t.key} · ${t.value}', color: AppColors.skyLight)],
+                              children: <Widget>[for (final t in tags.take(8)) StatusPill(label: '${t.key} · ${t.value}', color: AppColors.sky)],
                             ),
                           ],
+                          const SizedBox(height: AppSpacing.lg),
+                          const InfoNote('Only guests who checked in can leave a review.', icon: Icons.verified_rounded),
                           const SizedBox(height: AppSpacing.lg),
                         ],
                       ),
@@ -170,7 +173,8 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
                                   ? null
                                   : Padding(
                                       padding: const EdgeInsets.only(top: AppSpacing.sm),
-                                      child: Row(
+                                      child: Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
                                         children: <Widget>[
                                           AppButton.ghost(
                                             label: r.review.helpfulCount > 0 ? 'Helpful · ${r.review.helpfulCount}' : 'Helpful',
@@ -178,7 +182,6 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
                                             size: AppButtonSize.small,
                                             onPressed: () => _helpful(r.review.id, key),
                                           ),
-                                          const Spacer(),
                                           AppButton.ghost(label: 'Report', size: AppButtonSize.small, onPressed: () => _report(r.review.id)),
                                         ],
                                       ),

@@ -24,7 +24,7 @@ class _AdminHostApplicationsScreenState extends ConsumerState<AdminHostApplicati
   static (String, Color) _status(HostApplicationStatus s) => switch (s) {
     HostApplicationStatus.submitted => ('New', AppColors.skyLight),
     HostApplicationStatus.trialScheduled => ('Trial scheduled', AppColors.sunLight),
-    HostApplicationStatus.approved => ('Approved', AppColors.successLight),
+    HostApplicationStatus.approved => ('Approved', AppColors.greenLight),
     HostApplicationStatus.rejected => ('Rejected', AppColors.dangerLight),
   };
 
@@ -150,7 +150,7 @@ class _AdminHostApplicationsScreenState extends ConsumerState<AdminHostApplicati
                                         Icon(
                                           e.value ? Icons.check_circle_rounded : Icons.cancel_outlined,
                                           size: 16,
-                                          color: e.value ? AppColors.success : AppColors.muted,
+                                          color: e.value ? AppColors.green : AppColors.muted,
                                         ),
                                         const SizedBox(width: AppSpacing.xs),
                                         Flexible(child: Text(e.key, style: AppText.small)),

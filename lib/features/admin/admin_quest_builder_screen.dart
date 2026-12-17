@@ -137,7 +137,6 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
                               onChanged: (v) => setState(() => v! ? _picked.add(e.experience.id) : _picked.remove(e.experience.id)),
                               title: Text(e.experience.title, style: AppText.body),
                               subtitle: Text('${e.category.name} · ${Money.format(e.experience.pricePaise)}', style: AppText.caption),
-                              activeColor: AppColors.ink,
                               contentPadding: EdgeInsets.zero,
                               controlAffinity: ListTileControlAffinity.leading,
                             ),

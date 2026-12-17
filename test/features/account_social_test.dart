@@ -1,11 +1,11 @@
-import 'package:experiences/app/routes.dart';
-import 'package:experiences/core/ids.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/features/demo/demo_controls_screen.dart';
-import 'package:experiences/widgets/widgets.dart';
+import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/core/ids.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/features/demo/demo_controls_screen.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,11 +104,11 @@ void main() {
   testWidgets('Kabir (new user): empty states on social screens', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: phone, textScale: 1.3);
     await h.visit(Routes.friends());
-    expect(find.text('No friends yet'), findsOneWidget);
+    expect(findHeadline('No friends yet'), findsOneWidget);
     await h.visit(Routes.messages);
-    expect(find.text('No messages yet'), findsOneWidget);
+    expect(findHeadline('No messages yet'), findsOneWidget);
     await h.visit(Routes.myReviews);
-    expect(find.text('All caught up'), findsOneWidget);
+    expect(findHeadline('All caught up'), findsOneWidget);
     await h.visit(Routes.emergencyContacts);
     expect(find.text('No contacts yet'), findsOneWidget);
     await h.visit(Routes.invite);
@@ -145,7 +145,7 @@ void main() {
     await h.visit(Routes.help);
     await tester.tap(find.text('Chat with us'));
     await settle(tester);
-    expect(find.text('Wanderture assistant'), findsOneWidget);
+    expect(find.text('Elsewhrr assistant'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).last, 'How do refunds work?');
     await tester.pump();
@@ -188,14 +188,16 @@ void main() {
       await settle(tester);
     }
     expect(h.backend.db.emergencyContacts.where((c) => c.userId == SeedIds.kabir).length, 3);
-    expect(find.text('You’ve added 3 contacts'), findsOneWidget);
+    expect(find.textContaining('You’ve added 3 contacts'), findsOneWidget);
   });
 
   testWidgets('Delete account: OTP schedules deletion with 14-day grace, then cancel', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: const Size(430, 932));
     await h.visit(Routes.deleteAccount);
-    await tester.scrollUntilVisible(find.text('Delete my account'), 300, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Delete my account'));
+    await tester.scrollUntilVisible(find.text('Send code and delete'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Send code and delete'));
+    await tester.pump();
+    await tester.tap(find.text('Send code and delete'));
     await settle(tester);
     await tester.enterText(find.byType(TextField).first, '123456');
     await settle(tester);

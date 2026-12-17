@@ -46,54 +46,58 @@ class CreditsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    AppCard(
-                      color: AppColors.ink,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text('Balance', style: AppText.small.copyWith(color: AppColors.mutedOnInk)),
-                          const SizedBox(height: AppSpacing.xs),
-                          CountUp(
-                            value: s.balancePaise,
-                            style: AppText.display.copyWith(color: AppColors.onInk),
-                            format: Money.format,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text('Use credits on your share at checkout.', style: AppText.small.copyWith(color: AppColors.mutedOnInk)),
-                        ],
-                      ),
-                    ),
-                    if (s.expiringSoonPaise > 0 && s.nextExpiry != null) ...<Widget>[
-                      const SizedBox(height: AppSpacing.md),
-                      AppCard(
-                        color: AppColors.sunLight,
-                        shadow: false,
-                        child: Row(
+                    const SizedBox(height: AppSpacing.sm),
+                    Transform.rotate(
+                      angle: AppTilt.radians(AppTilt.highlight),
+                      child: AppCard(
+                        color: AppColors.sun,
+                        pop: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            const Icon(Icons.hourglass_bottom_rounded),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Text(
-                                '${Money.format(s.expiringSoonPaise)} expiring in ${s.nextExpiry!.difference(now).inDays.clamp(0, 999)} days',
-                                style: AppText.bodyStrong,
-                              ),
-                            ),
-                            AppButton.ghost(label: 'Use it', size: AppButtonSize.small, onPressed: () => context.go(Routes.explore)),
+                            const Text('BALANCE', style: AppText.overline),
+                            const SizedBox(height: AppSpacing.xs),
+                            CountUp(value: s.balancePaise, style: AppText.hero, format: Money.format),
+                            const SizedBox(height: AppSpacing.sm),
+                            const Text('Use credits on your share at checkout.', style: AppText.small),
                           ],
                         ),
                       ),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    AppCard(
-                      onTap: () => context.push(Routes.invite),
-                      child: const Row(
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (s.expiringSoonPaise > 0 && s.nextExpiry != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          Icon(Icons.card_giftcard_rounded),
-                          SizedBox(width: AppSpacing.md),
-                          Expanded(child: Text('Invite friends, get ₹150 each when they book', style: AppText.bodyStrong)),
-                          Icon(Icons.chevron_right_rounded),
+                          Sticker(
+                            '${Money.format(s.expiringSoonPaise)} expiring in ${s.nextExpiry!.difference(now).inDays.clamp(0, 999)} days',
+                            color: AppColors.coral,
+                            icon: Icons.hourglass_bottom_rounded,
+                          ),
+                          AppButton.ghost(label: 'Use it', size: AppButtonSize.small, onPressed: () => context.go(Routes.explore)),
                         ],
                       ),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    Semantics(header: true, child: const Text('Earn more', style: AppText.h3)),
+                    const SizedBox(height: AppSpacing.sm),
+                    SettingsGroup(
+                      children: <Widget>[
+                        SettingsRow(
+                          title: 'Invite friends',
+                          subtitle: 'You get credits when they finish their first trip',
+                          icon: Icons.card_giftcard_rounded,
+                          onTap: () => context.push(Routes.invite),
+                        ),
+                        SettingsRow(
+                          title: 'Finish a quest',
+                          subtitle: 'Some quests pay out in credits',
+                          icon: Icons.emoji_events_rounded,
+                          onTap: () => context.go(Routes.passport),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     Semantics(header: true, child: const Text('History', style: AppText.h3)),
@@ -111,7 +115,7 @@ class CreditsScreen extends ConsumerWidget {
                         child: Column(
                           children: <Widget>[
                             for (final (i, e) in ledger.indexed) ...<Widget>[
-                              if (i > 0) const Divider(color: AppColors.line, height: 1),
+                              if (i > 0) const Divider(color: AppColors.divider, height: 1),
                               Padding(
                                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                                 child: Row(
@@ -134,7 +138,7 @@ class CreditsScreen extends ConsumerWidget {
                                     ),
                                     Text(
                                       Money.format(e.amountPaise, showPlus: true),
-                                      style: AppText.bodyStrong.copyWith(color: e.amountPaise > 0 ? AppColors.success : AppColors.ink),
+                                      style: AppText.bodyStrong.copyWith(color: e.amountPaise > 0 ? AppColors.green : AppColors.ink),
                                     ),
                                   ],
                                 ),

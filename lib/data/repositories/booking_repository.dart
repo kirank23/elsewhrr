@@ -18,6 +18,9 @@ class CheckoutRequest {
     this.note,
   });
 
+  /// The most guests in one booking.
+  static const int maxGuests = 12;
+
   final String slotId;
   final int guests;
   final String? promoCode;
@@ -86,6 +89,26 @@ class InvoiceVm {
   final DateTime issuedAt;
 }
 
+/// Another session a booking can move to (`reschedule_options`).
+class RescheduleOption {
+  const RescheduleOption({required this.slot, required this.seatPricePaise, required this.priceDiffPaise});
+
+  final SlotVm slot;
+  final int seatPricePaise;
+
+  /// For the whole booking. Positive: pay more. Negative: money back.
+  final int priceDiffPaise;
+}
+
+class DateChangeResult {
+  const DateChangeResult({required this.booking, this.order});
+
+  final Booking booking;
+
+  /// Set when the difference must be paid before the booking moves.
+  final GatewayOrder? order;
+}
+
 abstract interface class BookingRepository {
   Future<AppResult<CheckoutQuote>> quote(CheckoutRequest request);
   Future<AppResult<OrderResult>> createOrder(CheckoutRequest request);
@@ -102,9 +125,21 @@ abstract interface class BookingRepository {
   Future<AppResult<RefundQuote>> refundQuote(String bookingId, {int? newGuests});
   Future<AppResult<RefundQuote>> cancel(String bookingId, {String? reason});
   Future<AppResult<RefundQuote>> reduceGuests(String bookingId, int newGuests);
-  Future<AppResult<Booking>> changeDate(String bookingId, String newSlotId);
 
-  /// Returns the share's payment link (to share again).
+  /// Sessions this booking can move to. Empty when it can't move any more.
+  Future<AppResult<List<RescheduleOption>>> rescheduleOptions(String bookingId);
+
+  /// Moves the booking, or returns an order when there is more to pay. Fails
+  /// if the difference is no longer [priceDiffPaise].
+  Future<AppResult<DateChangeResult>> changeDate(String bookingId, String newSlotId, {required int priceDiffPaise});
+
+  /// Moves to the date the host offered. Say no with [cancel].
+  Future<AppResult<void>> acceptOffer(String bookingId);
+
+  /// Takes an unpaid friend out of a split booking.
+  Future<AppResult<void>> dropSeat(String shareId);
+
+  /// Nudges a friend. Returns a message with their payment link.
   Future<AppResult<String>> remindFriend(String shareId);
   Future<AppResult<InvoiceVm>> invoice(String bookingId);
 }

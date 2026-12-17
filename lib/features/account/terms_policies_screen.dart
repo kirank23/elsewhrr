@@ -34,7 +34,7 @@ class TermsPoliciesScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
           children: <Widget>[
             ContentWidth(
-              child: RowGroup(
+              child: SettingsGroup(
                 children: <Widget>[
                   for (final d in list)
                     SettingsRow(

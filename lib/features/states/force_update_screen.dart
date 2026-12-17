@@ -36,7 +36,8 @@ class _ForceUpdateScreenState extends ConsumerState<ForceUpdateScreen> {
     return StatePage(
       icon: Icons.system_update_rounded,
       title: 'Time to update',
-      message: 'This version of Wanderture is no longer supported. Update to keep booking, paying and checking in safely.',
+      sticker: 'New version',
+      message: 'This version of Elsewhrr is no longer supported. Update to keep booking, paying and checking in safely.',
       actions: <Widget>[AppButton(label: _updating ? 'Updating…' : 'Update now', loading: _updating, onPressed: _updating ? null : _update)],
       footer: const Text('You have version ${AppInfo.version} (${AppInfo.build})', style: AppText.caption, textAlign: TextAlign.center),
     );

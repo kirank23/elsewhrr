@@ -9,7 +9,7 @@ Run: python3 tool/gen_lottie.py
 import json
 import random
 
-COLOURS = ['#FFC83D', '#1F6FD1', '#2E7A55', '#B667C9', '#E9824A', '#4F9BD9', '#F2B632']
+COLOURS = ['#FFC233', '#FF6B3D', '#2563EB', '#15803D', '#7C3AED']
 
 
 def rgb(hex_):
@@ -49,12 +49,12 @@ def layer(ind, name, ks, shapes, op):
 def confetti():
     rnd = random.Random(7)
     w = h = 400
-    op = 150
+    op = 84  # under 1.5 s at 60 fps
     layers = []
-    for i in range(42):
+    for i in range(18):
         x0 = rnd.uniform(10, w - 10)
-        delay = rnd.randint(0, 40)
-        dur = rnd.randint(80, 110)
+        delay = rnd.randint(0, 16)
+        dur = rnd.randint(54, 68)
         end = min(delay + dur, op)
         sway = rnd.uniform(-60, 60)
         mid = delay + (end - delay) // 2
@@ -82,7 +82,7 @@ def success_tick():
     op = 60
     circle_scale = {'a': 1, 'k': [kf(0, [0, 0, 100]), kf(16, [112, 112, 100]), {'t': 24, 's': [100, 100, 100]}]}
     circle = layer(2, 'circle', transform(p=static([100, 100, 0]), s=circle_scale), [
-        group([{'ty': 'el', 'd': 1, 's': static([150, 150]), 'p': static([0, 0])}, {'ty': 'fl', 'c': static(rgb('#2E7A55')), 'o': static(100), 'r': 1}]),
+        group([{'ty': 'el', 'd': 1, 's': static([150, 150]), 'p': static([0, 0])}, {'ty': 'fl', 'c': static(rgb('#15803D')), 'o': static(100), 'r': 1}]),
     ], op)
     path = {'ty': 'sh', 'ks': static({'i': [[0, 0]] * 3, 'o': [[0, 0]] * 3, 'v': [[-34, 2], [-10, 26], [38, -24]], 'c': False})}
     stroke = {'ty': 'st', 'c': static([1, 1, 1, 1]), 'o': static(100), 'w': static(14), 'lc': 2, 'lj': 2}

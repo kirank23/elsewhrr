@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../data/enums/enums.dart';
@@ -12,8 +13,29 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 
-class NotificationsScreen extends ConsumerWidget {
+enum _Filter {
+  all('All', <NotificationType>{}),
+  trips('Trips', <NotificationType>{NotificationType.trip, NotificationType.payment}),
+  friends('Friends', <NotificationType>{NotificationType.friend}),
+  deals('Deals', <NotificationType>{NotificationType.deal});
+
+  const _Filter(this.label, this.types);
+
+  final String label;
+
+  /// Empty means every type.
+  final Set<NotificationType> types;
+}
+
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  _Filter _filter = _Filter.all;
 
   static IconData iconFor(NotificationType t) => switch (t) {
     NotificationType.trip => Icons.luggage_rounded,
@@ -27,30 +49,33 @@ class NotificationsScreen extends ConsumerWidget {
 
   static String _group(DateTime at, DateTime now) {
     final days = now.istDate.difference(at.istDate).inDays;
-    if (days <= 0) return 'Today';
-    if (days == 1) return 'Yesterday';
-    if (days < 7) return 'This week';
-    return 'Earlier';
+    return days <= 0 ? 'Today' : 'Earlier';
   }
 
-  Future<void> _open(BuildContext context, WidgetRef ref, AppNotification n) async {
+  Future<void> _open(AppNotification n) async {
     if (n.readAt == null) await ref.read(notificationRepositoryProvider).markRead(n.id);
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (n.deepLink.isNotEmpty) await context.push(Routes.fromDeepLink(n.deepLink));
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final list = ref.watch(notificationsProvider);
     final now = ref.watch(clockProvider).now();
     final unread = (list.value ?? const <AppNotification>[]).where((n) => n.readAt == null).length;
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.none),
       topBar: TopBar(
         title: 'Notifications',
         fallbackRoute: Routes.explore,
         actions: <Widget>[
           if (unread > 0)
-            AppButton.ghost(label: 'Mark all read', size: AppButtonSize.small, onPressed: () => ref.read(notificationRepositoryProvider).markAllRead()),
+            AppIconButton(
+              icon: Icons.done_all_rounded,
+              label: 'Mark all read',
+              filled: true,
+              onPressed: () => ref.read(notificationRepositoryProvider).markAllRead(),
+            ),
         ],
       ),
       body: AsyncView<List<AppNotification>>(
@@ -65,7 +90,8 @@ class NotificationsScreen extends ConsumerWidget {
           actionLabel: 'Notification settings',
           onAction: () => context.push(Routes.accountSettings),
         ),
-        builder: (context, items) {
+        builder: (context, all) {
+          final items = all.where((n) => _filter.types.isEmpty || _filter.types.contains(n.type)).toList();
           final rows = <Widget>[];
           String? group;
           for (var i = 0; i < items.length; i++) {
@@ -76,7 +102,10 @@ class NotificationsScreen extends ConsumerWidget {
               rows.add(
                 Padding(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.lg, 0, AppSpacing.sm),
-                  child: Text(g, style: AppText.overline),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Sticker(g, color: rows.isEmpty ? AppColors.sun : AppColors.sky),
+                  ),
                 ),
               );
             }
@@ -86,11 +115,11 @@ class NotificationsScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: AppCard(
-                    color: n.readAt == null ? AppColors.surface : AppColors.background,
+                    color: n.readAt == null ? AppColors.surface : AppColors.bg,
                     shadow: n.readAt == null,
                     border: n.readAt == null ? null : Border.all(color: AppColors.line),
                     semanticLabel: '${n.readAt == null ? 'Unread. ' : ''}${n.title}. ${n.body}',
-                    onTap: () => _open(context, ref, n),
+                    onTap: () => _open(n),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -105,7 +134,7 @@ class NotificationsScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Text(n.title, style: AppText.bodyStrong),
+                              Text(n.title, style: n.readAt == null ? AppText.bodyStrong : AppText.body),
                               const SizedBox(height: AppSpacing.xxs),
                               Text(n.body, style: AppText.smallMuted),
                               const SizedBox(height: AppSpacing.xs),
@@ -118,7 +147,7 @@ class NotificationsScreen extends ConsumerWidget {
                             margin: const EdgeInsets.only(top: AppSpacing.xs, left: AppSpacing.sm),
                             width: 10,
                             height: 10,
-                            decoration: const BoxDecoration(color: AppColors.link, shape: BoxShape.circle),
+                            decoration: const BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
                           ),
                       ],
                     ),
@@ -128,8 +157,21 @@ class NotificationsScreen extends ConsumerWidget {
             );
           }
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.huge),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.navClearance),
             children: <Widget>[
+              ChipRow(
+                padding: EdgeInsets.zero,
+                children: <Widget>[for (final f in _Filter.values) AppChip(label: f.label, selected: _filter == f, onTap: () => setState(() => _filter = f))],
+              ),
+              if (rows.isEmpty)
+                EmptyState(
+                  compact: true,
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Nothing here yet',
+                  message: 'No ${_filter.label.toLowerCase()} notifications right now.',
+                  actionLabel: 'Show all',
+                  onAction: () => setState(() => _filter = _Filter.all),
+                ),
               ContentWidth(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
               ),

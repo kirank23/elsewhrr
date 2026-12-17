@@ -7,6 +7,7 @@ import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/repositories/repositories.dart';
+import '../../domain/pricing/pricing_engine.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/host_providers.dart';
@@ -63,29 +64,48 @@ class CommissionFeesScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
+                    Text(scopeLabel(c.current.scope), style: AppText.smallMuted),
+                    const SizedBox(height: AppSpacing.sm),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Expanded(
+                            child: _RateBlock(label: 'Commission', value: Money.formatBps(c.current.rateBps), color: AppColors.ink),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: _RateBlock(label: 'You keep', value: Money.formatBps(10000 - c.current.rateBps), color: AppColors.sun),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const Text('Of each booking, before 18% GST on our commission.', style: AppText.smallMuted),
+                    const SizedBox(height: AppSpacing.lg),
                     AppCard(
+                      pop: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(scopeLabel(c.current.scope), style: AppText.caption),
-                          Text(Money.formatBps(c.current.rateBps), style: AppText.display),
-                          const Text('of each booking, after any promo Wanderture pays for.', style: AppText.bodyMuted),
-                          const SizedBox(height: AppSpacing.lg),
                           Text('On a ${Money.format(base)} booking', style: AppText.title),
-                          const SizedBox(height: AppSpacing.xs),
-                          KeyValueRow(label: 'Wanderture keeps', value: Money.format(c.exampleCommissionPaise)),
-                          KeyValueRow(label: 'You earn', value: Money.format(base - c.exampleCommissionPaise), emphasis: true),
+                          const SizedBox(height: AppSpacing.sm),
+                          const DashedLine(),
+                          const SizedBox(height: AppSpacing.sm),
+                          KeyValueRow(label: 'Elsewhrr fee', value: '−${Money.format(c.exampleCommissionPaise)}'),
+                          KeyValueRow(label: 'GST on the fee', value: '−${Money.format(PricingEngine.gstOnFee(c.exampleCommissionPaise))}'),
+                          KeyValueRow(label: 'You earn', value: Money.format(PricingEngine.hostShare(base, c.exampleCommissionPaise)), emphasis: true),
                           if (c.exampleScheduledCommissionPaise != null)
                             KeyValueRow(
                               label: 'From ${c.scheduled!.rule.effectiveFrom.longDate}',
-                              value: Money.format(base - c.exampleScheduledCommissionPaise!),
+                              value: Money.format(PricingEngine.hostShare(base, c.exampleScheduledCommissionPaise!)),
                               hint: 'at ${Money.formatBps(c.scheduled!.rateBps)}',
                             ),
                         ],
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    RowGroup(
+                    SettingsGroup(
                       title: 'How it works',
                       children: <Widget>[
                         Padding(
@@ -95,7 +115,8 @@ class CommissionFeesScreen extends ConsumerWidget {
                             children: <Widget>[
                               for (final t in <String>[
                                 'Every booking locks in the rate on the day it’s made, so a later change never affects it.',
-                                'Promos Wanderture runs come out of our share, not yours.',
+                                'We have to charge 18% GST on our commission. It goes to the government, not to us.',
+                                'Promos Elsewhrr runs come out of our share, not yours.',
                                 'Last-minute deals use a lower deal rate so a discounted seat still pays.',
                                 'Payment gateway fees are paid by ${c.gatewayFeesPaidBy}.',
                                 'We give at least 30 days’ notice before raising your rate.',
@@ -107,7 +128,7 @@ class CommissionFeesScreen extends ConsumerWidget {
                                     children: <Widget>[
                                       const Padding(
                                         padding: EdgeInsets.only(top: 2),
-                                        child: Icon(Icons.check_rounded, size: 18, color: AppColors.success),
+                                        child: Icon(Icons.check_rounded, size: 18, color: AppColors.green),
                                       ),
                                       const SizedBox(width: AppSpacing.sm),
                                       Expanded(child: Text(t, style: AppText.small)),
@@ -137,7 +158,7 @@ class CommissionFeesScreen extends ConsumerWidget {
                     ],
                     if (c.history.isNotEmpty) ...<Widget>[
                       const SizedBox(height: AppSpacing.xl),
-                      RowGroup(
+                      SettingsGroup(
                         title: 'Rate history',
                         children: <Widget>[
                           for (final r in c.history)
@@ -156,6 +177,39 @@ class CommissionFeesScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Big percentage on a solid block: what we take beside what the host keeps.
+class _RateBlock extends StatelessWidget {
+  const _RateBlock({required this.label, required this.value, required this.color});
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = AppColors.onTag(color);
+    return MergeSemantics(
+      child: AppCard(
+        color: color,
+        pop: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              label,
+              style: AppText.small.copyWith(color: fg, fontWeight: FontWeight.w700),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, style: AppText.display.copyWith(color: fg)),
+            ),
+          ],
+        ),
       ),
     );
   }

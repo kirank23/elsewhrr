@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Friends</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:840px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 22px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><a href="Main.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><a href="AddFriends.dc.html" style="height:44px;padding:0 16px;border-radius:22px;background:#0E1726;color:#FFFFFF;display:flex;align-items:center;font-weight:700;font-size:14px">+ Add</a></div><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">YOUR PEOPLE</div><h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800">Your <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">crew</span></h1></div>
+
+<div style="margin:14px 20px 0"><div style="display:flex;background:#FFFFFF;border-radius:24px;padding:4px;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div></div>
+<sc-if value="{{showFriends}}" hint-placeholder-val="{{ true }}">
+<div style="margin:14px 20px 0;padding:6px 16px;border-radius:24px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06)">
+<a href="FriendProfile.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 0;color:#0E1726"><span style="width:46px;height:46px;border-radius:23px;background:#FFC233;border:2px solid #0E1726;box-sizing:border-box;margin-left:0px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#0E1726">AD</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Aditi</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">Going to NYE camping</span></span><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#0E1726;color:#FFC233;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(3deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">LV 4</span></a>
+<a href="FriendProfile.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 0;color:#0E1726"><span style="width:46px;height:46px;border-radius:23px;background:#A9D4FF;border:2px solid #0E1726;box-sizing:border-box;margin-left:0px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#0E1726">SA</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Sahil</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">6 badges · kayak buddy</span></span><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#FFFFFF;color:#0E1726;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(-3deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">LV 2</span></a>
+<a href="FriendProfile.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 0;color:#0E1726"><span style="width:46px;height:46px;border-radius:23px;background:#DCFCE7;border:2px solid #0E1726;box-sizing:border-box;margin-left:0px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#0E1726">NE</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Neha</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">In your squad</span></span><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#FFFFFF;color:#0E1726;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(2deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">LV 3</span></a>
+<a href="FriendProfile.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 0;color:#0E1726"><span style="width:46px;height:46px;border-radius:23px;background:#EDE9FE;border:2px solid #0E1726;box-sizing:border-box;margin-left:0px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#0E1726">AR</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Arjun</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">Star explorer · 22 trips</span></span><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#FF6B3D;color:#FFFFFF;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(-2deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">LV 5</span></a>
+</div></sc-if>
+<sc-if value="{{showRequests}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px;margin:14px 20px 0">
+<sc-for list="{{requests}}" as="q" hint-placeholder-count="2">
+<div style="padding:14px;border-radius:22px;background:#FFFFFF;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:46px;height:46px;border-radius:23px;background:{{q.bg}};border:2px solid #0E1726;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:700">{{q.i}}</span><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">{{q.name}}</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">{{q.sub}}</span></span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px"><button style="height:44px;border-radius:22px;border:2px solid #0E1726;background:#FFC233;font-weight:800;box-shadow:0 2px 0 #0E1726">Accept</button><button style="height:44px;border-radius:22px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:700">Ignore</button></div>
+</div></sc-for></div></sc-if>
+<div style="display:flex;flex-direction:column;gap:10px;margin:18px 20px 0">
+<a href="Squad.dc.html" style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:24px;background:#FFF2C9;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726;color:#0E1726"><span><span class="bg" style="display:block;font-size:20px;font-weight:800">Weekend Warriors</span><span style="display:block;font-size:13px;margin-top:2px">Your squad · 1 outing to go</span></span><span style="display:flex"><span style="width:30px;height:30px;border-radius:15px;background:#FFC233;border:2px solid #0E1726;box-sizing:border-box;margin-left:0px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E1726">AD</span><span style="width:30px;height:30px;border-radius:15px;background:#A9D4FF;border:2px solid #0E1726;box-sizing:border-box;margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E1726">SA</span><span style="width:30px;height:30px;border-radius:15px;background:#DCFCE7;border:2px solid #0E1726;box-sizing:border-box;margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E1726">NE</span></span></a>
+<a href="Invite.dc.html" style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:24px;background:#0E1726;color:#FFFFFF"><span><span class="bg" style="display:block;font-size:20px;font-weight:800">Invite friends</span><span style="display:block;font-size:13px;margin-top:2px;color:#A9D4FF">You both get ₹200</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div>
+<nav aria-label="Main" style="position:absolute;left:20px;right:20px;bottom:22px;height:68px;border-radius:34px;background:rgba(255,255,255,0.95);box-shadow:0 10px 30px rgba(14,23,38,0.16);display:flex;align-items:center;justify-content:space-between;padding:0 8px"><a href="Main.dc.html" aria-label="Explore" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#556070"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></a><a href="PlanWeekend.dc.html" aria-label="Plan" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#556070"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></a><a href="Quests.dc.html" aria-label="Passport" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#556070"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/></svg></a><a href="MyTrips.dc.html" aria-label="Trips" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#556070"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4z"/></svg></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":840}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: 'Friends · 12' }; }
+  renderVals() {
+    const on='flex:1;height:42px;border:0;border-radius:20px;background:#0E1726;color:#FFFFFF;font-weight:800;font-size:14px';
+    const off='flex:1;height:42px;border:0;border-radius:20px;background:transparent;color:#556070;font-weight:600;font-size:14px';
+    const tabs = ['Friends · 12', 'Requests · 2'].map((l) => ({ label: l, on: this.state.tab === l, style: this.state.tab === l ? on : off, pick: () => this.setState({ tab: l }) }));
+    return { tabs, showFriends: this.state.tab === 'Friends · 12', showRequests: this.state.tab === 'Requests · 2',
+      requests: [
+        { i: 'KA', bg: '#FFC233', name: 'Kabir', sub: 'Met on the Kayak trip' },
+        { i: 'ZO', bg: '#A9D4FF', name: 'Zoya', sub: '3 mutual friends' }
+      ] };
+  }
+}
+</script>
+</body>
+</html>

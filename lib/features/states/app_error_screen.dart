@@ -10,7 +10,7 @@ class AppErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: AppColors.background,
+      color: AppColors.bg,
       child: Center(
         child: Padding(
           padding: EdgeInsets.all(AppSpacing.md),

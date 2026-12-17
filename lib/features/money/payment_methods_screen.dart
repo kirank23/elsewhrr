@@ -94,35 +94,27 @@ class PaymentMethodsScreen extends ConsumerWidget {
                       message: 'Save a UPI ID or card for one-tap payments next time.',
                     )
                   else
-                    RowGroup(
+                    SettingsGroup(
                       title: 'Saved',
                       children: <Widget>[
                         for (final m in list)
                           SettingsRow(
                             title: m.label,
-                            subtitle: <String>[if (m.isDefault) 'Default', if (m.cardExpiry != null) 'Expires ${m.cardExpiry}'].join(' · '),
+                            subtitle: m.cardExpiry == null ? null : 'Expires ${m.cardExpiry}',
+                            trailing: m.isDefault ? const Sticker('Default', color: AppColors.greenLight) : null,
                             icon: methodIcon(m),
                             onTap: () => _actions(context, ref, m),
                           ),
                       ],
                     ),
                   const SizedBox(height: AppSpacing.xl),
-                  AppButton.secondary(label: 'Add UPI ID', icon: Icons.add_rounded, onPressed: () => _addUpi(context, ref)),
+                  DashedAddButton(label: 'Add UPI ID', onTap: () => _addUpi(context, ref)),
                   const SizedBox(height: AppSpacing.md),
-                  AppButton.secondary(label: 'Add card', icon: Icons.add_card_rounded, onPressed: () => _addCard(context, ref)),
+                  DashedAddButton(label: 'Add card', icon: Icons.add_card_rounded, onTap: () => _addCard(context, ref)),
                   const SizedBox(height: AppSpacing.xl),
-                  const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Icon(Icons.lock_rounded, size: AppSizes.iconSm, color: AppColors.muted),
-                      SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'Wanderture never stores your full card number. Cards are saved by our payment partner as a secure token.',
-                          style: AppText.caption,
-                        ),
-                      ),
-                    ],
+                  const InfoNote(
+                    'Elsewhrr never stores your full card number. Cards are saved by our payment partner as a secure token.',
+                    icon: Icons.lock_rounded,
                   ),
                 ],
               ),

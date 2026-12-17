@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/sign_in.dart';
 import '../../data/models/views/views.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -44,7 +45,12 @@ class ExperienceTile extends ConsumerWidget {
 }
 
 Future<void> toggleWishlist(BuildContext context, WidgetRef ref, String experienceId, {required bool wasWished}) async {
-  final r = await ref.read(wishlistRepositoryProvider).toggle(experienceId);
+  final repo = ref.read(wishlistRepositoryProvider);
+  final s = ref.read(authRepositoryProvider).currentSession;
+  final visitor = s == null || s.needsProfileSetup;
+  if (visitor && !await requireSignIn(context, ref, SignInReason.save)) return;
+  // A visitor can't see what their account already saved, so never remove.
+  final r = visitor ? await repo.add(experienceId) : await repo.toggle(experienceId);
   if (!context.mounted) return;
   r.fold(
     (saved) => Toast.show(
@@ -58,49 +64,51 @@ Future<void> toggleWishlist(BuildContext context, WidgetRef ref, String experien
   );
 }
 
-/// Horizontal strip of experience cards.
-class ExperienceStrip extends StatelessWidget {
-  const ExperienceStrip({super.key, required this.items, required this.scope, this.cardWidth = 260});
+/// Grid of tall photo cards: two columns on phones, more on wide screens, one
+/// when large text leaves no room for two.
+class ExperienceGrid extends StatelessWidget {
+  const ExperienceGrid({super.key, required this.items, required this.scope, this.header, this.bottomPadding = AppSpacing.huge});
 
   final List<ExperienceCardVm> items;
   final String scope;
-  final double cardWidth;
+  final Widget? header;
+  final double bottomPadding;
 
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    return SizedBox(
-      height: 280 + (scale - 1) * 90,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: AppSpacing.pageInsets,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-        itemBuilder: (context, i) => StaggerIn(
-          index: i,
-          child: ExperienceTile(vm: items[i], width: cardWidth, heroScope: scope),
-        ),
-      ),
-    );
-  }
-}
-
-/// Skeleton matching [ExperienceStrip].
-class ExperienceStripSkeleton extends StatelessWidget {
-  const ExperienceStripSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 280,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: AppSpacing.pageInsets,
-        itemCount: 3,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-        itemBuilder: (_, _) => const SkeletonCard(width: 260),
-      ),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final columns = ((c.maxWidth - AppSpacing.page * 2) / (150 * scale)).floor().clamp(
+          1,
+          c.maxWidth >= Breakpoints.expanded ? 4 : (c.maxWidth >= Breakpoints.compact ? 3 : 2),
+        );
+        return CustomScrollView(
+          slivers: <Widget>[
+            if (header != null)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, 0),
+                sliver: SliverToBoxAdapter(child: header),
+              ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, bottomPadding),
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: AppSpacing.md,
+                  crossAxisSpacing: AppSpacing.md,
+                  childAspectRatio: columns == 1 ? 1 : 0.66,
+                ),
+                itemCount: items.length,
+                itemBuilder: (context, i) => StaggerIn(
+                  index: i,
+                  child: ExperienceTile(vm: items[i], heroScope: scope),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

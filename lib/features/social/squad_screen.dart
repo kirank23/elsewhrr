@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -24,7 +25,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   Widget build(BuildContext context) {
     final squad = ref.watch(squadProvider);
     return AppScaffold(
-      topBar: const TopBar(title: 'Squad and leaderboard', fallbackRoute: Routes.passport),
+      nav: const CustomerNav(CustomerTab.passport),
+      topBar: const TopBar(title: 'Your squad', fallbackRoute: Routes.passport),
       body: AsyncView<SquadVm>(
         value: squad,
         onRetry: () => ref.invalidate(squadProvider),
@@ -33,13 +35,14 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
           final board = _neighbourhood ? v.neighbourhoodBoard : v.friendsBoard;
           final done = v.questDone >= v.questTarget;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
             children: <Widget>[
               ContentWidth(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     AppCard(
+                      pop: true,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
@@ -56,12 +59,21 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                                   ],
                                 ),
                               ),
+                              const SizedBox(width: AppSpacing.sm),
                               AvatarStack(names: <String>[for (final m in v.members) m.fullName], urls: <String?>[for (final m in v.members) m.avatarUrl]),
                             ],
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           Text('Squad quest: ${v.questTarget} trips together this month', style: AppText.bodyStrong),
                           const SizedBox(height: AppSpacing.sm),
+                          ExcludeSemantics(
+                            child: Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              children: <Widget>[for (int i = 0; i < v.questTarget.clamp(0, 8); i++) _OutingTile(done: i < v.questDone)],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
                           ProgressBar(
                             value: v.questTarget == 0 ? 0 : (v.questDone / v.questTarget).clamp(0, 1).toDouble(),
                             semanticLabel: '${v.questDone} of ${v.questTarget} squad trips',
@@ -77,13 +89,12 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
-                    Row(
-                      children: <Widget>[
-                        const Expanded(child: Text('This week', style: AppText.h3)),
-                        AppChip(label: 'Friends', selected: !_neighbourhood, onTap: () => setState(() => _neighbourhood = false)),
-                        const SizedBox(width: AppSpacing.sm),
-                        AppChip(label: 'Neighbourhood', selected: _neighbourhood, onTap: () => setState(() => _neighbourhood = true)),
-                      ],
+                    Semantics(header: true, child: const Text('This week', style: AppText.h3)),
+                    const SizedBox(height: AppSpacing.sm),
+                    SegmentedTabs<bool>(
+                      selected: _neighbourhood,
+                      onChanged: (v) => setState(() => _neighbourhood = v),
+                      tabs: const <(bool, String)>[(false, 'Friends'), (true, 'Neighbourhood')],
                     ),
                     const SizedBox(height: AppSpacing.md),
                     if (board.isEmpty)
@@ -102,7 +113,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                       ),
                     const SizedBox(height: AppSpacing.md),
                     const Text(
-                      'Only people who show themselves on leaderboards appear. Change yours in Data and privacy.',
+                      'XP only comes from experiences you actually go to. Only people who show themselves on leaderboards appear. Change yours in Data and privacy.',
                       style: AppText.caption,
                       textAlign: TextAlign.center,
                     ),
@@ -114,6 +125,29 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         },
       ),
     );
+  }
+}
+
+/// One squad outing: green with a tick when done, dashed "?" when not.
+class _OutingTile extends StatelessWidget {
+  const _OutingTile({required this.done});
+
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!done) {
+      return const SizedBox(
+        width: 48,
+        height: 48,
+        child: DashedBox(
+          radius: AppRadii.sm,
+          padding: EdgeInsets.zero,
+          child: Center(child: Text('?', style: AppText.h3)),
+        ),
+      );
+    }
+    return const IconTile(Icons.check_rounded, size: 48, color: AppColors.greenLight, iconColor: AppColors.green);
   }
 }
 
@@ -136,7 +170,7 @@ class _BoardRow extends StatelessWidget {
       child: InkWell(
         onTap: entry.isMe ? null : () => context.push(Routes.friend(entry.profile.username)),
         child: Container(
-          color: entry.isMe ? AppColors.sunLight : null,
+          color: entry.isMe ? AppColors.sun : null,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
           child: Row(
             children: <Widget>[

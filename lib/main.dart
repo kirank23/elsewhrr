@@ -58,6 +58,6 @@ class _Bootstrap extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(mockFunctionsProvider);
-    return const WandertureApp();
+    return const ElsewhrrApp();
   }
 }

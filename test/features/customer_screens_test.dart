@@ -1,9 +1,9 @@
-import 'package:experiences/app/routes.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/widgets/widgets.dart';
+import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +29,8 @@ List<String> customerLocations(MockBackend b) {
     Routes.search('', 'treks'),
     Routes.experience('koli-village-sunrise-walk'),
     Routes.experience('mystery-saturday-south-bombay'),
+    Routes.experienceReviews('koli-village-sunrise-walk'),
+    Routes.pickDate('koli-village-sunrise-walk'),
     Routes.deals,
     Routes.mystery,
     Routes.wishlist,
@@ -37,7 +39,7 @@ List<String> customerLocations(MockBackend b) {
     Routes.bookingConfirmed(confirmed.code),
     Routes.tripDay(confirmed.code),
     if (awaiting != null) Routes.booking(awaiting.code),
-    if (awaiting != null) Routes.bookingConfirmed(awaiting.code),
+    if (awaiting != null) Routes.splitWaiting(awaiting.code),
     Routes.pay(Uri.parse(share.paymentLinkUrl!).pathSegments.last),
     Routes.paymentMethods,
     Routes.promoCodes,
@@ -68,11 +70,11 @@ void main() {
   testWidgets('Kabir (new user): empty states instead of errors', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: phone, textScale: 1.3);
     await h.visit(Routes.trips);
-    expect(find.text('No trips planned yet'), findsOneWidget);
+    expect(findHeadline('No trips planned yet'), findsOneWidget);
     await h.visit(Routes.wishlist);
-    expect(find.text('Nothing saved yet'), findsOneWidget);
+    expect(findHeadline('Nothing saved yet'), findsOneWidget);
     await h.visit(Routes.payments);
-    expect(find.text('No payments yet'), findsOneWidget);
+    expect(findHeadline('No payments yet'), findsOneWidget);
     await h.visit(Routes.credits);
     await h.visit(Routes.paymentMethods);
     await h.visit(Routes.explore);

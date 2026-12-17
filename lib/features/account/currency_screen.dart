@@ -44,28 +44,15 @@ class CurrencyScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const AppCard(
-                      color: AppColors.skyLight,
-                      shadow: false,
-                      child: Row(
-                        children: <Widget>[
-                          Icon(Icons.info_outline_rounded),
-                          SizedBox(width: AppSpacing.md),
-                          Expanded(child: Text('You’ll be charged in INR. Other currencies are shown as estimates.', style: AppText.small)),
-                        ],
-                      ),
-                    ),
+                    const InfoNote('You’ll be charged in INR. Other currencies are shown as estimates.'),
                     const SizedBox(height: AppSpacing.lg),
-                    RowGroup(
+                    SettingsGroup(
                       children: <Widget>[
                         for (final code in codes)
                           SettingsRow(
                             title: '$code · ${_names[code] ?? code}',
                             subtitle: '₹2,877 shows as ${example(code, map[code]!)}',
-                            trailing: Icon(
-                              code == current ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                              color: code == current ? AppColors.ink : AppColors.muted,
-                            ),
+                            selected: code == current,
                             onTap: () async {
                               final r = await ref.read(profileRepositoryProvider).update(displayCurrency: code);
                               if (!context.mounted) return;

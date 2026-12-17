@@ -51,7 +51,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
                     shaderCallback: (rect) => LinearGradient(
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
-                      colors: const <Color>[AppColors.skeleton, AppColors.skeletonHighlight, AppColors.skeleton],
+                      colors: const <Color>[AppColors.track, AppColors.skeletonHighlight, AppColors.track],
                       stops: <double>[(t - 0.3).clamp(0, 1), t, (t + 0.3).clamp(0, 1)],
                     ).createShader(rect),
                     child: child,
@@ -76,7 +76,7 @@ class SkeletonBox extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(color: AppColors.skeleton, borderRadius: BorderRadius.circular(radius)),
+      decoration: BoxDecoration(color: AppColors.track, borderRadius: BorderRadius.circular(radius)),
     );
   }
 }
@@ -92,14 +92,18 @@ class SkeletonText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Skeleton(
       child: LayoutBuilder(
-        builder: (context, c) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (int i = 0; i < lines; i++) ...<Widget>[
-              if (i > 0) const SizedBox(height: AppSpacing.sm),
-              SkeletonBox(width: i == lines - 1 ? c.maxWidth * lastLineFactor : c.maxWidth),
+        // Never scrolls; clips lines that don't fit short viewports.
+        builder: (context, c) => SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (int i = 0; i < lines; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                SkeletonBox(width: i == lines - 1 ? c.maxWidth * lastLineFactor : c.maxWidth),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

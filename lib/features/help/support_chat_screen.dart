@@ -27,6 +27,7 @@ class SupportChatScreen extends ConsumerStatefulWidget {
 class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
   String? _bookingId;
   bool _handingOff = false;
+  int _seen = -1;
 
   static const List<String> _quick = <String>['Cancel a booking', 'Refund status', 'Split payment help', 'Change date'];
 
@@ -76,19 +77,25 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     final chat = ref.watch(supportChatProvider(widget.ticketId));
     final now = ref.watch(clockProvider).now();
     final vm = chat.value;
+    final count = vm?.messages.length ?? -1;
+    if (count != _seen && count >= 0) {
+      _seen = count;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(messagingRepositoryProvider).markRead(vm!.conversationId);
+      });
+    }
     final resolved = vm?.ticket.status == TicketStatus.resolved;
     return AppScaffold(
-      topBar: TopBar(title: vm?.withHuman ?? false ? 'Priya · Support' : 'Wanderture assistant', subtitle: vm?.ticket.topic, fallbackRoute: Routes.help),
+      topBar: TopBar(
+        plain: true,
+        title: vm?.withHuman ?? false ? 'Priya · Support' : 'Elsewhrr assistant',
+        subtitle: vm?.ticket.topic,
+        fallbackRoute: Routes.help,
+      ),
       bottomBar: vm == null
           ? null
           : resolved
-          ? SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: AppButton.secondary(label: 'This chat is resolved · Back to help', onPressed: () => context.go(Routes.help)),
-              ),
-            )
+          ? AppButton.secondary(label: 'This chat is resolved · Back to help', onPressed: () => context.go(Routes.help))
           : ChatComposer(
               onSend: _send,
               hint: vm.withHuman ? 'Message Priya' : 'Ask the assistant',

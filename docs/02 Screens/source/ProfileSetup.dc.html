@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:820px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 24px 24px">
+<div style="display:flex;justify-content:space-between;align-items:center"><a href="Otp.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#0E1726;color:#FFC233;font-size:11px;font-weight:800;letter-spacing:.06em;transform:rotate(3deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">STEP 2 OF 2</span></div>
+<div style="display:flex;gap:6px;margin-top:16px"><span style="flex:1;height:10px;border-radius:5px;border:2px solid #0E1726;background:#FFC233"></span><span style="flex:1;height:10px;border-radius:5px;border:2px solid #0E1726;background:#FFC233"></span></div>
+<div style="display:flex;align-items:center;gap:16px;margin-top:18px">
+<button aria-label="Add a photo" style="width:84px;height:84px;border-radius:42px;border:2px dashed #0E1726;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div><h1 class="bg" style="margin:0;font-size:34px;line-height:1;font-weight:800">Almost <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">done</span></h1><p style="margin:6px 0 0;font-size:13px;color:#33415A">Add a photo so your group knows who you are (optional)</p></div>
+</div></div>
+<div style="padding:4px 24px 0">
+<label style="display:block;margin-top:14px"><span style="display:block;font-size:13px;font-weight:700;margin-bottom:6px">Your first name</span><input value="Rohan" style="width:100%;height:52px;box-sizing:border-box;border-radius:16px;border:2px solid #D9E0EA;padding:0 16px;font-size:15px;background:#FFFFFF;border-color:#0E1726"></label>
+<div style="margin-top:18px;font-size:13px;font-weight:700">Your city</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><sc-for list="{{cities}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+<div style="margin-top:18px;font-size:13px;font-weight:700">What do you enjoy? Pick a few</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><sc-for list="{{likes}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+<div style="margin-top:14px">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEF1F6"><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Notifications</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px">Trip reminders and deals</span></span><button role="switch" aria-label="Notifications" aria-checked="{{notif}}" onClick="{{notifTap}}" style="{{notifTrack}}"><span style="{{notifKnob}}"></span></button></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEF1F6"><span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">Location</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px">Show experiences near me</span></span><button role="switch" aria-label="Location" aria-checked="{{loc}}" onClick="{{locTap}}" style="{{locTrack}}"><span style="{{locKnob}}"></span></button></div>
+</div></div>
+<div style="position:absolute;left:24px;right:24px;bottom:28px"><a href="Main.dc.html" style="height:58px;padding:0 22px;border-radius:29px;background:#FFC233;color:#0E1726;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726">Start exploring</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":820}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { city: 'Mumbai', likes: ['Treks', 'Food walks', 'Meet people'], notif: true, loc: true }; }
+  renderVals() {
+    const mon = 'height:40px;padding:0 14px;border-radius:20px;border:2px solid #0E1726;background:#FFC233;font-weight:800;font-size:14px;box-shadow:0 3px 0 #0E1726';
+    const moff = 'height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px';
+    const multi = (labels, key) => labels.map((l) => { const s = this.state[key]; const o = s.includes(l); return { label: l, on: o, style: o ? mon : moff, pick: () => this.setState({ [key]: o ? s.filter((x) => x !== l) : s.concat([l]) }) }; });
+    const single = (labels, key) => labels.map((l) => { const o = this.state[key] === l; return { label: l, on: o, style: o ? mon : moff, pick: () => this.setState({ [key]: l }) }; });
+    const o = { cities: single(['Mumbai', 'Pune', 'Goa', 'Bengaluru', 'Delhi'], 'city'), likes: multi(['Treks', 'Food walks', 'Heritage', 'Workshops', 'Camping', 'Meet people'], 'likes') };
+    o.notif = this.state.notif; o.notifTap = () => this.setState({ notif: !this.state.notif });
+    o.notifTrack = 'flex:none;width:56px;height:32px;border-radius:16px;border:2px solid #0E1726;padding:0;position:relative;background:' + (this.state.notif ? '#FFC233' : '#E4E9F1');
+    o.notifKnob = 'position:absolute;top:2px;left:' + (this.state.notif ? '26px' : '2px') + ';width:24px;height:24px;border-radius:12px;background:#0E1726';
+    o.loc = this.state.loc; o.locTap = () => this.setState({ loc: !this.state.loc });
+    o.locTrack = 'flex:none;width:56px;height:32px;border-radius:16px;border:2px solid #0E1726;padding:0;position:relative;background:' + (this.state.loc ? '#FFC233' : '#E4E9F1');
+    o.locKnob = 'position:absolute;top:2px;left:' + (this.state.loc ? '26px' : '2px') + ';width:24px;height:24px;border-radius:12px;background:#0E1726';
+    return o;
+  }
+}
+</script>
+</body>
+</html>

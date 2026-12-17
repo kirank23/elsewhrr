@@ -13,12 +13,12 @@ abstract final class Ids {
   static String uuid() => _uuid.v4();
 
   /// Stable UUID v5 for a seed name, e.g. `Ids.seed('experience:koli-walk')`.
-  static String seed(String name) => _uuid.v5(_namespace, 'wanderture:$name');
+  static String seed(String name) => _uuid.v5(_namespace, 'elsewhrr:$name');
 
   static const String _codeAlphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-  /// Human booking code, e.g. `WT-7K2P9`.
-  static String bookingCode([Random? random]) => 'WT-${_chars(5, random)}';
+  /// Human booking code, e.g. `EL-7K2P9`.
+  static String bookingCode([Random? random]) => 'EL-${_chars(5, random)}';
 
   /// Opaque token for QR tickets and pay links.
   static String token([int length = 20, Random? random]) {

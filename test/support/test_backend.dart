@@ -1,12 +1,12 @@
-import 'package:experiences/core/clock.dart';
-import 'package:experiences/core/extensions/datetime_x.dart';
-import 'package:experiences/data/mock/functions/mock_functions.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/mock_store.dart';
-import 'package:experiences/data/mock/session_store.dart';
-import 'package:experiences/data/repositories/auth_repository.dart';
-import 'package:experiences/data/repositories/demo_repository.dart';
+import 'package:elsewhrr/core/clock.dart';
+import 'package:elsewhrr/core/extensions/datetime_x.dart';
+import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/mock_store.dart';
+import 'package:elsewhrr/data/mock/session_store.dart';
+import 'package:elsewhrr/data/repositories/auth_repository.dart';
+import 'package:elsewhrr/data/repositories/demo_repository.dart';
 
 /// A fixed demo "now": Thursday 11 Dec 2025, 10:00 am IST.
 final DateTime testNow = fromIst(2025, 12, 11, 10);

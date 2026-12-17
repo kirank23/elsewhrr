@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
@@ -37,6 +38,23 @@ class LegalDocumentScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  ChipRow(
+                    padding: EdgeInsets.zero,
+                    children: <Widget>[
+                      for (final (other, label) in const <(LegalDocType, String)>[
+                        (LegalDocType.terms, 'Terms'),
+                        (LegalDocType.privacy, 'Privacy'),
+                        (LegalDocType.cancellation, 'Cancellations'),
+                        (LegalDocType.community, 'Community rules'),
+                      ])
+                        AppChip(
+                          label: label,
+                          selected: other == t,
+                          onTap: other == t ? null : () => context.pushReplacement(Routes.legalDocument(other.dbValue)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                   Text('Version ${d.version} · effective ${d.publishedAt.longDate}', style: AppText.caption),
                   const SizedBox(height: AppSpacing.lg),
                   MarkdownText(d.bodyMd),

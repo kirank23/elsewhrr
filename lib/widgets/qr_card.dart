@@ -17,7 +17,12 @@ class QrCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.cardR, boxShadow: AppShadows.card),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadii.cardR,
+        border: Border.all(width: AppSizes.outline),
+        boxShadow: AppShadows.popLarge,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

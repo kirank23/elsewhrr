@@ -71,17 +71,12 @@ class _FillEmptySeatsScreenState extends ConsumerState<FillEmptySeatsScreen> {
       topBar: const TopBar(title: 'Fill empty seats', fallbackRoute: Routes.host),
       bottomBar: _picked.isEmpty
           ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.md),
-                child: ContentWidth(
-                  child: AppButton(
-                    label: okCount == 0 ? 'Fix the issues above' : 'Publish $_pct% off on $okCount ${okCount == 1 ? 'session' : 'sessions'}',
-                    loading: _creating,
-                    onPressed: okCount == 0 || _creating || _previewing ? null : _create,
-                  ),
-                ),
+          : ContentWidth(
+              child: AppButton(
+                variant: AppButtonVariant.sun,
+                label: okCount == 0 ? 'Fix the issues above' : 'Start $_pct% deal on $okCount ${okCount == 1 ? 'slot' : 'slots'}',
+                loading: _creating,
+                onPressed: okCount == 0 || _creating || _previewing ? null : _create,
               ),
             ),
       body: AsyncView<List<SlotVm>>(
@@ -114,6 +109,7 @@ class _FillEmptySeatsScreenState extends ConsumerState<FillEmptySeatsScreen> {
                     const SizedBox(height: AppSpacing.sm),
                     Wrap(
                       spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
                       children: <Widget>[
                         for (final p in <int>[10, 20, 30, 40])
                           AppChip(
@@ -167,6 +163,7 @@ class _SlotRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = preview;
     return AppCard(
+      pop: picked,
       color: picked ? AppColors.sunLight : AppColors.surface,
       onTap: vm.hasDeal ? null : onToggle,
       semanticLabel: '$title, ${vm.slot.startsAt.dayTime}, ${vm.seatsLeft} seats left${vm.hasDeal ? ', already has a deal' : ''}',
@@ -177,7 +174,7 @@ class _SlotRow extends StatelessWidget {
             children: <Widget>[
               Icon(
                 vm.hasDeal ? Icons.local_offer_rounded : (picked ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded),
-                color: vm.hasDeal ? AppColors.success : AppColors.ink,
+                color: vm.hasDeal ? AppColors.green : AppColors.ink,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -186,14 +183,14 @@ class _SlotRow extends StatelessWidget {
                   children: <Widget>[
                     Text(title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text('${vm.slot.startsAt.dayTime} · ${vm.seatsLeft} of ${vm.slot.capacity} seats left', style: AppText.caption),
-                    if (vm.hasDeal) Text('${vm.deal!.percentOff}% deal already live', style: AppText.caption.copyWith(color: AppColors.success)),
+                    if (vm.hasDeal) Text('${vm.deal!.percentOff}% deal already live', style: AppText.caption.copyWith(color: AppColors.green)),
                   ],
                 ),
               ),
             ],
           ),
           if (picked && p != null) ...<Widget>[
-            const Divider(color: AppColors.line, height: AppSpacing.xl),
+            const Divider(color: AppColors.divider, height: AppSpacing.xl),
             if (p.check.isOk) ...<Widget>[
               KeyValueRow(label: 'Customers pay', value: '${Money.format(p.check.dealPricePaise)} (was ${Money.format(p.check.referencePricePaise)})'),
               KeyValueRow(

@@ -2,29 +2,45 @@ import 'package:flutter/material.dart';
 
 /// Colour tokens. Widgets never hard-code colours; they use these.
 abstract final class AppColors {
-  static const Color ink = Color(0xFF14171F);
-  static const Color muted = Color(0xFF5B6472);
-  static const Color line = Color(0xFFE6EAF0);
-  static const Color background = Color(0xFFF6F8FB);
+  static const Color ink = Color(0xFF0E1726);
+  static const Color inkSoft = Color(0xFF33415A);
+  static const Color muted = Color(0xFF556070);
+  static const Color line = Color(0xFFD9E0EA);
+  static const Color divider = Color(0xFFEEF1F6);
+  static const Color track = Color(0xFFE4E9F1);
+  static const Color bg = Color(0xFFF3F6FB);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color sun = Color(0xFFFFC83D);
-  static const Color sunLight = Color(0xFFFFF1C7);
-  static const Color link = Color(0xFF1F6FD1);
-  static const Color skyLight = Color(0xFFE3F0FC);
-  static const Color success = Color(0xFF2E7A55);
-  static const Color successLight = Color(0xFFE2F2EA);
-  static const Color danger = Color(0xFFA3261B);
-  static const Color dangerLight = Color(0xFFF9E3E1);
-  static const Color headerTop = Color(0xFFBCDCF7);
-  static const Color headerBottom = Color(0xFFE7F2FC);
-  static const Color glow = Color(0x66FFC83D);
-  static const Color skeleton = Color(0xFFE9EDF3);
-  static const Color skeletonHighlight = Color(0xFFF5F7FA);
-  static const Color scrim = Color(0x8014171F);
+  static const Color sun = Color(0xFFFFC233);
+  static const Color sunLight = Color(0xFFFFF2C9);
+  static const Color sunGlow = Color(0xFFFFDF8A);
+  static const Color sky = Color(0xFFA9D4FF);
+  static const Color skyLight = Color(0xFFEEF6FF);
+  static const Color royal = Color(0xFF2563EB);
+  static const Color coral = Color(0xFFFF6B3D);
+  static const Color green = Color(0xFF15803D);
+  static const Color greenLight = Color(0xFFDCFCE7);
+  static const Color greenText = Color(0xFF14532D);
+  static const Color violet = Color(0xFF7C3AED);
+  static const Color violetLight = Color(0xFFEDE9FE);
+  static const Color violetText = Color(0xFF4C1D95);
+  static const Color danger = Color(0xFFB42318);
+  static const Color dangerLight = Color(0xFFFEE4E2);
+  static const Color skeletonHighlight = Color(0xFFF7F9FC);
+
+  /// Text colour for each soft tag background; ink on anything else.
+  static Color onTag(Color background) => switch (background) {
+    greenLight => greenText,
+    violetLight => violetText,
+    dangerLight => danger,
+    ink || coral || green || violet || danger || royal => onInk,
+    _ => ink,
+  };
+
+  static const Color scrim = Color(0x800E1726);
   static const Color onInk = Color(0xFFFFFFFF);
-  static const Color mutedOnInk = Color(0xFFB9C0CC);
-  static const Color shadow = Color(0x0F142850); // rgba(20,40,80,0.06)
-  static const Color shadowStrong = Color(0x1F142850);
+  static const Color mutedOnInk = Color(0xFFC9D3E3);
+  static const Color shadow = Color(0x0F0E1726); // ink at 6%
+  static const Color shadowStrong = Color(0x290E1726); // ink at 16%
   static const Color locked = Color(0xFFC9CFD8);
   static const Color mapLand = Color(0xFFEFF3F8);
   static const Color mapWater = Color(0xFFD7E8F8);
@@ -55,7 +71,7 @@ abstract final class AppColors {
   };
 
   /// Chart series colours (admin).
-  static const List<Color> chart = <Color>[link, sun, success, Color(0xFFB667C9), Color(0xFFE9824A)];
+  static const List<Color> chart = <Color>[royal, sun, green, violet, coral];
 }
 
 /// Spacing scale (4-pt).
@@ -85,13 +101,15 @@ abstract final class AppRadii {
   static const double xs = 8;
   static const double sm = 12;
   static const double md = 16;
-  static const double button = 20;
   static const double card = 24;
+  static const double group = 22;
+  static const double sticker = 10;
   static const double sheet = 28;
   static const double pill = 999;
 
   static const BorderRadius cardR = BorderRadius.all(Radius.circular(card));
-  static const BorderRadius buttonR = BorderRadius.all(Radius.circular(button));
+  static const BorderRadius groupR = BorderRadius.all(Radius.circular(group));
+  static const BorderRadius stickerR = BorderRadius.all(Radius.circular(sticker));
   static const BorderRadius pillR = BorderRadius.all(Radius.circular(pill));
   static const BorderRadius smR = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdR = BorderRadius.all(Radius.circular(md));
@@ -101,9 +119,15 @@ abstract final class AppRadii {
 
 /// Shadows.
 abstract final class AppShadows {
-  /// `0 6 20 rgba(20,40,80,0.06)`
+  /// Quiet cards: `0 6 20` ink at 6%.
   static const List<BoxShadow> card = <BoxShadow>[BoxShadow(color: AppColors.shadow, offset: Offset(0, 6), blurRadius: 20)];
   static const List<BoxShadow> raised = <BoxShadow>[BoxShadow(color: AppColors.shadowStrong, offset: Offset(0, 10), blurRadius: 30)];
+
+  /// Hard "pop" shadow: solid ink, no blur. Never combine with [card].
+  static List<BoxShadow> hard(double offset) => <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, offset))];
+  static const List<BoxShadow> pop = <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, 3))];
+  static const List<BoxShadow> popLarge = <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, 4))];
+  static const List<BoxShadow> popSmall = <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, 2))];
   static const List<BoxShadow> none = <BoxShadow>[];
 }
 
@@ -128,10 +152,16 @@ abstract final class AppDurations {
 /// Sizes that are not spacing.
 abstract final class AppSizes {
   static const double buttonHeight = 52;
-  static const double buttonHeightSmall = 40;
+
+  /// Ink outline width on pop elements and line width on quiet inputs.
+  static const double outline = 2;
+  static const double buttonHeightSmall = 44;
   static const double tapTarget = 44;
-  static const double chipHeight = 36;
-  static const double navHeight = 64;
+  static const double chipHeight = 40;
+  static const double navHeight = 68;
+
+  /// Least space under the floating nav.
+  static const double navGap = 22;
   static const double iconSm = 16;
   static const double iconMd = 20;
   static const double iconLg = 24;
@@ -140,15 +170,25 @@ abstract final class AppSizes {
   static const double avatarMd = 40;
   static const double avatarLg = 64;
   static const double avatarXl = 96;
-  static const double cardImage = 168;
-  static const double heroImage = 300;
+  static const double cardImage = 280;
+  static const double heroImage = 420;
   static const double otpBox = 48;
   static const double maxContentWidth = 720;
   static const double sidebarWidth = 248;
   static const double dragHandleWidth = 40;
   static const double dragHandleHeight = 4;
   static const double qr = 200;
-  static const double progressHeight = 8;
+  static const double progressHeight = 12;
+}
+
+/// Tilt angles in degrees. Purely visual: never tilt body text or inputs.
+abstract final class AppTilt {
+  static const double highlight = -2;
+  static const double sticker = -3;
+  static const double stickerAlt = 3;
+  static const double tile = 5;
+
+  static double radians(double degrees) => degrees * 3.1415926535897932 / 180;
 }
 
 /// Layout breakpoints (logical px).
@@ -159,4 +199,74 @@ abstract final class Breakpoints {
   static bool isCompact(double width) => width < compact;
   static bool isMedium(double width) => width >= compact && width < expanded;
   static bool isExpanded(double width) => width >= expanded;
+}
+
+/// The colour tokens as a [ThemeExtension], for code that reads them from the
+/// theme. [AppColors] holds the same values as constants for `const` widgets.
+class AppTokens extends ThemeExtension<AppTokens> {
+  const AppTokens({
+    this.ink = AppColors.ink,
+    this.inkSoft = AppColors.inkSoft,
+    this.muted = AppColors.muted,
+    this.line = AppColors.line,
+    this.bg = AppColors.bg,
+    this.surface = AppColors.surface,
+    this.sun = AppColors.sun,
+    this.sky = AppColors.sky,
+    this.royal = AppColors.royal,
+    this.coral = AppColors.coral,
+    this.green = AppColors.green,
+    this.violet = AppColors.violet,
+    this.danger = AppColors.danger,
+  });
+
+  final Color ink;
+  final Color inkSoft;
+  final Color muted;
+  final Color line;
+  final Color bg;
+  final Color surface;
+  final Color sun;
+  final Color sky;
+  final Color royal;
+  final Color coral;
+  final Color green;
+  final Color violet;
+  final Color danger;
+
+  static AppTokens of(BuildContext context) => Theme.of(context).extension<AppTokens>() ?? const AppTokens();
+
+  @override
+  AppTokens copyWith({
+    Color? ink,
+    Color? inkSoft,
+    Color? muted,
+    Color? line,
+    Color? bg,
+    Color? surface,
+    Color? sun,
+    Color? sky,
+    Color? royal,
+    Color? coral,
+    Color? green,
+    Color? violet,
+    Color? danger,
+  }) => AppTokens(
+    ink: ink ?? this.ink,
+    inkSoft: inkSoft ?? this.inkSoft,
+    muted: muted ?? this.muted,
+    line: line ?? this.line,
+    bg: bg ?? this.bg,
+    surface: surface ?? this.surface,
+    sun: sun ?? this.sun,
+    sky: sky ?? this.sky,
+    royal: royal ?? this.royal,
+    coral: coral ?? this.coral,
+    green: green ?? this.green,
+    violet: violet ?? this.violet,
+    danger: danger ?? this.danger,
+  );
+
+  @override
+  AppTokens lerp(AppTokens? other, double t) => other == null || t < 0.5 ? this : other;
 }

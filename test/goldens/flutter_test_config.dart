@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Loads the bundled app fonts (Plus Jakarta Sans and Material Icons) so
+/// Loads the bundled app fonts (Bricolage Grotesque, DM Sans and Material Icons) so
 /// goldens show real text and icons instead of the Ahem test font.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../app/routes.dart';
 import '../../core/validators.dart';
@@ -14,6 +12,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../common/pick_avatar.dart';
 
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});
@@ -88,17 +87,8 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   Future<void> _pickPhoto() async {
-    if (kIsWeb) {
-      Toast.show(context, 'Photo upload works in the mobile app.');
-      return;
-    }
-    try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
-      if (file == null || !mounted) return;
-      setState(() => _avatar = Uri.file(file.path).toString());
-    } on PlatformException {
-      if (mounted) Toast.show(context, 'Allow photo access in Settings to choose a picture.', kind: ToastKind.error);
-    }
+    final url = await pickAvatar(context);
+    if (url != null && mounted) setState(() => _avatar = url);
   }
 
   Future<void> _changePhone() async {
@@ -139,7 +129,7 @@ class _FormState extends ConsumerState<_Form> {
     if (_checking) {
       usernameSuffix = const Icon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Checking');
     } else if (_usernameFree == true) {
-      usernameSuffix = const Icon(Icons.check_circle_rounded, color: AppColors.success, semanticLabel: 'Available');
+      usernameSuffix = const Icon(Icons.check_circle_rounded, color: AppColors.green, semanticLabel: 'Available');
     } else if (_usernameFree == false) {
       usernameSuffix = const Icon(Icons.error_rounded, color: AppColors.danger, semanticLabel: 'Taken');
     }
@@ -203,10 +193,20 @@ class _FormState extends ConsumerState<_Form> {
                 const SizedBox(height: AppSpacing.xs),
                 AppCard(
                   shadow: false,
-                  border: Border.all(color: AppColors.line),
+                  border: Border.all(color: AppColors.line, width: AppSizes.outline),
                   child: Row(
                     children: <Widget>[
-                      Expanded(child: Text(p.phoneE164 ?? 'No phone number', style: AppText.body)),
+                      Expanded(
+                        child: Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
+                            Text(p.phoneE164 ?? 'No phone number', style: AppText.body),
+                            if (p.phoneE164 != null) const Sticker('Verified', color: AppColors.greenLight),
+                          ],
+                        ),
+                      ),
                       AppButton.ghost(label: 'Change', size: AppButtonSize.small, onPressed: _changePhone),
                     ],
                   ),

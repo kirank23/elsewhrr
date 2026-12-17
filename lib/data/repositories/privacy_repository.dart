@@ -15,6 +15,9 @@ abstract interface class PrivacyRepository {
   Future<AppResult<void>> setConsent(String key, bool granted);
   Stream<List<DataExportRequest>> watchExports();
   Future<AppResult<DataExportRequest>> requestExport();
+
+  /// The finished export: file name and JSON contents.
+  Future<AppResult<(String, String)>> exportFile(String requestId);
   Future<AppResult<DeletionImpact>> deletionImpact();
 
   /// Cancels upcoming bookings (refund per policy) and schedules deletion in 14 days.

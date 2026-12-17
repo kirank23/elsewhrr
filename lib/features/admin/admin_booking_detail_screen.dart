@@ -67,12 +67,13 @@ class AdminBookingDetailScreen extends ConsumerWidget {
                   KeyValueRow(label: 'Promo (${bk.promoFundedBy?.dbValue ?? 'platform'}-funded)', value: '−${Money.format(bk.promoDiscountPaise)}'),
                 KeyValueRow(label: 'Customer paid', value: Money.format(bk.totalPaise), emphasis: true),
                 if (bk.creditsUsedPaise > 0) KeyValueRow(label: 'Of which credits', value: Money.format(bk.creditsUsedPaise)),
-                const Divider(color: AppColors.line),
+                const Divider(color: AppColors.divider),
                 KeyValueRow(label: 'Commission base', value: Money.format(bk.commissionBasePaise)),
                 KeyValueRow(
                   label: 'Commission (${AdminCommissionScreen.scopeLabel(bk.commissionRule)})',
                   value: '${Money.format(bk.commissionPaise)} at ${Money.formatBps(bk.commissionRateBps)}',
                 ),
+                KeyValueRow(label: 'GST on commission', value: Money.format(bk.commissionBasePaise - bk.commissionPaise - bk.hostSharePaise)),
                 KeyValueRow(label: 'Host share', value: Money.format(bk.hostSharePaise)),
                 KeyValueRow(
                   label: 'Platform net',
@@ -119,7 +120,7 @@ class AdminBookingDetailScreen extends ConsumerWidget {
             children: <Widget>[
               AdminGrid(minTileWidth: 380, children: <Widget>[people, money]),
               const SizedBox(height: AppSpacing.lg),
-              RowGroup(
+              SettingsGroup(
                 title: 'Payments',
                 children: <Widget>[
                   if (b.payments.isEmpty) const SettingsRow(title: 'No payments', icon: Icons.payments_outlined),
@@ -133,7 +134,7 @@ class AdminBookingDetailScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              RowGroup(
+              SettingsGroup(
                 title: 'Refunds',
                 children: <Widget>[
                   if (b.refunds.isEmpty) const SettingsRow(title: 'No refunds', icon: Icons.undo_rounded),

@@ -35,7 +35,8 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
     return StatePage(
       icon: Icons.construction_rounded,
       title: 'We’re making things better',
-      message: 'Wanderture is down for a short update. Your bookings and tickets are safe, and hosts can still see their guest lists.',
+      sticker: 'Back soon',
+      message: 'Elsewhrr is down for a short update. Your bookings and tickets are safe, and hosts can still see their guest lists.',
       actions: <Widget>[AppButton(label: 'Try again', loading: _checking, onPressed: _checking ? null : _retry)],
     );
   }

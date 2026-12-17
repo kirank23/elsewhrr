@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'Wanderture'**
+  /// **'Elsewhrr'**
   String get appName;
 
   /// No description provided for @tabExplore.
@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search experiences'**
+  /// **'Treks, food walks, places…'**
   String get searchHint;
 
   /// No description provided for @thisWeekend.

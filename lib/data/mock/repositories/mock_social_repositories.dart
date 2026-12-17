@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/extensions/datetime_x.dart';
+import '../../../core/extensions/host_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../core/result.dart';
@@ -8,11 +9,13 @@ import '../../../domain/gamification/badge_rules.dart';
 import '../../../domain/gamification/level_rules.dart';
 import '../../../domain/gamification/streak_rules.dart';
 import '../../../domain/gamification/xp_rules.dart';
+import '../../../domain/trip_group_rules.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/contacts_repository.dart';
 import '../../repositories/experience_repository.dart';
 import '../../repositories/gamification_repository.dart';
+import '../../repositories/host_repository.dart';
 import '../../repositories/messaging_repository.dart';
 import '../../repositories/notification_repository.dart';
 import '../../repositories/review_repository.dart';
@@ -41,15 +44,19 @@ class MockReviewRepository extends MockRepo implements ReviewRepository {
       }
     }
     final sortedTags = Map<String, int>.fromEntries(tags.entries.toList()..sort((a, b) => b.value.compareTo(a.value)));
-    final filtered = all.where(
-      (r) => switch (filter) {
-        ReviewFilter.all => true,
-        ReviewFilter.withPhotos => r.photoUrls.isNotEmpty,
-        ReviewFilter.fiveStar => r.rating == 5,
-        ReviewFilter.critical => r.rating <= 3,
-        ReviewFilter.hostReplied => r.hostReply != null,
-      },
-    );
+    // Reviews by people I blocked still count towards the rating.
+    final mine = backend.meIdOrNull;
+    final filtered = all
+        .where((r) => mine == null || !db.blocks.contains('$mine|${r.userId}'))
+        .where(
+          (r) => switch (filter) {
+            ReviewFilter.all => true,
+            ReviewFilter.withPhotos => r.photoUrls.isNotEmpty,
+            ReviewFilter.fiveStar => r.rating == 5,
+            ReviewFilter.critical => r.rating <= 3,
+            ReviewFilter.hostReplied => r.hostReply != null,
+          },
+        );
     return ExperienceReviewsVm(
       experience: e,
       average: e.ratingAvg,
@@ -181,19 +188,18 @@ class MockReviewRepository extends MockRepo implements ReviewRepository {
   });
 
   @override
-  Future<AppResult<void>> report(String reviewId, String reason) => run(
-    () => db.reports.put(
-      Report(id: Ids.uuid(), reporterId: me, targetType: ReportTarget.review, targetId: reviewId, reason: reason, status: 'open', createdAt: now),
-    ),
-  );
-
-  @override
   Future<AppResult<void>> reply(String reviewId, String reply) => run(() {
     final r = db.reviews.require(reviewId);
     final host = backend.myHost;
     if (host == null || db.experiences.require(r.experienceId).hostId != host.id) throw const AppFailure.unauthorized('Only the host can reply.');
     if (reply.trim().isEmpty) throw const AppFailure.validation('Write a reply first.');
-    db.reviews.put(r.copyWith(hostReply: reply.trim(), hostRepliedAt: now));
+    if (reply.trim().length > 1000) throw const AppFailure.validation('Keep your reply under 1,000 characters.');
+    final first = r.hostRepliedAt;
+    if (first != null && !first.add(HostReviewsVm.replyEditFor).isAfter(now)) {
+      throw const AppFailure.conflict('Replies can be changed for 48 hours. This one is final now.');
+    }
+    db.reviews.put(r.copyWith(hostReply: reply.trim(), hostRepliedAt: first ?? now, updatedAt: now));
+    if (first != null) return;
     fns.awardXp.notify(r.userId, NotificationType.trip, '${host.displayName} replied to your review', reply.trim(), '/account/reviews');
   });
 }
@@ -213,6 +219,8 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
     for (final b in db.badges.all) {
       final mine = earned[b.id];
       if (b.isHidden && mine == null) continue;
+      // A badge for a city that isn't open can't be earned yet.
+      if (mine == null && b.cityId != null && !(db.cities.get(b.cityId!)?.isLive ?? false)) continue;
       if (mine == null && b.availableTo != null && b.availableTo!.isBefore(now)) continue;
       double progress = 0;
       if (mine == null) {
@@ -432,7 +440,7 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
         if (f.userA == me) f.userB else if (f.userB == me) f.userA,
     };
     final p = db.profiles.require(me);
-    final local = db.profiles.where((x) => x.homeCityId == p.homeCityId && x.fullName.isNotEmpty);
+    final local = db.profiles.where((x) => x.homeCityId == p.homeCityId && x.fullName.isNotEmpty && !backend.blockedBetween(me, x.id));
     final facts = badgeFacts(db, me);
     return SquadVm(
       squad: squad,
@@ -516,7 +524,7 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
     return PersonVm(profile: p, state: state, mutualCount: mine.intersection(theirs).length, context: context, requestId: reqId);
   }
 
-  bool _hidden(String meId, Profile p) => p.isDeleted || p.fullName.isEmpty || db.blocks.contains('${p.id}|$meId');
+  bool _hidden(String meId, Profile p) => p.isDeleted || p.fullName.isEmpty || backend.blockedBetween(meId, p.id);
 
   int _tripsTogether(String a, String b) {
     final aBookings = db.bookingGuests
@@ -635,7 +643,17 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
     final badges = (db.userBadges.where((b) => b.userId == p.id).toList()..sort((a, b) => b.earnedAt.compareTo(a.earnedAt)))
         .map((b) => db.badges.require(b.badgeId))
         .toList();
+    final going = !visible || p.id == me
+        ? <(Experience, Slot)>[]
+        : <(Experience, Slot)>[
+            for (final g in db.bookingGuests.where((g) => g.userId == p.id && g.status == GuestStatus.booked))
+              if (db.bookings.get(g.bookingId) case final b? when b.status == BookingStatus.confirmed)
+                if (db.slots.get(b.slotId) case final s? when s.startsAt.isAfter(now) && (s.status == SlotStatus.open || s.status == SlotStatus.full))
+                  (db.experiences.require(b.experienceId), s),
+          ];
+    going.sort((a, b) => a.$2.startsAt.compareTo(b.$2.startsAt));
     return FriendProfileVm(
+      goingNext: going,
       person: person,
       levelName: db.levels.get('${p.levelId}')?.name ?? '',
       badges: badges,
@@ -676,8 +694,10 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
   @override
   Future<AppResult<void>> unfriend(String userId) => run(() => db.friendships.remove(_pair(me, userId)));
 
-  @override
-  Future<AppResult<void>> block(String userId) => tx(() {
+  /// Ends the friendship and any request between us. They aren't told.
+  void _block(String userId) {
+    if (userId == me) throw const AppFailure.validation('That’s you!');
+    if (db.blocks.contains('$me|$userId')) return;
     db.blocks.put(Block(blockerId: me, blockedId: userId, createdAt: now));
     db.friendships.remove(_pair(me, userId));
     for (final r in db.friendRequests.where(
@@ -685,14 +705,65 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
     )) {
       db.friendRequests.put(r.copyWith(status: FriendRequestStatus.cancelled));
     }
+  }
+
+  @override
+  Future<AppResult<void>> block(String userId) => tx(() => _block(userId));
+
+  @override
+  Future<AppResult<void>> unblock(String userId) => run(() => db.blocks.remove('$me|$userId'));
+
+  /// The person behind a reported review, message or profile.
+  String? _author(ReportTarget type, String id) => switch (type) {
+    ReportTarget.user => id,
+    ReportTarget.review => db.reviews.get(id)?.userId,
+    ReportTarget.message => db.messages.get(id)?.senderId,
+    ReportTarget.experience => null,
+  };
+
+  @override
+  Stream<List<BlockedPersonVm>> watchBlocked() => watch(<String>{Tables.blocks, Tables.reports, Tables.profiles}, () {
+    final id = backend.meIdOrNull;
+    final rows = db.blocks.where((b) => b.blockerId == id)..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return <BlockedPersonVm>[
+      for (final b in rows)
+        BlockedPersonVm(
+          userId: b.blockedId,
+          name: backend.publicName(b.blockedId),
+          blockedAt: b.createdAt,
+          // Blocked while sending a report, so both share a timestamp.
+          from: db.reports.firstWhere((r) => r.reporterId == id && r.createdAt == b.createdAt && _author(r.targetType, r.targetId) == b.blockedId)?.targetType,
+        ),
+    ];
   });
 
   @override
-  Future<AppResult<void>> report(String userId, String reason, {String? details}) => run(
-    () => db.reports.put(
-      Report(id: Ids.uuid(), reporterId: me, targetType: ReportTarget.user, targetId: userId, reason: reason, details: details, status: 'open', createdAt: now),
-    ),
-  );
+  Future<AppResult<ReportSubject>> reportSubject(ReportTarget type, String id) => run(() {
+    final author = _author(type, id);
+    if (author == null || author == me) throw const AppFailure.notFound('There’s nothing to report here.');
+    final review = type == ReportTarget.review ? db.reviews.require(id) : null;
+    final message = type == ReportTarget.message ? db.messages.require(id) : null;
+    if (message != null && !backend.canSeeConversation(message.conversationId)) throw const AppFailure.notFound('There’s nothing to report here.');
+    return ReportSubject(
+      type: type,
+      id: id,
+      userId: author,
+      name: review != null ? backend.reviewVm(review).authorName : backend.publicName(author),
+      quote: review?.body ?? message?.body,
+      alreadyBlocked: db.blocks.contains('$me|$author'),
+    );
+  });
+
+  @override
+  Future<AppResult<void>> report(ReportTarget type, String id, String reason, {String? details, bool block = false}) => tx(() {
+    final author = _author(type, id);
+    if (author == null || author == me) throw const AppFailure.notFound('There’s nothing to report here.');
+    // One open report each is enough for the team to act on.
+    if (db.reports.firstWhere((r) => r.reporterId == me && r.targetType == type && r.targetId == id && r.status == 'open') == null) {
+      db.reports.put(Report(id: Ids.uuid(), reporterId: me, targetType: type, targetId: id, reason: reason, details: details, createdAt: now));
+    }
+    if (block) _block(author);
+  });
 
   @override
   Stream<InviteVm?> watchInvite() => watch(<String>{Tables.referrals, Tables.profiles}, () {
@@ -707,7 +778,7 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
       referrals: refs.map((r) => ReferralVm(referral: r, name: r.inviteeId == null ? 'Invited friend' : backend.displayName(r.inviteeId!))).toList(),
       earnedPaise: refs.where((r) => r.status == 'completed').fold<int>(0, (a, r) => a + r.rewardPaise),
       shareText:
-          'Join me on Wanderture for offbeat local experiences! Use my code ${p.referralCode} and we both get ${Money.format(reward)} off. https://wanderture.in/invite/${p.referralCode}',
+          'Join me on Elsewhrr for offbeat local experiences! Use my code ${p.referralCode} and we both get ${Money.format(reward)} off. https://elsewhrr.com/invite/${p.referralCode}',
     );
   });
 
@@ -737,57 +808,130 @@ String? flagReason(String body) {
 class MockMessagingRepository extends MockRepo implements MessagingRepository {
   MockMessagingRepository(super.backend, super.fns);
 
-  static const Set<String> _tables = <String>{Tables.conversations, Tables.messages};
+  static const Set<String> _tables = <String>{
+    Tables.conversations,
+    Tables.messages,
+    Tables.conversationMembers,
+    Tables.blocks,
+    Tables.supportTickets,
+    Tables.bookings,
+  };
+
+  String? _hostUser(Conversation c) => c.hostId == null ? null : db.hosts.get(c.hostId!)?.userId;
 
   bool _mine(Message m, Conversation c, {required bool asHost}) {
     if (asHost) return m.senderType == MessageSenderType.host;
-    return m.senderType == MessageSenderType.user && m.senderId == c.userId;
+    return m.senderType == MessageSenderType.user && m.senderId == backend.meIdOrNull;
+  }
+
+  /// Oldest first. Blocked people's messages are hidden both ways.
+  List<Message> _messages(Conversation c, String id) =>
+      db.messages.where((m) => m.conversationId == c.id && (m.senderId == null || !backend.blockedBetween(id, m.senderId!)))
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  /// Direct chats mark each message read; a group keeps one mark per member.
+  int _unread(Conversation c, List<Message> msgs, String id, {required bool asHost}) {
+    final group = c.kind == ConversationKind.tripGroup;
+    final seen = group ? db.conversationMembers.get('${c.id}|$id')?.lastReadAt : null;
+    return msgs
+        .where(
+          (m) =>
+              m.senderType != MessageSenderType.system &&
+              !_mine(m, c, asHost: asHost) &&
+              (group ? seen == null || m.createdAt.isAfter(seen) : m.readAt == null),
+        )
+        .length;
+  }
+
+  bool _inInbox(Conversation c, String id, String? hostId) {
+    if (c.kind == ConversationKind.tripGroup) {
+      if (c.opensAt!.isAfter(now)) return false;
+      return hostId != null ? c.hostId == hostId : _hostUser(c) != id && _isMember(c, id);
+    }
+    if (hostId != null) return c.kind == ConversationKind.direct && c.hostId == hostId;
+    return c.userId == id;
+  }
+
+  bool _isMember(Conversation c, String id) => switch (db.conversationMembers.get('${c.id}|$id')) {
+    final m? => m.leftAt == null,
+    _ => false,
+  };
+
+  ConversationVm _row(Conversation c, String id, {required bool asHost}) {
+    final msgs = _messages(c, id);
+    final (String title, String subtitle, String avatar) = switch (c.kind) {
+      ConversationKind.support => () {
+        final t = db.supportTickets.get(c.ticketId!);
+        return ('Elsewhrr support', '${t?.topic ?? 'Help'} · ${t?.status == TicketStatus.resolved ? 'resolved' : 'open'}', 'Elsewhrr');
+      }(),
+      ConversationKind.tripGroup => () {
+        final slot = db.slots.require(c.slotId!);
+        return (c.title ?? 'Trip group', '${fns.tripGroups.going(c.slotId!)} going · ${slot.startsAt.dayMonth}', c.title ?? 'Trip group');
+      }(),
+      ConversationKind.direct => () {
+        final name = asHost ? backend.displayName(c.userId!) : (db.hosts.get(c.hostId!)?.shortName ?? 'Host');
+        final b = c.bookingId == null ? null : db.bookings.get(c.bookingId!);
+        final trip = b == null ? '' : '${db.experiences.require(b.experienceId).title} · ${db.slots.require(b.slotId).startsAt.dayMonth}';
+        return (asHost ? name : '$name · host', trip, name);
+      }(),
+    };
+    return ConversationVm(
+      conversation: c,
+      title: title,
+      subtitle: subtitle,
+      lastMessage: msgs.isEmpty ? null : msgs.last,
+      unread: _unread(c, msgs, id, asHost: asHost),
+      avatarName: avatar,
+      lastSender: msgs.isEmpty || msgs.last.senderId == null
+          ? null
+          : (msgs.last.senderId == id ? 'You' : backend.displayName(msgs.last.senderId!).split(' ').first),
+    );
   }
 
   @override
   Stream<List<ConversationVm>> watchConversations({bool asHost = false}) => watch(_tables, () {
     final id = backend.meIdOrNull;
     if (id == null) return const <ConversationVm>[];
-    final host = asHost ? backend.myHost : null;
-    if (asHost && host == null) return const <ConversationVm>[];
-    final convos = db.conversations.where((c) => c.ticketId == null && (asHost ? c.hostId == host!.id : c.userId == id));
-    final out = <ConversationVm>[];
-    for (final c in convos) {
-      final msgs = db.messages.where((m) => m.conversationId == c.id)..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      final b = c.bookingId == null ? null : db.bookings.get(c.bookingId!);
-      final e = b == null ? null : db.experiences.get(b.experienceId);
-      final hostRow = c.hostId == null ? null : db.hosts.get(c.hostId!);
-      final title = asHost ? backend.displayName(c.userId) : (hostRow?.displayName ?? 'Host');
-      out.add(
-        ConversationVm(
-          conversation: c,
-          title: title,
-          subtitle: e == null ? '' : '${e.title}${b == null ? '' : ' · ${db.slots.require(b.slotId).startsAt.dayMonth}'}',
-          lastMessage: msgs.isEmpty ? null : msgs.last,
-          unread: msgs.where((m) => m.readAt == null && !_mine(m, c, asHost: asHost)).length,
-          avatarName: title,
-        ),
-      );
-    }
-    out.sort((a, b) => (b.conversation.lastMessageAt ?? b.conversation.createdAt).compareTo(a.conversation.lastMessageAt ?? a.conversation.createdAt));
-    return out;
+    final hostId = asHost ? backend.myHost?.id : null;
+    if (asHost && hostId == null) return const <ConversationVm>[];
+    return <ConversationVm>[for (final c in db.conversations.where((c) => _inInbox(c, id, hostId))) _row(c, id, asHost: asHost)]
+      ..sort((a, b) => (b.conversation.lastMessageAt ?? b.conversation.createdAt).compareTo(a.conversation.lastMessageAt ?? a.conversation.createdAt));
   });
 
   @override
   Stream<ThreadVm?> watchThread(String conversationId) => watch(_tables, () {
     final c = db.conversations.get(conversationId);
     final id = backend.meIdOrNull;
-    if (c == null || id == null) return null;
+    if (c == null || id == null || !backend.canSeeConversation(c.id)) return null;
+    final group = c.kind == ConversationKind.tripGroup;
     final host = c.hostId == null ? null : db.hosts.get(c.hostId!);
     final asHost = host != null && host.userId == id;
-    final b = c.bookingId == null ? null : db.bookings.get(c.bookingId!);
+    final b = group
+        ? db.bookings.firstWhere(
+            (b) => b.slotId == c.slotId && (b.userId == id || db.bookingGuests.where((g) => g.bookingId == b.id && g.userId == id).isNotEmpty),
+          )
+        : (c.bookingId == null ? null : db.bookings.get(c.bookingId!));
+    final slot = switch (c.slotId ?? b?.slotId) {
+      final s? => db.slots.get(s),
+      _ => null,
+    };
+    final peer = group ? null : (asHost ? c.userId : host?.userId);
+    final msgs = _messages(c, id);
     return ThreadVm(
       conversation: c,
-      title: asHost ? backend.displayName(c.userId) : (host?.displayName ?? 'Wanderture'),
-      messages: db.messages.where((m) => m.conversationId == c.id)..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
+      title: group ? (c.title ?? 'Trip group') : (asHost ? backend.displayName(c.userId!) : (host?.displayName ?? 'Elsewhrr')),
+      messages: msgs,
       myId: id,
       bookingCode: b?.code,
-      experienceTitle: b == null ? null : db.experiences.get(b.experienceId)?.title,
+      experienceTitle: slot == null ? null : db.experiences.get(slot.experienceId)?.title,
+      startsAt: slot?.startsAt,
+      guests: b?.guests,
+      going: group ? fns.tripGroups.going(c.slotId!) : 0,
+      replyMinutes: host?.responseMinutesAvg,
+      names: <String, String>{for (final m in msgs) ?m.senderId: backend.displayName(m.senderId ?? '').split(' ').first},
+      peerUserId: peer,
+      blocked: peer != null && backend.blockedBetween(id, peer),
+      closed: group && !now.isBefore(c.closesAt!),
     );
   });
 
@@ -795,18 +939,40 @@ class MockMessagingRepository extends MockRepo implements MessagingRepository {
   Future<AppResult<String>> threadForBooking(String bookingId) => tx(() {
     final b = backend.bookingByIdOrCode(bookingId);
     if (b == null) throw const AppFailure.notFound();
-    final existing = db.conversations.firstWhere((c) => c.bookingId == b.id && c.ticketId == null);
+    // A friend on the booking gets their own chat with the host.
+    final existing = db.conversations.firstWhere((c) => c.kind == ConversationKind.direct && c.bookingId == b.id && c.userId == me);
     if (existing != null) return existing.id;
-    final c = Conversation(id: Ids.uuid(), bookingId: b.id, hostId: b.hostId, userId: b.userId, createdAt: now);
+    final going = b.userId == me || db.bookingGuests.where((g) => g.bookingId == b.id && g.userId == me).isNotEmpty;
+    if (!going) throw const AppFailure.notFound();
+    final c = Conversation(id: Ids.uuid(), bookingId: b.id, hostId: b.hostId, userId: me, createdAt: now);
     db.conversations.put(c);
     return c.id;
   });
 
   @override
+  Future<AppResult<String>> groupForBooking(String bookingId) => tx(() {
+    final b = backend.bookingByIdOrCode(bookingId);
+    if (b == null || !fns.tripGroups.guestsOf(b.slotId).contains(me)) {
+      throw const AppFailure.notFound('The group chat is for people with a confirmed booking.');
+    }
+    final slot = db.slots.require(b.slotId);
+    final opens = TripGroupRules.opensAt(slot.startsAt);
+    if (now.isBefore(opens)) throw AppFailure.conflict('The group chat opens ${opens.dayTime}.');
+    final existing = fns.tripGroups.groupOf(slot.id);
+    if (existing == null && !now.isBefore(TripGroupRules.closesAt(slot.endsAt))) throw const AppFailure.conflict('This group chat has closed.');
+    return existing != null && _isMember(existing, me) ? existing.id : fns.tripGroups(slot.id)!;
+  });
+
+  @override
   Future<AppResult<Message>> send(String conversationId, String body, {String? attachmentUrl, bool asHost = false}) => tx(() {
     final c = db.conversations.require(conversationId);
+    final group = c.kind == ConversationKind.tripGroup;
+    if (!backend.canSeeConversation(c.id)) throw const AppFailure.unauthorized();
     final text = body.trim();
     if (text.isEmpty && attachmentUrl == null) throw const AppFailure.validation('Write a message first.');
+    if (group && !now.isBefore(c.closesAt!)) throw const AppFailure.conflict('This group chat has closed.');
+    final peer = group ? null : (asHost ? c.userId : _hostUser(c));
+    if (peer != null && backend.blockedBetween(me, peer)) throw const AppFailure.conflict('You can’t message each other right now.');
     final reason = flagReason(text);
     final m = Message(
       id: Ids.uuid(),
@@ -819,18 +985,32 @@ class MockMessagingRepository extends MockRepo implements MessagingRepository {
       flagReason: reason,
       createdAt: now,
     );
-    db.messages.put(m);
-    db.conversations.put(c.copyWith(lastMessageAt: now));
-    final to = asHost ? c.userId : (c.hostId == null ? null : db.hosts.get(c.hostId!)?.userId);
-    if (to != null) {
+    final from = backend.displayName(me).split(' ').first;
+    final preview = text.isEmpty ? 'Sent a photo' : text;
+    void tell(String to, String title) {
+      final host = to == _hostUser(c);
       fns.sendFriendRequest.notify(
         to,
-        asHost ? NotificationType.trip : NotificationType.host,
-        'Message from ${backend.displayName(me).split(' ').first}',
-        text.isEmpty ? 'Sent a photo' : text,
-        asHost ? '/messages/${c.id}' : '/host/messages/${c.id}',
+        host ? NotificationType.host : NotificationType.trip,
+        title,
+        preview,
+        host ? '/host/messages/${c.id}' : '/messages/${c.id}',
       );
     }
+
+    if (group) {
+      for (final x in db.conversationMembers.where((x) => x.conversationId == c.id && x.leftAt == null && !x.muted && x.userId != me)) {
+        // One nudge until they have read the chat.
+        final waiting = _unread(c, _messages(c, x.userId).where((y) => y.senderId != x.userId).toList(), x.userId, asHost: false) > 0;
+        if (!waiting && !backend.blockedBetween(me, x.userId)) tell(x.userId, '$from in ${c.title}');
+      }
+      final mine = db.conversationMembers.get('${c.id}|$me');
+      if (mine != null) db.conversationMembers.put(mine.copyWith(lastReadAt: now));
+    } else if (peer != null) {
+      tell(peer, 'Message from $from');
+    }
+    db.messages.put(m);
+    db.conversations.put(c.copyWith(lastMessageAt: now));
     return m;
   });
 
@@ -839,12 +1019,16 @@ class MockMessagingRepository extends MockRepo implements MessagingRepository {
     final c = db.conversations.get(conversationId);
     final id = backend.meIdOrNull;
     if (c == null || id == null) return;
-    final host = c.hostId == null ? null : db.hosts.get(c.hostId!);
-    final asHost = host != null && host.userId == id;
-    final unread = db.messages.where((m) => m.conversationId == c.id && m.readAt == null && !_mine(m, c, asHost: asHost));
-    if (unread.isEmpty) return;
+    final asHost = _hostUser(c) == id;
+    final msgs = _messages(c, id);
+    if (_unread(c, msgs, id, asHost: asHost) == 0) return;
     await db.transaction(() {
-      for (final m in unread) {
+      if (c.kind == ConversationKind.tripGroup) {
+        final m = db.conversationMembers.get('${c.id}|$id');
+        if (m != null) db.conversationMembers.put(m.copyWith(lastReadAt: now));
+        return;
+      }
+      for (final m in msgs.where((m) => m.readAt == null && !_mine(m, c, asHost: asHost))) {
         db.messages.put(m.copyWith(readAt: now));
       }
     });
@@ -880,7 +1064,7 @@ class MockNotificationRepository extends MockRepo implements NotificationReposit
 
 // ---------------------------------------------------------------- contacts
 
-/// The demo phone's address book: a handful of Wanderture users (some
+/// The demo phone's address book: a handful of Elsewhrr users (some
 /// findable, some not) plus people who haven't joined yet.
 class MockContactsRepository extends MockRepo implements ContactsRepository {
   MockContactsRepository(super.backend, super.fns);

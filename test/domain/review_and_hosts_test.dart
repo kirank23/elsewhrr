@@ -1,6 +1,6 @@
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/domain/hosts/star_host_rules.dart';
-import 'package:experiences/domain/reviews/review_level_decider.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/domain/hosts/star_host_rules.dart';
+import 'package:elsewhrr/domain/reviews/review_level_decider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

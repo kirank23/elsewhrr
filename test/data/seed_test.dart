@@ -1,14 +1,14 @@
-import 'package:experiences/core/extensions/datetime_x.dart';
-import 'package:experiences/data/enums/enums.dart';
-import 'package:experiences/data/mock/functions/badge_facts.dart';
-import 'package:experiences/data/mock/mock_backend.dart';
-import 'package:experiences/data/mock/mock_database.dart';
-import 'package:experiences/data/mock/seed/seed_builder.dart';
-import 'package:experiences/domain/commission/commission_resolver.dart';
-import 'package:experiences/domain/credits/credit_allocator.dart';
-import 'package:experiences/domain/gamification/badge_rules.dart';
-import 'package:experiences/domain/gamification/streak_rules.dart';
-import 'package:experiences/domain/hosts/star_host_rules.dart';
+import 'package:elsewhrr/core/extensions/datetime_x.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/functions/badge_facts.dart';
+import 'package:elsewhrr/data/mock/mock_backend.dart';
+import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/domain/commission/commission_resolver.dart';
+import 'package:elsewhrr/domain/credits/credit_allocator.dart';
+import 'package:elsewhrr/domain/gamification/badge_rules.dart';
+import 'package:elsewhrr/domain/gamification/streak_rules.dart';
+import 'package:elsewhrr/domain/hosts/star_host_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_backend.dart';
@@ -28,21 +28,21 @@ void main() {
     expect(db.cities.count, 6);
     expect(db.categories.count, 8);
     expect(db.hosts.count, 14);
-    expect(db.experiences.count, 40);
+    expect(db.experiences.count, 57);
     final byStatus = <ExperienceStatus, int>{};
     for (final e in db.experiences.all) {
       byStatus[e.status] = (byStatus[e.status] ?? 0) + 1;
     }
-    expect(byStatus[ExperienceStatus.live], 34);
+    expect(byStatus[ExperienceStatus.live], 48);
     expect(byStatus[ExperienceStatus.inReview], 2);
-    expect(byStatus[ExperienceStatus.changesRequested], 1);
-    expect(byStatus[ExperienceStatus.draft], 1);
-    expect(byStatus[ExperienceStatus.paused], 1);
+    expect(byStatus[ExperienceStatus.changesRequested], 2);
+    expect(byStatus[ExperienceStatus.draft], 2);
+    expect(byStatus[ExperienceStatus.paused], 2);
     expect(byStatus[ExperienceStatus.rejected], 1);
     final mumbai = db.experiences.where((e) => e.cityId == SeedIds.mumbai).length;
-    expect(mumbai, 14);
+    expect(mumbai, 31);
     expect(db.reviews.count, greaterThanOrEqualTo(150));
-    expect(db.faqArticles.count, 30);
+    expect(db.faqArticles.count, 31);
     expect(db.legalDocuments.where((d) => d.version == 1).length, 4);
   });
 

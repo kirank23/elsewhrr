@@ -83,9 +83,8 @@ class AdminPromosScreen extends ConsumerWidget {
                           ),
                           Semantics(
                             label: '${s.promo.code} active',
-                            child: Switch(
+                            child: AppSwitch(
                               value: s.promo.isActive,
-                              activeTrackColor: AppColors.success,
                               onChanged: (v) => adminAction(
                                 context,
                                 () => ref.read(adminRepositoryProvider).setPromoActive(s.promo.id, v),
@@ -262,7 +261,7 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
             Wrap(
               spacing: AppSpacing.sm,
               children: <Widget>[
-                AppChip(label: 'Wanderture', selected: _funded == FundedBy.platform, onTap: () => setState(() => _funded = FundedBy.platform)),
+                AppChip(label: 'Elsewhrr', selected: _funded == FundedBy.platform, onTap: () => setState(() => _funded = FundedBy.platform)),
                 AppChip(label: 'Host', selected: _funded == FundedBy.host, onTap: () => setState(() => _funded = FundedBy.host)),
               ],
             ),

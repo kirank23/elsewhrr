@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
+import '../../app/shells.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -22,6 +25,7 @@ class _LastMinuteDealsScreenState extends ConsumerState<LastMinuteDealsScreen> {
   Widget build(BuildContext context) {
     final deals = ref.watch(dealsProvider(_window));
     return AppScaffold(
+      nav: const CustomerNav(CustomerTab.explore),
       topBar: const TopBar(title: 'Last-minute deals', subtitle: 'Real seats, real discounts. Hosts fill empty spots.'),
       body: Column(
         children: <Widget>[
@@ -50,17 +54,11 @@ class _LastMinuteDealsScreenState extends ConsumerState<LastMinuteDealsScreen> {
                         : _window == DealWindow.tomorrow
                         ? 'tomorrow'
                         : 'this weekend'}',
+                actionLabel: 'Browse everything',
+                onAction: () => context.push(Routes.search()),
                 message: 'Save experiences to your wishlist and we’ll tell you when one drops in price.',
               ),
-              builder: (context, list) => ListView.separated(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.huge),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                itemBuilder: (context, i) => StaggerIn(
-                  index: i,
-                  child: ExperienceTile(vm: list[i], compact: true, heroScope: 'deal-${_window.name}'),
-                ),
-              ),
+              builder: (context, list) => ExperienceGrid(items: list, scope: 'deal-${_window.name}', bottomPadding: AppSpacing.navClearance),
             ),
           ),
         ],

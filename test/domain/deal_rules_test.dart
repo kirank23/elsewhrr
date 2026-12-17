@@ -1,5 +1,5 @@
-import 'package:experiences/data/models/models.dart';
-import 'package:experiences/domain/deals/deal_rules.dart';
+import 'package:elsewhrr/data/models/models.dart';
+import 'package:elsewhrr/domain/deals/deal_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';
@@ -82,7 +82,7 @@ void main() {
 
   test('host earning per seat at the deal price', () {
     // ₹629 at 18%: commission ₹113.22 → ₹113, host ₹516.
-    expect(DealRules.hostEarningPerSeat(62900, 1800), 51600);
+    expect(DealRules.hostEarningPerSeat(62900, 1800), 49600);
   });
 
   test('every failure has a code and message', () {

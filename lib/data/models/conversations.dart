@@ -2,6 +2,8 @@
 // Edit the SQL or the generator, not this file.
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../enums/enums.dart';
+
 part 'conversations.freezed.dart';
 part 'conversations.g.dart';
 
@@ -11,10 +13,15 @@ abstract class Conversation with _$Conversation {
   @JsonSerializable(fieldRename: FieldRename.snake)
   const factory Conversation({
     required String id,
+    @Default(ConversationKind.direct) ConversationKind kind,
     String? bookingId,
     String? hostId,
-    required String userId,
+    String? userId,
     String? ticketId,
+    String? slotId,
+    String? title,
+    DateTime? opensAt,
+    DateTime? closesAt,
     DateTime? lastMessageAt,
     required DateTime createdAt,
   }) = _Conversation;
