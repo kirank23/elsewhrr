@@ -15,6 +15,7 @@ import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/host_admin_test.dart' show upcomingGuest;
 import '../support/app_harness.dart';
 import '../support/booking_states.dart';
 import '../support/safety_states.dart';
@@ -96,6 +97,7 @@ void main() {
     ('admin_payouts', Routes.adminPayouts),
     ('admin_home_ranking', Routes.adminRanking),
     ('admin_weekend_drop', Routes.adminWeekendDrop),
+    ('admin_applications', Routes.adminApplications),
   ]) {
     final s = GoldenScreen(name, SeedIds.asha, (_) => route);
     testWidgets('$name @ 1280x1600', (tester) => capture(tester, s, const Size(1280, 1600), 1, '${name}_1280x1600'));
@@ -259,6 +261,25 @@ void main() {
         final s = GoldenScreen('widgets', SeedIds.rohan, (_) => Routes.designSystem);
         return capture(tester, s, Size(width, height), scale, 'widgets_${width.toInt()}_x$scale');
       });
+    }
+  }
+  // Host screens from the flow fixes (Step 5).
+  String evening(MockBackend b) => b.db.experiences.firstWhere((e) => e.slug == 'koli-village-evening-walk')!.id;
+  for (final (name, height, location) in <(String, double, String Function(MockBackend))>[
+    ('host_listings', 1500, (_) => Routes.hostListings),
+    ('host_reviews', 1500, (_) => Routes.hostReviews),
+    ('host_listing_basics', 1300, (b) => Routes.editListing(evening(b), step: 1)),
+    ('host_listing_photos', 1300, (b) => Routes.editListing(evening(b), step: 3)),
+    ('host_listing_price', 1300, (b) => Routes.editListing(evening(b), step: 4)),
+    ('host_payout', 1100, (_) => Routes.hostPayout),
+    ('host_cancel_session', 1400, (b) => Routes.cancelSession(upcomingGuest(b).$1.id)),
+  ]) {
+    for (final (width, scale, size) in <(double, double, String)>[(390, 1, '390'), (320, 1.3, '320_x1.3')]) {
+      testWidgets(
+        '$name @ $size',
+        (tester) =>
+            capture(tester, GoldenScreen(name, SeedIds.ravi, location, hostMode: true), Size(width, scale > 1 ? height * 1.4 : height), scale, '${name}_$size'),
+      );
     }
   }
   // Splash with the stacked logo, before the app has loaded.

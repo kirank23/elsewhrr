@@ -214,6 +214,46 @@ void main() {
       expect(find.text('payment.captured'), findsWidgets);
     });
 
+    testWidgets('Host applications: approve one, reject one with a reason', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.asha, size: wide);
+      final db = h.backend.db;
+      await h.visit(Routes.adminApplications);
+      await tester.pump(const Duration(seconds: 1));
+      HostApplication app(String name) => db.hostApplications.all.firstWhere((a) => a.businessName == name);
+      expect(find.text('Dilli by Night'), findsOneWidget);
+      await tester.tap(find.text('Approve').first);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Approve Dilli by Night?'), findsOneWidget);
+      await tester.tap(find.text('Approve').last);
+      await tester.pump(const Duration(seconds: 1));
+      expect(app('Dilli by Night').status, HostApplicationStatus.approved);
+      expect(find.text('Dilli by Night'), findsNothing, reason: 'moves to Decided');
+
+      await tester.tap(find.text('Reject').first);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await tester.enterText(
+        find.descendant(
+          of: find.ancestor(of: find.text('Reject application'), matching: find.byType(Column)).first,
+          matching: find.byType(TextField),
+        ),
+        'Please add a sample route first.',
+      );
+      await tester.pump();
+      await tester.ensureVisible(find.text('Reject application'));
+      await tester.pump();
+      await tester.tap(find.text('Reject application'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(app('Bombay Bicycle Club rides').status, HostApplicationStatus.rejected);
+      expect(app('Bombay Bicycle Club rides').adminNote, 'Please add a sample route first.');
+      final audited = {for (final l in db.adminAuditLog.all) '${l.action} ${l.targetId}'};
+      expect(
+        audited,
+        containsAll(<String>['host_application.approve ${app('Dilli by Night').id}', 'host_application.reject ${app('Bombay Bicycle Club rides').id}']),
+      );
+    });
+
     testWidgets('Payouts: Asha approves, then Farah approves and it is queued for Friday', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.asha, size: wide);
       await h.visit(Routes.adminPayouts);

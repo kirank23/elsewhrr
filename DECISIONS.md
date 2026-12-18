@@ -327,3 +327,10 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **Undone:** flutter_launcher_icons also rewrote an unrelated iOS build setting (a known bug in the tool); the project keeps its old value.
 - **Favicon:** `web/favicon.svg` from `elsewhrr-favicon.svg`, with the PNG as a fallback for older browsers.
 - **Not checked:** the icon on a real phone and an iOS build.
+
+### "Done when" check for the flow fixes brief
+- **Old name:** no hits outside `docs/`. **Logo:** on Welcome, splash, admin sidebar and story cards. **App icon:** generated, but not yet seen on a phone.
+- **Routes:** the router test visits every route; no TODO buttons. The two empty `onTap`s left are on chips that are already selected.
+- **The 24 new screens** all have goldens. Added in this check: the seven host screens from Step 5 (My listings, Reviews, listing steps 1, 3 and 4, Payout setup, Cancel a session) and admin Host applications.
+- **APP_FLOW_AUDIT.md sections 1 to 5:** every item has a widget test that taps through it on mock data. Added in this check: Next steps' host guide, photo shoot and rules buttons (#27), and approving and rejecting a host application (#30). #11 (the sign-up trigger) is a backend item; the mock creates the profile at sign-up.
+- **Differs from the audit:** #30 says Analytics was folded into Overview; it stays under "More" in the admin menu, as chosen in Step 6. #31's auto-drafted quests and reward budgets are not built (no tables for them yet).

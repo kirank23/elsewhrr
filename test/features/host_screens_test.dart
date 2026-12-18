@@ -85,6 +85,21 @@ void main() {
     expect(find.text('₹949'), findsOneWidget);
   });
 
+  testWidgets('Next steps: host guide, photo shoot and rules open help, a chat and the terms', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: true, size: const Size(430, 1600));
+    String here() => h.router.state.uri.toString();
+    for (final (label, expected) in <(String, Pattern)>[
+      ('2-min host guide', RegExp(r'^/help')),
+      ('Free photo shoot', RegExp(r'^/help/chat/')),
+      ('Host rules', Routes.legalDocument('terms')),
+    ]) {
+      await h.visit(Routes.hostNextSteps);
+      await settle(tester);
+      await tap(tester, find.text(label));
+      expect(here(), matches(expected), reason: label);
+    }
+  });
+
   testWidgets('Payout setup never asks for a number and returns from Razorpay', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: true, size: phone);
     final db = h.backend.db;
