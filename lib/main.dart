@@ -12,6 +12,7 @@ import 'data/mock/mock_store.dart';
 import 'data/mock/session_store.dart';
 import 'data/providers.dart';
 import 'features/states/app_error_screen.dart';
+import 'features/states/splash_screen.dart';
 
 Future<void> main() async {
   await runZonedGuarded<Future<void>>(
@@ -25,6 +26,8 @@ Future<void> main() async {
       };
       ErrorWidget.builder = (details) => const AppErrorView();
 
+      // The logo shows while the data loads.
+      runApp(const SplashApp());
       await AssetCatalog.load();
 
       // Demo time travel shifts this clock; everything reads "now" from it.

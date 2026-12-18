@@ -119,7 +119,7 @@ class TicketPane extends ConsumerWidget {
                         system: m.senderType == MessageSenderType.system,
                         senderName: switch (m.senderType) {
                           MessageSenderType.user => info?.userName,
-                          MessageSenderType.assistant => 'Assistant',
+                          MessageSenderType.assistant => 'Elsewhrr assistant',
                           _ => null,
                         },
                         attachmentUrl: m.attachmentUrl,

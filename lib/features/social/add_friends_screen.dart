@@ -83,7 +83,7 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
     final raw = await BottomSheetX.show<String>(context, title: 'Scan a friend’s QR', builder: (_) => const _FriendScanner());
     if (raw == null || !mounted) return;
     if (!raw.startsWith(_qrPrefix) || raw.length == _qrPrefix.length) {
-      Toast.show(context, 'That isn’t a Elsewhrr friend code.', kind: ToastKind.error);
+      Toast.show(context, 'That isn’t an Elsewhrr friend code.', kind: ToastKind.error);
       return;
     }
     await context.push(Routes.friend(raw.substring(_qrPrefix.length)));

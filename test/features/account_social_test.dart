@@ -145,7 +145,7 @@ void main() {
     await h.visit(Routes.help);
     await tester.tap(find.text('Chat with us'));
     await settle(tester);
-    expect(find.text('Elsewhrr assistant'), findsOneWidget);
+    expect(find.widgetWithText(TopBar, 'Elsewhrr assistant'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).last, 'How do refunds work?');
     await tester.pump();

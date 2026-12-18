@@ -8,6 +8,7 @@ export 'app_text_field.dart';
 export 'async_view.dart';
 export 'avatar.dart';
 export 'badge_medal.dart';
+export 'brand_logo.dart';
 export 'chat.dart';
 export 'dashed_box.dart';
 export 'empty_illustration.dart';

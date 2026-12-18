@@ -216,7 +216,7 @@ void main() {
     for (final l in routes.take(3)) {
       expect(await visit(tester, router, l), l);
     }
-    expect(find.text('Elsewhrr admin'), findsOneWidget);
+    expect(find.bySemanticsLabel('Elsewhrr admin'), findsOneWidget);
   });
 
   // Reads the routes from the router, so a new route can't be forgotten: an

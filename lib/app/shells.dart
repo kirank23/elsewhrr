@@ -223,10 +223,14 @@ class AdminShell extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.lg),
                     child: Row(
                       children: <Widget>[
-                        const Icon(Icons.explore_rounded, color: AppColors.sun),
+                        const BrandLogo(BrandMark.wordmarkWhite, height: 26, semanticLabel: null),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: Text('Elsewhrr admin', style: AppText.cardTitle.copyWith(color: AppColors.onInk)),
+                          child: Semantics(
+                            label: 'Elsewhrr admin',
+                            excludeSemantics: true,
+                            child: Text('Admin', style: AppText.cardTitle.copyWith(color: AppColors.mutedOnInk)),
+                          ),
                         ),
                       ],
                     ),

@@ -32,7 +32,7 @@ class WelcomeScreen extends StatelessWidget {
                 children: <Widget>[
                   const _Collage(),
                   const SizedBox(height: AppSpacing.xxl),
-                  const HighlightText('Elsewhrr', highlight: 'ture', style: AppText.display, textAlign: TextAlign.center, highlighted: true),
+                  const Center(child: BrandLogo(BrandMark.horizontal, height: 58)),
                   const SizedBox(height: AppSpacing.md),
                   Text(l.welcomeTitle, style: AppText.h2, textAlign: TextAlign.center),
                   const SizedBox(height: AppSpacing.md),

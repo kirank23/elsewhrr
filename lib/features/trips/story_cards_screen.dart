@@ -51,10 +51,14 @@ class StoryCardsScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              if (vm.unlockedAt != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.lg),
-                Text('Unlocked ${vm.unlockedAt!.longDate}', style: AppText.caption, textAlign: TextAlign.center),
-              ],
+              const SizedBox(height: AppSpacing.xl),
+              Row(
+                children: <Widget>[
+                  const BrandLogo(BrandMark.wordmark, height: 22),
+                  const Spacer(),
+                  if (vm.unlockedAt != null) Text('Unlocked ${vm.unlockedAt!.longDate}', style: AppText.caption),
+                ],
+              ),
             ],
           ),
         ),

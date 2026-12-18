@@ -10,6 +10,7 @@ import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
+import 'package:elsewhrr/features/states/splash_screen.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -259,5 +260,17 @@ void main() {
         return capture(tester, s, Size(width, height), scale, 'widgets_${width.toInt()}_x$scale');
       });
     }
+  }
+  // Splash with the stacked logo, before the app has loaded.
+  for (final (size, name) in <(Size, String)>[(const Size(390, 844), '390x844'), (const Size(820, 1180), '820x1180')]) {
+    testWidgets('splash @ $name', (tester) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const SplashApp());
+      await tester.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(SplashApp), matchesGoldenFile('files/splash_$name.png'));
+    });
   }
 }

@@ -222,7 +222,7 @@ void main() {
     for (final l in adminLocations(h.backend)) {
       await h.visit(l);
       expect(find.byType(ErrorState), findsNothing, reason: l);
-      expect(find.text('Elsewhrr admin'), findsOneWidget, reason: 'sidebar on $l');
+      expect(find.bySemanticsLabel('Elsewhrr admin'), findsOneWidget, reason: 'sidebar on $l');
     }
   });
 

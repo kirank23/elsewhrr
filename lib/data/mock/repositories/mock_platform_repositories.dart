@@ -603,7 +603,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
       fns.createDeal.notify(
         a.userId,
         NotificationType.host,
-        'You’re a Elsewhrr host!',
+        'You’re an Elsewhrr host!',
         'Your application was approved. Switch to host mode in Profile to set up.',
         '/host/next-steps',
       );

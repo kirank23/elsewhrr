@@ -316,3 +316,14 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **Demo data:** four payment issues (one of each kind), webhook events, two past weekend drops and Farah. Data version 11, so saved demo data starts fresh.
 - **Tests:** `test/features/admin_web_test.dart` (two-person payouts, dispute hold, credits for a failed refund, late payment, weekend drop rules, ranking weights, switches, the menu and the pages). Goldens for the five admin pages at 1280 px and on a phone.
 
+
+### Step 7: logo, app icon and favicon
+- **The rename was already done** in the earlier rename work; a search for the old name finds nothing outside `docs/`. Two "a Elsewhrr" slips are now "an Elsewhrr".
+- **Logo files** are copied from `docs/08 Logo` to `assets/brand/` and drawn with `flutter_svg` through one widget, `BrandLogo(BrandMark.x, height:)`, which keeps each file's proportions and says "Elsewhrr" to screen readers.
+- **One change to the copies:** the dashed tear line had no `fill`, so it defaulted to black. Browsers draw nothing for that, but Flutter draws a hairline through the dashes. The copies in `assets/brand/` add `fill="none"` to that one line; they look the same as the originals in a browser. `docs/` is unchanged.
+- **Where the logo shows:** Welcome (horizontal, 58 px, in place of the text headline), splash (stacked, centred), admin sidebar (white wordmark + "Admin"), the opened story card (wordmark next to the unlock date), and the avatar for Elsewhrr support and the assistant (the ticket on sky). Assistant messages are now signed "Elsewhrr assistant" so they get that avatar; Priya keeps her initials because she is a person.
+- **Splash:** the app had none; `main()` loaded data behind the blank native screen. It now shows `SplashApp` first, loads, then starts the app. The native launch screens (Android, iOS) and the web page background use the same sky colour `#A9D4FF`, so nothing flashes white.
+- **App icon:** `tool/brand/export_icons_test.dart` renders `elsewhrr-app-icon.svg` to a 1024 px PNG, plus a foreground-only copy shrunk to fit Android's adaptive-icon safe circle. `flutter_launcher_icons.yaml` builds the icons for Android (adaptive, background `#A9D4FF`, monochrome for themed icons), iOS, web, macOS and Windows. The PNGs sit in `assets/brand/icon/`, which is not bundled with the app.
+- **Undone:** flutter_launcher_icons also rewrote an unrelated iOS build setting (a known bug in the tool); the project keeps its old value.
+- **Favicon:** `web/favicon.svg` from `elsewhrr-favicon.svg`, with the PNG as a fallback for older browsers.
+- **Not checked:** the icon on a real phone and an iOS build.

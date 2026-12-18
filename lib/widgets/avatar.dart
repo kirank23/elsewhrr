@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/extensions/iterable_x.dart';
 import '../theme/theme.dart';
+import 'brand_logo.dart';
 
 /// Round avatar with an ink ring: user photo if set, else initials on a
 /// stable colour. [ring] adds a marigold halo (Star Hosts, your own profile).
@@ -22,19 +23,18 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     // Messages from Elsewhrr itself.
     final team = name.startsWith('Elsewhrr');
-    final bg = team ? AppColors.ink : _palette[name.codeUnits.fold<int>(0, (a, b) => a + b) % _palette.length];
+    final bg = team ? AppColors.sky : _palette[name.codeUnits.fold<int>(0, (a, b) => a + b) % _palette.length];
     Widget inner;
     final u = url;
     if (u != null && u.startsWith('http')) {
       inner = CachedNetworkImage(imageUrl: u, fit: BoxFit.cover, width: size, height: size);
     } else if (u != null && u.startsWith('file://')) {
       inner = Image.file(File(Uri.parse(u).toFilePath()), fit: BoxFit.cover, width: size, height: size, cacheWidth: (size * 3).round());
+    } else if (team) {
+      inner = Center(child: BrandLogo(BrandMark.icon, height: size * 0.78, semanticLabel: null));
     } else {
       inner = Center(
-        child: Text(
-          team ? 'EL' : name.initials,
-          style: AppText.title.copyWith(fontSize: size * 0.36, height: 1, color: team ? AppColors.sun : AppColors.ink),
-        ),
+        child: Text(name.initials, style: AppText.title.copyWith(fontSize: size * 0.36, height: 1)),
       );
     }
     return Semantics(

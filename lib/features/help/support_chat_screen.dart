@@ -149,7 +149,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                   itemCount: msgs.length + 2,
                   itemBuilder: (context, i) {
                     if (i == 0) {
-                      if (v.agentTyping) return TypingIndicator(name: v.withHuman ? 'Priya' : 'Assistant');
+                      if (v.agentTyping) return TypingIndicator(name: v.withHuman ? 'Priya' : 'Elsewhrr assistant');
                       if (showQuick) {
                         return Wrap(
                           spacing: AppSpacing.sm,
@@ -179,7 +179,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                             system: m.senderType == MessageSenderType.system,
                             senderName: switch (m.senderType) {
                               MessageSenderType.agent => 'Priya',
-                              MessageSenderType.assistant => 'Assistant',
+                              MessageSenderType.assistant => 'Elsewhrr assistant',
                               _ => null,
                             },
                             attachmentUrl: m.attachmentUrl,
