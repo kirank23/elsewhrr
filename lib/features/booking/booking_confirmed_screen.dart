@@ -1,4 +1,5 @@
-import 'package:add_2_calendar/add_2_calendar.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,10 +11,12 @@ import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
+import '../../domain/trip_reminder.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/payment_flow.dart';
+import '../common/trip.dart';
 
 class BookingConfirmedScreen extends ConsumerStatefulWidget {
   const BookingConfirmedScreen({super.key, required this.code});
@@ -26,6 +29,13 @@ class BookingConfirmedScreen extends ConsumerStatefulWidget {
 
 class _BookingConfirmedScreenState extends ConsumerState<BookingConfirmedScreen> {
   bool _buzzed = false;
+  Timer? _calendar;
+
+  @override
+  void dispose() {
+    _calendar?.cancel();
+    super.dispose();
+  }
 
   static bool _isConfirmed(BookingDetailVm vm) => vm.booking.status == BookingStatus.confirmed || vm.booking.status == BookingStatus.completed;
 
@@ -42,6 +52,11 @@ class _BookingConfirmedScreenState extends ConsumerState<BookingConfirmedScreen>
       } else if (!_buzzed) {
         _buzzed = true;
         HapticFeedback.mediumImpact().ignore();
+        // After the celebration, if they left it on at checkout.
+        _calendar = Timer(const Duration(milliseconds: 1800), () {
+          final here = ModalRoute.of(context)?.isCurrent ?? true;
+          if (ref.read(calendarOnConfirmProvider.notifier).take(code) && here) addToCalendar(context, vm, quiet: true);
+        });
       }
     }
     return AppScaffold(
@@ -72,25 +87,6 @@ class _Body extends ConsumerWidget {
   const _Body({required this.vm});
 
   final BookingDetailVm vm;
-
-  Future<void> _addToCalendar(BuildContext context) async {
-    final e = vm.experience;
-    try {
-      final ok = await Add2Calendar.addEvent2Cal(
-        Event(
-          title: e.title,
-          description: 'Elsewhrr booking ${vm.booking.code}. Host: ${vm.host.displayName}.',
-          location: e.meetingPointName,
-          startDate: vm.slot.startsAt.toLocal(),
-          endDate: vm.slot.endsAt.toLocal(),
-        ),
-      );
-      if (!context.mounted) return;
-      if (!ok) Toast.show(context, 'Couldn’t open your calendar. The details are in My trips.');
-    } on Object {
-      if (context.mounted) Toast.show(context, 'Calendar isn’t available on this device. The details are in My trips.');
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,9 +153,8 @@ class _Body extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              const SizedBox(height: AppSpacing.xl),
-              AppButton.secondary(label: 'Add to calendar', icon: Icons.event_rounded, onPressed: () => _addToCalendar(context)),
+              const SizedBox(height: AppSpacing.xxl),
+              AppButton.secondary(label: 'Add to calendar', icon: Icons.event_rounded, onPressed: () => addToCalendar(context, vm)),
               const SizedBox(height: AppSpacing.md),
               AppButton.secondary(
                 label: 'Share with friends',
@@ -176,7 +171,11 @@ class _Body extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xxl),
               Semantics(header: true, child: const Text('What’s next', style: AppText.h3)),
               const SizedBox(height: AppSpacing.md),
-              const _Next(icon: Icons.notifications_active_rounded, text: 'We’ll remind you the evening before with the meeting point.'),
+              if (TripReminder.words(vm.slot.startsAt, bookedAt: b.createdAt) case final w?)
+                _Next(
+                  icon: Icons.notifications_active_rounded,
+                  text: 'We’ll remind you $w${b.whatsappReminder && b.userId == me?.profile.id ? ', here and on WhatsApp' : ''}.',
+                ),
               const _Next(icon: Icons.qr_code_2_rounded, text: 'Your QR ticket is in My trips. Show it to the host to check in.'),
               const _Next(icon: Icons.emoji_events_rounded, text: 'Checking in earns 100 XP and moves your quests forward.'),
               const SizedBox(height: AppSpacing.xl),

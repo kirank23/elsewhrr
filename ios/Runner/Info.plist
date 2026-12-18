@@ -79,6 +79,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Adds the experiences you book to your calendar.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>The calendar can suggest people and places when you save an event.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Hosts use the camera to scan guests' check-in QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

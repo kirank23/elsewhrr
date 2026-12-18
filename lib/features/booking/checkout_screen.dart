@@ -13,6 +13,7 @@ import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/refunds/cancellation_policy.dart';
+import '../../domain/trip_reminder.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_widgets.dart';
@@ -20,6 +21,7 @@ import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
 import '../common/hold_clock.dart';
 import '../common/payment_flow.dart';
+import '../common/trip.dart';
 
 /// Guests, split with friends, promo, credits, payment method and a live
 /// price breakdown. All numbers come from the backend quote.
@@ -44,6 +46,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final List<String> _extraNames = <String>[];
   String? _promo;
   bool _useCredits = false;
+  bool _whatsapp = true;
+  bool _calendar = true;
   String? _methodId;
   bool _methodTouched = false;
   final _note = TextEditingController();
@@ -83,6 +87,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     friendNames: _split ? _extraNames : const <String>[],
     useCredits: _useCredits,
     note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+    whatsappReminder: _whatsapp,
   );
 
   Future<void> _requote({bool initial = false}) async {
@@ -170,6 +175,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         return;
       }
       _created = r.valueOrNull;
+      if (_calendar) ref.read(calendarOnConfirmProvider.notifier).want(_created!.booking.code);
       order = _created!.order;
       if (order == null) {
         context.go(PaymentFlow.afterPayment(_created!.booking));
@@ -247,6 +253,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     const SizedBox(height: AppSpacing.md),
                     _options(q, methods, method, locked: locked, maxGuests: maxGuests, free: payNow == 0),
                     const SizedBox(height: AppSpacing.md),
+                    _after(q, locked),
+                    const SizedBox(height: AppSpacing.md),
                     Text(
                       CancellationPolicy.forSession(
                         q.slot.slot.startsAt,
@@ -265,6 +273,33 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
         _PayBar(amount: payNow, method: method, loading: _paying, enabled: !_quoting, onPay: () => _pay(q, method)),
       ],
+    );
+  }
+
+  /// On unless they turn them off.
+  Widget _after(CheckoutQuote q, bool locked) {
+    final when = TripReminder.words(q.slot.slot.startsAt, bookedAt: ref.read(clockProvider).now());
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: <Widget>[
+          if (when != null) ...<Widget>[
+            ToggleRow(
+              title: 'Remind me on WhatsApp',
+              subtitle: '${when[0].toUpperCase()}${when.substring(1)}. No offers.',
+              value: _whatsapp,
+              onChanged: locked ? null : (v) => setState(() => _whatsapp = v),
+            ),
+            const Divider(height: 1, color: AppColors.divider),
+          ],
+          ToggleRow(
+            title: 'Add to my calendar',
+            subtitle: 'Opens after you book, ready to save',
+            value: _calendar,
+            onChanged: locked ? null : (v) => setState(() => _calendar = v),
+          ),
+        ],
+      ),
     );
   }
 

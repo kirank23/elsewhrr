@@ -11,6 +11,7 @@ import '../../../domain/hosts/onboarding_steps.dart';
 import '../../../domain/hosts/star_host_rules.dart';
 import '../../../domain/pricing/pricing_engine.dart';
 import '../../../domain/refunds/refund_calculator.dart';
+import '../../../domain/trip_reminder.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/commission_repository.dart';
@@ -502,6 +503,19 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
 
   @override
   Future<AppResult<CheckInResult>> checkIn({String? qrToken, String? guestId}) => run(() => fns.checkInGuest(qrToken: qrToken, guestId: guestId));
+
+  @override
+  Future<AppResult<void>> setLiveStatus(String slotId, HostLiveStatus status) => tx(() {
+    final s = db.slots.require(slotId);
+    final e = db.experiences.require(s.experienceId);
+    if (e.hostId != host.id) throw const AppFailure.unauthorized();
+    if (s.status == SlotStatus.cancelled || !TripReminder.hostCanUpdate(startsAt: s.startsAt, endsAt: s.endsAt, now: now)) {
+      throw const AppFailure.validation('You can update guests from 3 hours before the start.');
+    }
+    db.slots.put(s.copyWith(hostStatus: status, hostStatusAt: now));
+    // The others are on the guest's card. Being late is worth a buzz.
+    if (status == HostLiveStatus.runningLate && s.hostStatus != status) fns.tripReminders.hostLate(s);
+  });
 
   @override
   Future<AppResult<void>> markNoShow(String guestId) => tx(() {

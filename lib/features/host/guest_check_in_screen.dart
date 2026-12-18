@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/host_providers.dart';
+import 'host_status_picker.dart';
 
 /// Guest list for one session: scan QR, simulate a scan, manual check-in,
 /// no-shows after 30 minutes, and Great Guest awards.
@@ -114,6 +115,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                       semanticLabel: '${vm.checkedIn} of ${active.length} checked in',
                     ),
                     const SizedBox(height: AppSpacing.lg),
+                    HostStatusPicker(slot: vm.slot, explain: true),
                     if (_camera && _cameraSupported)
                       ClipRRect(
                         borderRadius: AppRadii.cardR,

@@ -16,6 +16,7 @@ class CheckoutRequest {
     this.useCredits = false,
     this.guestNames = const <String>[],
     this.note,
+    this.whatsappReminder = false,
   });
 
   /// The most guests in one booking.
@@ -31,6 +32,9 @@ class CheckoutRequest {
   final bool useCredits;
   final List<String> guestNames;
   final String? note;
+
+  /// They asked to be reminded on WhatsApp.
+  final bool whatsappReminder;
 
   int get payers => 1 + friendUserIds.length + friendNames.length;
 }
@@ -138,6 +142,9 @@ abstract interface class BookingRepository {
 
   /// Takes an unpaid friend out of a split booking.
   Future<AppResult<void>> dropSeat(String shareId);
+
+  /// Turns the WhatsApp reminder on or off. Organiser only.
+  Future<AppResult<void>> setWhatsappReminder(String bookingId, bool on);
 
   /// Nudges a friend. Returns a message with their payment link.
   Future<AppResult<String>> remindFriend(String shareId);

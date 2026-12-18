@@ -12,11 +12,13 @@ import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/refunds/cancellation_policy.dart';
 import '../../domain/refunds/refund_calculator.dart';
+import '../../domain/trip_reminder.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_labels.dart';
 import '../common/customer_providers.dart';
 import '../common/payment_flow.dart';
+import '../common/trip.dart';
 import '../money/invoice_pdf.dart';
 
 class ManageBookingScreen extends ConsumerWidget {
@@ -198,6 +200,11 @@ class _DetailState extends ConsumerState<_Detail> {
     r.fold((id) => context.push(Routes.thread(id)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
   });
 
+  Future<void> _whatsapp(bool on) => _withBusy(() async {
+    final r = await ref.read(bookingRepositoryProvider).setWhatsappReminder(b.id, on);
+    if (mounted && !r.isOk) Toast.show(context, r.failureOrNull!.message, kind: ToastKind.error);
+  });
+
   Future<void> _retryPayment() => _withBusy(() async {
     final r = await ref.read(bookingRepositoryProvider).retryOrder(b.id);
     if (!mounted) return;
@@ -221,6 +228,7 @@ class _DetailState extends ConsumerState<_Detail> {
     final canMove = canChange && vm.freeUntil.isAfter(now);
     final mine = vm.guests.any((g) => g.userId != null && g.userId == ref.read(sessionProvider).value?.userId);
     final replies = vm.host.responseMinutesAvg;
+    final remindAt = TripReminder.at(vm.slot.startsAt, bookedAt: b.createdAt);
     const gap = SizedBox(height: AppSpacing.md);
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.huge),
@@ -280,6 +288,18 @@ class _DetailState extends ConsumerState<_Detail> {
               ],
               _price(status),
               gap,
+              if (remindAt != null && canChange && remindAt.isAfter(now)) ...<Widget>[
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: ToggleRow(
+                    title: 'Remind me on WhatsApp',
+                    subtitle: remindAt.shortTime(now),
+                    value: b.whatsappReminder,
+                    onChanged: _busy ? null : _whatsapp,
+                  ),
+                ),
+                gap,
+              ],
               _Tiles(
                 children: <Widget>[
                   if (canMove)
@@ -288,6 +308,13 @@ class _DetailState extends ConsumerState<_Detail> {
                       title: 'Change date',
                       detail: 'Free until ${vm.freeUntil.deadline(now)}',
                       onTap: () => context.push(Routes.changeDate(b.code)),
+                    ),
+                  if (upcoming && status == BookingStatus.confirmed && offer == null)
+                    _Tile(
+                      icon: Icons.event_available_rounded,
+                      title: 'Add to calendar',
+                      detail: vm.slot.startsAt.dayMonth,
+                      onTap: () => addToCalendar(context, vm),
                     ),
                   if (organiser && !b.status.isOnHold && status != BookingStatus.expired)
                     _Tile(icon: Icons.receipt_long_rounded, title: 'Invoice', detail: 'Download PDF', onTap: _busy ? null : _invoice),

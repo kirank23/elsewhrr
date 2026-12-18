@@ -205,6 +205,7 @@ class CreateOrderFn extends MockFunction {
         hostSharePaise: quote.hostSharePaise,
         cancellationHours: q.experience.cancellationHours,
         lateRefundPercent: q.experience.lateRefundPercent,
+        whatsappReminder: req.whatsappReminder,
         isSplit: split,
         holdExpiresAt: now.add(Duration(minutes: holdMinutes)),
         createdAt: now,

@@ -24,6 +24,8 @@ abstract class Slot with _$Slot {
     DateTime? cancelledAt,
     String? cancelReason,
     @Default(false) bool cancellationExcused,
+    HostLiveStatus? hostStatus,
+    DateTime? hostStatusAt,
     required DateTime createdAt,
   }) = _Slot;
 

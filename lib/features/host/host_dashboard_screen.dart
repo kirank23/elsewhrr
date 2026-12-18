@@ -18,6 +18,7 @@ import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/host_providers.dart';
 import '../discover/experience_details_screen.dart' show ReviewTile;
+import 'host_status_picker.dart';
 
 /// Host "Today": earned this month, shortcuts, the next session, empty seats
 /// and the latest review.
@@ -168,6 +169,7 @@ class _Body extends ConsumerWidget {
                             ),
                         ],
                         const SizedBox(height: AppSpacing.md),
+                        HostStatusPicker(slot: next),
                         AppButton(label: 'Check guests in', icon: Icons.qr_code_scanner_rounded, onPressed: () => context.push(Routes.checkIn(next.id))),
                       ],
                     ),

@@ -340,6 +340,9 @@ abstract interface class HostRepository {
   Stream<SessionVm?> watchSession(String slotId);
   Future<AppResult<CheckInResult>> checkIn({String? qrToken, String? guestId});
   Future<AppResult<void>> markNoShow(String guestId);
+
+  /// What guests see on trip day, from 3 hours before the start.
+  Future<AppResult<void>> setLiveStatus(String slotId, HostLiveStatus status);
   Future<AppResult<void>> giveGreatGuest(String guestId);
 
   Stream<EarningsVm> watchEarnings();

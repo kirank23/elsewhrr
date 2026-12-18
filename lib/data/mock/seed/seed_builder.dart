@@ -1826,6 +1826,7 @@ class SeedBuilder {
     // Notifications for Rohan (20).
     final rohan = SeedIds.rohan;
     final koliBooking = db.bookings.firstWhere((b) => b.userId == rohan && b.slotId == _koliTomorrow.id)!;
+    db.bookings.put(koliBooking.copyWith(whatsappReminder: true));
     final nye = db.bookings.firstWhere((b) => b.userId == rohan && b.experienceId == SeedIds.experience('new-years-eve-camping-pawna'))!;
     final kayak = _rohanCompleted.firstWhere((x) => x.$2 == 'kayaking-powai-lake').$1;
     final notes = <(NotificationType, String, String, String, int, bool)>[

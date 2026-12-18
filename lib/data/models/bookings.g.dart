@@ -36,6 +36,7 @@ _Booking _$BookingFromJson(Map<String, dynamic> json) => _Booking(
   hostSharePaise: (json['host_share_paise'] as num).toInt(),
   cancellationHours: (json['cancellation_hours'] as num?)?.toInt() ?? 24,
   lateRefundPercent: (json['late_refund_percent'] as num?)?.toInt() ?? 0,
+  whatsappReminder: json['whatsapp_reminder'] as bool? ?? false,
   isSplit: json['is_split'] as bool? ?? false,
   holdExpiresAt: json['hold_expires_at'] == null
       ? null
@@ -75,6 +76,7 @@ Map<String, dynamic> _$BookingToJson(_Booking instance) => <String, dynamic>{
   'host_share_paise': instance.hostSharePaise,
   'cancellation_hours': instance.cancellationHours,
   'late_refund_percent': instance.lateRefundPercent,
+  'whatsapp_reminder': instance.whatsappReminder,
   'is_split': instance.isSplit,
   'hold_expires_at': instance.holdExpiresAt?.toIso8601String(),
   'status': _$BookingStatusEnumMap[instance.status]!,

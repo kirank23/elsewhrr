@@ -23,6 +23,10 @@ _Slot _$SlotFromJson(Map<String, dynamic> json) => _Slot(
       : DateTime.parse(json['cancelled_at'] as String),
   cancelReason: json['cancel_reason'] as String?,
   cancellationExcused: json['cancellation_excused'] as bool? ?? false,
+  hostStatus: $enumDecodeNullable(_$HostLiveStatusEnumMap, json['host_status']),
+  hostStatusAt: json['host_status_at'] == null
+      ? null
+      : DateTime.parse(json['host_status_at'] as String),
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 
@@ -39,6 +43,8 @@ Map<String, dynamic> _$SlotToJson(_Slot instance) => <String, dynamic>{
   'cancelled_at': instance.cancelledAt?.toIso8601String(),
   'cancel_reason': instance.cancelReason,
   'cancellation_excused': instance.cancellationExcused,
+  'host_status': _$HostLiveStatusEnumMap[instance.hostStatus],
+  'host_status_at': instance.hostStatusAt?.toIso8601String(),
   'created_at': instance.createdAt.toIso8601String(),
 };
 
@@ -47,4 +53,10 @@ const _$SlotStatusEnumMap = {
   SlotStatus.full: 'full',
   SlotStatus.cancelled: 'cancelled',
   SlotStatus.completed: 'completed',
+};
+
+const _$HostLiveStatusEnumMap = {
+  HostLiveStatus.onTheWay: 'on_the_way',
+  HostLiveStatus.runningLate: 'running_late',
+  HostLiveStatus.atMeetingPoint: 'at_meeting_point',
 };

@@ -36,6 +36,7 @@ create type legal_doc_type       as enum ('terms','privacy','cancellation','comm
 create type deletion_status      as enum ('scheduled','cancelled','completed');
 create type conversation_kind    as enum ('direct','support','trip_group');
 create type sos_status           as enum ('open','safe','closed');
+create type host_live_status     as enum ('on_the_way','running_late','at_meeting_point');
 create type export_status        as enum ('requested','processing','ready','failed');
 create type xp_source            as enum ('check_in','review','trivia','guess_place','quest','referral','great_guest','streak');
 
@@ -139,6 +140,7 @@ create table slots (
   status slot_status not null default 'open', repeat_rule text,   -- e.g. 'weekly:SAT'
   cancelled_at timestamptz, cancel_reason text,
   cancellation_excused boolean not null default false,   -- set by admin for an official weather warning
+  host_status host_live_status, host_status_at timestamptz,   -- what guests see on trip day. Not in the backend schema yet
   created_at timestamptz not null default now()
 );
 create table slot_discounts (id uuid primary key default gen_random_uuid(), slot_id uuid not null references slots(id) on delete cascade, percent_off integer not null check (percent_off between 5 and 40), reference_price_paise integer not null, deal_price_paise integer not null, starts_at timestamptz not null default now(), ends_at timestamptz not null, created_by uuid not null references profiles(id), is_active boolean not null default true);
@@ -178,6 +180,7 @@ create table bookings (
   commission_base_paise integer not null, commission_rate_bps integer not null, commission_rule commission_scope not null, commission_version_id uuid not null references commission_rules(id),
   commission_paise integer not null, host_share_paise integer not null,   -- host share is after commission and 18% GST on it
   cancellation_hours integer not null default 24, late_refund_percent integer not null default 0,   -- the rule when they booked. Not in the backend schema yet
+  whatsapp_reminder boolean not null default false,   -- they asked for it at checkout. Not in the backend schema yet
   is_split boolean not null default false, hold_expires_at timestamptz,
   status booking_status not null default 'pending_payment',
   cancelled_at timestamptz, cancel_reason text,

@@ -19,6 +19,7 @@ import '../common/travel.dart';
 import 'discover_tile.dart';
 import 'see_all_screen.dart';
 import 'this_weekend.dart';
+import 'your_trip_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -38,6 +39,7 @@ class HomeScreen extends ConsumerWidget {
         child: CustomScrollView(
           slivers: <Widget>[
             const SliverToBoxAdapter(child: _HomeHeader()),
+            const SliverToBoxAdapter(child: YourTripCard()),
             SliverToBoxAdapter(
               child: AsyncView<HomeFeed>(
                 value: feed,

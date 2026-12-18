@@ -153,6 +153,11 @@ class MockBookingRepository extends MockRepo implements BookingRepository {
   });
 
   @override
+  Future<AppResult<void>> setWhatsappReminder(String bookingId, bool on) => tx(() {
+    db.bookings.put(_mine(bookingId).copyWith(whatsappReminder: on, updatedAt: now));
+  });
+
+  @override
   Future<AppResult<String>> remindFriend(String shareId) => run(() {
     final s = db.paymentShares.get(shareId);
     if (s == null || s.paymentLinkUrl == null) throw const AppFailure.notFound();

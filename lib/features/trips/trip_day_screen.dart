@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
 import '../../core/clock.dart';
@@ -13,6 +12,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../common/trip.dart';
 import '../safety/call.dart';
 import '../safety/sos_sharing.dart';
 
@@ -33,25 +33,6 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
     final r = await ref.read(messagingRepositoryProvider).threadForBooking(vm.booking.id);
     if (!mounted) return;
     r.fold((id) => context.push(Routes.thread(id)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
-  }
-
-  Future<void> _group(BookingDetailVm vm) async {
-    final r = await ref.read(messagingRepositoryProvider).groupForBooking(vm.booking.id);
-    if (!mounted) return;
-    r.fold((id) => context.push(Routes.thread(id)), (f) => Toast.show(context, f.message));
-  }
-
-  Future<void> _directions(Experience e) async {
-    var ok = false;
-    try {
-      ok = await launchUrl(
-        Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${e.meetingLat},${e.meetingLng}'),
-        mode: LaunchMode.externalApplication,
-      );
-    } on Object {
-      ok = false;
-    }
-    if (!ok && mounted) Toast.show(context, 'Couldn’t open Maps on this device.', kind: ToastKind.error);
   }
 
   @override
@@ -90,7 +71,7 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
                 label: 'Group',
                 size: AppButtonSize.small,
                 semanticLabel: 'Group chat',
-                onPressed: vm == null ? null : () => _group(vm),
+                onPressed: vm == null ? null : () => openTripGroup(context, ref, vm.booking.id),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -124,8 +105,9 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
     final checkedIn = guest?.status == GuestStatus.checkedIn;
     final start = vm.slot.startsAt;
     final now = ref.watch(nowProvider).value ?? ref.read(clockProvider).now();
+    final place = meetingPointText(e, start, now);
     final timeline = <(String, String)>[
-      (start.subtract(const Duration(minutes: 10)).time, 'Arrive at ${e.meetingPointName}'),
+      (start.subtract(const Duration(minutes: 10)).time, e.isMystery ? 'Arrive at the meeting point' : 'Arrive at ${e.meetingPointName}'),
       (start.time, 'Meet ${vm.host.shortName} and check in with your QR'),
       (vm.slot.endsAt.time, 'Wrap up. Rate it for +30 XP'),
     ];
@@ -166,24 +148,41 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(e.meetingPointName, style: AppText.bodyStrong),
+                          Text(place, style: AppText.bodyStrong),
                           Text('Be there by ${start.subtract(const Duration(minutes: 10)).time}', style: AppText.caption),
                         ],
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    AppButton(
-                      label: 'Go',
-                      trailingIcon: Icons.arrow_forward_rounded,
-                      size: AppButtonSize.small,
-                      expand: false,
-                      semanticLabel: 'Directions to ${e.meetingPointName} in Google Maps',
-                      onPressed: () => _directions(e),
-                    ),
+                    if (meetingPointKnown(e, start, now)) const SizedBox(width: AppSpacing.sm),
+                    if (meetingPointKnown(e, start, now))
+                      AppButton(
+                        label: 'Go',
+                        trailingIcon: Icons.arrow_forward_rounded,
+                        size: AppButtonSize.small,
+                        expand: false,
+                        semanticLabel: 'Directions to ${e.isMystery ? 'the meeting point' : e.meetingPointName} in Google Maps',
+                        onPressed: () => openDirections(context, e),
+                      ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
+              if (now.isBefore(vm.slot.endsAt)) ...<Widget>[
+                AppCard(
+                  color: vm.slot.hostStatus == null ? AppColors.surface : AppColors.greenLight,
+                  shadow: false,
+                  child: Row(
+                    children: <Widget>[
+                      const Icon(Icons.person_pin_circle_outlined),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Semantics(liveRegion: true, child: Text(hostStatusLine(vm, now), style: AppText.bodyStrong)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               AppButton.secondary(label: 'Call ${vm.host.shortName}', icon: Icons.call_outlined, onPressed: () => callHost(context, vm.host)),
               const SizedBox(height: AppSpacing.md),
               AppCard(

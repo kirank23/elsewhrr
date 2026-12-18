@@ -280,3 +280,14 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **The map is drawn on the phone** from the station list, to scale, with no streets. "Open maps" opens Google Maps. Mystery Saturday shows no map and no link; before, its link gave the place away.
 - **New listings** start at the city centre because the listing flow has no map picker yet, so they show no map or distance until they have a real position.
 - **"Your host and safety"** lists only checks the host has passed (ID, trial visit), then the host's notes. `experiences.solo_safety_notes` is new: "For women and solo guests", written by the host and checked by an admin like the other safety notes. If it's empty, nothing is shown. Not in the backend schema yet.
+
+### Feedback list, part 5: after booking
+
+- **"Your trip" on Home** from midnight the day before until the trip ends: time, meeting point with Directions, what to bring, the host's status, the ticket and the group chat. It's for confirmed bookings the person is going on, so a split still waiting for friends doesn't show. The group chat button says when it opens (6 pm the evening before).
+- **Host's live status:** "On my way", "Running late" or "I'm here", on the host's Today card and the check-in screen, from 3 hours before the start until the end. Guests see it on Home and Trip day with the time it was set. "Running late" also sends guests a notification. New: `slots.host_status`, `slots.host_status_at` and the `host_live_status` type.
+- **WhatsApp reminder, on by default:** a switch at checkout ("No offers"), and in Manage booking until it is sent. New: `bookings.whatsapp_reminder`. In the app it's a notification for everyone going; the WhatsApp message itself is for the backend to send, and nothing is sent in the demo. Pre-ticked consent for WhatsApp messages should be checked with counsel before launch.
+- **When:** 6 pm the evening before, with the group chat. Booked after that: 2 hours before. Later still: none, and checkout doesn't offer it. Trip reminders turned off in Settings stop the in-app one (`send-trip-reminders`, a new background job).
+- **Calendar, on by default:** after paying, the phone's calendar opens with the trip filled in, once, after the celebration. A phone can't add an event without the guest saving it or giving calendar permission, so it opens ready to save. "Add to calendar" is also in Manage booking. Added the iOS calendar and contacts texts and the Android calendar query the plugin needs; the iPhone app would have crashed without them.
+- **Mystery Saturday:** Trip day and the trip card don't show the meeting point or Directions until the reveal. Before, Trip day linked to the secret place.
+- **Demo data:** Rohan's Koli walk has the WhatsApp reminder on. Data version 9, so saved demo data starts fresh.
+

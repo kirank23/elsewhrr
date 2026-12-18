@@ -597,6 +597,21 @@ enum SosStatus {
   final String dbValue;
 }
 
+/// Postgres enum `host_live_status`.
+enum HostLiveStatus {
+  @JsonValue('on_the_way')
+  onTheWay('on_the_way'),
+  @JsonValue('running_late')
+  runningLate('running_late'),
+  @JsonValue('at_meeting_point')
+  atMeetingPoint('at_meeting_point');
+
+  const HostLiveStatus(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
 /// Postgres enum `export_status`.
 enum ExportStatus {
   @JsonValue('requested')
