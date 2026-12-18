@@ -13,6 +13,7 @@ import 'package:elsewhrr/domain/discovery/mood.dart';
 import 'package:elsewhrr/domain/discovery/rain_plan.dart';
 import 'package:elsewhrr/domain/discovery/ranking.dart';
 import 'package:elsewhrr/domain/discovery/wrapped_window.dart';
+import 'package:elsewhrr/domain/gamification/launch_games.dart';
 import 'package:elsewhrr/domain/hosts/onboarding_steps.dart';
 import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/features/common/travel.dart';
@@ -338,6 +339,7 @@ void main() {
 
     testWidgets('Wrapped is on Home only around the end of the month', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      turnOnGames(h.backend, <LaterGame>[LaterGame.wrapped]);
       Future<void> open() async {
         await h.visit(Routes.explore);
         await tester.pump(const Duration(seconds: 2));

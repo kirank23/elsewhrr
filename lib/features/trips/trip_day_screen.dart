@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 import '../common/trip.dart';
 import '../safety/call.dart';
 import '../safety/sos_sharing.dart';
@@ -109,7 +110,7 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
     final timeline = <(String, String)>[
       (start.subtract(const Duration(minutes: 10)).time, e.isMystery ? 'Arrive at the meeting point' : 'Arrive at ${e.meetingPointName}'),
       (start.time, 'Meet ${vm.host.shortName} and check in with your QR'),
-      (vm.slot.endsAt.time, 'Wrap up. Rate it for +30 XP'),
+      (vm.slot.endsAt.time, 'Wrap up. Rate it${xpNote(ref, 30)}'),
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
@@ -185,19 +186,20 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
               ],
               AppButton.secondary(label: 'Call ${vm.host.shortName}', icon: Icons.call_outlined, onPressed: () => callHost(context, vm.host)),
               const SizedBox(height: AppSpacing.md),
-              AppCard(
-                color: AppColors.violetLight,
-                shadow: false,
-                onTap: () => context.push(Routes.trivia(vm.booking.code)),
-                child: const Row(
-                  children: <Widget>[
-                    Icon(Icons.quiz_rounded, color: AppColors.violet),
-                    SizedBox(width: AppSpacing.md),
-                    Expanded(child: Text('Trivia warm-up · +10 XP per correct answer', style: AppText.bodyStrong)),
-                    Icon(Icons.chevron_right_rounded),
-                  ],
+              if (gameOn(ref, LaterGame.trivia))
+                AppCard(
+                  color: AppColors.violetLight,
+                  shadow: false,
+                  onTap: () => context.push(Routes.trivia(vm.booking.code)),
+                  child: const Row(
+                    children: <Widget>[
+                      Icon(Icons.quiz_rounded, color: AppColors.violet),
+                      SizedBox(width: AppSpacing.md),
+                      Expanded(child: Text('Trivia warm-up · +10 XP per correct answer', style: AppText.bodyStrong)),
+                      Icon(Icons.chevron_right_rounded),
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: AppSpacing.xl),
               Semantics(header: true, child: const Text('Timeline', style: AppText.h3)),
               const SizedBox(height: AppSpacing.md),

@@ -153,7 +153,7 @@ void main() {
   });
 
   test('Content counts', () {
-    expect(db.notifications.where((n) => n.userId == rohan).length, 20);
+    expect(db.notifications.where((n) => n.userId == rohan).length, 19);
     expect(db.supportTickets.count, 3);
     expect(db.supportTickets.where((t) => t.priority == TicketPriority.safety).length, 1);
     expect(db.hostApplications.where((a) => a.status == HostApplicationStatus.submitted || a.status == HostApplicationStatus.trialScheduled).length, 2);

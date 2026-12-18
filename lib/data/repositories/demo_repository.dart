@@ -66,6 +66,9 @@ abstract interface class DemoRepository {
   Future<AppResult<DateTime>> travelToNextExperienceMorning();
   Future<void> resetClock();
 
+  /// Turns a feature flag on or off (an admin control in the real app).
+  Future<void> setFlag(String key, bool on);
+
   /// Fires a scripted event; returns a short human summary.
   Future<AppResult<String>> trigger(DemoEvent event);
 

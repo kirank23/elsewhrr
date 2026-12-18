@@ -13,6 +13,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 
 class FriendProfileScreen extends ConsumerStatefulWidget {
   const FriendProfileScreen({super.key, required this.username});
@@ -114,7 +115,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                     Text(pr.fullName, style: AppText.h2, textAlign: TextAlign.center),
                     Text('@${pr.username}', style: AppText.bodyMuted, textAlign: TextAlign.center),
                     const SizedBox(height: AppSpacing.sm),
-                    Center(child: Sticker(v.levelName, icon: Icons.bolt_rounded)),
+                    if (gameOn(ref, LaterGame.xpLevels)) Center(child: Sticker(v.levelName, icon: Icons.bolt_rounded)),
                     if ((pr.about ?? '').isNotEmpty) ...<Widget>[
                       const SizedBox(height: AppSpacing.sm),
                       Text(pr.about!, style: AppText.body, textAlign: TextAlign.center),
@@ -122,14 +123,18 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     Row(
                       children: <Widget>[
-                        Expanded(
-                          child: StatTile(label: 'XP', value: Money.groupIndian(pr.xp)),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: StatTile(label: 'Badges', value: '${v.badges.length}'),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
+                        if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
+                          Expanded(
+                            child: StatTile(label: 'XP', value: Money.groupIndian(pr.xp)),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
+                        if (gameOn(ref, LaterGame.badges)) ...<Widget>[
+                          Expanded(
+                            child: StatTile(label: 'Badges', value: '${v.badges.length}'),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
                         Expanded(
                           child: StatTile(label: 'Trips together', value: '${v.sharedTrips}'),
                         ),
@@ -176,7 +181,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                         ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    if (v.badges.isNotEmpty) ...<Widget>[
+                    if (v.badges.isNotEmpty && gameOn(ref, LaterGame.badges)) ...<Widget>[
                       const SectionHeader(title: 'Badges', padding: EdgeInsets.zero),
                       SizedBox(
                         height: 136 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),

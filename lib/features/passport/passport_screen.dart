@@ -27,7 +27,8 @@ class PassportScreen extends ConsumerWidget {
         title: 'Passport',
         showBack: false,
         actions: <Widget>[
-          AppIconButton(icon: Icons.leaderboard_outlined, label: 'Squad and leaderboard', filled: true, onPressed: () => context.push(Routes.squad)),
+          if (gameOn(ref, LaterGame.squads))
+            AppIconButton(icon: Icons.leaderboard_outlined, label: 'Squad and leaderboard', filled: true, onPressed: () => context.push(Routes.squad)),
         ],
       ),
       body: AsyncView<PassportVm?>(
@@ -75,6 +76,25 @@ class _PassportBodyState extends ConsumerState<_PassportBody> {
     final cross = wide ? 5 : 3;
     final credits = ref.watch(creditSummaryProvider).value?.balancePaise;
     final featured = active.firstOrNull;
+    final xp = gameOn(ref, LaterGame.xpLevels);
+    final badges = gameOn(ref, LaterGame.badges);
+    final allQuests = _allQuests || !badges;
+    final listed = badges ? active : active.skip(1).toList();
+    final games = <_GameTile>[
+      if (gameOn(ref, LaterGame.guessThePlace))
+        _GameTile(
+          icon: Icons.image_search_rounded,
+          title: 'Guess the place',
+          subtitle: xp ? 'Weekly · up to 50 XP' : 'Weekly',
+          onTap: () => context.push(Routes.guessThePlace),
+        ),
+      if (gameOn(ref, LaterGame.neighbourhoodMap))
+        _GameTile(icon: Icons.map_outlined, title: 'Neighbourhood map', subtitle: 'Fill your city', onTap: () => context.push(Routes.neighbourhoodMap)),
+      if (gameOn(ref, LaterGame.storyCards))
+        _GameTile(icon: Icons.auto_stories_rounded, title: 'Story cards', subtitle: 'Unlocked on trips', onTap: () => context.push(Routes.storyCards)),
+      if (gameOn(ref, LaterGame.squads))
+        _GameTile(icon: Icons.groups_rounded, title: 'Squad', subtitle: 'Leaderboard', onTap: () => context.push(Routes.squad)),
+    ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
       children: <Widget>[
@@ -86,79 +106,70 @@ class _PassportBodyState extends ConsumerState<_PassportBody> {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xs,
                 children: <Widget>[
-                  AppChip(
-                    label: 'Level ${l.current.id} · ${l.current.name}',
-                    icon: Icons.bolt_rounded,
-                    selected: true,
-                    onTap: () => context.push(Routes.levels),
-                  ),
+                  if (xp)
+                    AppChip(
+                      label: 'Level ${l.current.id} · ${l.current.name}',
+                      icon: Icons.bolt_rounded,
+                      selected: true,
+                      onTap: () => context.push(Routes.levels),
+                    ),
                   AppChip(
                     label: credits == null ? 'Credits' : '${Money.format(credits)} credits',
                     icon: Icons.savings_rounded,
                     onTap: () => context.push(Routes.credits),
                   ),
-                  AppChip(label: '${vm.streakMonths}-month streak', icon: Icons.local_fire_department_rounded, onTap: () => context.push(Routes.levels)),
+                  AppChip(
+                    label: '${vm.streakMonths}-month streak',
+                    icon: Icons.local_fire_department_rounded,
+                    selected: !xp,
+                    onTap: () => context.push(Routes.levels),
+                  ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.md),
-              ProgressBar(
-                value: l.fraction.clamp(0, 1).toDouble(),
-                semanticLabel: l.next == null ? 'Top level' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}',
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '${Money.groupIndian(l.xp)} XP · ${l.next == null ? 'top level reached. Legend!' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}'}',
-                style: AppText.caption,
-              ),
+              if (xp) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                ProgressBar(
+                  value: l.fraction.clamp(0, 1).toDouble(),
+                  semanticLabel: l.next == null ? 'Top level' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}',
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '${Money.groupIndian(l.xp)} XP · ${l.next == null ? 'top level reached. Legend!' : '${Money.groupIndian(l.xpToNext!)} XP to ${l.next!.name}'}',
+                  style: AppText.caption,
+                ),
+              ],
               if (featured != null) ...<Widget>[const SizedBox(height: AppSpacing.lg), _FeaturedQuest(vm: featured)],
-              const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(
-                title: 'Play',
-                padding: EdgeInsets.only(bottom: AppSpacing.sm),
-              ),
-              SizedBox(
-                height: 124 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: <Widget>[
-                    _GameTile(
-                      icon: Icons.image_search_rounded,
-                      title: 'Guess the place',
-                      subtitle: 'Weekly · up to 50 XP',
-                      onTap: () => context.push(Routes.guessThePlace),
-                    ),
-                    _GameTile(
-                      icon: Icons.map_outlined,
-                      title: 'Neighbourhood map',
-                      subtitle: 'Fill your city',
-                      onTap: () => context.push(Routes.neighbourhoodMap),
-                    ),
-                    _GameTile(
-                      icon: Icons.auto_stories_rounded,
-                      title: 'Story cards',
-                      subtitle: 'Unlocked on trips',
-                      onTap: () => context.push(Routes.storyCards),
-                    ),
-                    _GameTile(icon: Icons.groups_rounded, title: 'Squad', subtitle: 'Leaderboard', onTap: () => context.push(Routes.squad)),
-                  ],
+              if (games.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.xl),
+                const SectionHeader(
+                  title: 'Play',
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              SegmentedTabs<bool>(
-                selected: _allQuests,
-                onChanged: (v) => setState(() => _allQuests = v),
-                tabs: const <(bool, String)>[(false, 'My badges'), (true, 'All quests')],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (_allQuests) ...<Widget>[
-                SectionHeader(
-                  title: 'Quests',
-                  subtitle: active.isEmpty ? null : '${active.length} in progress',
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                SizedBox(
+                  height: 124 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
+                  child: ListView(scrollDirection: Axis.horizontal, children: games),
                 ),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              if (badges) ...<Widget>[
+                SegmentedTabs<bool>(
+                  selected: _allQuests,
+                  onChanged: (v) => setState(() => _allQuests = v),
+                  tabs: const <(bool, String)>[(false, 'My badges'), (true, 'All quests')],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+              if (allQuests) ...<Widget>[
+                // Without the badge tab, the featured quest isn't repeated.
+                if (vm.quests.isEmpty || listed.isNotEmpty || done.isNotEmpty)
+                  SectionHeader(
+                    title: badges || featured == null ? 'Quests' : 'More quests',
+                    subtitle: listed.isEmpty ? null : '${listed.length} in progress',
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  ),
                 if (vm.quests.isEmpty)
                   const EmptyState(compact: true, icon: Icons.flag_outlined, title: 'No quests in your city yet', message: 'New quests drop every season.'),
-                for (final q in active)
+                for (final q in listed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: QuestProgressCard(vm: q),

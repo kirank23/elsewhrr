@@ -177,7 +177,7 @@ class _Body extends ConsumerWidget {
                   text: 'We’ll remind you $w${b.whatsappReminder && b.userId == me?.profile.id ? ', here and on WhatsApp' : ''}.',
                 ),
               const _Next(icon: Icons.qr_code_2_rounded, text: 'Your QR ticket is in My trips. Show it to the host to check in.'),
-              const _Next(icon: Icons.emoji_events_rounded, text: 'Checking in earns 100 XP and moves your quests forward.'),
+              const _Next(icon: Icons.emoji_events_rounded, text: 'Checking in moves your quests and monthly streak forward.'),
               const SizedBox(height: AppSpacing.xl),
               AppButton(label: 'View booking', onPressed: () => context.go(Routes.booking(b.code))),
               const SizedBox(height: AppSpacing.sm),

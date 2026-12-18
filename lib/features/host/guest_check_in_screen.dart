@@ -11,6 +11,7 @@ import '../../data/enums/enums.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/gamification_providers.dart';
 import '../common/host_providers.dart';
 import 'host_status_picker.dart';
 
@@ -195,9 +196,9 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                                           if (!_last!.alreadyCheckedIn)
                                             Text(
                                               <String>[
-                                                '+${_last!.xpAwarded} XP for them',
+                                                if (gameOn(ref, LaterGame.xpLevels)) '+${_last!.xpAwarded} XP for them',
                                                 if (_last!.questName != null) '${_last!.questName} ${_last!.questProgress ?? ''}'.trim(),
-                                                if (_last!.badgeEarnedId != null) 'New badge!',
+                                                if (_last!.badgeEarnedId != null && gameOn(ref, LaterGame.badges)) 'New badge!',
                                               ].join(' · '),
                                               style: AppText.caption,
                                             ),

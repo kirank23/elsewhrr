@@ -22,14 +22,14 @@ Everything runs offline on demo data. Nothing is charged.
 ## 2. The host checks the guest in (1 min)
 
 1. In **Demo controls**, under **Events**, tap **All friends pay** (the booking is now confirmed), then **Host checks Rohan in**.
-2. The **badge celebration** pops up: XP counts up and the medal shines. Share it as a story card.
-3. Open **Passport**. The **Mumbai Monsoon Trail** quest moves to **3 of 4**, and the neighbourhood map fills in Worli.
+2. Open **Passport**. The **Mumbai Monsoon Trail** quest moves to **3 of 4**, and the monthly streak carries on. At launch the app has only quests and streaks.
+3. Optional: in **Demo controls → Games**, turn on **Badge collection**, **XP and levels** or any other game to show what comes later. Badges earned meanwhile are already there.
 
 ## 2b. The day before (1 min)
 
 1. Back as **Rohan**, at checkout show **Remind me on WhatsApp** and **Add to my calendar**, both on. After paying, the calendar opens ready to save.
 2. In **Demo controls**, tap **All friends pay** for the Koli walk if it's still waiting. Home now opens with **Your trip**: tomorrow at 6 am, the meeting point with Directions, what to bring and the group chat.
-3. Tap **Next experience morning** under Time travel, **Switch user → Ravi**, and on **Today** tap **On my way**. Switch back to Rohan: the card says "Ravi is on the way".
+3. Tap **Next experience, 5:45 am** under Time travel, **Switch user → Ravi**, and on **Today** tap **On my way**. Switch back to Rohan: the card says "Ravi is on the way".
 
 ## 3. The host sees earnings after commission (1.5 min)
 

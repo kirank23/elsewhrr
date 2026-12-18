@@ -9,6 +9,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 import 'review_form.dart';
 
 class WriteReviewScreen extends ConsumerWidget {
@@ -22,7 +23,7 @@ class WriteReviewScreen extends ConsumerWidget {
         .submit(bookingId: vm.booking.id, rating: d.rating, tags: d.tags, body: d.body, photoUrls: d.photos, showName: d.showName);
     if (!context.mounted) return;
     r.fold((xp) {
-      Toast.show(context, xp > 0 ? 'Thanks for reviewing! +$xp XP' : 'Thanks for reviewing!', kind: ToastKind.success);
+      Toast.show(context, xp > 0 && gameOn(ref, LaterGame.xpLevels) ? 'Thanks for reviewing! +$xp XP' : 'Thanks for reviewing!', kind: ToastKind.success);
       context.go(Routes.myReviews);
     }, (f) => Toast.show(context, f.message, kind: ToastKind.error));
   }
@@ -84,7 +85,7 @@ class WriteReviewScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     const InfoNote('Your words help hosts and future guests.', icon: Icons.favorite_rounded),
                     const SizedBox(height: AppSpacing.xl),
-                    ReviewForm(submitLabel: 'Post review · +30 XP', onSubmit: (d) => _submit(context, ref, v, d)),
+                    ReviewForm(submitLabel: 'Post review${xpNote(ref, 30)}', onSubmit: (d) => _submit(context, ref, v, d)),
                   ],
                 ),
               ),

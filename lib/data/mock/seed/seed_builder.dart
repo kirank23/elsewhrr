@@ -8,6 +8,7 @@ import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/credits/credit_allocator.dart';
+import '../../../domain/gamification/launch_games.dart';
 import '../../../domain/gamification/quest_progress.dart';
 import '../../../domain/gamification/streak_rules.dart';
 import '../../../domain/payouts/payout_schedule.dart';
@@ -180,11 +181,14 @@ class SeedBuilder {
       'split_pay': 'Split payments with friends',
       'mystery_experiences': 'Mystery experiences',
       'plan_my_weekend': 'AI weekend planner',
-      'guess_the_place': 'Weekly Guess the place game',
       'whatsapp_login': 'Continue with WhatsApp',
     };
     for (final e in flags.entries) {
       db.featureFlags.put(FeatureFlag(key: e.key, enabled: true, description: e.value));
+    }
+    // Off at launch, on once people book regularly (product owner, 18 Dec).
+    for (final g in LaterGame.values) {
+      db.featureFlags.put(FeatureFlag(key: g.key, enabled: false, description: g.title));
     }
     const rates = <String, double>{'USD': 83.2, 'EUR': 90.5, 'GBP': 105.8, 'AED': 22.65, 'SGD': 61.9};
     for (final e in rates.entries) {
@@ -1872,7 +1876,14 @@ class SeedBuilder {
         60 * 24 * 3,
         true,
       ),
-      (NotificationType.trip, 'How was kayaking?', 'Rate Kayaking at Powai lake and earn 30 XP.', '/trips/review/${kayak.code}', 60 * 24 * 23, false),
+      (
+        NotificationType.trip,
+        'How was kayaking?',
+        'Rate Kayaking at Powai lake. It helps the next guest choose.',
+        '/trips/review/${kayak.code}',
+        60 * 24 * 23,
+        false,
+      ),
       (NotificationType.deal, 'Weekend drop: monsoon treks', 'Three new treks near Mumbai this weekend. Seats are going fast.', '/deals', 60 * 24 * 4, true),
       (
         NotificationType.system,
@@ -1882,7 +1893,7 @@ class SeedBuilder {
         60 * 24,
         false,
       ),
-      (NotificationType.friend, 'Neha earned a badge', 'Neha unlocked Story Seeker on the Girgaon wadis walk.', '/friend/neha.iyer', 60 * 24 * 5, true),
+      (NotificationType.friend, 'Neha went on a walk', 'Neha checked in on the Girgaon wadis walk.', '/friend/neha.iyer', 60 * 24 * 5, true),
       (
         NotificationType.quest,
         'New quest in Goa',
@@ -1933,7 +1944,6 @@ class SeedBuilder {
         60 * 24 * 3,
         true,
       ),
-      (NotificationType.system, 'Welcome to Level 3', 'You’re now an Explorer. New perk: free date swaps.', '/passport/levels', 60 * 24 * 30, true),
     ];
     for (int i = 0; i < notes.length; i++) {
       final (type, title, body, link, minsAgo, read) = notes[i];

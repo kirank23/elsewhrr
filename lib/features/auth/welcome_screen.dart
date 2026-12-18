@@ -12,7 +12,7 @@ class WelcomeScreen extends StatelessWidget {
   static const List<(IconData, String)> _points = <(IconData, String)>[
     (Icons.verified_user_rounded, 'Every host is verified with a trial visit'),
     (Icons.groups_rounded, 'Split the bill with friends in one tap'),
-    (Icons.emoji_events_rounded, 'Collect badges and quests as you explore'),
+    (Icons.emoji_events_rounded, 'Quests and monthly streaks as you explore'),
   ];
 
   @override
@@ -122,7 +122,7 @@ class _Collage extends StatelessWidget {
               ),
               const Align(
                 alignment: Alignment(0.85, 0.1),
-                child: Sticker('Earn badges', color: AppColors.coral, angle: AppTilt.stickerAlt),
+                child: Sticker('Quests', color: AppColors.coral, angle: AppTilt.stickerAlt),
               ),
             ],
           ),

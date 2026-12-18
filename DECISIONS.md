@@ -291,3 +291,13 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **Mystery Saturday:** Trip day and the trip card don't show the meeting point or Directions until the reveal. Before, Trip day linked to the secret place.
 - **Demo data:** Rohan's Koli walk has the WhatsApp reminder on. Data version 9, so saved demo data starts fresh.
 
+### Feedback list, part 6: fewer games at launch
+
+- **On at launch:** quests and monthly streaks. Each quest still gives its own badge when finished, with the celebration, because that is the quest's reward.
+- **Off at launch,** each a feature flag (`LaterGame` in `lib/domain/gamification/launch_games.dart`): XP and levels, the badge collection, trip trivia, Guess the place, the neighbourhood map, story cards, squads and leaderboards, and monthly Wrapped. Turning one on brings it back everywhere it was. Demo controls has a switch for each; the admin control belongs to Step 6.
+- **Nothing is lost meanwhile:** XP, activity badges, neighbourhood visits and story cards are still recorded, quietly. Turning a game on later shows everything earned so far, without a flood of pop-ups or notifications.
+- **What people see instead:** Passport shows the streak, credits, quests and the invite card. The streak page shows only the streak. Profile shows trips, month streak and credits. "+30 XP" and "+100 XP" are gone from buttons and messages. An old link to a game that is off says "Coming later".
+- **Check-in** no longer opens a badge pop-up unless it finishes a quest. The demo script is updated.
+- **Demo data:** one notification about reaching Level 3 is gone and two others are reworded. Data version 10, so saved demo data starts fresh.
+- **Backend:** the flags are rows in `feature_flags`, off by default. Functions that notify about levels or activity badges check them.
+

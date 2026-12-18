@@ -17,6 +17,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_labels.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 import '../common/payment_flow.dart';
 import '../common/trip.dart';
 import '../money/invoice_pdf.dart';
@@ -275,14 +276,14 @@ class _DetailState extends ConsumerState<_Detail> {
               ],
               if (status == BookingStatus.completed && !vm.hasReview && organiser) ...<Widget>[
                 AppButton(
-                  label: 'Rate it · +30 XP',
+                  label: 'Rate it${xpNote(ref, 30)}',
                   icon: Icons.star_rounded,
                   variant: AppButtonVariant.sun,
                   onPressed: () => context.push(Routes.writeReview(b.code)),
                 ),
                 gap,
               ],
-              if (status == BookingStatus.completed) ...<Widget>[
+              if (status == BookingStatus.completed && gameOn(ref, LaterGame.trivia)) ...<Widget>[
                 AppButton.secondary(label: 'Play trip trivia', icon: Icons.quiz_rounded, onPressed: () => context.push(Routes.trivia(b.code))),
                 gap,
               ],

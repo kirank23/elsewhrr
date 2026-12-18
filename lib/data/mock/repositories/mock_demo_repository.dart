@@ -75,6 +75,12 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
   }
 
   @override
+  Future<void> setFlag(String key, bool on) => db.transaction(() async {
+    final f = db.featureFlags.get(key);
+    if (f != null) db.featureFlags.put(f.copyWith(enabled: on));
+  });
+
+  @override
   Future<void> resetData() => backend.resetData();
 
   @override

@@ -15,6 +15,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_labels.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 import 'manage_booking_screen.dart';
 
 enum _TripTab { upcoming, past, cancelled }
@@ -162,7 +163,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   }
 }
 
-class _TripCard extends StatelessWidget {
+class _TripCard extends ConsumerWidget {
   const _TripCard({required this.trip, required this.now, required this.onTap, this.selected = false});
 
   final TripVm trip;
@@ -171,7 +172,7 @@ class _TripCard extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final b = trip.booking;
     final pendingFriends = b.status == BookingStatus.awaitingFriends ? trip.pendingShares : 0;
     final hold = b.holdExpiresAt;
@@ -250,7 +251,7 @@ class _TripCard extends StatelessWidget {
           if (rate) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
             AppButton(
-              label: 'Rate it · +30 XP',
+              label: 'Rate it${xpNote(ref, 30)}',
               icon: Icons.star_rounded,
               size: AppButtonSize.small,
               variant: AppButtonVariant.sun,

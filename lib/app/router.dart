@@ -45,6 +45,7 @@ import '../features/booking/friend_pay_screen.dart';
 import '../features/booking/payment_status_screen.dart';
 import '../features/booking/pick_date_screen.dart';
 import '../features/booking/split_waiting_screen.dart';
+import '../features/common/gamification_providers.dart';
 import '../features/common/payment_flow.dart';
 import '../features/demo/demo_controls_screen.dart';
 import '../features/demo/design_system_screen.dart';
@@ -281,7 +282,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           _route('trip-day', (s) => TripDayScreen(code: s.pathParameters['code']!)),
           _route('sos', (s) => SosScreen(code: s.pathParameters['code']!)),
           _route('review', (s) => WriteReviewScreen(code: s.pathParameters['code']!)),
-          _route('trivia', (s) => TripTriviaScreen(code: s.pathParameters['code']!)),
+          _route(
+            'trivia',
+            (s) => GameGate(
+              game: LaterGame.trivia,
+              child: TripTriviaScreen(code: s.pathParameters['code']!),
+            ),
+          ),
         ],
       ),
       _route('/pay/:token', (s) => FriendPayScreen(token: s.pathParameters['token']!)),
@@ -290,9 +297,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route('/quest/:questId', (s) => QuestScreen(questId: s.pathParameters['questId']!)),
       _route('/celebration/:badgeId', (s) => BadgeCelebrationScreen(badgeId: s.pathParameters['badgeId']!)),
       _route(Routes.levels, (s) => const LevelsStreakScreen()),
-      _route(Routes.neighbourhoodMap, (s) => const NeighbourhoodMapScreen()),
-      _route(Routes.guessThePlace, (s) => const GuessThePlaceScreen()),
-      _route(Routes.storyCards, (s) => const StoryCardsScreen()),
+      _route(Routes.neighbourhoodMap, (s) => const GameGate(game: LaterGame.neighbourhoodMap, child: NeighbourhoodMapScreen())),
+      _route(Routes.guessThePlace, (s) => const GameGate(game: LaterGame.guessThePlace, child: GuessThePlaceScreen())),
+      _route(Routes.storyCards, (s) => const GameGate(game: LaterGame.storyCards, child: StoryCardsScreen())),
 
       // ----------------------------------------- profile and account
       _route(Routes.profile, (s) => const ProfileScreen()),
@@ -330,7 +337,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.friendsPath, (s) => FriendsScreen(tab: s.uri.queryParameters['tab'])),
       _route(Routes.addFriends, (s) => const AddFriendsScreen()),
       _route(Routes.invite, (s) => const InviteScreen()),
-      _route(Routes.squad, (s) => const SquadScreen()),
+      _route(Routes.squad, (s) => const GameGate(game: LaterGame.squads, child: SquadScreen())),
       _route('/friend/:username', (s) => FriendProfileScreen(username: s.pathParameters['username']!)),
       _route(Routes.messages, (s) => const InboxScreen(), routes: <RouteBase>[_route(':id', (s) => GuestChatScreen(conversationId: s.pathParameters['id']!))]),
 

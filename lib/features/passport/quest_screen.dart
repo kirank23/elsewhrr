@@ -105,7 +105,7 @@ class QuestScreen extends ConsumerWidget {
                           const Text('Rewards', style: AppText.title),
                           const SizedBox(height: AppSpacing.sm),
                           _Reward(icon: Icons.military_tech_rounded, text: '${v.badge.name} badge'),
-                          _Reward(icon: Icons.bolt_rounded, text: '+${q.xpReward} XP'),
+                          if (gameOn(ref, LaterGame.xpLevels)) _Reward(icon: Icons.bolt_rounded, text: '+${q.xpReward} XP'),
                           if (v.rewardCode != null)
                             _Reward(icon: Icons.local_offer_rounded, text: 'Promo code ${v.rewardCode}${v.isComplete ? ' (yours to use)' : ''}'),
                         ],

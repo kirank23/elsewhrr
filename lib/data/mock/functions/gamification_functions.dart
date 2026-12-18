@@ -2,6 +2,7 @@ import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../domain/gamification/badge_rules.dart';
+import '../../../domain/gamification/launch_games.dart';
 import '../../../domain/gamification/level_rules.dart';
 import '../../../domain/gamification/quest_progress.dart';
 import '../../../domain/gamification/streak_rules.dart';
@@ -28,7 +29,7 @@ class AwardXpFn extends MockFunction {
     final xp = p.xp + amount;
     final level = LevelRules.levelFor(xp, db.levels.all);
     db.profiles.put(p.copyWith(xp: xp, levelId: level.id, updatedAt: now));
-    if (level.id > p.levelId) {
+    if (level.id > p.levelId && flag(LaterGame.xpLevels.key)) {
       notify(
         userId,
         NotificationType.system,
@@ -181,7 +182,11 @@ class CheckInGuestFn extends MockFunction {
       final badge = db.badges.firstWhere((b) => b.slug == slug);
       if (badge == null || db.userBadges.contains('$userId|${badge.id}')) continue;
       if (badge.availableTo != null && now.isAfter(badge.availableTo!)) continue;
-      db.userBadges.put(UserBadge(userId: userId, badgeId: badge.id, earnedAt: now));
+      // Kept while the collection is off, without a fuss, so it's all there
+      // when it's turned on.
+      final shown = flag(LaterGame.badges.key);
+      db.userBadges.put(UserBadge(userId: userId, badgeId: badge.id, earnedAt: now, seenCelebration: !shown));
+      if (!shown) continue;
       notify(userId, NotificationType.quest, 'New badge: ${badge.name}', badge.description, '/passport');
       first ??= badge.id;
     }

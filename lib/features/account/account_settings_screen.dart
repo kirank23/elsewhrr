@@ -81,7 +81,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                         onChanged: (v) => _update(context, ref, p.copyWith(friendActivity: v)),
                       ),
                       ToggleRow(
-                        title: 'Quests and badges',
+                        title: 'Quests',
                         icon: Icons.emoji_events_outlined,
                         value: p.questUpdates,
                         onChanged: (v) => _update(context, ref, p.copyWith(questUpdates: v)),

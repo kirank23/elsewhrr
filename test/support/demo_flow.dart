@@ -15,7 +15,7 @@ import 'app_harness.dart';
 /// and integration_test/demo_flow_test.dart:
 /// login (OTP 123456) → Home → Koli walk → Checkout 4 guests, split,
 /// MONSOON20 → pay (success) → Booking confirmed → My trips →
-/// Demo: host checks in → Badge celebration → Passport shows 3 of 4.
+/// Demo: host checks in → no badge pop-up at launch → Passport shows 3 of 4.
 Future<void> runDemoFlow(WidgetTester tester) async {
   final h = await AppHarness.pump(tester, size: const Size(430, 932));
   final db = h.backend.db;
@@ -117,8 +117,8 @@ Future<void> runDemoFlow(WidgetTester tester) async {
   expect(db.bookings.get(booking.id)!.status, BookingStatus.confirmed);
   await tapText('Host checks Rohan in');
   await settle(4);
-  expect(find.byType(BadgeCelebrationScreen), findsOneWidget, reason: 'check-in earns a badge and celebrates');
-  await tapText('Keep exploring');
+  // The activity badge is kept quietly while the badge collection is off.
+  expect(find.byType(BadgeCelebrationScreen), findsNothing, reason: 'quests and streaks only at launch');
 
   // 7. Passport shows the Monsoon Trail at 3 of 4.
   await h.visit(Routes.passport);

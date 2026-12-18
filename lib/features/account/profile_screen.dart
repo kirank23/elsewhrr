@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 
 /// Profile for customers and (as the Profile tab) for hosts.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -105,7 +106,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 Text(p.fullName, style: AppText.h3),
                                 Text('@${p.username} · ${m.cityName}', style: AppText.caption),
                                 const SizedBox(height: AppSpacing.xs),
-                                StatusPill(label: m.level.name, icon: Icons.military_tech_rounded),
+                                if (gameOn(ref, LaterGame.xpLevels)) StatusPill(label: m.level.name, icon: Icons.military_tech_rounded),
                               ],
                             ),
                           ),
@@ -121,12 +122,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: StatTile(label: 'Badges', value: '${m.badgeCount}', onTap: () => context.go(Routes.passport)),
+                          child: gameOn(ref, LaterGame.badges)
+                              ? StatTile(label: 'Badges', value: '${m.badgeCount}', onTap: () => context.go(Routes.passport))
+                              : StatTile(label: 'Month streak', value: '${m.streakMonths}', onTap: () => context.push(Routes.levels)),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: StatTile(label: 'XP', value: Money.groupIndian(p.xp), onTap: () => context.push(Routes.levels)),
-                        ),
+                        if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: StatTile(label: 'XP', value: Money.groupIndian(p.xp), onTap: () => context.push(Routes.levels)),
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -215,7 +220,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       title: l.sectionSocial,
                       children: <Widget>[
                         SettingsRow(title: l.friends, icon: Icons.people_outline_rounded, onTap: () => context.push(Routes.friends())),
-                        SettingsRow(title: l.squad, icon: Icons.leaderboard_outlined, onTap: () => context.push(Routes.squad)),
+                        if (gameOn(ref, LaterGame.squads))
+                          SettingsRow(title: l.squad, icon: Icons.leaderboard_outlined, onTap: () => context.push(Routes.squad)),
                         SettingsRow(title: l.inviteFriends, icon: Icons.card_giftcard_rounded, onTap: () => context.push(Routes.invite)),
                       ],
                     ),

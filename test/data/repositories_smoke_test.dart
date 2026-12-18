@@ -138,7 +138,7 @@ void main() {
     final convos = await first(msgs.watchConversations());
     expect(convos, isNotEmpty);
     expect(await first(msgs.watchThread(convos.first.conversation.id)), isNotNull);
-    expect((await first(MockNotificationRepository(b, f).watchAll())).length, 20);
+    expect((await first(MockNotificationRepository(b, f).watchAll())).length, 19);
     await first(MockNotificationRepository(b, f).watchUnreadCount());
 
     final support = MockSupportRepository(b, f);

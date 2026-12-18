@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 import '../common/travel.dart';
 import 'discover_tile.dart';
 import 'see_all_screen.dart';
@@ -283,13 +284,13 @@ Future<void> showCityPicker(BuildContext context, WidgetRef ref) async {
 }
 
 /// What to book comes first. Games sit at the end.
-class _HomeBody extends StatelessWidget {
+class _HomeBody extends ConsumerWidget {
   const _HomeBody({required this.feed});
 
   final HomeFeed feed;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // Already at the top of the list.
     final above = <String>{for (final w in feed.weekend.take(ThisWeekend.short)) w.card.experience.id};
     final picked = feed.picked.where((i) => !above.contains(i.card.experience.id)).toList();
@@ -297,7 +298,7 @@ class _HomeBody extends StatelessWidget {
       if (feed.bestDealPercent case final p?) _DealsCard(percent: p),
       if (feed.mystery case final m?) _MysteryCard(vm: m),
       if (feed.activeQuest case final q?) _QuestCard(vm: q, count: feed.questCount),
-      if (feed.wrapped case final w?) _WrappedCard(vm: w),
+      if (feed.wrapped case final w? when gameOn(ref, LaterGame.wrapped)) _WrappedCard(vm: w),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

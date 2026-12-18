@@ -118,7 +118,11 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Semantics(liveRegion: true, header: true, child: const Sticker('New badge!', color: AppColors.coral)),
+                      Semantics(
+                        liveRegion: true,
+                        header: true,
+                        child: Sticker(vm.questName != null ? 'Quest complete!' : 'New badge!', color: AppColors.coral),
+                      ),
                       const SizedBox(height: AppSpacing.lg),
                       TweenAnimationBuilder<double>(
                         tween: Tween<double>(begin: reduce ? 1 : 0.6, end: 1),
@@ -136,7 +140,7 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      if (vm.xpGained > 0) ...<Widget>[
+                      if (vm.xpGained > 0 && gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
@@ -146,7 +150,8 @@ class _BadgeCelebrationScreenState extends ConsumerState<BadgeCelebrationScreen>
                         ),
                         const SizedBox(height: AppSpacing.xs),
                       ],
-                      CountUp(from: vm.totalXp - vm.xpGained, value: vm.totalXp, style: AppText.smallMuted, format: (v) => '$v XP total'),
+                      if (gameOn(ref, LaterGame.xpLevels))
+                        CountUp(from: vm.totalXp - vm.xpGained, value: vm.totalXp, style: AppText.smallMuted, format: (v) => '$v XP total'),
                       const SizedBox(height: AppSpacing.xxl),
                       AppButton(
                         label: _sharing ? 'Preparing…' : 'Share to Instagram story',

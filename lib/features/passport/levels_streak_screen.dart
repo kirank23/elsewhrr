@@ -33,16 +33,17 @@ class LevelsStreakScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final levels = ref.watch(levelsProvider);
+    final xp = gameOn(ref, LaterGame.xpLevels);
     final now = ref.watch(clockProvider).now();
     return AppScaffold(
       nav: const CustomerNav(CustomerTab.passport),
-      topBar: const TopBar(title: 'Levels and streak', fallbackRoute: Routes.passport),
+      topBar: TopBar(title: xp ? 'Levels and streak' : 'Your streak', fallbackRoute: Routes.passport),
       body: AsyncView<LevelsVm?>(
         value: levels,
         onRetry: () => ref.invalidate(levelsProvider),
         skeleton: const SkeletonList(count: 6),
         isEmpty: (v) => v == null,
-        empty: const EmptyState(icon: Icons.bolt_outlined, title: 'No XP yet', message: 'Go on a trip to start levelling up.'),
+        empty: const EmptyState(icon: Icons.local_fire_department_outlined, title: 'Nothing here yet', message: 'Go on a trip to start your streak.'),
         builder: (context, vm) {
           final v = vm!;
           final p = v.progress;
@@ -54,35 +55,37 @@ class LevelsStreakScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    AppCard(
-                      pop: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          const Text('LEVEL', style: AppText.overline),
-                          Row(
-                            children: <Widget>[
-                              Text('${p.current.id}', style: AppText.hero),
-                              const SizedBox(width: AppSpacing.lg),
-                              Expanded(child: Text(p.current.name, style: AppText.h2)),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          CountUp(value: p.xp, format: (x) => '${Money.groupIndian(x)} XP'),
-                          const SizedBox(height: AppSpacing.md),
-                          ProgressBar(
-                            value: p.fraction.clamp(0, 1).toDouble(),
-                            semanticLabel: p.next == null ? 'Top level' : '${Money.groupIndian(p.xpToNext!)} XP to ${p.next!.name}',
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            p.next == null ? 'You’ve reached the top level.' : '${Money.groupIndian(p.xpToNext!)} XP to ${p.next!.name}',
-                            style: AppText.caption,
-                          ),
-                        ],
+                    if (xp) ...<Widget>[
+                      AppCard(
+                        pop: true,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            const Text('LEVEL', style: AppText.overline),
+                            Row(
+                              children: <Widget>[
+                                Text('${p.current.id}', style: AppText.hero),
+                                const SizedBox(width: AppSpacing.lg),
+                                Expanded(child: Text(p.current.name, style: AppText.h2)),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            CountUp(value: p.xp, format: (x) => '${Money.groupIndian(x)} XP'),
+                            const SizedBox(height: AppSpacing.md),
+                            ProgressBar(
+                              value: p.fraction.clamp(0, 1).toDouble(),
+                              semanticLabel: p.next == null ? 'Top level' : '${Money.groupIndian(p.xpToNext!)} XP to ${p.next!.name}',
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              p.next == null ? 'You’ve reached the top level.' : '${Money.groupIndian(p.xpToNext!)} XP to ${p.next!.name}',
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                     _StreakCard(
                       streakMonths: v.displayStreak,
                       best: streak?.bestMonths ?? v.displayStreak,
@@ -90,38 +93,40 @@ class LevelsStreakScreen extends ConsumerWidget {
                       last: streak?.lastMonth,
                       now: now,
                     ),
-                    const SizedBox(height: AppSpacing.xl),
-                    const SectionHeader(
-                      title: 'Levels and perks',
-                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                    ),
-                    for (final l in v.levels)
-                      _LevelRow(level: l, perks: v.perks[l.id] ?? const <LevelPerk>[], reached: p.xp >= l.minXp, current: l.id == p.current.id),
-                    const SizedBox(height: AppSpacing.xl),
-                    const SectionHeader(
-                      title: 'Recent XP',
-                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                    ),
-                    if (v.recentXp.isEmpty)
-                      const EmptyState(compact: true, icon: Icons.bolt_outlined, title: 'No XP yet', message: 'Check in on a trip for +100 XP.')
-                    else
-                      AppCard(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-                        child: Column(
-                          children: <Widget>[
-                            for (final x in v.recentXp)
-                              KeyValueRow(label: '${sourceLabel(x.source)} · ${x.createdAt.dayMonth}', value: '+${x.amount} XP', valueColor: AppColors.green),
-                          ],
-                        ),
+                    if (xp) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xl),
+                      const SectionHeader(
+                        title: 'Levels and perks',
+                        padding: EdgeInsets.only(bottom: AppSpacing.sm),
                       ),
-                    const SizedBox(height: AppSpacing.lg),
-                    const Text(
-                      'XP only comes from things you actually do: check-ins (+100), reviews (+30), trivia (+10 a correct answer, up to 30 a day), Guess the place and quests.',
-                      style: AppText.caption,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    AppButton.secondary(label: 'See your squad leaderboard', onPressed: () => context.push(Routes.squad)),
+                      for (final l in v.levels)
+                        _LevelRow(level: l, perks: v.perks[l.id] ?? const <LevelPerk>[], reached: p.xp >= l.minXp, current: l.id == p.current.id),
+                      const SizedBox(height: AppSpacing.xl),
+                      const SectionHeader(
+                        title: 'Recent XP',
+                        padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                      ),
+                      if (v.recentXp.isEmpty)
+                        const EmptyState(compact: true, icon: Icons.bolt_outlined, title: 'No XP yet', message: 'Check in on a trip for +100 XP.')
+                      else
+                        AppCard(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+                          child: Column(
+                            children: <Widget>[
+                              for (final x in v.recentXp)
+                                KeyValueRow(label: '${sourceLabel(x.source)} · ${x.createdAt.dayMonth}', value: '+${x.amount} XP', valueColor: AppColors.green),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const Text(
+                        'XP only comes from things you actually do: check-ins (+100), reviews (+30), trivia (+10 a correct answer, up to 30 a day), Guess the place and quests.',
+                        style: AppText.caption,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      if (gameOn(ref, LaterGame.squads)) AppButton.secondary(label: 'See your squad leaderboard', onPressed: () => context.push(Routes.squad)),
+                    ],
                   ],
                 ),
               ),

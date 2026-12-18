@@ -24,6 +24,9 @@ abstract class MockFunction {
     return n;
   }
 
+  /// A feature flag, off unless set.
+  bool flag(String key) => db.featureFlags.get(key)?.enabled ?? false;
+
   void audit(String action, String targetType, String targetId, {Map<String, dynamic>? before, Map<String, dynamic>? after}) {
     db.adminAuditLog.put(
       AdminAuditLog(

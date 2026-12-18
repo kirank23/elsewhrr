@@ -11,6 +11,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 import '../discover/experience_details_screen.dart' show ReviewTile;
 import 'review_form.dart';
 
@@ -131,7 +132,7 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                     empty: EmptyState(
                       icon: Icons.task_alt_rounded,
                       title: 'All caught up',
-                      message: 'After your next trip you can rate it here for +30 XP.',
+                      message: 'After your next trip you can rate it here.',
                       actionLabel: 'Find an experience',
                       onAction: () => context.go(Routes.explore),
                     ),
@@ -166,7 +167,7 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                                         Text(vm.experience.title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
                                         Text(vm.endedAt.dayMonth, style: AppText.caption),
                                         const SizedBox(height: AppSpacing.xs),
-                                        const StatusPill(label: 'Rate it · +30 XP', icon: Icons.bolt_rounded, color: AppColors.sunLight),
+                                        StatusPill(label: 'Rate it${xpNote(ref, 30)}', icon: Icons.star_rounded, color: AppColors.sunLight),
                                       ],
                                     ),
                                   ),

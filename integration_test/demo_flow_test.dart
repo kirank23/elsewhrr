@@ -7,5 +7,5 @@ import '../test/support/demo_flow.dart';
 /// `flutter test integration_test/demo_flow_test.dart -d DEVICE_ID`
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('Demo flow: login → split-pay booking → check-in → celebration → Passport 3 of 4', runDemoFlow);
+  testWidgets('Demo flow: login → split-pay booking → check-in → Passport 3 of 4', runDemoFlow);
 }

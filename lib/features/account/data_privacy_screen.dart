@@ -16,6 +16,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 
 class DataPrivacyScreen extends ConsumerWidget {
   const DataPrivacyScreen({super.key});
@@ -148,7 +149,10 @@ class DataPrivacyScreen extends ConsumerWidget {
                     children: <Widget>[
                       SettingsRow(title: 'Profile and contact details', onTap: () => context.push(Routes.editProfile)),
                       SettingsRow(title: 'Bookings, payments and invoices', onTap: () => context.push(Routes.payments)),
-                      SettingsRow(title: 'Badges, XP and quest progress', onTap: () => context.go(Routes.passport)),
+                      SettingsRow(
+                        title: gameOn(ref, LaterGame.xpLevels) ? 'Badges, XP and quest progress' : 'Quest progress and streak',
+                        onTap: () => context.go(Routes.passport),
+                      ),
                       SettingsRow(title: 'Messages with hosts and support', onTap: () => context.push(Routes.messages)),
                     ],
                   ),
@@ -190,12 +194,13 @@ class DataPrivacyScreen extends ConsumerWidget {
                           value: profile.findableByPhone,
                           onChanged: (v) => _profileToggle(context, ref, findable: v),
                         ),
-                        ToggleRow(
-                          title: 'Show me on leaderboards',
-                          icon: Icons.leaderboard_outlined,
-                          value: profile.showOnLeaderboards,
-                          onChanged: (v) => _profileToggle(context, ref, leaderboards: v),
-                        ),
+                        if (gameOn(ref, LaterGame.squads))
+                          ToggleRow(
+                            title: 'Show me on leaderboards',
+                            icon: Icons.leaderboard_outlined,
+                            value: profile.showOnLeaderboards,
+                            onChanged: (v) => _profileToggle(context, ref, leaderboards: v),
+                          ),
                         ToggleRow(
                           title: 'Friends can see my trips',
                           icon: Icons.luggage_outlined,

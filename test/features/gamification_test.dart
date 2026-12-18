@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/test_backend.dart';
 
 /// Milestone 5: passport, games and check-in effects.
 List<String> passportLocations(MockBackend b) {
@@ -130,6 +131,7 @@ void main() {
 
   testWidgets('Trip trivia: answering shows the explanation and awards XP for correct answers', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(430, 932));
+    turnOnGames(h.backend);
     final db = h.backend.db;
     final triviaExp = db.triviaQuestions.all.map((q) => q.experienceId).toSet();
     final booking = db.bookings.all.firstWhere(
@@ -142,6 +144,7 @@ void main() {
               .every((q) => db.triviaAttempts.where((a) => a.questionId == q.id && a.userId == SeedIds.rohan).isEmpty),
     );
     await h.visit(Routes.trivia(booking.code));
+    await tester.pump(const Duration(seconds: 2));
     final q = db.triviaQuestions.where((q) => q.experienceId == booking.experienceId).first;
     final xpBefore = db.profiles.require(SeedIds.rohan).xp;
     await tester.tap(find.text(q.options[q.correctIndex]));
@@ -153,7 +156,9 @@ void main() {
 
   testWidgets('Guess the place: a close spelling is accepted', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: const Size(430, 932));
+    turnOnGames(h.backend);
     await h.visit(Routes.guessThePlace);
+    await tester.pump(const Duration(seconds: 2));
     expect(find.text('WORTH 50 XP'), findsOneWidget);
     await tester.tap(find.textContaining('Reveal another clue'));
     await tester.pump();
@@ -169,7 +174,9 @@ void main() {
 
   testWidgets('Neighbourhood map: tapping a neighbourhood in the list selects it', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(430, 932));
+    turnOnGames(h.backend);
     await h.visit(Routes.neighbourhoodMap);
+    await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('explored in Mumbai'), findsOneWidget);
     final colaba = find.text('Colaba');
     await tester.ensureVisible(colaba.last);
