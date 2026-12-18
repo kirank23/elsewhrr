@@ -629,6 +629,38 @@ enum ExportStatus {
   final String dbValue;
 }
 
+/// Postgres enum `payment_issue_kind`.
+enum PaymentIssueKind {
+  @JsonValue('refund_failed')
+  refundFailed('refund_failed'),
+  @JsonValue('dispute')
+  dispute('dispute'),
+  @JsonValue('late_payment')
+  latePayment('late_payment'),
+  @JsonValue('ledger_mismatch')
+  ledgerMismatch('ledger_mismatch');
+
+  const PaymentIssueKind(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
+/// Postgres enum `payment_issue_status`.
+enum PaymentIssueStatus {
+  @JsonValue('open')
+  open('open'),
+  @JsonValue('waiting')
+  waiting('waiting'),
+  @JsonValue('resolved')
+  resolved('resolved');
+
+  const PaymentIssueStatus(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
 /// Postgres enum `xp_source`.
 enum XpSource {
   @JsonValue('check_in')

@@ -173,7 +173,7 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
     final items = <DiscoverItem>[
       for (final i in l.items)
         // The mystery has its own card.
-        if (!i.card.experience.isMystery && (!_near || (i.distanceKm ?? 0) <= RankingWeights.nearKm)) i,
+        if (!i.card.experience.isMystery && (!_near || (i.distanceKm ?? 0) <= RankingRules.nearKm)) i,
     ];
     if (items.isEmpty) return _empty();
     final shown = _all ? items : items.take(ThisWeekend.short);

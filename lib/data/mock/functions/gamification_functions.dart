@@ -194,7 +194,8 @@ class CheckInGuestFn extends MockFunction {
   }
 }
 
-/// `release-payouts`: every Friday, for sessions that ended at least 24 h
+/// `release-payouts`: every Friday, once two finance admins have approved the
+/// batch, for sessions that ended at least 24 h
 /// earlier. Hosts who aren't verified with Razorpay yet are paid once they are.
 class ReleasePayoutsFn extends MockFunction {
   ReleasePayoutsFn(super.backend);
@@ -211,17 +212,24 @@ class ReleasePayoutsFn extends MockFunction {
 
   bool _verified(Payout p) => db.hosts.require(p.hostId).payoutStatus == HostPayoutStatus.active;
 
+  /// Two different finance admins approved it.
+  static bool approved(Payout p) => p.approvedBy.toSet().length >= 2;
+
+  /// A payment issue (dispute) is holding this booking's money.
+  bool held(Payout p) =>
+      db.paymentIssues.where((i) => i.bookingId == p.bookingId && i.kind == PaymentIssueKind.dispute && i.status != PaymentIssueStatus.resolved).isNotEmpty;
+
   /// Releases due payouts (or the given ones, admin override). Returns count.
   int call({List<String>? payoutIds}) {
     final due = payoutIds != null
         ? payoutIds
               .map(db.payouts.get)
               .whereType<Payout>()
-              .where((p) => p.status != PayoutStatus.paid && p.status != PayoutStatus.reversed && _verified(p))
+              .where((p) => p.status != PayoutStatus.paid && p.status != PayoutStatus.reversed && _verified(p) && approved(p) && !held(p))
               .toList()
         : db.payouts.where((p) {
             if (p.status == PayoutStatus.paid || p.status == PayoutStatus.reversed) return false;
-            return _earned(p) && _verified(p) && !p.releaseAt.isAfter(now);
+            return _earned(p) && _verified(p) && approved(p) && !held(p) && !p.releaseAt.isAfter(now);
           });
     for (final p in due) {
       db.payouts.put(p.copyWith(status: PayoutStatus.paid, paidAt: now, gatewayTransferId: Ids.gateway('trf')));

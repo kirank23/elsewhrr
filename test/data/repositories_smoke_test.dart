@@ -228,7 +228,7 @@ void main() {
   test('demo events', () async {
     await signIn(b, SeedIds.rohan);
     final demo = MockDemoRepository(b, f);
-    expect(demo.accounts.length, 4);
+    expect(demo.accounts.length, 5, reason: 'Farah is the second finance approver');
     await ok(demo.travelToNextExperienceMorning());
     await demo.resetClock();
     for (final e in <DemoEvent>[

@@ -88,6 +88,18 @@ void main() {
     testWidgets('${s.name} @ 390x844', (tester) => capture(tester, s, const Size(390, 844), 1, '${s.name}_390x844'));
     testWidgets('${s.name} @ 320x690 x1.3', (tester) => capture(tester, s, const Size(320, 690), 1.3, '${s.name}_320x690_x1.3'));
   }
+  // Admin web (Step 6): a desktop with the sidebar, and a phone.
+  for (final (name, route) in <(String, String)>[
+    ('admin_overview', Routes.admin),
+    ('admin_payment_issues', Routes.adminPayments),
+    ('admin_payouts', Routes.adminPayouts),
+    ('admin_home_ranking', Routes.adminRanking),
+    ('admin_weekend_drop', Routes.adminWeekendDrop),
+  ]) {
+    final s = GoldenScreen(name, SeedIds.asha, (_) => route);
+    testWidgets('$name @ 1280x1600', (tester) => capture(tester, s, const Size(1280, 1600), 1, '${name}_1280x1600'));
+    testWidgets('$name @ 390x2400', (tester) => capture(tester, s, const Size(390, 2400), 1, '${name}_390x2400'));
+  }
   for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390x844'), (const Size(320, 690), 1.3, '320x690_x1.3')]) {
     testWidgets('profile_setup @ $name', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);

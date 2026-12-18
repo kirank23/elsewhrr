@@ -409,7 +409,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     };
   }
 
-  DiscoverPage _discover(DiscoverRequest r, {String? cursor, int limit = RankingWeights.pageSize}) {
+  DiscoverPage _discover(DiscoverRequest r, {String? cursor, int limit = RankingRules.pageSize}) {
     final wl = backend.wishlistIds();
     final friends = _friendIds();
     final myHostId = backend.myHost?.id;
@@ -437,7 +437,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       if (r.rail == DiscoverRail.quest && !questIds.contains(e.id)) continue;
       var f = r.filters.copyWith(text: '');
       if (r.rail == DiscoverRail.nearWeekend) {
-        if (s.km != null && s.km! > RankingWeights.nearKm) continue;
+        if (s.km != null && s.km! > RankingRules.nearKm) continue;
         final from = f.from == null || f.from!.isBefore(wkFrom) ? wkFrom : f.from!;
         final to = f.to == null || f.to!.isAfter(wkTo) ? wkTo : f.to!;
         f = f.copyWith(from: () => from, to: () => to);
@@ -449,9 +449,10 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     final ranked = DiscoveryRanking.rank(
       r.rail,
       <ListingSignals>[for (final id in cards.keys) signals[id]!],
-      base: DiscoveryRanking.baseScores(signals.values, now),
+      base: DiscoveryRanking.baseScores(signals.values, now, weights: backend.rankingWeights),
       viewer: viewer,
       now: now,
+      weights: backend.rankingWeights,
     );
     if (r.sort != DiscoverSort.recommended) {
       double key(RankedListing x) => switch (r.sort) {
@@ -529,14 +530,14 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     final quest = (_activeQuests(
       cityId,
     ).map((q) => backend.questVm(q, me)).where((q) => !q.isComplete).toList()..sort((a, b) => b.fraction.compareTo(a.fraction))).firstOrNull;
-    final questCount = quest == null ? 0 : row(DiscoverRail.quest, questId: quest.quest.id, limit: RankingWeights.pageSizeMax).items.length;
+    final questCount = quest == null ? 0 : row(DiscoverRail.quest, questId: quest.quest.id, limit: RankingRules.pageSizeMax).items.length;
     final mystery = backend.visibleExperiences(cityId: cityId).where((e) => e.isMystery).firstOrNull;
     final friends = _friendIds();
     final monthAgo = now.subtract(const Duration(days: 30));
     return HomeFeed(
       city: db.cities.require(cityId),
       weekend: <WeekendCardVm>[
-        for (final i in row(DiscoverRail.nearWeekend, limit: RankingWeights.pageSizeMax).items)
+        for (final i in row(DiscoverRail.nearWeekend, limit: RankingRules.pageSizeMax).items)
           // The mystery has its own card.
           if (!i.card.experience.isMystery)
             WeekendCardVm(card: i.card, going: _going(i.card.nextSlot!.slot, friends), isNew: i.card.experience.createdAt.isAfter(monthAgo)),

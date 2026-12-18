@@ -13,6 +13,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/admin_providers.dart';
 import '../common/customer_providers.dart';
+import '../common/gamification_providers.dart';
 import 'admin_page.dart';
 
 /// Build a city quest: pick experiences, completion rule, badge and reward.
@@ -84,10 +85,26 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
     final promos = (ref.watch(adminPromosProvider).value ?? const <PromoStatsVm>[]).where((p) => p.promo.isActive).toList();
     final needed = _rule == QuestRule.all ? _picked.length : _required.clamp(1, _picked.isEmpty ? 1 : _picked.length);
     final cityName = cities.where((c) => c.id == cityId).firstOrNull?.name;
+    final flags = ref.watch(flagsProvider).value ?? const <String, bool>{};
     return AdminPage(
-      title: 'Quest builder',
+      title: 'Quests',
       body: AdminBody(
         children: <Widget>[
+          const AdminSection(title: 'Games at launch', note: 'Off until bookings are regular. Turning one on brings it back everywhere in the app.'),
+          SettingsGroup(
+            children: <Widget>[
+              const ToggleRow(title: 'Quests and month streaks', subtitle: 'Always on at launch.', value: true, onChanged: null, icon: Icons.flag_outlined),
+              for (final g in LaterGame.values)
+                ToggleRow(
+                  title: g.title,
+                  subtitle: g.description,
+                  value: LaterGame.on(flags, g),
+                  onChanged: (v) =>
+                      adminAction(context, () => ref.read(adminRepositoryProvider).setFeatureFlag(g.key, v), v ? '${g.title} is on' : '${g.title} is off'),
+                ),
+            ],
+          ),
+          const AdminSection(title: 'New quest'),
           LayoutBuilder(
             builder: (context, c) {
               final form = Column(

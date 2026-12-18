@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/routes.dart';
+import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/repositories/repositories.dart';
@@ -20,6 +21,7 @@ class AdminOverviewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vm = ref.watch(adminOverviewProvider);
+    final now = ref.watch(clockProvider).now();
     return AdminPage(
       title: 'Overview',
       subtitle: 'Last 30 days',
@@ -44,31 +46,47 @@ class AdminOverviewScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
-            const SectionHeader(
-              title: 'Needs attention',
-              padding: EdgeInsets.only(bottom: AppSpacing.sm),
-            ),
+            const AdminSection(title: 'Needs attention', note: 'Payments confirm themselves through Razorpay. Only exceptions land here.'),
             AdminGrid(
               children: <Widget>[
-                _QueueTile(
-                  label: 'Listings to review',
-                  count: o.pendingReviews,
-                  icon: Icons.fact_check_outlined,
-                  onTap: () => context.go(Routes.adminListings),
+                StatTile(
+                  label: 'Payment issues',
+                  value: '${o.attention.paymentIssues}',
+                  caption: _disputeLine(o.attention),
+                  color: o.attention.paymentIssues > 0 ? AppColors.dangerLight : AppColors.surface,
+                  onTap: () => context.go(Routes.adminPayments),
                 ),
-                _QueueTile(
+                StatTile(
                   label: 'Host applications',
-                  count: o.pendingApplications,
-                  icon: Icons.how_to_reg_outlined,
+                  value: '${o.pendingApplications}',
+                  caption: o.attention.oldestApplication == null ? 'None waiting' : 'oldest ${_days(o.attention.oldestApplication!, now)}',
+                  color: o.pendingApplications > 0 ? AppColors.sunLight : AppColors.surface,
                   onTap: () => context.go(Routes.adminApplications),
                 ),
-                _QueueTile(
-                  label: 'Safety tickets',
-                  count: o.openSafetyTickets,
-                  icon: Icons.health_and_safety_outlined,
-                  urgent: true,
-                  onTap: () => context.go(Routes.adminSupport),
+                StatTile(
+                  label: 'Listings to review',
+                  value: '${o.pendingReviews}',
+                  caption: o.attention.editsToLive == 0
+                      ? 'All new listings'
+                      : '${o.attention.editsToLive} ${o.attention.editsToLive == 1 ? 'is an edit to a live listing' : 'are edits to live listings'}',
+                  color: AppColors.skyLight,
+                  onTap: () => context.go(Routes.adminListings),
                 ),
+                StatTile(
+                  label: 'Friday payouts',
+                  value: Money.format(o.attention.fridayPayoutPaise),
+                  caption: '${o.attention.payoutsReady} ready · ${o.attention.payoutsWaiting} waiting',
+                  color: AppColors.greenLight,
+                  onTap: () => context.go(Routes.adminPayouts),
+                ),
+                if (o.openSafetyTickets > 0)
+                  StatTile(
+                    label: 'Safety tickets',
+                    value: '${o.openSafetyTickets}',
+                    caption: 'Answer these first',
+                    color: AppColors.dangerLight,
+                    onTap: () => context.go(Routes.adminSupport),
+                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -86,31 +104,15 @@ class AdminOverviewScreen extends ConsumerWidget {
   }
 }
 
-class _QueueTile extends StatelessWidget {
-  const _QueueTile({required this.label, required this.count, required this.icon, required this.onTap, this.urgent = false});
+String _disputeLine(AttentionVm a) {
+  if (a.disputes == 0) return a.paymentIssues == 0 ? 'Nothing to do' : 'No disputes';
+  final due = a.nextRespondBy == null ? '' : ' due ${DateFormat('d MMM', 'en_US').format(a.nextRespondBy!.ist)}';
+  return '${a.disputes} ${a.disputes == 1 ? 'dispute' : 'disputes'}$due';
+}
 
-  final String label;
-  final int count;
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool urgent;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      onTap: onTap,
-      color: urgent && count > 0 ? AppColors.dangerLight : AppColors.surface,
-      semanticLabel: '$label: $count',
-      child: Row(
-        children: <Widget>[
-          Icon(icon),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: Text(label, style: AppText.bodyStrong)),
-          Text('$count', style: AppText.h2),
-        ],
-      ),
-    );
-  }
+String _days(DateTime since, DateTime now) {
+  final d = now.difference(since).inDays;
+  return d <= 0 ? 'today' : (d == 1 ? '1 day' : '$d days');
 }
 
 class _ChartCard extends StatelessWidget {

@@ -15,6 +15,7 @@ import '../../models/models.dart';
 import '../../repositories/booking_repository.dart';
 import '../../repositories/payment_gateway.dart';
 import '../mock_database.dart';
+import 'admin_functions.dart';
 import 'date_change_functions.dart';
 import 'function_base.dart';
 import 'refund_writer.dart';
@@ -401,6 +402,8 @@ class PaymentWebhookFn extends MockFunction {
       if (change == null || change.priceDiffPaise != p.amountPaise || !dates.finish(change, p)) writer.returnPayment(b, p, p.amountPaise, this);
       return;
     } else if (b.status != BookingStatus.pendingPayment) {
+      // Paid after the hold ended: returned, and logged for finance.
+      if (b.status == BookingStatus.expired) PaymentIssueFn(backend).latePayment(b, p);
       return writer.returnPayment(b, p, p.amountPaise, this);
     }
     await settle(b.id);

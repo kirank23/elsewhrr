@@ -1,6 +1,7 @@
 import '../../../core/phone_hash.dart';
 import '../mock_ai.dart';
 import '../mock_backend.dart';
+import 'admin_functions.dart';
 import 'booking_functions.dart';
 import 'date_change_functions.dart';
 import 'gamification_functions.dart';
@@ -64,6 +65,8 @@ class MockFunctions {
   late final TripGroupFn tripGroups = TripGroupFn(backend);
   late final TripReminderFn tripReminders = TripReminderFn(backend);
   late final SosFn sos = SosFn(backend);
+  late final WeekendDropFn weekendDrops = WeekendDropFn(backend);
+  late final PaymentIssueFn paymentIssues = PaymentIssueFn(backend);
 
   /// Background jobs (every 30 s in mock mode).
   Future<void> tick() async {
@@ -71,5 +74,6 @@ class MockFunctions {
     await backend.db.transaction(() => releasePayouts());
     await backend.db.transaction(tripGroups.tick);
     await backend.db.transaction(tripReminders.tick);
+    await backend.db.transaction(weekendDrops.tick);
   }
 }

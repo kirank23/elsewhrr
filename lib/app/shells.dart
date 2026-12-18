@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/common/admin_providers.dart';
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
 import 'routes.dart';
@@ -110,97 +112,140 @@ class AdminShell extends StatelessWidget {
   /// their own inner Scaffold, so `Scaffold.of` would find the wrong one.
   static final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>(debugLabel: 'admin-shell');
 
-  static const List<_AdminDestination> _items = <_AdminDestination>[
+  /// The shared admin menu, in the order of the brief.
+  static const List<_AdminDestination> _main = <_AdminDestination>[
     _AdminDestination('Overview', Icons.insights_outlined, Routes.admin),
-    _AdminDestination('Listing reviews', Icons.fact_check_outlined, Routes.adminListings),
+    _AdminDestination('Payment issues', Icons.report_gmailerrorred_outlined, Routes.adminPayments),
     _AdminDestination('Host applications', Icons.how_to_reg_outlined, Routes.adminApplications),
-    _AdminDestination('Quest builder', Icons.flag_outlined, Routes.adminQuests),
+    _AdminDestination('Listing reviews', Icons.fact_check_outlined, Routes.adminListings),
     _AdminDestination('Bookings and users', Icons.manage_search, Routes.adminBookings),
     _AdminDestination('Payouts', Icons.payments_outlined, Routes.adminPayouts),
     _AdminDestination('Commission and fees', Icons.percent, Routes.adminCommission),
+    _AdminDestination('Quests', Icons.flag_outlined, Routes.adminQuests),
+    _AdminDestination('Home and ranking', Icons.tune_rounded, Routes.adminRanking),
+    _AdminDestination('Weekend drop broadcast', Icons.campaign_outlined, Routes.adminWeekendDrop),
+  ];
+
+  /// Pages that already existed, kept under "More".
+  static const List<_AdminDestination> _more = <_AdminDestination>[
     _AdminDestination('Promo codes', Icons.local_offer_outlined, Routes.adminPromos),
     _AdminDestination('Support inbox', Icons.support_agent, Routes.adminSupport),
     _AdminDestination('FAQs and legal', Icons.article_outlined, Routes.adminContent),
-    _AdminDestination('Broadcast', Icons.campaign_outlined, Routes.adminBroadcast),
     _AdminDestination('Analytics', Icons.bar_chart, Routes.adminAnalytics),
     _AdminDestination('Audit log', Icons.history, Routes.adminAudit),
   ];
 
+  static List<_AdminDestination> get _items => <_AdminDestination>[..._main, ..._more];
+
   int _selected() {
     var best = 0;
-    for (int i = 0; i < _items.length; i++) {
-      final r = _items[i].route;
+    final items = _items;
+    for (int i = 0; i < items.length; i++) {
+      final r = items[i].route;
       if (location == r || (r != Routes.admin && location.startsWith(r))) best = i;
     }
     return best;
   }
 
   Widget _nav(BuildContext context, {required bool inDrawer}) {
-    final selected = _selected();
+    final selected = _items[_selected()].route;
+    Widget item(_AdminDestination d, int count) {
+      final on = d.route == selected;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: on ? AppColors.sun : Colors.transparent,
+            borderRadius: AppRadii.pillR,
+            boxShadow: on ? const <BoxShadow>[BoxShadow(color: AppColors.onInk, offset: Offset(0, 3))] : null,
+          ),
+          child: InkWell(
+            borderRadius: AppRadii.pillR,
+            onTap: () {
+              if (inDrawer) Navigator.of(context).pop();
+              context.go(d.route);
+            },
+            child: Semantics(
+              selected: on,
+              label: count > 0 ? '${d.label}, $count' : null,
+              excludeSemantics: count > 0,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(d.icon, size: AppSizes.iconMd, color: on ? AppColors.ink : AppColors.mutedOnInk),
+                      const SizedBox(width: AppSpacing.md),
+                      Flexible(
+                        child: Text(
+                          d.label,
+                          style: AppText.bodyStrong.copyWith(color: on ? AppColors.ink : AppColors.onInk),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (count > 0) ...<Widget>[
+                        const SizedBox(width: AppSpacing.sm),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 22),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(color: on ? AppColors.ink : AppColors.sun, borderRadius: AppRadii.pillR),
+                          child: Text(
+                            '$count',
+                            textAlign: TextAlign.center,
+                            style: AppText.caption.copyWith(color: on ? AppColors.onInk : AppColors.ink, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Material(
       color: AppColors.ink,
       child: SizedBox(
         width: 264,
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg, horizontal: AppSpacing.md),
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.lg),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(Icons.explore_rounded, color: AppColors.sun),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text('Elsewhrr admin', style: AppText.cardTitle.copyWith(color: AppColors.onInk)),
-                    ),
-                  ],
-                ),
-              ),
-              for (int i = 0; i < _items.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Ink(
-                    decoration: BoxDecoration(
-                      color: i == selected ? AppColors.sun : Colors.transparent,
-                      borderRadius: AppRadii.pillR,
-                      boxShadow: i == selected ? const <BoxShadow>[BoxShadow(color: AppColors.onInk, offset: Offset(0, 3))] : null,
-                    ),
-                    child: InkWell(
-                      borderRadius: AppRadii.pillR,
-                      onTap: () {
-                        if (inDrawer) Navigator.of(context).pop();
-                        context.go(_items[i].route);
-                      },
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                          child: Row(
-                            children: <Widget>[
-                              Icon(_items[i].icon, size: AppSizes.iconMd, color: i == selected ? AppColors.ink : AppColors.mutedOnInk),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Text(
-                                  _items[i].label,
-                                  style: AppText.bodyStrong.copyWith(color: i == selected ? AppColors.ink : AppColors.onInk),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
+          child: Consumer(
+            builder: (context, ref, _) {
+              final counts = ref.watch(adminMenuCountsProvider);
+              return ListView(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg, horizontal: AppSpacing.md),
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.lg),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.explore_rounded, color: AppColors.sun),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text('Elsewhrr admin', style: AppText.cardTitle.copyWith(color: AppColors.onInk)),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ),
-              const Divider(color: AppColors.inkSoft),
-              ListTile(
-                leading: const Icon(Icons.logout, color: AppColors.mutedOnInk),
-                title: Text('Leave admin', style: AppText.body.copyWith(color: AppColors.onInk)),
-                onTap: () => context.go(Routes.profile),
-              ),
-            ],
+                  for (final d in _main) item(d, counts[d.route] ?? 0),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xs),
+                    child: Text('More', style: AppText.caption.copyWith(color: AppColors.mutedOnInk)),
+                  ),
+                  for (final d in _more) item(d, 0),
+                  const Divider(color: AppColors.inkSoft),
+                  ListTile(
+                    leading: const Icon(Icons.logout, color: AppColors.mutedOnInk),
+                    title: Text('Leave admin', style: AppText.body.copyWith(color: AppColors.onInk)),
+                    onTap: () => context.go(Routes.profile),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

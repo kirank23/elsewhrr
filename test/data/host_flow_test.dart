@@ -4,6 +4,7 @@ import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/repositories/mock_host_repositories.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_platform_repositories.dart';
 import 'package:elsewhrr/data/mock/repositories/mock_social_repositories.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/models/models.dart';
@@ -216,6 +217,13 @@ void main() {
     expect(paid(), before);
     await hosts.payoutSetupReturned(VendorType.individual, HostPayoutStatus.active);
     await fns.tick();
+    expect(paid(), before, reason: 'and two finance admins have approved');
+    final admin = MockAdminRepository(b, fns);
+    await signIn(b, SeedIds.asha);
+    expect((await admin.approvePayoutBatch()).valueOrNull, 0);
+    expect(paid(), before);
+    await signIn(b, SeedIds.farah);
+    expect((await admin.approvePayoutBatch()).valueOrNull, greaterThan(0));
     expect(paid(), greaterThan(before));
   });
 

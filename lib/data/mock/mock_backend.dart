@@ -7,6 +7,7 @@ import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/host_x.dart';
 import '../../core/result.dart';
 import '../../domain/credits/credit_allocator.dart';
+import '../../domain/discovery/ranking.dart';
 import '../../domain/pricing/pricing_engine.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
@@ -170,6 +171,12 @@ class MockBackend {
   int configInt(String key, int fallback) {
     final v = db.appConfig.get(key)?.value;
     return v is int ? v : (v is num ? v.toInt() : fallback);
+  }
+
+  /// Ranking weights saved on the admin Home and ranking page, else defaults.
+  RankingWeights get rankingWeights {
+    final v = db.appConfig.get('ranking_weights')?.value;
+    return RankingWeights.fromJson(v is Map ? Map<String, dynamic>.from(v) : null);
   }
 
   String configString(String key, String fallback) {

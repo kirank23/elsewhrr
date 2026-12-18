@@ -36,6 +36,7 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
     DemoAccount(userId: SeedIds.rohan, name: 'Rohan Mehta', role: 'Customer', phone: SeedIds.rohanPhone),
     DemoAccount(userId: SeedIds.ravi, name: 'Ravi Tandel', role: 'Host', phone: SeedIds.raviPhone),
     DemoAccount(userId: SeedIds.asha, name: 'Asha Menon', role: 'Admin · finance', phone: SeedIds.ashaPhone),
+    DemoAccount(userId: SeedIds.farah, name: 'Farah Shaikh', role: 'Admin · finance (second approver)', phone: SeedIds.farahPhone),
     DemoAccount(userId: SeedIds.kabir, name: 'Kabir Singh', role: 'New user', phone: SeedIds.kabirPhone),
   ];
 

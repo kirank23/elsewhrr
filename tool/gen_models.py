@@ -52,6 +52,7 @@ CLASS_NAMES = {
     'data_export_requests': 'DataExportRequest', 'deletion_requests': 'DeletionRequest',
     'admin_audit_log': 'AdminAuditLog', 'feature_flags': 'FeatureFlag',
     'app_config': 'AppConfig', 'sponsored_placements': 'SponsoredPlacement',
+    'payment_issues': 'PaymentIssue', 'weekend_drops': 'WeekendDrop',
 }
 
 # Enum names that would clash with a table class.

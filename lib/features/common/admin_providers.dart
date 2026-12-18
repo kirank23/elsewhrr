@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/routes.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -72,3 +73,22 @@ final cityExperiencesProvider = FutureProvider.autoDispose.family<List<Experienc
 final hostNamesProvider = FutureProvider.autoDispose<Map<String, String>>(
   (ref) => fetchCached(ref, 'host-names', () => ref.read(adminRepositoryProvider).hostNames()),
 );
+
+final paymentIssuesProvider = StreamProvider.autoDispose<PaymentIssuesVm>((ref) => ref.watch(adminRepositoryProvider).watchPaymentIssues());
+
+final payoutBatchProvider = StreamProvider.autoDispose<PayoutBatchVm>((ref) => ref.watch(adminRepositoryProvider).watchPayoutBatch());
+
+final weekendDropsProvider = StreamProvider.autoDispose<List<WeekendDropVm>>((ref) => ref.watch(adminRepositoryProvider).watchWeekendDrops());
+
+final homeRankingProvider = StreamProvider.autoDispose<HomeRankingVm>((ref) => ref.watch(adminRepositoryProvider).watchHomeRanking());
+
+/// Counts shown next to menu items: payment issues needing action and host
+/// applications waiting for a decision.
+final adminMenuCountsProvider = Provider.autoDispose<Map<String, int>>((ref) {
+  final issues = ref.watch(paymentIssuesProvider).value?.needAction ?? 0;
+  final apps = ref.watch(hostApplicationsProvider).value ?? const <HostApplicationVm>[];
+  final waiting = apps
+      .where((a) => a.application.status == HostApplicationStatus.submitted || a.application.status == HostApplicationStatus.trialScheduled)
+      .length;
+  return <String, int>{Routes.adminPayments: issues, Routes.adminApplications: waiting};
+});

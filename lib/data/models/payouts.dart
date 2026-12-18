@@ -20,6 +20,7 @@ abstract class Payout with _$Payout {
     required DateTime releaseAt,
     String? gatewayTransferId,
     DateTime? paidAt,
+    @Default(<String>[]) List<String> approvedBy,
   }) = _Payout;
 
   const Payout._();

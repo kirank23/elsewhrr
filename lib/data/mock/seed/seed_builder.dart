@@ -36,12 +36,14 @@ abstract final class SeedIds {
   static final String asha = user('asha');
   static final String kabir = user('kabir');
   static final String priya = user('priya');
+  static final String farah = user('farah');
   static final String mumbai = city('mumbai');
 
   static const String rohanPhone = '+919820012345';
   static const String raviPhone = '+919820054321';
   static const String ashaPhone = '+919820099999';
   static const String kabirPhone = '+919820077777';
+  static const String farahPhone = '+919820088888';
 }
 
 class _UserSeed {
@@ -125,6 +127,7 @@ class SeedBuilder {
     _moreMumbai();
     _ravisListings();
     _finalizeSlots();
+    _adminQueues();
   }
 
   // ======================================================================
@@ -2265,6 +2268,195 @@ class SeedBuilder {
       } else if (s.seatsBooked + s.seatsHeld >= s.capacity && s.status == SlotStatus.open) {
         db.slots.put(s.copyWith(status: SlotStatus.full));
       }
+    }
+  }
+
+  // ======================================================================
+  // Admin queues: payment issues, a second finance admin, weekend drops.
+  // Built last so the earlier random picks don't move.
+
+  void _adminQueues() {
+    // A second finance admin: payouts need two different people to approve.
+    final farah = _profile('farah', 'Farah Shaikh', 'farah.finance', 'mumbai', phone: SeedIds.farahPhone, daysAgo: 420);
+    for (final role in <AppRole>[AppRole.admin, AppRole.adminFinance]) {
+      db.userRoles.put(UserRole(userId: farah.id, role: role, grantedAt: farah.createdAt));
+    }
+
+    final ravi = db.hosts.firstWhere((h) => h.userId == SeedIds.ravi)!.id;
+    final done = db.bookings.where((b) => b.status == BookingStatus.completed && b.userId != SeedIds.rohan && b.hostId != ravi).toList()
+      ..sort((a, b) => db.slots.require(b.slotId).startsAt.compareTo(db.slots.require(a.slotId).startsAt));
+    final friday = PayoutSchedule.releaseAt(now, waitHours: 0);
+    final inBatch = done.where(
+      (b) => db.payouts.where((p) => p.bookingId == b.id && p.status == PayoutStatus.scheduled && !p.releaseAt.isAfter(friday)).isNotEmpty,
+    );
+
+    // 1. A goodwill refund the bank bounced.
+    final bounced = done.firstWhere((b) => !inBatch.contains(b) && db.payments.where((p) => p.bookingId == b.id).isNotEmpty);
+    final half = (bounced.totalPaise ~/ 2) ~/ 100 * 100;
+    final refund = Refund(
+      id: Ids.seed('refund:failed:${bounced.id}'),
+      bookingId: bounced.id,
+      paymentId: db.payments.firstWhere((p) => p.bookingId == bounced.id)!.id,
+      amountPaise: half,
+      reason: 'Goodwill: the session was cut short by rain',
+      status: RefundStatus.failed,
+      createdAt: now.subtract(const Duration(days: 2, hours: 3)),
+    );
+    db.refunds.put(refund);
+    db.paymentIssues.put(
+      PaymentIssue(
+        id: Ids.seed('issue:refund'),
+        kind: PaymentIssueKind.refundFailed,
+        bookingId: bounced.id,
+        refundId: refund.id,
+        title: bounced.code,
+        amountPaise: half,
+        detail: 'Bank rejected the refund: account closed. The guest asked for credits instead.',
+        createdAt: now.subtract(const Duration(days: 2)),
+      ),
+    );
+
+    // 2. A chargeback on a session the guest checked in to. Holds that payout.
+    final disputed = inBatch.first;
+    db.paymentIssues.put(
+      PaymentIssue(
+        id: Ids.seed('issue:dispute'),
+        kind: PaymentIssueKind.dispute,
+        bookingId: disputed.id,
+        title: disputed.code,
+        amountPaise: disputed.totalPaise,
+        detail: 'The guest says the session didn’t happen. Check-in shows they attended. Host payout held.',
+        respondBy: fromIst(now.ist.year, now.ist.month, now.ist.day + 11, 18),
+        createdAt: now.subtract(const Duration(days: 1, hours: 4)),
+      ),
+    );
+
+    // 3. Paid four minutes after the hold ended on a full session.
+    final nye = db.slots.where((s) => s.experienceId == SeedIds.experience('new-years-eve-camping-pawna')).firstOrNull;
+    final source = db.bookings.firstWhere((b) => b.userId != SeedIds.rohan && b.status == BookingStatus.confirmed)!;
+    if (nye != null) {
+      final e = db.experiences.require(nye.experienceId);
+      final heldAt = now.subtract(const Duration(hours: 20));
+      final late = source.copyWith(
+        id: Ids.seed('booking:late'),
+        code: _code(),
+        slotId: nye.id,
+        experienceId: e.id,
+        hostId: e.hostId,
+        guests: 1,
+        seatPricePaise: e.pricePaise,
+        subtotalPaise: e.pricePaise,
+        totalPaise: e.pricePaise,
+        promoCodeId: null,
+        promoDiscountPaise: 0,
+        creditsUsedPaise: 0,
+        isSplit: false,
+        isDeal: false,
+        status: BookingStatus.expired,
+        holdExpiresAt: heldAt.add(const Duration(minutes: 15)),
+        createdAt: heldAt,
+        updatedAt: heldAt.add(const Duration(minutes: 19)),
+      );
+      db.bookings.put(late);
+      final pay = Payment(
+        id: Ids.seed('payment:late'),
+        bookingId: late.id,
+        gatewayOrderId: 'order_mock_late',
+        gatewayPaymentId: 'pay_mock_late',
+        method: PaymentMethodType.upiApp,
+        amountPaise: late.totalPaise,
+        status: PaymentStatus.refunded,
+        createdAt: heldAt,
+        capturedAt: heldAt.add(const Duration(minutes: 19)),
+      );
+      db.payments.put(pay);
+      db.refunds.put(
+        Refund(
+          id: Ids.seed('refund:late'),
+          bookingId: late.id,
+          paymentId: pay.id,
+          amountPaise: pay.amountPaise,
+          reason: 'Paid twice or after the hold ended',
+          status: RefundStatus.processed,
+          gatewayRefundId: 'rfnd_mock_late',
+          createdAt: pay.capturedAt!,
+          processedAt: pay.capturedAt!.add(const Duration(seconds: 3)),
+        ),
+      );
+      db.paymentIssues.put(
+        PaymentIssue(
+          id: Ids.seed('issue:late'),
+          kind: PaymentIssueKind.latePayment,
+          bookingId: late.id,
+          title: late.code,
+          amountPaise: pay.amountPaise,
+          detail: 'Paid 4 minutes after the seat hold ended and the session was full. Refunded automatically.',
+          createdAt: pay.capturedAt!,
+        ),
+      );
+    }
+
+    // 4. Yesterday's settlement doesn't match the ledger.
+    final y = now.subtract(const Duration(days: 1)).ist;
+    db.paymentIssues.put(
+      PaymentIssue(
+        id: Ids.seed('issue:ledger'),
+        kind: PaymentIssueKind.ledgerMismatch,
+        title:
+            'Razorpay settlement ${y.day} ${const <String>['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][y.month - 1]}',
+        amountPaise: 234000,
+        detail: 'Two refunds in Razorpay are missing from our ledger. Most likely a delayed refund webhook.',
+        createdAt: now.subtract(const Duration(hours: 7)),
+      ),
+    );
+
+    // The latest webhooks, each handled once.
+    final captured = db.payments.where((p) => p.capturedAt != null && p.status == PaymentStatus.captured && p.gatewayPaymentId != null).toList()
+      ..sort((a, b) => b.capturedAt!.compareTo(a.capturedAt!));
+    for (final p in captured.take(4)) {
+      db.webhookEvents.put(
+        WebhookEvent(
+          id: 'evt_${p.gatewayPaymentId}',
+          type: 'payment.captured',
+          payload: <String, dynamic>{'order_id': p.gatewayOrderId, 'refund_id': null},
+          processedAt: p.capturedAt!.add(const Duration(seconds: 2)),
+        ),
+      );
+    }
+    for (final r in db.refunds.where((r) => r.status == RefundStatus.processed && r.processedAt != null)) {
+      db.webhookEvents.put(
+        WebhookEvent(
+          id: 'evt_${r.gatewayRefundId ?? r.id}',
+          type: 'refund.processed',
+          payload: <String, dynamic>{'order_id': null, 'refund_id': r.id},
+          processedAt: r.processedAt!,
+        ),
+      );
+    }
+
+    // Two weekend drops that went out on earlier Fridays.
+    final reached = db.profiles.where((p) => p.homeCityId == SeedIds.mumbai && db.notificationPreferences.get(p.id)?.deals == true).length;
+    final ist = now.ist;
+    final lastFriday = fromIst(ist.year, ist.month, ist.day - ((ist.weekday - DateTime.friday) % 7 == 0 ? 7 : (ist.weekday - DateTime.friday) % 7), 18);
+    for (final (i, title, body) in <(int, String, String)>[
+      (0, 'Weekend drops: 9 deals under ₹500', 'Nine experiences under ₹500 this weekend, from a Bandra food walk to a Sewri flamingo ride.'),
+      (1, 'Sunrise season is here', 'Cooler mornings are back. Koli village walks and Sanjay Gandhi treks start at 6 am.'),
+    ]) {
+      final at = lastFriday.subtract(Duration(days: 7 * i));
+      db.weekendDrops.put(
+        WeekendDrop(
+          id: Ids.seed('drop:$i'),
+          cityId: SeedIds.mumbai,
+          title: title,
+          body: body,
+          deepLink: '/deals',
+          sendAt: at,
+          sentAt: at,
+          recipients: reached,
+          createdBy: SeedIds.asha,
+          createdAt: at.subtract(const Duration(days: 1)),
+        ),
+      );
     }
   }
 }

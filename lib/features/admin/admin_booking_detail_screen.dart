@@ -119,6 +119,30 @@ class AdminBookingDetailScreen extends ConsumerWidget {
           return AdminBody(
             children: <Widget>[
               AdminGrid(minTileWidth: 380, children: <Widget>[people, money]),
+              if (b.slot.cancelledAt != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.lg),
+                SettingsGroup(
+                  title: 'Host cancellation',
+                  children: <Widget>[
+                    ToggleRow(
+                      title: 'Excuse: official weather warning',
+                      subtitle: b.slot.cancellationExcused
+                          ? 'Doesn’t count against ${b.hostName}’s record.'
+                          : 'Counts against ${b.hostName}’s record until excused. Cancelled ${b.slot.cancelledAt!.dayTime}.',
+                      icon: Icons.thunderstorm_outlined,
+                      value: b.slot.cancellationExcused,
+                      onChanged: (v) async {
+                        await adminAction(
+                          context,
+                          () => ref.read(adminRepositoryProvider).excuseCancellation(b.slot.id, v),
+                          v ? 'Excused. It won’t count against the host.' : 'It counts again',
+                        );
+                        ref.invalidate(adminBookingProvider(bookingId));
+                      },
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               SettingsGroup(
                 title: 'Payments',

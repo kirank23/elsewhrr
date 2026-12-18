@@ -40,14 +40,15 @@ Everything runs offline on demo data. Nothing is charged.
 5. On **Today**, tap **Listings** to show one listing in each state. **Fix it now** opens the four-step listing flow.
 5. Optionally, show **Fill empty seats**: pick a session in the next 72 hours and choose 20%. The customer price and Ravi's earning per seat appear before publishing.
 
-## 4. The admin approves a listing and changes commission (2 min)
+## 4. The admin web (3 min)
 
-1. **Switch user → Asha** (admin with finance rights). Overview shows 30-day GMV, bookings and take rate.
-2. Open **Listing reviews**. The oldest is first, and the AI pre-check flags are visible. Open the **big edit** and show the field-by-field diff against the live version.
-3. Tap **Approve**. The listing goes live straight away, and the host is notified.
-4. Open **Commission and fees**. Use **Check a booking** with Rohan's code to show the rate locked at booking time.
-5. Tap **+** (Schedule a rate change) and choose **Standard**, **19**, **30 days**, with the reason "Payment costs". Hosts get notice, and past bookings keep their rate.
-6. Open **Audit log**. The approval and the commission change are both recorded with before and after values.
+1. **Switch user → Asha** (admin with finance rights). Overview shows 30-day GMV and bookings, then **Needs attention**: payment issues, host applications, listings to review and Friday payouts. Each tile opens its page.
+2. Open **Payment issues**. There is nothing to match by hand: Razorpay webhooks confirm bookings, and only exceptions land here. On the failed refund, tap **Give ₹… credits**. It moves to Recently closed and the guest is notified.
+3. Open **Listing reviews**. Open the **big edit**, show the diff against the live version and tap **Approve**.
+4. Open **Payouts**. This Friday's batch is one row per host; the disputed booking's money is held. Tap **Approve 13 payouts**: nothing moves yet. **Switch user → Farah** (second finance admin), open Payouts and tap **Approve and send**. The batch goes out Friday at 10 am.
+5. Open **Home and ranking**. Move one weight, then **Save weights**. Home and See all use the new weights the next time they load.
+6. Open **Weekend drop broadcast**. The reach counts only people who turned deal alerts on. Pick **Fri 12 Dec · 6:00 pm** and tap **Schedule**; times between 9 pm and 9 am are never offered.
+7. Open **Audit log**. Every step above is recorded with before and after values.
 
 ## 5. Close (30 s)
 

@@ -200,7 +200,9 @@ void main() {
       Routes.adminSupport,
       Routes.adminTicket(ticket.id),
       Routes.adminContent,
-      Routes.adminBroadcast,
+      Routes.adminWeekendDrop,
+      Routes.adminPayments,
+      Routes.adminRanking,
       Routes.adminAnalytics,
       Routes.adminAudit,
     ];

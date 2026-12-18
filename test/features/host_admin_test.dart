@@ -76,7 +76,9 @@ List<String> adminLocations(MockBackend b) {
     Routes.adminSupport,
     Routes.adminTicket(ticket.id),
     Routes.adminContent,
-    Routes.adminBroadcast,
+    Routes.adminWeekendDrop,
+    Routes.adminPayments,
+    Routes.adminRanking,
     Routes.adminAnalytics,
     Routes.adminAudit,
   ];
@@ -260,7 +262,7 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is AppIconButton && w.label == 'Schedule a rate change'), findsNothing);
     await h.visit(Routes.adminPayouts);
     await settle(tester);
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.textContaining('Read-only: approving payouts'), findsOneWidget);
   });
 
   testWidgets('Support: agent reply lands in the ticket and is audited', (tester) async {

@@ -23,18 +23,20 @@ import '../features/admin/admin_analytics_screen.dart';
 import '../features/admin/admin_audit_screen.dart';
 import '../features/admin/admin_booking_detail_screen.dart';
 import '../features/admin/admin_bookings_screen.dart';
-import '../features/admin/admin_broadcast_screen.dart';
 import '../features/admin/admin_commission_screen.dart';
 import '../features/admin/admin_content_screen.dart';
+import '../features/admin/admin_home_ranking_screen.dart';
 import '../features/admin/admin_host_applications_screen.dart';
 import '../features/admin/admin_listing_review_detail_screen.dart';
 import '../features/admin/admin_listing_reviews_screen.dart';
 import '../features/admin/admin_overview_screen.dart';
+import '../features/admin/admin_payment_issues_screen.dart';
 import '../features/admin/admin_payouts_screen.dart';
 import '../features/admin/admin_promos_screen.dart';
 import '../features/admin/admin_quest_builder_screen.dart';
 import '../features/admin/admin_support_inbox_screen.dart';
 import '../features/admin/admin_ticket_screen.dart';
+import '../features/admin/admin_weekend_drop_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/otp_screen.dart';
 import '../features/auth/profile_setup_screen.dart';
@@ -389,7 +391,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           _adminRoute(Routes.adminSupport, (s) => const AdminSupportInboxScreen()),
           _adminRoute('/admin/support/:id', (s) => AdminTicketScreen(ticketId: s.pathParameters['id']!)),
           _adminRoute(Routes.adminContent, (s) => const AdminContentScreen()),
-          _adminRoute(Routes.adminBroadcast, (s) => const AdminBroadcastScreen()),
+          _adminRoute(Routes.adminWeekendDrop, (s) => const AdminWeekendDropScreen()),
+          _adminRoute(Routes.adminPayments, (s) => const AdminPaymentIssuesScreen()),
+          _adminRoute(Routes.adminRanking, (s) => const AdminHomeRankingScreen()),
           _adminRoute(Routes.adminAnalytics, (s) => const AdminAnalyticsScreen()),
           _adminRoute(Routes.adminAudit, (s) => const AdminAuditScreen()),
         ],

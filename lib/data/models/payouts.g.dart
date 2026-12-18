@@ -19,6 +19,11 @@ _Payout _$PayoutFromJson(Map<String, dynamic> json) => _Payout(
   paidAt: json['paid_at'] == null
       ? null
       : DateTime.parse(json['paid_at'] as String),
+  approvedBy:
+      (json['approved_by'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
 );
 
 Map<String, dynamic> _$PayoutToJson(_Payout instance) => <String, dynamic>{
@@ -30,6 +35,7 @@ Map<String, dynamic> _$PayoutToJson(_Payout instance) => <String, dynamic>{
   'release_at': instance.releaseAt.toIso8601String(),
   'gateway_transfer_id': instance.gatewayTransferId,
   'paid_at': instance.paidAt?.toIso8601String(),
+  'approved_by': instance.approvedBy,
 };
 
 const _$PayoutStatusEnumMap = {

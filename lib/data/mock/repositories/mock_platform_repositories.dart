@@ -3,9 +3,13 @@ import 'dart:convert';
 
 import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
+import '../../../core/money.dart';
 import '../../../core/result.dart';
+import '../../../domain/broadcast/weekend_drop_rules.dart';
 import '../../../domain/deals/deal_rules.dart';
+import '../../../domain/discovery/ranking.dart';
 import '../../../domain/hosts/onboarding_steps.dart';
+import '../../../domain/payouts/payout_schedule.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/admin_repository.dart';
@@ -504,10 +508,38 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
           .where((a) => a.status == HostApplicationStatus.submitted || a.status == HostApplicationStatus.trialScheduled)
           .length,
       openSafetyTickets: db.supportTickets.where((t) => t.priority == TicketPriority.safety && t.status != TicketStatus.resolved).length,
+      attention: _attention(),
       gmvDaily: gmvDaily,
       bookingsDaily: countDaily,
     );
   });
+
+  AttentionVm _attention() {
+    final issues = db.paymentIssues.where((i) => i.status != PaymentIssueStatus.resolved);
+    final disputes = issues.where((i) => i.kind == PaymentIssueKind.dispute && i.respondBy != null).toList()
+      ..sort((a, b) => a.respondBy!.compareTo(b.respondBy!));
+    final apps =
+        db.hostApplications
+            .where((a) => a.status == HostApplicationStatus.submitted || a.status == HostApplicationStatus.trialScheduled)
+            .map((a) => a.createdAt)
+            .toList()
+          ..sort();
+    final pending = db.listingReviews.where((r) => r.status == ListingReviewStatus.pending);
+    final batch = _batch();
+    return AttentionVm(
+      paymentIssues: issues.where((i) => i.status == PaymentIssueStatus.open).length,
+      disputes: disputes.length,
+      nextRespondBy: disputes.firstOrNull?.respondBy,
+      oldestApplication: apps.firstOrNull,
+      editsToLive: pending.where((r) {
+        final st = db.experiences.get(r.experienceId)?.status;
+        return st == ExperienceStatus.live || st == ExperienceStatus.paused;
+      }).length,
+      fridayPayoutPaise: batch.totalPaise,
+      payoutsReady: batch.ready.length,
+      payoutsWaiting: batch.waiting,
+    );
+  }
 
   @override
   Stream<List<HostApplicationVm>> watchApplications() => watch(<String>{Tables.hostApplications}, () {
@@ -587,6 +619,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     experienceTitle: db.experiences.get(b.experienceId)?.title ?? '',
     hostName: db.hosts.get(b.hostId)?.displayName ?? '',
     slotStart: db.slots.require(b.slotId).startsAt,
+    slot: db.slots.require(b.slotId),
     refunds: db.refunds.where((r) => r.bookingId == b.id),
     payments: db.payments.where((p) => p.bookingId == b.id),
   );
@@ -685,13 +718,155 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     }).toList();
   });
 
+  /// The coming Friday's batch: earned payouts due by then, one row per host.
+  PayoutBatchVm _batch() {
+    final friday = PayoutSchedule.releaseAt(now, waitHours: 0);
+    final me = backend.meIdOrNull;
+    final due = db.payouts.where((p) => p.status == PayoutStatus.scheduled && !p.releaseAt.isAfter(friday));
+    final byHost = <String, List<Payout>>{};
+    for (final p in due) {
+      (byHost[p.hostId] ??= <Payout>[]).add(p);
+    }
+    final rows = <PayoutBatchRowVm>[];
+    final approvers = <String>{};
+    var mine = true;
+    for (final e in byHost.entries) {
+      final host = db.hosts.require(e.key);
+      final verified = host.payoutStatus == HostPayoutStatus.active;
+      final held = e.value.where(fns.releasePayouts.held).toList();
+      final going = e.value.where((p) => !held.contains(p)).toList();
+      final bookings = going.map((p) => db.bookings.require(p.bookingId)).toList();
+      final fee = bookings.fold<int>(0, (a, b) => a + b.commissionPaise);
+      rows.add(
+        PayoutBatchRowVm(
+          hostId: host.id,
+          hostName: host.displayName,
+          sessions: bookings.map((b) => b.slotId).toSet().length,
+          // What the host's price earned; the host's share is after our fee and GST on it.
+          grossPaise: bookings.fold<int>(0, (a, b) => a + b.commissionBasePaise),
+          feePaise: fee,
+          gstPaise: bookings.fold<int>(0, (a, b) => a + b.commissionBasePaise - b.commissionPaise - b.hostSharePaise),
+          payoutPaise: going.fold<int>(0, (a, p) => a + p.amountPaise),
+          payoutIds: <String>[for (final p in going) p.id],
+          verified: verified,
+          heldPaise: held.fold<int>(0, (a, p) => a + p.amountPaise),
+          heldFor: held.isEmpty ? null : db.bookings.get(held.first.bookingId)?.code,
+        ),
+      );
+      if (verified) {
+        for (final p in going) {
+          approvers.addAll(p.approvedBy);
+          if (!p.approvedBy.contains(me)) mine = false;
+        }
+      }
+    }
+    rows.sort((a, b) => b.payoutPaise.compareTo(a.payoutPaise));
+    return PayoutBatchVm(
+      friday: friday,
+      cutoff: friday.subtract(Duration(hours: backend.configInt('payout_release_hours', 24))),
+      rows: rows,
+      approvers: <String>[for (final id in approvers) backend.displayName(id)],
+      approvedByMe: rows.any((r) => r.ready) && mine,
+    );
+  }
+
   @override
-  Future<AppResult<int>> releasePayouts(List<String> payoutIds) => tx(() {
+  Stream<PayoutBatchVm> watchPayoutBatch() => watch(<String>{Tables.payouts, Tables.hosts, Tables.paymentIssues}, _batch);
+
+  @override
+  Future<AppResult<int>> approvePayoutBatch() => tx(() {
     _admin(finance: true);
-    if (payoutIds.isEmpty) throw const AppFailure.validation('Pick at least one payout.');
-    final n = fns.releasePayouts(payoutIds: payoutIds);
-    _audit('payouts.release', 'payouts', payoutIds.join(','), after: <String, dynamic>{'count': n});
-    return n;
+    final batch = _batch();
+    final ids = <String>[for (final r in batch.ready) ...r.payoutIds];
+    if (ids.isEmpty) throw const AppFailure.validation('No payouts are ready this Friday.');
+    if (batch.approvedByMe) throw const AppFailure.conflict('You’ve approved this batch. A second finance admin needs to approve it.');
+    final me = backend.meId;
+    for (final id in ids) {
+      final p = db.payouts.require(id);
+      if (!p.approvedBy.contains(me)) db.payouts.put(p.copyWith(approvedBy: <String>[...p.approvedBy, me]));
+    }
+    // Due ones go now; the rest on Friday morning.
+    final sent = fns.releasePayouts(
+      payoutIds: <String>[
+        for (final id in ids)
+          if (!db.payouts.require(id).releaseAt.isAfter(now)) id,
+      ],
+    );
+    _audit('payouts.approve', 'payouts', ids.join(','), after: <String, dynamic>{'count': ids.length, 'sent': sent});
+    return sent;
+  });
+
+  // ------------------------------------------------------------ payment issues
+
+  PaymentIssueVm _issueVm(PaymentIssue i) {
+    final b = i.bookingId == null ? null : db.bookings.get(i.bookingId!);
+    final p = b == null ? null : db.payments.firstWhere((p) => p.bookingId == b.id);
+    return PaymentIssueVm(
+      issue: i,
+      bookingCode: b?.code,
+      guestName: b == null ? null : backend.displayName(b.userId).split(' ').first,
+      experienceTitle: b == null ? null : db.experiences.get(b.experienceId)?.title,
+      paymentLabel: i.kind == PaymentIssueKind.dispute && p?.method == PaymentMethodType.card ? 'Card chargeback' : null,
+    );
+  }
+
+  WebhookEventVm _eventVm(WebhookEvent e) {
+    final order = e.payload['order_id'] as String?;
+    final refundId = e.payload['refund_id'] as String?;
+    final pay = order == null ? null : db.payments.firstWhere((p) => p.gatewayOrderId == order);
+    final refund = refundId == null ? null : db.refunds.get(refundId);
+    final code = db.bookings.get(pay?.bookingId ?? refund?.bookingId ?? '')?.code ?? '';
+    final result = switch (e.type) {
+      'payment.captured' => 'Confirmed $code',
+      'refund.processed' => '$code refund ${Money.format(refund?.amountPaise ?? 0)}',
+      'payment.failed' => 'Seats kept on hold for retry',
+      _ => e.type,
+    };
+    return WebhookEventVm(event: e, gatewayId: pay?.gatewayPaymentId ?? refund?.gatewayRefundId ?? e.id, result: result);
+  }
+
+  @override
+  Stream<PaymentIssuesVm> watchPaymentIssues() => watch(<String>{Tables.paymentIssues, Tables.webhookEvents, Tables.payments}, () {
+    final ist = now.ist;
+    final today = fromIst(ist.year, ist.month, ist.day);
+    final open = db.paymentIssues.where((i) => i.status != PaymentIssueStatus.resolved)
+      ..sort((a, b) => a.status != b.status ? a.status.index.compareTo(b.status.index) : a.createdAt.compareTo(b.createdAt));
+    final closed = db.paymentIssues.where((i) => i.status == PaymentIssueStatus.resolved)
+      ..sort((a, b) => (b.resolvedAt ?? b.createdAt).compareTo(a.resolvedAt ?? a.createdAt));
+    final events = db.webhookEvents.all..sort((a, b) => b.processedAt.compareTo(a.processedAt));
+    final captured = db.payments.where((p) => p.capturedAt != null && !p.capturedAt!.isBefore(today) && !p.capturedAt!.isAfter(now));
+    return PaymentIssuesVm(
+      issues: open.map(_issueVm).toList(),
+      resolved: closed.take(5).map(_issueVm).toList(),
+      events: events.take(6).map(_eventVm).toList(),
+      capturedTodayPaise: captured.fold<int>(0, (a, p) => a + p.amountPaise),
+      capturedToday: captured.length,
+    );
+  });
+
+  @override
+  Future<AppResult<void>> resolvePaymentIssue(String issueId, PaymentIssueAction action) => tx(() {
+    _admin(finance: true);
+    final i = db.paymentIssues.require(issueId);
+    final vm = _issueVm(i);
+    if (!vm.actions.contains(action)) throw const AppFailure.conflict('That isn’t possible for this issue any more.');
+    final f = fns.paymentIssues;
+    switch (action) {
+      case PaymentIssueAction.retryRefund:
+        f.retryRefund(i);
+      case PaymentIssueAction.giveCredits:
+        f.giveCredits(i);
+      case PaymentIssueAction.sendProof:
+        f.sendProof(i);
+      case PaymentIssueAction.acceptAndRefund:
+        f.acceptAndRefund(i);
+      case PaymentIssueAction.offerAnotherDate:
+        f.offerAnotherDate(i);
+      case PaymentIssueAction.fetchFromGateway:
+        f.fetchFromGateway(i);
+      case PaymentIssueAction.markDone:
+        f.markDone(i);
+    }
   });
 
   @override
@@ -806,17 +981,129 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
-  Future<AppResult<int>> broadcast({required String cityId, required String title, required String body, required String deepLink}) => tx(() {
+  Stream<List<WeekendDropVm>> watchWeekendDrops() => watch(<String>{Tables.weekendDrops, Tables.notifications}, () {
+    final rows = db.weekendDrops.all..sort((a, b) => b.sendAt.compareTo(a.sendAt));
+    return <WeekendDropVm>[
+      for (final d in rows)
+        WeekendDropVm(
+          drop: d,
+          opened: () {
+            final got = db.notifications.where((n) => n.type == NotificationType.deal && n.title == d.title && n.createdAt == d.sentAt);
+            return d.sentAt == null || got.isEmpty ? null : got.where((n) => n.readAt != null).length;
+          }(),
+        ),
+    ];
+  });
+
+  void _checkDraft(WeekendDropDraft d) {
+    if (d.title.trim().isEmpty || d.body.trim().isEmpty) throw const AppFailure.validation('Add a title and message.');
+    if (d.title.trim().length > 60) throw const AppFailure.validation('Keep the title under 60 characters.');
+    if (d.body.trim().length > 180) throw const AppFailure.validation('Keep the message under 180 characters.');
+  }
+
+  @override
+  Future<AppResult<int>> weekendDropReach(WeekendDropDraft d) =>
+      run(() => fns.weekendDrops.audience(cityId: d.cityId, categoryIds: d.categoryIds, skipRecentBookers: d.skipRecentBookers).length, latency: false);
+
+  @override
+  Future<AppResult<WeekendDrop>> scheduleWeekendDrop(WeekendDropDraft d, DateTime sendAt) => tx(() {
     _admin();
-    if (title.trim().isEmpty || body.trim().isEmpty) throw const AppFailure.validation('Add a title and message.');
-    final users = db.profiles.where((p) => p.homeCityId == cityId && !p.isDeleted && p.fullName.isNotEmpty);
-    for (final u in users) {
-      final prefs = db.notificationPreferences.get(u.id);
-      if (prefs != null && !prefs.deals) continue;
-      fns.createDeal.notify(u.id, NotificationType.deal, title.trim(), body.trim(), deepLink);
+    _checkDraft(d);
+    if (WeekendDropRules.isQuiet(sendAt)) throw const AppFailure.validation('Pick a time between 9 am and 9 pm.');
+    if (sendAt.isBefore(now.subtract(const Duration(minutes: 1)))) throw const AppFailure.validation('Pick a time in the future.');
+    final drop = WeekendDrop(
+      id: Ids.uuid(),
+      cityId: d.cityId,
+      title: d.title.trim(),
+      body: d.body.trim(),
+      deepLink: d.deepLink,
+      categoryIds: d.categoryIds,
+      skipRecentBookers: d.skipRecentBookers,
+      sendAt: sendAt,
+      createdBy: backend.meId,
+      createdAt: now,
+    );
+    db.weekendDrops.put(drop);
+    _audit('weekend_drop.schedule', 'weekend_drops', drop.id, after: <String, dynamic>{'title': drop.title, 'send_at': sendAt.toIso8601String()});
+    return sendAt.isAfter(now) ? drop : drop.copyWith(recipients: fns.weekendDrops.send(drop), sentAt: now);
+  });
+
+  @override
+  Future<AppResult<void>> cancelWeekendDrop(String dropId) => tx(() {
+    _admin();
+    final d = db.weekendDrops.require(dropId);
+    if (d.sentAt != null) throw const AppFailure.conflict('This one has already gone out.');
+    db.weekendDrops.remove(d.id);
+    _audit('weekend_drop.cancel', 'weekend_drops', d.id, before: <String, dynamic>{'title': d.title});
+  });
+
+  @override
+  Future<AppResult<void>> sendWeekendDropTest(WeekendDropDraft d) => tx(() {
+    _admin();
+    _checkDraft(d);
+    fns.weekendDrops.notify(backend.meId, NotificationType.deal, 'Test: ${d.title.trim()}', d.body.trim(), d.deepLink);
+  });
+
+  // ------------------------------------------------------------ home and ranking
+
+  @override
+  Stream<HomeRankingVm> watchHomeRanking() => watch(<String>{Tables.appConfig, Tables.sponsoredPlacements}, () {
+    final ads = db.sponsoredPlacements.all..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    return HomeRankingVm(
+      weights: backend.rankingWeights,
+      savedAt: db.appConfig.get('ranking_weights')?.updatedAt,
+      sponsored: <SponsoredVm>[
+        for (final a in ads)
+          SponsoredVm(
+            placement: a,
+            title: db.experiences.get(a.experienceId)?.title ?? '',
+            hostName: db.hosts.get(db.experiences.get(a.experienceId)?.hostId ?? '')?.displayName ?? '',
+          ),
+      ],
+    );
+  });
+
+  @override
+  Future<AppResult<void>> saveRankingWeights(RankingWeights w) => tx(() {
+    _admin();
+    if (w.toJson().values.any((v) => v < 0 || v > RankingWeights.max)) {
+      throw const AppFailure.validation('Each weight is between 0 and 0.5.');
     }
-    _audit('broadcast.send', 'cities', cityId, after: <String, dynamic>{'title': title.trim(), 'recipients': users.length});
-    return users.length;
+    final before = backend.rankingWeights;
+    db.appConfig.put(AppConfig(key: 'ranking_weights', value: w.toJson(), updatedAt: now));
+    _audit('ranking.weights', 'app_config', 'ranking_weights', before: before.toJson(), after: w.toJson());
+  });
+
+  @override
+  Future<AppResult<void>> setSponsoredActive(String placementId, bool active) => tx(() {
+    _admin();
+    final p = db.sponsoredPlacements.require(placementId);
+    db.sponsoredPlacements.put(p.copyWith(isActive: active));
+    _audit(active ? 'sponsored.resume' : 'sponsored.pause', 'sponsored_placements', p.id);
+  });
+
+  @override
+  Future<AppResult<void>> setFeatureFlag(String key, bool enabled) => tx(() {
+    _admin();
+    final f = db.featureFlags.get(key);
+    if (f == null) throw const AppFailure.notFound('That switch doesn’t exist.');
+    db.featureFlags.put(f.copyWith(enabled: enabled));
+    _audit(
+      'flag.${enabled ? 'on' : 'off'}',
+      'feature_flags',
+      key,
+      before: <String, dynamic>{'enabled': f.enabled},
+      after: <String, dynamic>{'enabled': enabled},
+    );
+  });
+
+  @override
+  Future<AppResult<void>> excuseCancellation(String slotId, bool excused) => tx(() {
+    _admin();
+    final slot = db.slots.require(slotId);
+    if (slot.cancelledAt == null) throw const AppFailure.validation('This session wasn’t cancelled.');
+    db.slots.put(slot.copyWith(cancellationExcused: excused));
+    _audit(excused ? 'cancellation.excuse' : 'cancellation.unexcuse', 'slots', slot.id);
   });
 
   @override

@@ -35,6 +35,7 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<BookingChange>(BookingChange.table, BookingChange.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Refund>(Refund.table, Refund.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Payout>(Payout.table, Payout.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<PaymentIssue>(PaymentIssue.table, PaymentIssue.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<PromoRedemption>(PromoRedemption.table, PromoRedemption.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<CreditLedger>(CreditLedger.table, CreditLedger.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<PaymentMethod>(PaymentMethod.table, PaymentMethod.fromJson, (r) => r.toJson(), (r) => r.pk),
@@ -84,6 +85,7 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<DataExportRequest>(DataExportRequest.table, DataExportRequest.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<DeletionRequest>(DeletionRequest.table, DeletionRequest.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<AdminAuditLog>(AdminAuditLog.table, AdminAuditLog.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<WeekendDrop>(WeekendDrop.table, WeekendDrop.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<FeatureFlag>(FeatureFlag.table, FeatureFlag.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<AppConfig>(AppConfig.table, AppConfig.fromJson, (r) => r.toJson(), (r) => r.pk),
 ];
@@ -118,6 +120,7 @@ abstract final class Tables {
   static const String bookingChanges = 'booking_changes';
   static const String refunds = 'refunds';
   static const String payouts = 'payouts';
+  static const String paymentIssues = 'payment_issues';
   static const String promoRedemptions = 'promo_redemptions';
   static const String creditLedger = 'credit_ledger';
   static const String paymentMethods = 'payment_methods';
@@ -167,6 +170,7 @@ abstract final class Tables {
   static const String dataExportRequests = 'data_export_requests';
   static const String deletionRequests = 'deletion_requests';
   static const String adminAuditLog = 'admin_audit_log';
+  static const String weekendDrops = 'weekend_drops';
   static const String featureFlags = 'feature_flags';
   static const String appConfig = 'app_config';
 }
@@ -201,6 +205,7 @@ extension MockTables on MockDatabase {
   MockTable<BookingChange> get bookingChanges => table<BookingChange>(Tables.bookingChanges);
   MockTable<Refund> get refunds => table<Refund>(Tables.refunds);
   MockTable<Payout> get payouts => table<Payout>(Tables.payouts);
+  MockTable<PaymentIssue> get paymentIssues => table<PaymentIssue>(Tables.paymentIssues);
   MockTable<PromoRedemption> get promoRedemptions => table<PromoRedemption>(Tables.promoRedemptions);
   MockTable<CreditLedger> get creditLedger => table<CreditLedger>(Tables.creditLedger);
   MockTable<PaymentMethod> get paymentMethods => table<PaymentMethod>(Tables.paymentMethods);
@@ -250,6 +255,7 @@ extension MockTables on MockDatabase {
   MockTable<DataExportRequest> get dataExportRequests => table<DataExportRequest>(Tables.dataExportRequests);
   MockTable<DeletionRequest> get deletionRequests => table<DeletionRequest>(Tables.deletionRequests);
   MockTable<AdminAuditLog> get adminAuditLog => table<AdminAuditLog>(Tables.adminAuditLog);
+  MockTable<WeekendDrop> get weekendDrops => table<WeekendDrop>(Tables.weekendDrops);
   MockTable<FeatureFlag> get featureFlags => table<FeatureFlag>(Tables.featureFlags);
   MockTable<AppConfig> get appConfig => table<AppConfig>(Tables.appConfig);
 }

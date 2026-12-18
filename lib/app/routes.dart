@@ -148,7 +148,9 @@ abstract final class Routes {
   static const String adminSupport = '/admin/support';
   static String adminTicket(String id) => '/admin/support/$id';
   static const String adminContent = '/admin/content';
-  static const String adminBroadcast = '/admin/broadcast';
+  static const String adminWeekendDrop = '/admin/weekend-drop';
+  static const String adminPayments = '/admin/payments';
+  static const String adminRanking = '/admin/ranking';
   static const String adminAnalytics = '/admin/analytics';
   static const String adminAudit = '/admin/audit';
 

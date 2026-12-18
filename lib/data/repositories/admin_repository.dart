@@ -1,4 +1,5 @@
 import '../../core/result.dart';
+import '../../domain/discovery/ranking.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
 
@@ -18,6 +19,7 @@ class AdminOverviewVm {
     required this.pendingReviews,
     required this.pendingApplications,
     required this.openSafetyTickets,
+    required this.attention,
     required this.gmvDaily,
     required this.bookingsDaily,
   });
@@ -30,8 +32,40 @@ class AdminOverviewVm {
   final int pendingReviews;
   final int pendingApplications;
   final int openSafetyTickets;
+  final AttentionVm attention;
   final List<KpiPoint> gmvDaily;
   final List<KpiPoint> bookingsDaily;
+}
+
+/// The Overview's "Needs attention" tiles.
+class AttentionVm {
+  const AttentionVm({
+    required this.paymentIssues,
+    required this.disputes,
+    this.nextRespondBy,
+    this.oldestApplication,
+    required this.editsToLive,
+    required this.fridayPayoutPaise,
+    required this.payoutsReady,
+    required this.payoutsWaiting,
+  });
+
+  final int paymentIssues;
+  final int disputes;
+
+  /// The earliest date a dispute must be answered by.
+  final DateTime? nextRespondBy;
+
+  /// When the oldest open host application came in.
+  final DateTime? oldestApplication;
+
+  /// Listings in review that are edits to a live listing.
+  final int editsToLive;
+  final int fridayPayoutPaise;
+
+  /// Hosts ready to be paid, and hosts whose payout is waiting (KYC or a hold).
+  final int payoutsReady;
+  final int payoutsWaiting;
 }
 
 class HostApplicationVm {
@@ -50,6 +84,7 @@ class AdminBookingVm {
     required this.experienceTitle,
     required this.hostName,
     required this.slotStart,
+    required this.slot,
     required this.refunds,
     required this.payments,
   });
@@ -59,6 +94,7 @@ class AdminBookingVm {
   final String experienceTitle;
   final String hostName;
   final DateTime slotStart;
+  final Slot slot;
   final List<Refund> refunds;
   final List<Payment> payments;
 
@@ -99,6 +135,184 @@ class AnalyticsVm {
   final List<Experience> overusingDeals;
 }
 
+// ---------------------------------------------------------------- payments
+
+/// What an admin can do about a payment issue.
+enum PaymentIssueAction {
+  retryRefund('Retry refund'),
+  giveCredits('Give credits'),
+  sendProof('Send check-in proof'),
+  acceptAndRefund('Accept and refund'),
+  offerAnotherDate('Offer another date'),
+  fetchFromGateway('Fetch from Razorpay'),
+  markDone('Mark done');
+
+  const PaymentIssueAction(this.label);
+  final String label;
+
+  static List<PaymentIssueAction> forKind(PaymentIssueKind kind) => switch (kind) {
+    PaymentIssueKind.refundFailed => const <PaymentIssueAction>[retryRefund, giveCredits],
+    PaymentIssueKind.dispute => const <PaymentIssueAction>[sendProof, acceptAndRefund],
+    PaymentIssueKind.latePayment => const <PaymentIssueAction>[offerAnotherDate, markDone],
+    PaymentIssueKind.ledgerMismatch => const <PaymentIssueAction>[fetchFromGateway, markDone],
+  };
+}
+
+class PaymentIssueVm {
+  const PaymentIssueVm({required this.issue, this.bookingCode, this.guestName, this.experienceTitle, this.paymentLabel});
+
+  final PaymentIssue issue;
+  final String? bookingCode;
+  final String? guestName;
+  final String? experienceTitle;
+
+  /// "Card chargeback" and similar, when it helps.
+  final String? paymentLabel;
+
+  List<PaymentIssueAction> get actions => issue.status == PaymentIssueStatus.open
+      ? PaymentIssueAction.forKind(issue.kind)
+      : (issue.kind == PaymentIssueKind.dispute && issue.status == PaymentIssueStatus.waiting
+            ? const <PaymentIssueAction>[PaymentIssueAction.acceptAndRefund]
+            : const <PaymentIssueAction>[]);
+}
+
+class WebhookEventVm {
+  const WebhookEventVm({required this.event, required this.gatewayId, required this.result});
+
+  final WebhookEvent event;
+  final String gatewayId;
+
+  /// What the event did, in words.
+  final String result;
+}
+
+class PaymentIssuesVm {
+  const PaymentIssuesVm({required this.issues, required this.resolved, required this.events, required this.capturedTodayPaise, required this.capturedToday});
+
+  /// Open first, then waiting on the bank.
+  final List<PaymentIssueVm> issues;
+
+  /// Recently closed, newest first.
+  final List<PaymentIssueVm> resolved;
+  final List<WebhookEventVm> events;
+  final int capturedTodayPaise;
+  final int capturedToday;
+
+  int get needAction => issues.where((i) => i.issue.status == PaymentIssueStatus.open).length;
+  Iterable<PaymentIssueVm> get disputes => issues.where((i) => i.issue.kind == PaymentIssueKind.dispute);
+  DateTime? get nextRespondBy {
+    final dates = disputes.map((d) => d.issue.respondBy).whereType<DateTime>().toList()..sort();
+    return dates.firstOrNull;
+  }
+
+  DateTime? get oldest => issues.isEmpty ? null : issues.map((i) => i.issue.createdAt).reduce((a, b) => a.isBefore(b) ? a : b);
+}
+
+// ---------------------------------------------------------------- payouts
+
+/// One host's line in a Friday batch.
+class PayoutBatchRowVm {
+  const PayoutBatchRowVm({
+    required this.hostId,
+    required this.hostName,
+    required this.sessions,
+    required this.grossPaise,
+    required this.feePaise,
+    required this.gstPaise,
+    required this.payoutPaise,
+    required this.payoutIds,
+    required this.verified,
+    this.heldPaise = 0,
+    this.heldFor,
+  });
+
+  final String hostId;
+  final String hostName;
+  final int sessions;
+  final int grossPaise;
+  final int feePaise;
+  final int gstPaise;
+
+  /// What goes to the host this Friday.
+  final int payoutPaise;
+  final List<String> payoutIds;
+
+  /// Razorpay has verified the host's account (KYC).
+  final bool verified;
+
+  /// Held back for a dispute, and the booking code it's for.
+  final int heldPaise;
+  final String? heldFor;
+
+  bool get ready => verified && payoutIds.isNotEmpty;
+}
+
+class PayoutBatchVm {
+  const PayoutBatchVm({required this.friday, required this.cutoff, required this.rows, required this.approvers, required this.approvedByMe});
+
+  /// Pay time (Friday 10 am) and the latest a session may end to be in it.
+  final DateTime friday;
+  final DateTime cutoff;
+  final List<PayoutBatchRowVm> rows;
+
+  /// Names of finance admins who approved the ready payouts.
+  final List<String> approvers;
+  final bool approvedByMe;
+
+  Iterable<PayoutBatchRowVm> get ready => rows.where((r) => r.ready);
+  int get readyPaise => ready.fold<int>(0, (a, r) => a + r.payoutPaise);
+  int get waiting => rows.length - ready.length;
+  int get totalPaise => rows.fold<int>(0, (a, r) => a + r.payoutPaise);
+}
+
+// ---------------------------------------------------------------- home and ranking
+
+class SponsoredVm {
+  const SponsoredVm({required this.placement, required this.title, required this.hostName});
+  final SponsoredPlacement placement;
+  final String title;
+  final String hostName;
+}
+
+class HomeRankingVm {
+  const HomeRankingVm({required this.weights, this.savedAt, required this.sponsored});
+  final RankingWeights weights;
+  final DateTime? savedAt;
+  final List<SponsoredVm> sponsored;
+}
+
+// ---------------------------------------------------------------- weekend drop
+
+class WeekendDropDraft {
+  const WeekendDropDraft({
+    required this.cityId,
+    required this.title,
+    required this.body,
+    required this.deepLink,
+    this.categoryIds = const <String>[],
+    this.skipRecentBookers = false,
+  });
+
+  final String cityId;
+  final String title;
+  final String body;
+  final String deepLink;
+
+  /// Only people interested in one of these (empty: everyone).
+  final List<String> categoryIds;
+
+  /// Leave out people who booked in the last 14 days.
+  final bool skipRecentBookers;
+}
+
+class WeekendDropVm {
+  const WeekendDropVm({required this.drop, required this.opened});
+  final WeekendDrop drop;
+
+  /// Recipients who opened it; null when we have no record of the sends.
+  final int? opened;
+}
+
 class AuditVm {
   const AuditVm({required this.entry, required this.adminName});
   final AdminAuditLog entry;
@@ -119,7 +333,17 @@ abstract interface class AdminRepository {
   Future<AppResult<void>> resolveReport(String reportId);
 
   Stream<List<AdminPayoutVm>> watchPayouts(PayoutStatus status);
-  Future<AppResult<int>> releasePayouts(List<String> payoutIds);
+
+  /// The next Friday's payouts, one row per host.
+  Stream<PayoutBatchVm> watchPayoutBatch();
+
+  /// Adds the signed-in finance admin's approval to the ready payouts. Money
+  /// moves only once two different finance admins have approved; returns how
+  /// many payouts were sent now.
+  Future<AppResult<int>> approvePayoutBatch();
+
+  Stream<PaymentIssuesVm> watchPaymentIssues();
+  Future<AppResult<void>> resolvePaymentIssue(String issueId, PaymentIssueAction action);
 
   Stream<List<PromoStatsVm>> watchPromos();
   Future<AppResult<PromoCode>> savePromo(PromoCode promo);
@@ -143,8 +367,28 @@ abstract interface class AdminRepository {
   Future<AppResult<FaqArticle>> saveFaq(FaqArticle article);
   Future<AppResult<LegalDocument>> publishLegal(LegalDocType type, String title, String bodyMd);
 
-  /// Sends a "weekend drop" notification to everyone in a city; returns recipients.
-  Future<AppResult<int>> broadcast({required String cityId, required String title, required String body, required String deepLink});
+  Stream<List<WeekendDropVm>> watchWeekendDrops();
+
+  /// How many people a drop would reach now.
+  Future<AppResult<int>> weekendDropReach(WeekendDropDraft draft);
+
+  /// Queues a drop. Refused between 9 pm and 9 am.
+  Future<AppResult<WeekendDrop>> scheduleWeekendDrop(WeekendDropDraft draft, DateTime sendAt);
+  Future<AppResult<void>> cancelWeekendDrop(String dropId);
+
+  /// Sends the drop to the signed-in admin only.
+  Future<AppResult<void>> sendWeekendDropTest(WeekendDropDraft draft);
+
+  Stream<HomeRankingVm> watchHomeRanking();
+  Future<AppResult<void>> saveRankingWeights(RankingWeights weights);
+  Future<AppResult<void>> setSponsoredActive(String placementId, bool active);
+
+  /// Feature flags (the games held back at launch).
+  Future<AppResult<void>> setFeatureFlag(String key, bool enabled);
+
+  /// A host cancellation for an official weather warning doesn't count
+  /// against the host's record once excused.
+  Future<AppResult<void>> excuseCancellation(String slotId, bool excused);
 
   Future<AppResult<AnalyticsVm>> analytics();
 
