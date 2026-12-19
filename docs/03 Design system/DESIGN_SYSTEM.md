@@ -181,6 +181,8 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 | M-04 | Badge unlock: badge scales 0.6 → 1.0 with overshoot and gentle confetti (12–20 small rectangles in sun, coral, royal, green, violet) for under 1.5 s. |
 | M-05 | Respect "reduce motion" (`MediaQuery.disableAnimations`): no confetti, no shimmer sweep, no overshoot. |
 | M-06 | Welcome uses drawn illustrations (verified seal, splitting bill, quest flag, and the Get started arrow and host shop on their buttons) that play one at a time, then rest. Reduced motion shows them at rest. |
+| M-07 | The city button's map pin hops when Home opens, when the city changes, and every few seconds. Nothing runs between hops; reduced motion keeps it still. |
+| M-08 | Icons move too: hearts beat when saved or removed, the bell rings while something is unread, the streak flame flares, and the open tab's icon has its own motion (compass spins, sparkles twinkle, seal turns, ticket waves). Each is about a second, then rests. This replaces "no bounce" in M-02 for tab icons only. |
 
 ---
 

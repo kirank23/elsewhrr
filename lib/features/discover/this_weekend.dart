@@ -239,11 +239,11 @@ class WeekendListSkeleton extends StatelessWidget {
     return const Skeleton(
       child: Column(
         children: <Widget>[
-          SkeletonBox(height: DiscoverTile.photo + AppSpacing.xl, radius: AppRadii.card),
+          SkeletonBox(height: DiscoverTile.skeletonHeight, radius: AppRadii.card),
           SizedBox(height: AppSpacing.md),
-          SkeletonBox(height: DiscoverTile.photo + AppSpacing.xl, radius: AppRadii.card),
+          SkeletonBox(height: DiscoverTile.skeletonHeight, radius: AppRadii.card),
           SizedBox(height: AppSpacing.md),
-          SkeletonBox(height: DiscoverTile.photo + AppSpacing.xl, radius: AppRadii.card),
+          SkeletonBox(height: DiscoverTile.skeletonHeight, radius: AppRadii.card),
         ],
       ),
     );

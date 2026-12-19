@@ -75,7 +75,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resend => 'Resend code';
 
   @override
-  String get searchHint => 'Treks, food walks, places…';
+  String get searchHint => 'What’s the plan?';
 
   @override
   String get thisWeekend => 'This weekend';

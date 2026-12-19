@@ -168,6 +168,7 @@ class AppIconButton extends StatelessWidget {
     this.outlined = false,
     this.color,
     this.badgeCount = 0,
+    this.child,
   });
 
   final IconData icon;
@@ -180,9 +181,12 @@ class AppIconButton extends StatelessWidget {
   final Color? color;
   final int badgeCount;
 
+  /// Drawn in place of [icon], for animated ones.
+  final Widget? child;
+
   @override
   Widget build(BuildContext context) {
-    final iconWidget = Icon(icon, color: color ?? AppColors.ink, size: 22);
+    final iconWidget = child ?? Icon(icon, color: color ?? AppColors.ink, size: 22);
     return Semantics(
       button: true,
       label: badgeCount > 0 ? '$label, $badgeCount new' : label,

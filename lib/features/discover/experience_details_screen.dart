@@ -175,11 +175,11 @@ class _GalleryState extends ConsumerState<_Gallery> {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 AppIconButton(
-                  icon: widget.wished ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  icon: Icons.favorite_rounded,
                   label: widget.wished ? 'Remove from wishlist' : 'Save to wishlist',
                   filled: true,
-                  color: widget.wished ? AppColors.danger : null,
                   onPressed: () => toggleWishlist(context, ref, e.id, wasWished: widget.wished),
+                  child: HeartIcon(saved: widget.wished),
                 ),
               ],
             ),

@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
+import 'animated_icons.dart';
 
 class PillNavItem {
-  const PillNavItem({required this.label, required this.icon, required this.activeIcon});
+  const PillNavItem({required this.label, required this.icon, required this.activeIcon, this.motion = TabMotion.pop});
 
   final String label;
   final IconData icon;
   final IconData activeIcon;
+  final TabMotion motion;
 }
 
 /// Customer mode is white; host mode is ink, so hosts can tell at a glance.
@@ -103,7 +105,7 @@ class _NavButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(active ? item.activeIcon : item.icon, color: fg, size: AppSizes.iconMd + 2),
+              TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: fg),
               if (active) ...<Widget>[
                 const SizedBox(width: AppSpacing.xs + 2),
                 Flexible(

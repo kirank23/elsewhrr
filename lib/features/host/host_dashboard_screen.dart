@@ -317,10 +317,11 @@ class _Header extends ConsumerWidget {
                   if (roomy) ?rating,
                   const SizedBox(width: AppSpacing.sm),
                   AppIconButton(
-                    icon: unread > 0 ? Icons.notifications_active_outlined : Icons.notifications_none_rounded,
+                    icon: Icons.notifications_none_rounded,
                     label: unread > 0 ? '$unread unread notifications' : 'Notifications',
                     filled: true,
                     onPressed: () => context.push(Routes.notifications),
+                    child: RingingBell(unread: unread, icon: unread > 0 ? Icons.notifications_active_outlined : Icons.notifications_none_rounded),
                   ),
                 ],
               ),

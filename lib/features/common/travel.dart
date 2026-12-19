@@ -88,8 +88,10 @@ String? travelLine(Experience e, City city, {(double, double)? from, DateTime? s
 String spoken(String line) => line.replaceFirst('~', 'about ');
 
 extension CardTravel on ExperienceCardVm {
+  /// Cards only say how far away something is, once the person shares where
+  /// they are. Stations are on the Experience screen.
   String? travelLineFrom((double, double)? from, {bool short = false}) =>
-      travelLine(experience, city, from: from, startsAt: nextSlot?.slot.startsAt, short: short);
+      from == null ? null : travelLine(experience, city, from: from, startsAt: nextSlot?.slot.startsAt, short: short);
 
   /// For cards, in the months it matters.
   String? rainLine(DateTime now) => switch (experience.rainPlan) {

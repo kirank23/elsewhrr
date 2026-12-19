@@ -288,7 +288,7 @@ class _FooterState extends State<_Footer> {
     return const Column(
       children: <Widget>[
         Skeleton(
-          child: SkeletonBox(height: DiscoverTile.photo + AppSpacing.xl, radius: AppRadii.card),
+          child: SkeletonBox(height: DiscoverTile.skeletonHeight, radius: AppRadii.card),
         ),
         SizedBox(height: AppSpacing.md),
         Text('Loading more', style: AppText.smallMuted),

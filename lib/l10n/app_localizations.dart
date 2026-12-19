@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Treks, food walks, places…'**
+  /// **'What’s the plan?'**
   String get searchHint;
 
   /// No description provided for @thisWeekend.

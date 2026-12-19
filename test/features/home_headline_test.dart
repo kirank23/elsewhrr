@@ -10,20 +10,20 @@ void main() {
   testWidgets('the home headline names today, and moves on at midnight in India', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan);
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('Go offbeat\nthis Thursday.'), findsOneWidget);
+    expect(find.text('Thursday?\nSorted.'), findsOneWidget);
 
     // 10 am to 11:59 pm: still Thursday.
     final clock = h.backend.clock as FixedClock..travel(const Duration(hours: 13, minutes: 59));
     h.backend.db.notify(<String>{'clock'});
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
-    expect(find.text('Go offbeat\nthis Thursday.'), findsOneWidget);
+    expect(find.text('Thursday?\nSorted.'), findsOneWidget);
 
     // Past midnight with nothing else happening: the timer moves it on.
     clock.travel(const Duration(minutes: 2));
     await tester.pump(const Duration(minutes: 2));
     await tester.pump();
-    expect(find.text('Go offbeat\nthis Friday.'), findsOneWidget);
+    expect(find.text('Friday?\nSorted.'), findsOneWidget);
   });
 
   testWidgets('the longest day stays on one line on a small phone with large text', (tester) async {
@@ -32,10 +32,10 @@ void main() {
     h.backend.db.notify(<String>{'clock'});
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
-    const headline = 'Go offbeat\nthis Wednesday.';
+    const headline = 'Wednesday?\nSorted.';
     final text = tester.renderObject<RenderParagraph>(find.descendant(of: find.text(headline), matching: find.byType(RichText)));
     final start = headline.indexOf('Wednesday');
-    final lines = text.getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: headline.length)).map((b) => b.top.round()).toSet();
+    final lines = text.getBoxesForSelection(TextSelection(baseOffset: start, extentOffset: 'Wednesday?'.length)).map((b) => b.top.round()).toSet();
     expect(lines, hasLength(1));
   });
 }

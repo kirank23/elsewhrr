@@ -41,7 +41,7 @@ void main() {
   Future<void> signInWithOtp(WidgetTester tester, String phone) async {
     await tester.enterText(find.byType(TextField).last, phone);
     await tester.pump();
-    await tapText(tester, 'Send via SMS');
+    await tapText(tester, 'Send via WhatsApp');
     await tester.enterText(find.byType(TextField).last, '123456');
     await settle(tester, 2);
   }
@@ -80,6 +80,14 @@ void main() {
     expect(state(SeedIds.ravi).hostId, isNotNull);
     b.db.profiles.update(SeedIds.rohan, (p) => p.copyWith(fullName: ''));
     expect(state(SeedIds.rohan).startScreen, StartScreen.profileSetup);
+  });
+
+  testWidgets('Codes go by WhatsApp only while SMS is off', (tester) async {
+    h = await AppHarness.pump(tester, size: phone);
+    await h.visit(Routes.login);
+    expect(find.text('Send via WhatsApp'), findsOneWidget);
+    expect(find.text('Send via SMS'), findsNothing);
+    expect(find.text('Continue with Google'), findsOneWidget);
   });
 
   testWidgets('Returning user goes from OTP straight to Home', (tester) async {

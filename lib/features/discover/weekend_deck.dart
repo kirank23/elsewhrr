@@ -318,6 +318,7 @@ class _Actions extends ConsumerWidget {
     required VoidCallback onTap,
     Color color = AppColors.surface,
     Color iconColor = AppColors.muted,
+    Widget? child,
   }) => Semantics(
     button: true,
     label: label,
@@ -331,7 +332,10 @@ class _Actions extends ConsumerWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox.square(dimension: 56, child: Icon(icon, color: iconColor)),
+          child: SizedBox.square(
+            dimension: 56,
+            child: Center(child: child ?? Icon(icon, color: iconColor)),
+          ),
         ),
       ),
     ),
@@ -357,10 +361,10 @@ class _Actions extends ConsumerWidget {
           ),
           const SizedBox(width: AppSpacing.lg),
           _round(
-            icon: saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            icon: Icons.favorite_rounded,
             label: saved ? 'Remove from wishlist' : 'Save to wishlist',
             color: saved ? AppColors.coral : AppColors.surface,
-            iconColor: saved ? AppColors.surface : AppColors.coral,
+            child: HeartIcon(key: ValueKey<String>(e.id), saved: saved, size: AppSizes.iconLg, idleColor: AppColors.coral, savedColor: AppColors.surface),
             onTap: () => toggleWishlist(context, ref, e.id, wasWished: saved),
           ),
         ],

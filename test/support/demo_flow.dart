@@ -45,7 +45,7 @@ Future<void> runDemoFlow(WidgetTester tester) async {
   await tapText('Log in or sign up');
   await tester.enterText(find.byType(TextField).first, SeedIds.rohanPhone.substring(3));
   await tester.pump();
-  await tapText('Send via SMS');
+  await tapText('Send via WhatsApp');
   await settle(2);
   await tester.enterText(find.byType(TextField).first, '123456');
   await settle(2);

@@ -6,9 +6,10 @@ import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
-import '../../data/repositories/experience_repository.dart';
+import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/experience_tile.dart';
 import '../common/travel.dart';
 
 /// "Matches your interests", with the sparkle.
@@ -32,7 +33,8 @@ class ReasonLine extends StatelessWidget {
   }
 }
 
-/// A listing in a "See all" list. Set [sponsoredLabel] for a paid card.
+/// A listing in a list: a wide photo with a heart and why it's here, then the
+/// title, when, stars and price. Set [sponsoredLabel] for a paid card.
 class DiscoverTile extends ConsumerWidget {
   const DiscoverTile({super.key, required this.item, this.sponsoredLabel, this.scope = 'all'});
 
@@ -42,7 +44,10 @@ class DiscoverTile extends ConsumerWidget {
   /// Keeps photo transitions apart when a listing is on a page twice.
   final String scope;
 
-  static const double photo = 96;
+  static const double photo = 184;
+
+  /// Roughly one card, for loading states.
+  static const double skeletonHeight = photo + 92;
 
   String get _meta {
     final c = item.card;
@@ -61,8 +66,9 @@ class DiscoverTile extends ConsumerWidget {
     final travel = c.travelLineFrom(ref.watch(sharedPositionProvider));
     final rain = c.rainLine(watchNow(ref));
     final scope = sponsoredLabel == null ? this.scope : 'ad';
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(e.id) ?? c.isWishlisted));
+    final card = AppCard(
+      padding: EdgeInsets.zero,
       onTap: () => context.push(Routes.experience(e.slug), extra: scope),
       semanticLabel: <String>[
         ?sponsoredLabel,
@@ -74,43 +80,19 @@ class DiscoverTile extends ConsumerWidget {
         if (e.ratingCount > 0) 'Rated ${e.ratingAvg.toStringAsFixed(1)}',
         ?item.reason,
       ].join('. '),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Stack(
-            children: <Widget>[
-              ExperienceImage(
-                url: c.coverImage,
-                categoryId: c.category.id,
-                alt: e.title,
-                width: photo,
-                height: photo,
-                heroTag: experienceHeroTag(e.id, scope),
-                borderRadius: AppRadii.mdR,
-                cacheWidth: 320,
-              ),
-              if (sponsoredLabel case final label?)
-                Positioned(
-                  left: AppSpacing.xs,
-                  right: AppSpacing.xs,
-                  top: AppSpacing.xs,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: AppRadii.pillR,
-                      border: Border.all(color: AppColors.ink, width: 1.5),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(label.toUpperCase(), style: AppText.overline.copyWith(color: AppColors.ink)),
-                    ),
-                  ),
-                ),
-            ],
+          ExperienceImage(
+            url: c.coverImage,
+            categoryId: c.category.id,
+            alt: e.title,
+            height: MediaQuery.sizeOf(context).width >= Breakpoints.compact ? photo * 1.5 : photo,
+            heroTag: experienceHeroTag(e.id, scope),
+            cacheWidth: 900,
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -119,30 +101,71 @@ class DiscoverTile extends ConsumerWidget {
                 Text(_meta, style: AppText.smallMuted),
                 if (travel != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.travel(travel)],
                 if (rain != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.rain(rain)],
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: PriceText(paise: c.pricePaise, referencePaise: c.referencePricePaise),
-                    ),
-                    if (e.ratingCount > 0) ...<Widget>[
-                      const Icon(Icons.star_rounded, size: AppSizes.iconSm, color: AppColors.sun),
-                      const SizedBox(width: AppSpacing.xxs),
-                      Text(e.ratingAvg.toStringAsFixed(1), style: AppText.caption),
-                    ],
-                  ],
-                ),
-                if (item.reason case final r?) ...<Widget>[const SizedBox(height: AppSpacing.xs), ReasonLine(r)],
+                // The pill on the photo says it's an ad, so the reason goes here.
+                if (item.reason case final r? when sponsoredLabel != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), ReasonLine(r)],
+                const SizedBox(height: AppSpacing.sm),
+                RatingPriceRow(rating: e.ratingAvg, ratingCount: e.ratingCount, paise: c.pricePaise, referencePaise: c.referencePricePaise, showCount: true),
               ],
             ),
           ),
         ],
       ),
     );
+    return Stack(
+      children: <Widget>[
+        card,
+        if (sponsoredLabel ?? item.reason case final text?)
+          Positioned(
+            left: AppSpacing.md,
+            top: AppSpacing.md,
+            right: AppSizes.tapTarget + AppSpacing.md,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _PhotoPill(text, sponsored: sponsoredLabel != null),
+                ),
+              ),
+            ),
+          ),
+        Positioned(
+          right: AppSpacing.sm,
+          top: AppSpacing.sm,
+          child: AppIconButton(
+            icon: Icons.favorite_rounded,
+            label: wished ? 'Remove from wishlist' : 'Save to wishlist',
+            filled: true,
+            onPressed: () => toggleWishlist(context, ref, e.id, wasWished: wished),
+            child: HeartIcon(key: ValueKey<String>(e.id), saved: wished),
+          ),
+        ),
+      ],
+    );
   }
 }
 
-/// Home's "Picked for you" row: photo, title, when and price, and why.
+/// White label on a photo: "Matches your interests", or "Sponsored" outlined
+/// in ink.
+class _PhotoPill extends StatelessWidget {
+  const _PhotoPill(this.text, {required this.sponsored});
+
+  final String text;
+  final bool sponsored;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+    decoration: BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.pillR, border: sponsored ? Border.all(width: 1.5) : null),
+    child: Text(
+      sponsored ? text.toUpperCase() : text,
+      style: sponsored ? AppText.overline.copyWith(color: AppColors.ink) : AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+  );
+}
+
+/// Home's "Picked for you" row: photo, title, when, why, stars and price.
 class PickedStrip extends ConsumerWidget {
   const PickedStrip({super.key, required this.items});
 
@@ -196,21 +219,11 @@ class PickedStrip extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: AppSpacing.xxs),
-            Text.rich(
-              TextSpan(
-                text: '$when · ',
-                style: AppText.smallMuted,
-                children: <InlineSpan>[
-                  TextSpan(
-                    text: Money.format(c.pricePaise),
-                    style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
-                  ),
-                  const TextSpan(text: ' $inclTaxes'),
-                ],
-              ),
-            ),
+            Text(when, style: AppText.smallMuted),
             if (travel != null) HintLine.travel(travel),
             if (item.reason case final r?) ReasonLine(r, icon: false),
+            const SizedBox(height: AppSpacing.xs),
+            RatingPriceRow(rating: e.ratingAvg, ratingCount: e.ratingCount, paise: c.pricePaise, referencePaise: c.referencePricePaise),
           ],
         ),
       ),

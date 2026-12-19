@@ -11,6 +11,7 @@ import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
 import 'package:elsewhrr/features/auth/welcome_points.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
+import 'package:elsewhrr/features/discover/city_button.dart';
 import 'package:elsewhrr/features/states/splash_screen.dart';
 import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
@@ -245,7 +246,7 @@ void main() {
   }
   // Discovery.
   for (final (name, height, location) in <(String, double, String)>[
-    ('home_full', 1960, Routes.explore),
+    ('home_full', 2560, Routes.explore),
     ('see_all', 1300, Routes.seeAll('forYou')),
     ('see_all_quest', 700, Routes.seeAll('quest', questId: SeedIds.quest('monsoon-trail'))),
   ]) {
@@ -320,6 +321,70 @@ void main() {
       ),
     );
     await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/welcome_points.png'));
+  });
+  // The city pin's hop, frame by frame: first and last must match.
+  testWidgets('city_pin frames', (tester) async {
+    tester.view
+      ..physicalSize = const Size(960, 160)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ColoredBox(
+        color: AppColors.surface,
+        child: Row(
+          textDirection: TextDirection.ltr,
+          children: <Widget>[
+            for (final t in <double>[0, 0.09, 0.25, 0.38, 0.5, 0.7, 0.85, 1])
+              SizedBox(
+                width: 120,
+                child: Center(
+                  child: Transform.scale(scale: 4, child: PinView(t: t)),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/city_pin.png'));
+  });
+  // Moving icons, frame by frame: first and last must match.
+  testWidgets('icon_motion frames', (tester) async {
+    tester.view
+      ..physicalSize = const Size(800, 700)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Widget icon(IconData i) => Icon(i, size: 22, color: AppColors.ink);
+    await tester.pumpWidget(
+      ColoredBox(
+        color: AppColors.surface,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: <Widget>[
+              for (final frame in <Widget Function(double t)>[
+                (t) => HeartView(saved: true, t: t),
+                (t) => RingingBell.frame(t, icon(Icons.notifications_none_rounded)),
+                (t) => FlickeringFlame.frame(t, size: 22),
+                (t) => TabIcon.frame(TabMotion.spin, t, icon(Icons.explore_rounded)),
+                (t) => TabIcon.frame(TabMotion.twinkle, t, icon(Icons.auto_awesome)),
+                (t) => TabIcon.frame(TabMotion.turn, t, icon(Icons.workspace_premium)),
+                (t) => TabIcon.frame(TabMotion.wave, t, icon(Icons.confirmation_number)),
+              ])
+                Row(
+                  children: <Widget>[
+                    for (final t in <double>[0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1])
+                      SizedBox.square(
+                        dimension: 100,
+                        child: Center(child: Transform.scale(scale: 2.5, child: frame(t))),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/icon_motion.png'));
   });
   // Splash with the stacked logo, before the app has loaded.
   for (final (size, name) in <(Size, String)>[(const Size(390, 844), '390x844'), (const Size(820, 1180), '820x1180')]) {

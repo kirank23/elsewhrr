@@ -167,7 +167,7 @@ class _StreakCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.local_fire_department_rounded, color: AppColors.onInk, size: 32),
+              const FlickeringFlame(color: AppColors.onInk, size: 32),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(

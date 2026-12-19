@@ -8,10 +8,10 @@ import '../widgets/widgets.dart';
 import 'routes.dart';
 
 const List<PillNavItem> _customerTabs = <PillNavItem>[
-  PillNavItem(label: 'Explore', icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded),
-  PillNavItem(label: 'Plan', icon: Icons.auto_awesome_outlined, activeIcon: Icons.auto_awesome),
-  PillNavItem(label: 'Passport', icon: Icons.workspace_premium_outlined, activeIcon: Icons.workspace_premium),
-  PillNavItem(label: 'Trips', icon: Icons.confirmation_number_outlined, activeIcon: Icons.confirmation_number),
+  PillNavItem(label: 'Explore', icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded, motion: TabMotion.spin),
+  PillNavItem(label: 'Plan', icon: Icons.auto_awesome_outlined, activeIcon: Icons.auto_awesome, motion: TabMotion.twinkle),
+  PillNavItem(label: 'Passport', icon: Icons.workspace_premium_outlined, activeIcon: Icons.workspace_premium, motion: TabMotion.turn),
+  PillNavItem(label: 'Trips', icon: Icons.confirmation_number_outlined, activeIcon: Icons.confirmation_number, motion: TabMotion.wave),
 ];
 
 const List<PillNavItem> _hostTabs = <PillNavItem>[

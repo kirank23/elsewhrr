@@ -9,7 +9,7 @@ const String inclTaxes = 'incl. taxes';
 /// Price with an optional crossed-out reference price for deals. Always says
 /// that taxes are included.
 class PriceText extends StatelessWidget {
-  const PriceText({super.key, required this.paise, this.referencePaise, this.suffix, this.style = AppText.price, this.onDark = false});
+  const PriceText({super.key, required this.paise, this.referencePaise, this.suffix, this.style = AppText.price, this.onDark = false, this.alignEnd = false});
 
   final int paise;
   final int? referencePaise;
@@ -18,6 +18,9 @@ class PriceText extends StatelessWidget {
 
   /// White text, for prices on photos and ink cards.
   final bool onDark;
+
+  /// Keeps the tax note under the right edge when it wraps.
+  final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +32,7 @@ class PriceText extends StatelessWidget {
       label: '$label, includes all taxes',
       excludeSemantics: true,
       child: Wrap(
+        alignment: alignEnd ? WrapAlignment.end : WrapAlignment.start,
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: AppSpacing.xs + 2,
         children: <Widget>[

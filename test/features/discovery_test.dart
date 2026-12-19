@@ -244,7 +244,7 @@ void main() {
       final distance = RegExp(r'^(Under 1|[\d.]+) km away · ~.+ (by train|by road|on foot)$');
       ProviderContainer scope() => ProviderScope.containerOf(tester.element(tiles.first));
       expect(scope().read(sharedPositionProvider), isNull, reason: 'never asked for by itself');
-      expect(inTiles(RegExp('^(Near .+ station|Nearest station: )')), findsNWidgets(ThisWeekend.short));
+      expect(inTiles(RegExp('station')), findsNothing, reason: 'cards leave stations to the Experience screen');
 
       await tester.tap(find.text('Use my location'));
       await settle();
@@ -422,7 +422,7 @@ void main() {
     });
 
     testWidgets('See all puts the paid card third and loads more on scroll', (tester) async {
-      final h = await AppHarness.pump(tester, userId: SeedIds.rohan);
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 1400));
       await h.visit(Routes.seeAll('forYou'));
       await tester.pump(const Duration(seconds: 2));
       final tiles = tester.widgetList<DiscoverTile>(find.byType(DiscoverTile, skipOffstage: false)).toList();

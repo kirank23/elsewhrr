@@ -3,6 +3,10 @@ import '../enums/enums.dart';
 
 enum OtpChannel { whatsapp, sms }
 
+/// Codes go by WhatsApp only for now. Turn on to offer "Send via SMS" on Login
+/// and to resend codes by SMS.
+const bool smsCodesEnabled = false;
+
 enum SocialProvider { google, apple }
 
 /// The first screen to show, as `my_session_state()` names it.

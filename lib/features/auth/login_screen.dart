@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
@@ -123,16 +124,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onPressed: _busy ? null : () => _send(OtpChannel.whatsapp),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Padding(
-                      padding: _buttonInset,
-                      child: AppButton.secondary(
-                        label: l.continueWithSms,
-                        size: AppButtonSize.small,
-                        loading: _sending == OtpChannel.sms,
-                        onPressed: _busy ? null : () => _send(OtpChannel.sms),
+                    if (smsCodesEnabled) ...<Widget>[
+                      const SizedBox(height: AppSpacing.md),
+                      Padding(
+                        padding: _buttonInset,
+                        child: AppButton.secondary(
+                          label: l.continueWithSms,
+                          size: AppButtonSize.small,
+                          loading: _sending == OtpChannel.sms,
+                          onPressed: _busy ? null : () => _send(OtpChannel.sms),
+                        ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: AppSpacing.xxl),
                     const Row(
                       children: <Widget>[
@@ -149,6 +152,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: _buttonInset,
                       child: AppButton.secondary(
                         label: 'Continue with Google',
+                        leading: SvgPicture.asset('assets/brand/google-g.svg', width: AppSizes.iconMd, height: AppSizes.iconMd),
                         size: AppButtonSize.small,
                         loading: _social == SocialProvider.google,
                         onPressed: _busy ? null : () => _signIn(SocialProvider.google),

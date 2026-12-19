@@ -1,3 +1,4 @@
+export 'animated_icons.dart';
 export 'app_button.dart';
 export 'app_card.dart';
 export 'app_chip.dart';
@@ -24,6 +25,7 @@ export 'pressable.dart';
 export 'price_text.dart';
 export 'progress_bar.dart';
 export 'qr_card.dart';
+export 'rating_price_row.dart';
 export 'rating_stars.dart';
 export 'rows.dart';
 export 'search_field.dart';

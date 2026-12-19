@@ -19,6 +19,7 @@ import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/gamification_providers.dart';
 import '../common/travel.dart';
+import 'city_button.dart';
 import 'discover_tile.dart';
 import 'see_all_screen.dart';
 import 'this_weekend.dart';
@@ -95,34 +96,7 @@ class _HomeHeader extends ConsumerWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    button: canChangeCity,
-                    label: 'City: ${city?.name ?? 'choose'}${canChangeCity ? '. Change city' : ''}',
-                    excludeSemantics: true,
-                    child: Material(
-                      color: AppColors.surface.withValues(alpha: 0.85),
-                      borderRadius: AppRadii.pillR,
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: canChangeCity ? () => showCityPicker(context, ref) : null,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Flexible(
-                                  child: Text(city?.name ?? 'Choose city', style: AppText.chip, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                ),
-                                if (canChangeCity) const Icon(Icons.keyboard_arrow_down_rounded, size: AppSizes.iconMd, color: AppColors.ink),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: CityButton(city: city?.name, onTap: canChangeCity ? () => showCityPicker(context, ref) : null),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -135,7 +109,7 @@ class _HomeHeader extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           _Headline(day: day),
           const SizedBox(height: AppSpacing.sm),
-          const Text('See what’s open, or swipe for ideas.', style: AppText.body),
+          const Text('Things to do today, tomorrow or this weekend.', style: AppText.body),
           const SizedBox(height: AppSpacing.md),
           SearchField(hint: l.searchHint, readOnly: true, onTap: () => context.push(Routes.search())),
         ],
@@ -144,7 +118,7 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-/// "Go offbeat this Thursday." Shrinks only when the day's name is wider than
+/// "Thursday? Sorted." Shrinks only when the day's name is wider than
 /// the screen (Wednesday on a small phone with large text), so it never breaks
 /// mid-word.
 class _Headline extends StatelessWidget {
@@ -158,7 +132,7 @@ class _Headline extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final word = TextPainter(
-          text: TextSpan(text: '$day.', style: DefaultTextStyle.of(context).style.merge(style)),
+          text: TextSpan(text: '$day?', style: DefaultTextStyle.of(context).style.merge(style)),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout();
@@ -167,8 +141,7 @@ class _Headline extends StatelessWidget {
         // A pixel to spare for rounding.
         final fit = width < c.maxWidth ? 1.0 : (c.maxWidth - 1) / width;
         return HighlightText(
-          'Go offbeat\nthis $day.',
-          highlight: 'offbeat',
+          '$day?\nSorted.',
           style: style.copyWith(fontSize: 38 * fit, letterSpacing: -0.76 * fit),
         );
       },
@@ -202,7 +175,7 @@ class _StreakPill extends StatelessWidget {
               decoration: const BoxDecoration(color: AppColors.ink, borderRadius: AppRadii.pillR),
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.local_fire_department_rounded, size: AppSizes.iconSm, color: AppColors.sun),
+                  const FlickeringFlame(),
                   const SizedBox(width: AppSpacing.xs),
                   Text(
                     // Short when large text leaves no room for the word.
@@ -236,6 +209,7 @@ class _Bell extends StatelessWidget {
           icon: Icons.notifications_none_rounded,
           label: unread > 0 ? '$label, $unread unread' : label,
           onPressed: () => context.push(Routes.notifications),
+          child: RingingBell(unread: unread),
         ),
         if (unread > 0)
           Positioned(

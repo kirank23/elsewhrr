@@ -91,7 +91,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   Future<void> _resend() async {
     setState(() => _resending = true);
-    final r = await ref.read(authRepositoryProvider).sendOtp(_phone, OtpChannel.sms);
+    final r = await ref.read(authRepositoryProvider).sendOtp(_phone, smsCodesEnabled ? OtpChannel.sms : OtpChannel.whatsapp);
     if (!mounted) return;
     setState(() => _resending = false);
     r.fold((c) {
@@ -100,7 +100,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         _locked = false;
         _error = null;
       });
-      Toast.show(context, 'New code sent by SMS', kind: ToastKind.success);
+      Toast.show(context, smsCodesEnabled ? 'New code sent by SMS' : 'New code sent on WhatsApp', kind: ToastKind.success);
     }, (f) => setState(() => _error = f.message));
   }
 

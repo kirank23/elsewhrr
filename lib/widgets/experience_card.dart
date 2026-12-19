@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/extensions/datetime_x.dart';
 import '../data/models/views/view_models.dart';
 import '../theme/theme.dart';
+import 'animated_icons.dart';
 import 'app_button.dart';
 import 'experience_image.dart';
-import 'price_text.dart';
-import 'rating_stars.dart';
+import 'rating_price_row.dart';
 import 'sticker.dart';
 
 /// Hero tag shared by the card image and the details gallery.
@@ -57,11 +57,11 @@ class ExperienceCard extends StatelessWidget {
   }
 
   Widget _heart() => AppIconButton(
-    icon: vm.isWishlisted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-    color: vm.isWishlisted ? AppColors.danger : AppColors.ink,
+    icon: Icons.favorite_rounded,
     label: vm.isWishlisted ? 'Remove from wishlist' : 'Save to wishlist',
     filled: !compact,
     onPressed: onWishlist,
+    child: HeartIcon(key: ValueKey<String>(vm.experience.id), saved: vm.isWishlisted),
   );
 
   /// Tall photo card. Fills a bounded height, else keeps 3:4.
@@ -118,18 +118,7 @@ class ExperienceCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise, onDark: true),
-                      ),
-                      if (e.ratingCount > 0) ...<Widget>[
-                        const Icon(Icons.star_rounded, size: AppSizes.iconSm, color: AppColors.sun),
-                        const SizedBox(width: AppSpacing.xxs),
-                        Text(e.ratingAvg.toStringAsFixed(1), style: AppText.caption.copyWith(color: AppColors.onInk)),
-                      ],
-                    ],
-                  ),
+                  RatingPriceRow(rating: e.ratingAvg, ratingCount: e.ratingCount, paise: vm.pricePaise, referencePaise: vm.referencePricePaise, onDark: true),
                 ],
               ),
             ),
@@ -216,14 +205,7 @@ class ExperienceCard extends StatelessWidget {
                           Text(_when, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
                           if (travel case final t?) Text(t, style: AppText.smallMuted),
                           const SizedBox(height: AppSpacing.xs),
-                          Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: PriceText(paise: vm.pricePaise, referencePaise: vm.referencePricePaise),
-                              ),
-                              if (e.ratingCount > 0) RatingStars(rating: e.ratingAvg, size: 12),
-                            ],
-                          ),
+                          RatingPriceRow(rating: e.ratingAvg, ratingCount: e.ratingCount, paise: vm.pricePaise, referencePaise: vm.referencePricePaise),
                         ],
                       ),
                     ),
