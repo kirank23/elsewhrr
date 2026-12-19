@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'core/asset_catalog.dart';
 import 'core/clock.dart';
+import 'core/sounds.dart';
 import 'data/mock/mock_backend.dart';
 import 'data/mock/mock_store.dart';
 import 'data/mock/session_store.dart';
@@ -32,6 +33,8 @@ Future<void> main() async {
       final intro = Completer<void>();
       runApp(SplashApp(onIntroDone: intro.complete));
       await Future.wait(<Future<void>>[AssetCatalog.load(), intro.future.timeout(const Duration(seconds: 3), onTimeout: () {})]);
+
+      Sounds.output = DeviceSounds().call;
 
       // Demo time travel shifts this clock; everything reads "now" from it.
       final clock = DemoClock();

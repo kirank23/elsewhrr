@@ -10,6 +10,7 @@ import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
 import 'package:elsewhrr/features/auth/welcome_points.dart';
+import 'package:elsewhrr/features/auth/welcome_scenes.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
 import 'package:elsewhrr/features/discover/city_button.dart';
 import 'package:elsewhrr/features/states/splash_screen.dart';
@@ -290,6 +291,36 @@ void main() {
     'welcome_full @ 390',
     (tester) => capture(tester, GoldenScreen('welcome_full', null, (_) => Routes.welcome), const Size(390, 1040), 1, 'welcome_full_390'),
   );
+  // The moving pictures on Welcome, frame by frame: first and last must match.
+  testWidgets('welcome_scenes frames', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1230, 896)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ColoredBox(
+        color: AppColors.bg,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: <Widget>[
+              for (final scene in WelcomeScene.values)
+                Row(
+                  children: <Widget>[
+                    for (final t in <double>[0, 0.06, 0.2, 0.45, 0.7, 1])
+                      Padding(
+                        padding: const EdgeInsets.all(5),
+                        child: CustomPaint(size: const Size(195, 214), painter: ScenePainter(scene, AlwaysStoppedAnimation<double>(t))),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/welcome_scenes.png'));
+  });
   // The welcome illustrations, frame by frame: first and last must match.
   testWidgets('welcome_points frames', (tester) async {
     tester.view
@@ -350,7 +381,7 @@ void main() {
   // Moving icons, frame by frame: first and last must match.
   testWidgets('icon_motion frames', (tester) async {
     tester.view
-      ..physicalSize = const Size(800, 700)
+      ..physicalSize = const Size(800, 1000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     Widget icon(IconData i) => Icon(i, size: 22, color: AppColors.ink);
@@ -362,7 +393,10 @@ void main() {
           child: Column(
             children: <Widget>[
               for (final frame in <Widget Function(double t)>[
+                (t) => HeartView(saved: false, idle: t),
                 (t) => HeartView(saved: true, t: t),
+                (t) => RingingBell.frame(t, const Icon(Icons.notifications_none_rounded, size: 22, color: AppColors.ink), loud: true),
+                (t) => HeartPopView(t: t, size: 26),
                 (t) => RingingBell.frame(t, icon(Icons.notifications_none_rounded)),
                 (t) => FlickeringFlame.frame(t, size: 22),
                 (t) => TabIcon.frame(TabMotion.spin, t, icon(Icons.explore_rounded)),
@@ -386,6 +420,59 @@ void main() {
     );
     await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/icon_motion.png'));
   });
+  // The swipe deck: at rest, then mid-drag each way.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 1000), 1, '390'), (const Size(320, 1060), 1.3, '320_x1.3')]) {
+    testWidgets('swipe_deck @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      await h.visit(Routes.explore);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.text('Swipe'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_deck_$name.png'));
+      for (final (dx, way) in <(double, String)>[(130, 'save'), (-130, 'skip')]) {
+        final g = await tester.startGesture(Offset(size.width / 2, 600));
+        for (var i = 0; i < 10; i++) {
+          await g.moveBy(Offset(dx / 10, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_deck_${way}_$name.png'));
+        await g.cancel();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+  // The date and price sheets behind Home's chips.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    for (final chip in <String>['Date', 'Price']) {
+      testWidgets('home_filter ${chip.toLowerCase()} @ $name', (tester) async {
+        final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+        await h.visit(Routes.explore);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.ensureVisible(find.text(chip));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text(chip));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/home_filter_${chip.toLowerCase()}_$name.png'));
+      });
+    }
+  }
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    testWidgets('category_picker @ $name', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      await h.visit(Routes.explore);
+      await tester.tap(find.bySemanticsLabel('Categories'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/category_picker_$name.png'));
+    });
+  }
   // Splash with the stacked logo, before the app has loaded.
   for (final (size, name) in <(Size, String)>[(const Size(390, 844), '390x844'), (const Size(820, 1180), '820x1180')]) {
     testWidgets('splash @ $name', (tester) async {

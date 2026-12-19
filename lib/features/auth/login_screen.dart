@@ -84,7 +84,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (!didPop) context.go(Routes.welcome);
       },
       child: AppScaffold(
-        topBar: const TopBar(fallbackRoute: Routes.welcome),
+        topBar: const TopBar(title: 'Log in or sign up', plain: true, fallbackRoute: Routes.welcome),
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xxl),
           child: ContentWidth(
@@ -95,7 +95,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const HighlightText('Log in or sign up', highlight: 'sign up'),
+                    const HighlightText('Welcome to Elsewhrr', highlight: 'Elsewhrr'),
                     const SizedBox(height: AppSpacing.sm),
                     if (widget.reason case final reason?) ...<Widget>[Text(reason.prompt, style: AppText.title), const SizedBox(height: AppSpacing.xs)],
                     const Text('We’ll send a 6-digit code to your phone.', style: AppText.bodyMuted),

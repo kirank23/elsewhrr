@@ -181,7 +181,9 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
           SliverToBoxAdapter(
             child: ChipRow(
               children: <Widget>[
-                for (final e in _sorts.entries) AppChip(label: e.value, selected: _sort == e.key, onTap: () => _pickSort(e.key)),
+                for (final e in _sorts.entries)
+                  if (e.key != DiscoverSort.nearest || ref.watch(distancesEnabledProvider))
+                    AppChip(label: e.value, selected: _sort == e.key, onTap: () => _pickSort(e.key)),
                 AppChip(label: filters == 0 ? 'Filters' : 'Filters · $filters', icon: Icons.tune_rounded, selected: filters > 0, onTap: _openFilters),
               ],
             ),

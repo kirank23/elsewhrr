@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
-import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
-import '../../domain/discovery/mood.dart';
+import '../../domain/discovery/quick_filter.dart';
 import '../../domain/discovery/ranking.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/travel.dart';
 import 'discover_tile.dart';
+import 'home_filters.dart';
 import 'see_all_screen.dart';
 import 'weekend_deck.dart';
 
@@ -30,7 +31,7 @@ class WeekendViewChoice extends Notifier<WeekendView> {
 }
 
 /// What the list shows: one day, or the whole weekend.
-enum _Day { weekend, today, tomorrow }
+enum _Day { weekend, today, tomorrow, picked }
 
 /// The top of Home: what's open soon, as a list with quick filters or as cards
 /// to swipe.
@@ -51,17 +52,70 @@ class ThisWeekend extends ConsumerStatefulWidget {
 
 class _ThisWeekendState extends ConsumerState<ThisWeekend> {
   _Day _day = _Day.weekend;
-  bool _cheap = false;
+
+  /// The day from the calendar, for [_Day.picked].
+  DateTime? _date;
+  PriceRange _price = anyPrice;
+  Set<QuickFilter> _quick = const <QuickFilter>{};
+  bool _offers = false;
   bool _near = false;
   bool _all = false;
   bool _locating = false;
 
-  bool get _filtered => _day != _Day.weekend || _cheap || _near;
+  static const PriceRange _under = (min: null, max: 100000);
+
+  /// Anything besides the day.
+  bool get _narrowed => _price != anyPrice || _quick.isNotEmpty || _offers || _near;
+  bool get _filtered => _day != _Day.weekend || _narrowed;
 
   void _pickDay(_Day d) => setState(() {
     _day = _day == d ? _Day.weekend : d;
     _all = false;
   });
+
+  void _set(VoidCallback change) => setState(() {
+    change();
+    _all = false;
+  });
+
+  void _toggleQuick(QuickFilter f) => _set(() {
+    _quick = _quick.contains(f) ? (<QuickFilter>{..._quick}..remove(f)) : (<QuickFilter>{..._quick, f}..remove(f.opposite));
+  });
+
+  DateTime _today() => (ref.read(nowProvider).value ?? ref.read(clockProvider).now()).istDate;
+
+  Future<void> _openDates() async {
+    final t = _today();
+    final today = DateTime(t.year, t.month, t.day);
+    final r = await showDateSheet(
+      context,
+      today: today,
+      selected: switch (_day) {
+        _Day.today => today,
+        _Day.tomorrow => DateUtils.addDaysToDate(today, 1),
+        _Day.picked => _date,
+        _Day.weekend => null,
+      },
+    );
+    if (r == null || !mounted) return;
+    _set(() {
+      _date = r.date;
+      _day = switch (r.date) {
+        null => _Day.weekend,
+        final d when DateUtils.isSameDay(d, today) => _Day.today,
+        final d when DateUtils.isSameDay(d, DateUtils.addDaysToDate(today, 1)) => _Day.tomorrow,
+        _ => _Day.picked,
+      };
+    });
+  }
+
+  Future<void> _openPrice() async {
+    final r = await showPriceSheet(context, _price);
+    if (r != null && mounted) _set(() => _price = r);
+  }
+
+  /// "Sat 26 Dec".
+  String get _dateText => DateFormat('EEE d MMM', 'en_US').format(_date!);
 
   /// The only place Home asks where you are.
   Future<void> _toggleNear() async {
@@ -80,9 +134,15 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
   }
 
   DiscoverRequest _request(DateTime now) {
-    var filters = ExperienceQuery(maxPricePaise: _cheap ? Mood.budgetPaise - 1 : null);
+    var filters = ExperienceQuery(minPricePaise: _price.min, maxPricePaise: _price.max, quick: _quick, dealsOnly: _offers);
     if (_day != _Day.weekend) {
-      final from = startOfIstDay(now).add(Duration(days: _day == _Day.today ? 0 : 1));
+      final t = now.istDate;
+      final days = switch (_day) {
+        _Day.today || _Day.weekend => 0,
+        _Day.tomorrow => 1,
+        _Day.picked => DateTime.utc(_date!.year, _date!.month, _date!.day).difference(t).inDays,
+      };
+      final from = startOfIstDay(now).add(Duration(days: days));
       filters = filters.copyWith(from: () => from, to: () => from.add(const Duration(days: 1)));
     }
     return DiscoverRequest(
@@ -105,6 +165,7 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
             _Day.weekend => 'This weekend',
             _Day.today => 'Today',
             _Day.tomorrow => 'Tomorrow',
+            _Day.picked => _dateText,
           };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -142,19 +203,25 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
         children: <Widget>[
           AppChip(label: 'Today', selected: _day == _Day.today, onTap: () => _pickDay(_Day.today)),
           AppChip(label: 'Tomorrow', selected: _day == _Day.tomorrow, onTap: () => _pickDay(_Day.tomorrow)),
+          AppChip(label: _day == _Day.picked ? _dateText : 'Date', icon: Icons.calendar_today_rounded, selected: _day == _Day.picked, onTap: _openDates),
           AppChip(
-            label: 'Under ${Money.format(Mood.budgetPaise)}',
-            selected: _cheap,
-            onTap: () => setState(() {
-              _cheap = !_cheap;
-              _all = false;
-            }),
+            label: _price == anyPrice || _price == _under ? 'Price' : priceRangeText(_price),
+            icon: Icons.tune_rounded,
+            selected: _price != anyPrice && _price != _under,
+            onTap: _openPrice,
           ),
-          AppChip(label: _locating ? 'Finding you' : 'Near me', icon: Icons.near_me_outlined, selected: _near, onTap: _toggleNear),
+          if (ref.watch(distancesEnabledProvider))
+            AppChip(label: _locating ? 'Finding you' : 'Near me', icon: Icons.near_me_outlined, selected: _near, onTap: _toggleNear),
+          AppChip(label: 'Offers', icon: Icons.local_offer_rounded, selected: _offers, onTap: () => _set(() => _offers = !_offers)),
+          for (final f in QuickFilter.values) ...<Widget>[
+            if (f == QuickFilter.trending)
+              AppChip(label: priceRangeText(_under), selected: _price == _under, onTap: () => _set(() => _price = _price == _under ? anyPrice : _under)),
+            AppChip(label: f.label, selected: _quick.contains(f), onTap: () => _toggleQuick(f)),
+          ],
         ],
       ),
-      const Padding(padding: AppSpacing.pageInsets, child: LocationRow()),
-      const SizedBox(height: AppSpacing.xs),
+      if (ref.watch(distancesEnabledProvider)) const Padding(padding: AppSpacing.pageInsets, child: LocationRow()),
+      const SizedBox(height: AppSpacing.md),
       Padding(
         padding: AppSpacing.pageInsets,
         child: AsyncView<DiscoverList>(
@@ -211,18 +278,21 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
       _Day.weekend => 'this weekend',
       _Day.today => 'today',
       _Day.tomorrow => 'tomorrow',
+      _Day.picked => 'on $_dateText',
     };
-    final what = <String>[if (_cheap) 'under ${Money.format(Mood.budgetPaise)}', if (_near) 'near you', when].join(' ');
     return EmptyState(
       compact: true,
       icon: Icons.event_busy_rounded,
-      title: 'Nothing open $what',
+      title: _narrowed ? 'No matches $when' : 'Nothing open $when',
       message: _filtered ? 'Take a filter off, or see what’s on next.' : 'Seats go fast. See what’s on next instead.',
       actionLabel: _filtered ? 'Clear filters' : 'Browse all',
       onAction: _filtered
           ? () => setState(() {
               _day = _Day.weekend;
-              _cheap = false;
+              _date = null;
+              _price = anyPrice;
+              _quick = const <QuickFilter>{};
+              _offers = false;
               _near = false;
               _all = false;
             })

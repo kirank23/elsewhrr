@@ -19,8 +19,10 @@ import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/gamification_providers.dart';
 import '../common/travel.dart';
+import 'category_picker.dart';
 import 'city_button.dart';
 import 'discover_tile.dart';
+import 'offers_strip.dart';
 import 'see_all_screen.dart';
 import 'this_weekend.dart';
 import 'your_trip_card.dart';
@@ -109,9 +111,17 @@ class _HomeHeader extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           _Headline(day: day),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Things to do today, tomorrow or this weekend.', style: AppText.body),
+          const Text('Your sofa can wait.', style: AppText.body),
           const SizedBox(height: AppSpacing.md),
-          SearchField(hint: l.searchHint, readOnly: true, onTap: () => context.push(Routes.search())),
+          SearchField(
+            hint: l.searchHint,
+            readOnly: true,
+            onTap: () => context.push(Routes.search()),
+            trailing: Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: AppIconButton(icon: Icons.grid_view_rounded, label: 'Categories', onPressed: () => showCategoryPicker(context)),
+            ),
+          ),
         ],
       ),
     );
@@ -204,13 +214,7 @@ class _Bell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: <Widget>[
-        AppIconButton(
-          filled: true,
-          icon: Icons.notifications_none_rounded,
-          label: unread > 0 ? '$label, $unread unread' : label,
-          onPressed: () => context.push(Routes.notifications),
-          child: RingingBell(unread: unread),
-        ),
+        BellButton(label: unread > 0 ? '$label, $unread unread' : label, unread: unread, onOpen: () => context.push(Routes.notifications)),
         if (unread > 0)
           Positioned(
             top: 9,
@@ -317,7 +321,6 @@ class _HomeBody extends ConsumerWidget {
     final above = <String>{for (final w in feed.weekend.take(ThisWeekend.short)) w.card.experience.id};
     final picked = feed.picked.where((i) => !above.contains(i.card.experience.id)).toList();
     final cards = <Widget>[
-      if (feed.bestDealPercent case final p?) _DealsCard(percent: p),
       if (feed.mystery case final m?) _MysteryCard(vm: m),
       if (feed.activeQuest case final q?) _QuestCard(vm: q, count: feed.questCount),
       if (feed.wrapped case final w? when gameOn(ref, LaterGame.wrapped)) _WrappedCard(vm: w),
@@ -327,6 +330,7 @@ class _HomeBody extends ConsumerWidget {
       children: <Widget>[
         const SizedBox(height: AppSpacing.lg),
         ThisWeekend(key: ValueKey<String>(feed.city.id), city: feed.city, cards: feed.weekend),
+        OffersStrip(bestDealPercent: feed.bestDealPercent),
         if (picked.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.xxl),
           SectionHeader(
@@ -343,34 +347,6 @@ class _HomeBody extends ConsumerWidget {
             child: c,
           ),
       ],
-    );
-  }
-}
-
-class _DealsCard extends StatelessWidget {
-  const _DealsCard({required this.percent});
-
-  final int percent;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = 'Up to $percent% off';
-    const line = 'Tonight, tomorrow and this weekend';
-    return AppCard(
-      onTap: () => context.push(Routes.deals),
-      semanticLabel: 'Last-minute deals. $title. $line.',
-      child: _RowCardBody(
-        icon: Icons.local_offer_rounded,
-        iconColor: AppColors.ink,
-        tile: AppColors.sunLight,
-        overline: 'LAST-MINUTE DEALS',
-        overlineColor: AppColors.muted,
-        title: title,
-        titleColor: AppColors.ink,
-        line: line,
-        lineColor: AppColors.muted,
-        chevron: AppColors.ink,
-      ),
     );
   }
 }
@@ -423,7 +399,7 @@ class _MysteryCard extends StatelessWidget {
         ? 'New dates soon'
         : vm.bookingCode != null
         ? slot.slot.startsAt.dayTime
-        : '${Money.format(vm.card.pricePaise)} $inclTaxes · $left ${left == 1 ? 'spot' : 'spots'} left · ${slot.slot.startsAt.dayMonth}';
+        : '${Money.format(vm.card.pricePaise)} · $left ${left == 1 ? 'spot' : 'spots'} left · ${slot.slot.startsAt.dayMonth}';
     return AppCard(
       color: AppColors.ink,
       onTap: () => context.push(Routes.mystery),

@@ -5,6 +5,7 @@ import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../core/validators.dart';
+import '../../../domain/discovery/quick_filter.dart';
 import '../../../domain/discovery/ranking.dart';
 import '../../../domain/discovery/wrapped_window.dart';
 import '../../../domain/gamification/level_rules.dart';
@@ -371,6 +372,17 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     );
   }
 
+  /// The most booked in the last 30 days. Empty unless [q] asks for them.
+  Set<String> _trending(ExperienceQuery q, String? cityId, [Map<String, ListingSignals>? signals]) {
+    if (!q.quick.contains(QuickFilter.trending)) return const <String>{};
+    final all = signals ?? _signals(null);
+    final booked = <ListingSignals>[
+      for (final e in backend.visibleExperiences(cityId: cityId))
+        if (all[e.id] case final s? when s.bookings30d > 0) s,
+    ]..sort((a, b) => b.bookings30d != a.bookings30d ? b.bookings30d.compareTo(a.bookings30d) : a.id.compareTo(b.id));
+    return <String>{for (final s in booked.take(QuickFilter.trendingCount)) s.id};
+  }
+
   Map<String, ListingSignals> _signals((double, double)? position) {
     final monthAgo = now.subtract(const Duration(days: 30));
     final soon = now.add(const Duration(days: 14));
@@ -427,6 +439,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
             if (!q.completedIds.contains(e.id)) e.id,
     };
     final (wkFrom, wkTo) = _nearWeekend();
+    final trending = _trending(r.filters, r.cityId, signals);
 
     final cards = <String, ExperienceCardVm>{};
     for (final e in backend.visibleExperiences(cityId: r.cityId)) {
@@ -442,7 +455,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
         final to = f.to == null || f.to!.isAfter(wkTo) ? wkTo : f.to!;
         f = f.copyWith(from: () => from, to: () => to);
       }
-      final card = _match(e, f, wl, friends);
+      final card = _match(e, f, wl, friends, trending: trending);
       if (card != null) cards[e.id] = card;
     }
 
@@ -566,11 +579,23 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
   }
 
   /// The card with the session that fits [q], or null when [e] doesn't match.
-  ExperienceCardVm? _match(Experience e, ExperienceQuery q, Set<String> wl, Set<String> friends) {
+  ExperienceCardVm? _match(Experience e, ExperienceQuery q, Set<String> wl, Set<String> friends, {Set<String> trending = const <String>{}}) {
     if (q.categoryIds.isNotEmpty && !q.categoryIds.contains(e.categoryId)) return null;
     if (q.difficulties.isNotEmpty && !q.difficulties.contains(e.difficulty)) return null;
     if (q.beginnerOnly && !e.beginnerFriendly) return null;
     if (q.soloOnly && !e.goodForSolo) return null;
+    for (final f in q.quick) {
+      final fits = f.matches(
+        categoryId: e.categoryId,
+        tags: e.tags,
+        maxGroupSize: e.maxGroupSize,
+        minAge: e.minAge,
+        isEasy: e.difficulty == DifficultyLevel.easy,
+        beginnerFriendly: e.beginnerFriendly,
+        isTrending: trending.contains(e.id),
+      );
+      if (!fits) return null;
+    }
     // Where the mystery meets stays secret, so no place filter may find it.
     if (e.isMystery && (q.nearStation || q.neighbourhoodIds.isNotEmpty)) return null;
     if (q.neighbourhoodIds.isNotEmpty && !q.neighbourhoodIds.contains(e.neighbourhoodId)) return null;
@@ -585,6 +610,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     final slot = _firstOpenIn(e.id, q.from ?? now, q.to ?? now.add(const Duration(days: 60)), dealOnly: q.dealsOnly);
     if ((q.from != null || q.to != null || q.dealsOnly) && slot == null) return null;
     final card = _card(e, slot: slot, wishlist: wl, friends: friends);
+    if (q.minPricePaise != null && card.pricePaise < q.minPricePaise!) return null;
     return q.maxPricePaise != null && card.pricePaise > q.maxPricePaise! ? null : card;
   }
 
@@ -592,7 +618,8 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
   Future<AppResult<List<ExperienceCardVm>>> search(ExperienceQuery q) => run(() {
     final wl = backend.wishlistIds();
     final friends = _friendIds();
-    final out = <ExperienceCardVm>[for (final e in backend.visibleExperiences(cityId: q.cityId)) ?_match(e, q, wl, friends)];
+    final trending = _trending(q, q.cityId);
+    final out = <ExperienceCardVm>[for (final e in backend.visibleExperiences(cityId: q.cityId)) ?_match(e, q, wl, friends, trending: trending)];
     int soon(ExperienceCardVm c) => c.nextSlot?.slot.startsAt.millisecondsSinceEpoch ?? 1 << 52;
     switch (q.sort) {
       case ExperienceSort.recommended:

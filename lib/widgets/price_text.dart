@@ -6,10 +6,22 @@ import '../theme/theme.dart';
 /// Shown beside prices that a guest pays.
 const String inclTaxes = 'incl. taxes';
 
-/// Price with an optional crossed-out reference price for deals. Always says
-/// that taxes are included.
+/// On cards: other dates can cost more.
+const String onwards = 'onwards';
+
+/// Price with an optional crossed-out reference price for deals. Says that
+/// taxes are included, unless a card's [note] replaces that.
 class PriceText extends StatelessWidget {
-  const PriceText({super.key, required this.paise, this.referencePaise, this.suffix, this.style = AppText.price, this.onDark = false, this.alignEnd = false});
+  const PriceText({
+    super.key,
+    required this.paise,
+    this.referencePaise,
+    this.suffix,
+    this.style = AppText.price,
+    this.onDark = false,
+    this.alignEnd = false,
+    this.note = inclTaxes,
+  });
 
   final int paise;
   final int? referencePaise;
@@ -19,7 +31,10 @@ class PriceText extends StatelessWidget {
   /// White text, for prices on photos and ink cards.
   final bool onDark;
 
-  /// Keeps the tax note under the right edge when it wraps.
+  /// Small text after the price.
+  final String note;
+
+  /// Keeps the note under the right edge when it wraps.
   final bool alignEnd;
 
   @override
@@ -29,7 +44,7 @@ class PriceText extends StatelessWidget {
         ? '${Money.format(paise)}, was ${Money.format(referencePaise!)}${suffix == null ? '' : ' $suffix'}'
         : '${Money.format(paise)}${suffix == null ? '' : ' $suffix'}';
     return Semantics(
-      label: '$label, includes all taxes',
+      label: note == inclTaxes ? '$label, includes all taxes' : '$label $note',
       excludeSemantics: true,
       child: Wrap(
         alignment: alignEnd ? WrapAlignment.end : WrapAlignment.start,
@@ -60,7 +75,7 @@ class PriceText extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          Text(inclTaxes, style: AppText.caption.copyWith(color: onDark ? AppColors.onInk : null)),
+          Text(note, style: AppText.caption.copyWith(color: onDark ? AppColors.onInk : null)),
         ],
       ),
     );

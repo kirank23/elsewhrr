@@ -41,7 +41,7 @@ class RatingPriceRow extends StatelessWidget {
         Expanded(
           child: Align(
             alignment: Alignment.centerRight,
-            child: PriceText(paise: paise, referencePaise: referencePaise, onDark: onDark, alignEnd: true),
+            child: PriceText(paise: paise, referencePaise: referencePaise, onDark: onDark, alignEnd: true, note: onwards),
           ),
         ),
       ],

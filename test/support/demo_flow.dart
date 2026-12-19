@@ -42,7 +42,7 @@ Future<void> runDemoFlow(WidgetTester tester) async {
 
   // 1. Login with OTP 123456.
   await settle();
-  await tapText('Log in or sign up');
+  await tapText('Get started');
   await tester.enterText(find.byType(TextField).first, SeedIds.rohanPhone.substring(3));
   await tester.pump();
   await tapText('Send via WhatsApp');

@@ -259,7 +259,7 @@ class _InfoColumn extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             Semantics(label: spoken(travel), excludeSemantics: true, child: HintLine.travel(travel)),
           ],
-          if (travel != null && from == null)
+          if (travel != null && from == null && ref.watch(distancesEnabledProvider))
             InkWell(
               onTap: () => shareLocation(context, ref),
               child: ConstrainedBox(

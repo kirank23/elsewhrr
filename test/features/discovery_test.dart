@@ -2,6 +2,8 @@ import 'package:elsewhrr/app/routes.dart';
 import 'package:elsewhrr/core/clock.dart';
 import 'package:elsewhrr/core/extensions/datetime_x.dart';
 import 'package:elsewhrr/core/result.dart';
+import 'package:elsewhrr/core/sounds.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
 import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
@@ -10,6 +12,7 @@ import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/models/models.dart';
 import 'package:elsewhrr/data/repositories/experience_repository.dart';
 import 'package:elsewhrr/domain/discovery/mood.dart';
+import 'package:elsewhrr/domain/discovery/quick_filter.dart';
 import 'package:elsewhrr/domain/discovery/rain_plan.dart';
 import 'package:elsewhrr/domain/discovery/ranking.dart';
 import 'package:elsewhrr/domain/discovery/wrapped_window.dart';
@@ -217,11 +220,97 @@ void main() {
       await settle();
       expect(find.text('This weekend'), findsOneWidget, reason: 'a second tap takes the filter off');
 
-      await tap('Under ₹500');
-      expect(shown(), isNotEmpty);
-      expect(shown().every((i) => i.card.pricePaise < Mood.budgetPaise), isTrue);
-      await tap('Under ₹500');
+      // Every quick filter finds something this weekend.
+      bool fits(QuickFilter f, DiscoverItem i) {
+        final e = i.card.experience;
+        return f.matches(
+          categoryId: e.categoryId,
+          tags: e.tags,
+          maxGroupSize: e.maxGroupSize,
+          minAge: e.minAge,
+          isEasy: e.difficulty == DifficultyLevel.easy,
+          beginnerFriendly: e.beginnerFriendly,
+          isTrending: true,
+        );
+      }
 
+      for (final f in QuickFilter.values) {
+        await tap(f.label);
+        expect(shown(), isNotEmpty, reason: f.label);
+        expect(shown().every((i) => fits(f, i)), isTrue, reason: f.label);
+        await tap(f.label);
+      }
+      AppChip chip(String label) => tester.widget<AppChip>(find.widgetWithText(AppChip, label));
+      await tap('Indoor');
+      await tap('Outdoor');
+      expect(chip('Indoor').selected, isFalse, reason: 'nothing is both');
+      await tap('Outdoor');
+      await tap('Offers');
+      expect(shown().every((i) => i.card.percentOff != null), isTrue);
+      await tap('Offers');
+      await tap('Under ₹1,000');
+      expect(shown(), isNotEmpty);
+      expect(shown().every((i) => i.card.pricePaise <= 100000), isTrue);
+      await tap('Under ₹1,000');
+
+      // The price slider, then clearing it.
+      await tap('Price');
+      tester.widget<RangeSlider>(find.byType(RangeSlider)).onChanged!(const RangeValues(1000, 2000));
+      await tester.pump();
+      expect(find.text('₹1,000 to ₹2,000'), findsOneWidget);
+      await tap('Show results');
+      expect(shown(), isNotEmpty);
+      expect(shown().every((i) => i.card.pricePaise >= 100000 && i.card.pricePaise <= 200000), isTrue);
+      await tap('₹1,000 to ₹2,000');
+      await tap('Clear');
+      expect(chip('Price').selected, isFalse);
+
+      // A day from the calendar, then any date again.
+      final day = now.add(const Duration(days: 4));
+      await tap('Date');
+      if (day.ist.month != now.ist.month) {
+        await tester.tap(find.byTooltip('Next month'));
+        await settle();
+      }
+      await tester.tap(find.descendant(of: find.byType(CalendarDatePicker), matching: find.text('${day.ist.day}')));
+      await settle();
+      expect(shown(), isNotEmpty);
+      expect(shown().every((i) => start(i).isSameIstDay(day)), isTrue);
+      expect(find.text(day.dayMonth), findsWidgets);
+      await tester.tap(find.widgetWithText(AppChip, day.dayMonth));
+      await settle();
+      await tap('Any date');
+      expect(find.text('This weekend'), findsOneWidget);
+
+      // Cards leave the time and the tax note to the Experience screen.
+      Finder inTiles(Pattern p) => find.descendant(of: find.byType(DiscoverTile), matching: find.textContaining(p));
+      expect(inTiles(RegExp(r'\d:\d\d')), findsNothing);
+      expect(inTiles('taxes'), findsNothing);
+      expect(inTiles('onwards'), findsNWidgets(shown().length));
+
+      // Distances are off.
+      expect(find.text('Near me'), findsNothing);
+      expect(find.text('Use my location'), findsNothing);
+      expect(find.textContaining(' km'), findsNothing);
+    });
+
+    testWidgets('Near me sorts by distance, when distances are on', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000), distances: true);
+      await h.visit(Routes.explore);
+      Future<void> settle() async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+
+      Future<void> tap(String text) async {
+        await tester.ensureVisible(find.text(text));
+        await tester.tap(find.text(text));
+        await settle();
+      }
+
+      List<DiscoverItem> shown() => tester.widgetList<DiscoverTile>(find.byType(DiscoverTile)).map((t) => t.item).toList();
+      await settle();
       expect(find.textContaining(' km'), findsNothing, reason: 'location is only asked for on tap');
       await tap('Near me');
       final km = shown().map((i) => i.distanceKm!).toList();
@@ -230,7 +319,7 @@ void main() {
     });
 
     testWidgets('distances come from where the person is, once they share it', (tester) async {
-      final h = await AppHarness.pump(tester, size: const Size(390, 4000));
+      final h = await AppHarness.pump(tester, size: const Size(390, 4000), distances: true);
       Future<void> settle() async {
         for (var i = 0; i < 6; i++) {
           await tester.pump(const Duration(milliseconds: 500));
@@ -262,7 +351,7 @@ void main() {
     });
 
     testWidgets('the Experience screen gives the distance and the rain plan; the mystery gives nothing away', (tester) async {
-      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000));
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 4000), distances: true);
       Future<void> open(String slug) async {
         await h.visit(Routes.experience(slug));
         await tester.pump(const Duration(seconds: 2));
@@ -367,7 +456,7 @@ void main() {
       expect(find.textContaining('WRAPPED'), findsNothing);
     });
 
-    testWidgets('moods filter the deck; skip, swipe back, save and the end card', (tester) async {
+    testWidgets('moods filter the deck; skip, swipe, undo, save and the end card', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 1200));
       await h.visit(Routes.explore);
       await tester.pump(const Duration(seconds: 2));
@@ -400,15 +489,63 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Skip'));
       await settle();
       expect(find.text('2 of ${lowKey.length}'), findsOneWidget);
-      await tester.fling(find.byType(PageView), const Offset(250, 0), 900);
+      await tester.tap(find.text('Undo'));
       await settle();
       expect(find.text('1 of ${lowKey.length}'), findsOneWidget);
 
-      final id = lowKey.first.card.experience.id;
-      final before = h.backend.wishlistIds().contains(id);
-      await tester.tap(find.bySemanticsLabel(before ? 'Remove from wishlist' : 'Save to wishlist'));
+      final first = lowKey.first.card.experience;
+      final deck = find.descendant(of: find.byType(WeekendDeck), matching: find.text(first.title)).last;
+      bool saved() => h.backend.wishlistIds().contains(first.id);
+      if (saved()) {
+        await tester.tap(find.bySemanticsLabel('Remove from wishlist'));
+        await settle();
+        expect(find.text('1 of ${lowKey.length}'), findsOneWidget, reason: 'removing keeps the card');
+      }
+      expect(saved(), isFalse);
+
+      // A small drag springs back and does nothing.
+      await tester.timedDrag(deck, const Offset(60, 0), const Duration(milliseconds: 600));
       await settle();
-      expect(h.backend.wishlistIds().contains(id), !before);
+      await settle();
+      expect(find.text('1 of ${lowKey.length}'), findsOneWidget);
+      expect(saved(), isFalse);
+
+      // Left skips, right saves, and undo takes the save back.
+      await tester.timedDrag(deck, const Offset(-200, 0), const Duration(milliseconds: 600));
+      await settle();
+      expect(find.text('2 of ${lowKey.length}'), findsOneWidget);
+      expect(saved(), isFalse);
+      await tester.tap(find.text('Undo'));
+      await settle();
+      await tester.timedDrag(deck, const Offset(200, 0), const Duration(milliseconds: 600));
+      await settle();
+      await settle();
+      expect(find.text('2 of ${lowKey.length}'), findsOneWidget);
+      expect(saved(), isTrue);
+      await tester.tap(find.text('Undo'));
+      await settle();
+      await settle();
+      expect(find.text('1 of ${lowKey.length}'), findsOneWidget);
+      expect(saved(), isFalse);
+
+      // The heart throws it right too, with its sound, and a flick is enough.
+      final played = <String>[];
+      Sounds.output = played.add;
+      addTearDown(() => Sounds.output = null);
+      await tester.tap(find.bySemanticsLabel('Save to wishlist'));
+      await settle();
+      await settle();
+      expect(saved(), isTrue);
+      expect(find.text('2 of ${lowKey.length}'), findsOneWidget);
+      expect(played, <String>[Sounds.heart]);
+      await tester.tap(find.text('Undo'));
+      await settle();
+      expect(played, hasLength(1), reason: 'removing is quiet');
+      await tester.fling(deck, const Offset(-90, 0), 1500);
+      await settle();
+      expect(find.text('2 of ${lowKey.length}'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await settle();
 
       for (var i = 0; i < lowKey.length; i++) {
         await tester.tap(find.bySemanticsLabel('Skip'));
@@ -435,7 +572,7 @@ void main() {
     });
 
     testWidgets('Nearest asks where you are, then shows distances', (tester) async {
-      final h = await AppHarness.pump(tester, userId: SeedIds.rohan);
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, distances: true);
       await h.visit(Routes.seeAll('forYou'));
       await tester.pump(const Duration(seconds: 2));
       expect(find.textContaining(' km'), findsNothing);

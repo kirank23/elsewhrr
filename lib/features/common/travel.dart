@@ -12,6 +12,11 @@ import '../../domain/travel/travel_time.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 
+/// Distances from where the person is, and sorting by them. Off for now: the
+/// app neither shows them nor asks for the location. Set to true to bring back
+/// "Near me", "Nearest" and "Use my location".
+final distancesEnabledProvider = Provider<bool>((_) => false);
+
 /// Where the person is now. Null until they share it. After that it's fetched
 /// each time the app opens, and again on refresh.
 final sharedPositionProvider = NotifierProvider<SharedPosition, (double, double)?>(SharedPosition.new);
@@ -19,6 +24,7 @@ final sharedPositionProvider = NotifierProvider<SharedPosition, (double, double)
 class SharedPosition extends Notifier<(double, double)?> {
   @override
   (double, double)? build() {
+    if (!ref.watch(distancesEnabledProvider)) return null;
     ref.listen(usesLocationProvider, (_, on) => Future<void>.microtask(() => _follow(on.value ?? false)), fireImmediately: true);
     return null;
   }
@@ -139,7 +145,7 @@ class LocationRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final on = ref.watch(usesLocationProvider).value;
+    final on = ref.watch(distancesEnabledProvider) ? ref.watch(usesLocationProvider).value : null;
     if (on == null) return const SizedBox.shrink();
     final found = ref.watch(sharedPositionProvider) != null;
     return Semantics(

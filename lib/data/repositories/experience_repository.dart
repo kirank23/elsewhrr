@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show setEquals;
 
 import '../../core/result.dart';
+import '../../domain/discovery/quick_filter.dart';
 import '../../domain/discovery/ranking.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
@@ -15,7 +16,9 @@ class ExperienceQuery {
     this.cityId,
     this.text = '',
     this.categoryIds = const <String>{},
+    this.minPricePaise,
     this.maxPricePaise,
+    this.quick = const <QuickFilter>{},
     this.difficulties = const <DifficultyLevel>{},
     this.from,
     this.to,
@@ -30,7 +33,11 @@ class ExperienceQuery {
   final String? cityId;
   final String text;
   final Set<String> categoryIds;
+  final int? minPricePaise;
   final int? maxPricePaise;
+
+  /// Every one of these has to fit.
+  final Set<QuickFilter> quick;
   final Set<DifficultyLevel> difficulties;
   final DateTime? from;
   final DateTime? to;
@@ -45,7 +52,8 @@ class ExperienceQuery {
 
   int get activeFilterCount =>
       (categoryIds.isNotEmpty ? 1 : 0) +
-      (maxPricePaise != null ? 1 : 0) +
+      (minPricePaise != null || maxPricePaise != null ? 1 : 0) +
+      quick.length +
       (difficulties.isNotEmpty ? 1 : 0) +
       (from != null || to != null ? 1 : 0) +
       (beginnerOnly ? 1 : 0) +
@@ -58,7 +66,9 @@ class ExperienceQuery {
     String? cityId,
     String? text,
     Set<String>? categoryIds,
+    int? Function()? minPricePaise,
     int? Function()? maxPricePaise,
+    Set<QuickFilter>? quick,
     Set<DifficultyLevel>? difficulties,
     DateTime? Function()? from,
     DateTime? Function()? to,
@@ -72,6 +82,8 @@ class ExperienceQuery {
     cityId: cityId ?? this.cityId,
     text: text ?? this.text,
     categoryIds: categoryIds ?? this.categoryIds,
+    minPricePaise: minPricePaise != null ? minPricePaise() : this.minPricePaise,
+    quick: quick ?? this.quick,
     maxPricePaise: maxPricePaise != null ? maxPricePaise() : this.maxPricePaise,
     difficulties: difficulties ?? this.difficulties,
     from: from != null ? from() : this.from,
@@ -92,7 +104,9 @@ class ExperienceQuery {
       other.cityId == cityId &&
       other.text == text &&
       setEquals(other.categoryIds, categoryIds) &&
+      other.minPricePaise == minPricePaise &&
       other.maxPricePaise == maxPricePaise &&
+      setEquals(other.quick, quick) &&
       setEquals(other.difficulties, difficulties) &&
       other.from == from &&
       other.to == to &&
@@ -108,7 +122,9 @@ class ExperienceQuery {
     cityId,
     text,
     Object.hashAllUnordered(categoryIds),
+    minPricePaise,
     maxPricePaise,
+    Object.hashAllUnordered(quick),
     Object.hashAllUnordered(difficulties),
     from,
     to,

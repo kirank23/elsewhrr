@@ -90,8 +90,11 @@ Call from Flutter with `supabase.rpc('discover', params: {...})` or `rpc('home_f
   "min_price_paise": 0, "max_price_paise": 150000,
   "date_from": "2026-12-19", "date_to": "2026-12-21",
   "difficulty": ["easy"], "good_for_solo": true, "beginner_friendly": true,
-  "max_km": 10, "collection_id": "<uuid>", "quest_id": "<uuid>" }
+  "max_km": 10, "collection_id": "<uuid>", "quest_id": "<uuid>",
+  "quick": ["couples","groups","indoor","outdoor","beginner","family","trending"] }
 ```
+
+`quick` is Home's chips; all must fit. The rules are in `lib/domain/discovery/quick_filter.dart`. Distances (`p_lat`, `p_lng`, `max_km`) are off in the app for now.
 
 **Response**
 

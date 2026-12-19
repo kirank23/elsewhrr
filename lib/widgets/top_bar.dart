@@ -91,13 +91,17 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                   )
                 else
                   const SizedBox(width: AppSpacing.xs),
-                const SizedBox(width: AppSpacing.xs),
+                // Clear of the back button; without one, in line with the page.
+                SizedBox(width: showBack ? AppSpacing.md : AppSpacing.xs),
                 Expanded(child: inline),
+                if (t != null && actions.isNotEmpty) const SizedBox(width: AppSpacing.sm),
                 ...actions,
               ],
             ),
           ),
         ),
+        // The same for a heading below the button, the bar's or the page's own.
+        if (!compact && showBack) const SizedBox(height: AppSpacing.sm),
         if (!compact && t != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.sm),

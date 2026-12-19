@@ -3,6 +3,7 @@ import 'package:elsewhrr/app/router.dart';
 import 'package:elsewhrr/core/clock.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/providers.dart';
+import 'package:elsewhrr/features/common/travel.dart';
 import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +35,7 @@ class AppHarness {
     Size? size,
     double textScale = 1,
     EdgeInsets insets = EdgeInsets.zero,
+    bool distances = false,
   }) async {
     late MockBackend b;
     await tester.runAsync(() async {
@@ -60,7 +62,11 @@ class AppHarness {
     await tester.pumpWidget(
       ProviderScope(
         retry: noAutoRetry,
-        overrides: [clockProvider.overrideWithValue(b.clock), mockBackendProvider.overrideWithValue(b)],
+        overrides: [
+          clockProvider.overrideWithValue(b.clock),
+          mockBackendProvider.overrideWithValue(b),
+          if (distances) distancesEnabledProvider.overrideWithValue(true),
+        ],
         child: Consumer(
           builder: (context, ref, _) {
             router = ref.watch(routerProvider);

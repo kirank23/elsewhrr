@@ -66,7 +66,7 @@ void main() {
   Future<void> openKoliAsVisitor(WidgetTester tester) async {
     h = await AppHarness.pump(tester, size: phone);
     await settle(tester);
-    await tapText(tester, 'Get started');
+    await tapText(tester, 'Explore');
     expect(top(), Routes.explore);
     unawaited(h.router.push(Routes.experience(_koli)));
     await settle(tester, 2);
@@ -93,7 +93,7 @@ void main() {
   testWidgets('Returning user goes from OTP straight to Home', (tester) async {
     h = await AppHarness.pump(tester, size: phone);
     await settle(tester);
-    await tapText(tester, 'Log in or sign up');
+    await tapText(tester, 'Get started');
     await signInWithOtp(tester, SeedIds.rohanPhone.substring(3));
     expect(top(), Routes.explore);
   });
@@ -102,7 +102,7 @@ void main() {
     testWidgets('New user sets up a profile; deal alerts ${optIn ? 'on when chosen' : 'off by default'}', (tester) async {
       h = await AppHarness.pump(tester, size: phone);
       await settle(tester);
-      await tapText(tester, 'Log in or sign up');
+      await tapText(tester, 'Get started');
       await signInWithOtp(tester, _newPhone);
       await completeSetup(tester, dealAlerts: optIn);
       expect(top(), Routes.explore);

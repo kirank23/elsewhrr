@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import 'legal_line.dart';
 import 'welcome_points.dart';
+import 'welcome_scenes.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -55,7 +56,7 @@ class WelcomeScreen extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xl),
                     // Straight in as a visitor. Booking and saving ask for sign-in.
                     AppButton(
-                      label: l.getStarted,
+                      label: l.tabExplore,
                       trailing: art(PointArt.start, color: AppColors.onInk),
                       onPressed: () => context.go(Routes.explore),
                     ),
@@ -63,7 +64,15 @@ class WelcomeScreen extends StatelessWidget {
                     // Asks for sign-in first, then opens the application.
                     AppButton.secondary(label: l.becomeAHost, leading: art(PointArt.host), onPressed: () => context.go(Routes.hostApply)),
                     const SizedBox(height: AppSpacing.sm),
-                    AppButton.ghost(label: 'Log in or sign up', expand: true, onPressed: () => context.push(Routes.login)),
+                    TextButton(
+                      onPressed: () => context.push(Routes.login),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
+                        foregroundColor: AppColors.ink,
+                        textStyle: AppText.h2,
+                      ),
+                      child: Text(l.getStarted),
+                    ),
                     AppButton.ghost(
                       label: 'Try a demo account',
                       icon: Icons.play_circle_outline_rounded,
@@ -83,63 +92,76 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-/// Four tilted photo tiles with stickers. Uses bundled photos when present,
-/// and the category art otherwise.
+/// Four tilted moving pictures with stickers.
 class _Collage extends StatelessWidget {
   const _Collage();
 
-  static const List<(String, String, String, double)> _tiles = <(String, String, String, double)>[
-    ('koli-village-sunrise-walk', 'walks', 'Sunrise walk', -AppTilt.tile),
-    ('monsoon-food-crawl-mohammed-ali-road', 'food', 'Street food trail', AppTilt.tile),
-    ('kalavantin-sunrise-trek', 'treks', 'Sunrise trek', AppTilt.tile),
-    ('kayaking-powai-lake', 'water', 'Lake kayaking', -AppTilt.tile),
+  /// Picture, tilt, and the sticker on its outer edge.
+  static const List<(WelcomeScene, double, Sticker)> _tiles = <(WelcomeScene, double, Sticker)>[
+    (WelcomeScene.trek, -AppTilt.tile, Sticker('Hosted by locals', color: AppColors.sky)),
+    (WelcomeScene.chai, AppTilt.tile, Sticker('Split the bill')),
+    (WelcomeScene.pottery, AppTilt.tile, Sticker('Quests', color: AppColors.coral, angle: AppTilt.stickerAlt)),
+    (WelcomeScene.streak, -AppTilt.tile, Sticker('Streaks', color: AppColors.greenLight, angle: AppTilt.stickerAlt)),
   ];
+
+  /// Enough that tilted tiles and their shadows never touch.
+  static const double _gap = 26;
+
+  /// How far a sticker hangs off its tile.
+  static const double _hang = 12;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = (c.maxWidth * 0.4).clamp(110.0, 170.0);
-        final h = w * 1.1;
-        Widget tile(int i) {
-          final (slug, category, alt, angle) = _tiles[i];
-          return Transform.rotate(
-            angle: AppTilt.radians(angle),
-            child: Container(
-              width: w,
-              height: h,
-              decoration: BoxDecoration(
-                borderRadius: AppRadii.cardR,
-                border: Border.all(width: AppSizes.outline),
-                boxShadow: AppShadows.popLarge,
+    return WelcomeSceneLoop(
+      builder: (context, picture) => LayoutBuilder(
+        builder: (context, c) {
+          final w = (c.maxWidth * 0.39).clamp(104.0, 170.0);
+          final h = w * 1.1;
+          return Center(
+            child: SizedBox(
+              width: w * 2 + _gap,
+              height: h * 2 + _gap,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  for (final (i, (scene, angle, _)) in _tiles.indexed)
+                    Positioned(
+                      left: i.isEven ? 0 : w + _gap,
+                      top: i < 2 ? 0 : h + _gap,
+                      width: w,
+                      height: h,
+                      child: Transform.rotate(
+                        angle: AppTilt.radians(angle),
+                        child: Container(
+                          decoration: const BoxDecoration(borderRadius: AppRadii.cardR, boxShadow: AppShadows.popLarge),
+                          // Over the picture, or its corners would cover the outline.
+                          foregroundDecoration: BoxDecoration(
+                            borderRadius: AppRadii.cardR,
+                            border: Border.all(width: AppSizes.outline),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: picture(scene),
+                        ),
+                      ),
+                    ),
+                  // On top of every tile, along the bottom edges.
+                  for (final (i, (_, _, sticker)) in _tiles.indexed)
+                    Positioned(
+                      left: i.isEven ? -_hang : null,
+                      right: i.isOdd ? -_hang : null,
+                      bottom: (i < 2 ? h + _gap : 0) - _hang,
+                      child: ConstrainedBox(
+                        // Half the row each, so large text can't make two collide.
+                        constraints: BoxConstraints(maxWidth: w + _gap / 2 + _hang - 2),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: sticker),
+                      ),
+                    ),
+                ],
               ),
-              clipBehavior: Clip.antiAlias,
-              child: ExperienceImage(url: 'assets/images/experiences/$slug.jpg', categoryId: category, alt: alt, cacheWidth: 500),
             ),
           );
-        }
-
-        return SizedBox(
-          height: h * 1.9,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              Align(alignment: const Alignment(-0.75, -1), child: tile(0)),
-              Align(alignment: const Alignment(0.75, -0.85), child: tile(1)),
-              Align(alignment: const Alignment(-0.7, 0.9), child: tile(2)),
-              Align(alignment: const Alignment(0.75, 1), child: tile(3)),
-              const Align(
-                alignment: Alignment(-0.85, -0.05),
-                child: Sticker('Hosted by locals', color: AppColors.sky),
-              ),
-              const Align(
-                alignment: Alignment(0.85, 0.1),
-                child: Sticker('Quests', color: AppColors.coral, angle: AppTilt.stickerAlt),
-              ),
-            ],
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }

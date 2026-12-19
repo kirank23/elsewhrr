@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
-import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
@@ -54,7 +53,8 @@ class DiscoverTile extends ConsumerWidget {
     final left = c.nextSlot?.seatsLeft ?? 0;
     return <String>[
       ?item.neighbourhood,
-      if (c.nextSlot case final s?) s.slot.startsAt.dayTime else 'No open dates',
+      // The time is on the Experience screen.
+      if (c.nextSlot case final s?) s.slot.startsAt.dayMonth else 'No open dates',
       if (left > 0 && left <= 5) '$left left',
     ].join(' · ');
   }
@@ -67,6 +67,7 @@ class DiscoverTile extends ConsumerWidget {
     final rain = c.rainLine(watchNow(ref));
     final scope = sponsoredLabel == null ? this.scope : 'ad';
     final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(e.id) ?? c.isWishlisted));
+    final photoHeight = MediaQuery.sizeOf(context).width >= Breakpoints.compact ? photo * 1.5 : photo;
     final card = AppCard(
       padding: EdgeInsets.zero,
       onTap: () => context.push(Routes.experience(e.slug), extra: scope),
@@ -76,7 +77,7 @@ class DiscoverTile extends ConsumerWidget {
         _meta,
         if (travel != null) spoken(travel),
         ?rain,
-        Money.format(c.pricePaise),
+        '${Money.format(c.pricePaise)} $onwards',
         if (e.ratingCount > 0) 'Rated ${e.ratingAvg.toStringAsFixed(1)}',
         ?item.reason,
       ].join('. '),
@@ -87,7 +88,7 @@ class DiscoverTile extends ConsumerWidget {
             url: c.coverImage,
             categoryId: c.category.id,
             alt: e.title,
-            height: MediaQuery.sizeOf(context).width >= Breakpoints.compact ? photo * 1.5 : photo,
+            height: photoHeight,
             heroTag: experienceHeroTag(e.id, scope),
             cacheWidth: 900,
           ),
@@ -114,6 +115,13 @@ class DiscoverTile extends ConsumerWidget {
     return Stack(
       children: <Widget>[
         card,
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: photoHeight,
+          child: HeartPop(key: ValueKey<String>('pop-${e.id}'), saved: wished),
+        ),
         if (sponsoredLabel ?? item.reason case final text?)
           Positioned(
             left: AppSpacing.md,
@@ -175,7 +183,6 @@ class PickedStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(clockProvider).now();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: AppSpacing.pageInsets,
@@ -184,21 +191,21 @@ class PickedStrip extends ConsumerWidget {
         children: <Widget>[
           for (final (i, item) in items.indexed) ...<Widget>[
             if (i > 0) const SizedBox(width: AppSpacing.md),
-            SizedBox(width: cardWidth, child: _card(context, item, now, ref.watch(sharedPositionProvider))),
+            SizedBox(width: cardWidth, child: _card(context, item, ref.watch(sharedPositionProvider))),
           ],
         ],
       ),
     );
   }
 
-  Widget _card(BuildContext context, DiscoverItem item, DateTime now, (double, double)? from) {
+  Widget _card(BuildContext context, DiscoverItem item, (double, double)? from) {
     final c = item.card;
     final travel = c.travelLineFrom(from);
     final e = c.experience;
-    final when = c.nextSlot?.slot.startsAt.shortTime(now) ?? 'No open dates';
+    final when = c.nextSlot?.slot.startsAt.dayMonth ?? 'No open dates';
     return Semantics(
       button: true,
-      label: <String>[e.title, when, if (travel != null) spoken(travel), Money.format(c.pricePaise), ?item.reason].join('. '),
+      label: <String>[e.title, when, if (travel != null) spoken(travel), '${Money.format(c.pricePaise)} $onwards', ?item.reason].join('. '),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: AppRadii.cardR,

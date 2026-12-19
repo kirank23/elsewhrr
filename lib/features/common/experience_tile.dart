@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/sign_in.dart';
+import '../../core/sounds.dart';
 import '../../data/models/views/views.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -46,14 +47,18 @@ class ExperienceTile extends ConsumerWidget {
   }
 }
 
-Future<void> toggleWishlist(BuildContext context, WidgetRef ref, String experienceId, {required bool wasWished}) async {
+/// Returns whether it is saved now, or null if nothing changed. [quiet] leaves
+/// out the message when the screen already shows the result; errors still show.
+Future<bool?> toggleWishlist(BuildContext context, WidgetRef ref, String experienceId, {required bool wasWished, bool quiet = false}) async {
   final repo = ref.read(wishlistRepositoryProvider);
   final s = ref.read(authRepositoryProvider).currentSession;
   final visitor = s == null || s.needsProfileSetup;
-  if (visitor && !await requireSignIn(context, ref, SignInReason.save)) return;
+  if (visitor && !await requireSignIn(context, ref, SignInReason.save)) return null;
   // A visitor can't see what their account already saved, so never remove.
   final r = visitor ? await repo.add(experienceId) : await repo.toggle(experienceId);
-  if (!context.mounted) return;
+  final now = r.fold<bool?>((saved) => saved, (_) => null);
+  if (now ?? false) Sounds.play(Sounds.heart);
+  if (!context.mounted || (quiet && now != null)) return now;
   r.fold(
     (saved) => Toast.show(
       context,
@@ -64,6 +69,7 @@ Future<void> toggleWishlist(BuildContext context, WidgetRef ref, String experien
     ),
     (f) => Toast.show(context, f.message, kind: ToastKind.error),
   );
+  return now;
 }
 
 /// Grid of tall photo cards: two columns on phones, more on wide screens, one

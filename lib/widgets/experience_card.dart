@@ -140,6 +140,10 @@ class ExperienceCard extends StatelessWidget {
               ),
             ),
           ),
+          if (onWishlist != null)
+            Positioned.fill(
+              child: HeartPop(key: ValueKey<String>('pop-${e.id}'), saved: vm.isWishlisted),
+            ),
           if (onWishlist != null) Positioned(right: AppSpacing.sm, top: AppSpacing.sm, child: _heart()),
         ],
       ),
