@@ -6,6 +6,7 @@ enum SignInReason {
   save('Sign in to save this. We’ll bring you straight back.'),
   message('Sign in to send a message. We’ll bring you straight back.'),
   squad('Sign in to join a squad. We’ll bring you straight back.'),
+  host('Sign in to become a host. Your application is next.'),
   account('Sign in to carry on. We’ll bring you straight back.');
 
   const SignInReason(this.prompt);

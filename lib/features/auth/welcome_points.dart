@@ -5,26 +5,26 @@ import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
 
-/// The little illustrations beside the welcome points.
-enum PointArt { verified, split, quest }
+/// The little illustrations on the welcome screen, in the order they play.
+enum PointArt { verified, split, quest, start, host }
 
-/// The welcome points, each with a drawn illustration. They play one after
-/// another, then rest, so only one thing moves at a time. With reduced motion
-/// they stay in their resting state.
-class WelcomePoints extends StatefulWidget {
-  const WelcomePoints({super.key, required this.points});
+/// Plays the welcome illustrations one after another, then rests, so only one
+/// thing moves at a time. With reduced motion they stay in their resting state.
+class WelcomeLoop extends StatefulWidget {
+  const WelcomeLoop({super.key, required this.builder});
 
-  final List<(PointArt, String)> points;
+  /// Builds the screen; call `art` wherever an illustration goes.
+  final Widget Function(BuildContext context, Widget Function(PointArt art, {Color color}) art) builder;
 
   @override
-  State<WelcomePoints> createState() => _WelcomePointsState();
+  State<WelcomeLoop> createState() => _WelcomeLoopState();
 }
 
-class _WelcomePointsState extends State<WelcomePoints> with SingleTickerProviderStateMixin {
-  /// One loop: a short wait, each illustration in turn, then a rest.
-  static const double _loopMs = 6600;
+class _WelcomeLoopState extends State<WelcomeLoop> with SingleTickerProviderStateMixin {
   static const double _waitMs = 400;
   static const double _playMs = 1500;
+  static const double _restMs = 1600;
+  static final double _loopMs = _waitMs + _playMs * PointArt.values.length + _restMs;
 
   late final AnimationController _c = AnimationController(
     vsync: this,
@@ -49,51 +49,41 @@ class _WelcomePointsState extends State<WelcomePoints> with SingleTickerProvider
     super.dispose();
   }
 
+  Widget _art(PointArt art, {Color color = AppColors.ink}) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => PointArtView(art, color: color, t: ((_c.value * _loopMs - _waitMs - art.index * _playMs) / _playMs).clamp(0.0, 1.0)),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        for (final (i, (art, text)) in widget.points.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Row(
-              children: <Widget>[
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _c,
-                    builder: (context, _) => PointArtView(art, t: ((_c.value * _loopMs - _waitMs - i * _playMs) / _playMs).clamp(0.0, 1.0)),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: Text(text, style: AppText.body)),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => widget.builder(context, _art);
 }
 
 /// One frame of an illustration. [t] runs 0 to 1 and looks the same at both
 /// ends, so it can rest at either.
 class PointArtView extends StatelessWidget {
-  const PointArtView(this.art, {super.key, this.t = 0});
+  const PointArtView(this.art, {super.key, this.t = 0, this.color = AppColors.ink});
 
   final PointArt art;
   final double t;
+
+  /// Line colour of the plain arrow; the others are always outlined in ink.
+  final Color color;
 
   /// Sits with a line of body text, and grows with it.
   static const double size = 28;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(MediaQuery.textScalerOf(context).scale(size)), painter: _ArtPainter(art, t));
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(MediaQuery.textScalerOf(context).scale(size)), painter: _ArtPainter(art, t, color));
 }
 
 class _ArtPainter extends CustomPainter {
-  const _ArtPainter(this.art, this.t);
+  const _ArtPainter(this.art, this.t, this.color);
 
   final PointArt art;
   final double t;
+  final Color color;
 
   static final Paint _ink = Paint()
     ..color = AppColors.ink
@@ -124,6 +114,10 @@ class _ArtPainter extends CustomPainter {
         _split(canvas);
       case PointArt.quest:
         _quest(canvas);
+      case PointArt.start:
+        _start(canvas);
+      case PointArt.host:
+        _host(canvas);
     }
     canvas.restore();
   }
@@ -334,6 +328,72 @@ class _ArtPainter extends CustomPainter {
       ..restore();
   }
 
+  /// An arrow that sets off to the right and arrives again from the left.
+  void _start(Canvas canvas) {
+    final x = t < 0.4 ? 48 * _seg(0, 0.4, Curves.easeInBack) : -48 * (1 - _seg(0.4, 0.85, Curves.easeOutBack));
+    canvas
+      ..clipRect(const Rect.fromLTRB(-24, -24, 24, 24))
+      ..drawPath(
+        Path()
+          ..moveTo(x - 13, 0)
+          ..lineTo(x + 13, 0)
+          ..moveTo(x + 3, -10)
+          ..lineTo(x + 13, 0)
+          ..lineTo(x + 3, 10),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.4
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  /// A little shop that opens up: the awning drops and the lights come on.
+  void _host(Canvas canvas) {
+    final open = _outIn(0.3, 0.66, Curves.easeOutBack);
+    final lit = open.clamp(0.0, 1.0);
+    _burst(
+      canvas,
+      const Offset(0, -15),
+      _seg(0.5, 0.95, Curves.easeOut),
+      5,
+      10,
+      const <Color>[AppColors.sun, AppColors.royal, AppColors.coral, AppColors.sun],
+      start: -math.pi * 0.85,
+      sweep: math.pi * 0.95,
+    );
+
+    _pop(canvas, Path()..addRect(const Rect.fromLTRB(-14, -8, 14, 18)), AppColors.surface);
+    final glass = Color.lerp(AppColors.inkSoft, AppColors.sun, lit)!;
+    for (final r in const <Rect>[Rect.fromLTRB(-10, 4, -1, 12), Rect.fromLTRB(3, 4, 10, 18)]) {
+      canvas
+        ..drawRect(r, _fill(glass))
+        ..drawRect(r, _ink);
+    }
+
+    // Five stripes with scalloped ends, rolled up to a third when closed.
+    canvas
+      ..save()
+      ..translate(0, -15)
+      ..scale(1, 0.35 + 0.65 * open);
+    const stripe = 7.6;
+    for (var i = 0; i < 5; i++) {
+      final top = -14 + i * 5.6;
+      final foot = -19 + i * stripe;
+      final p = Path()
+        ..moveTo(top, 0)
+        ..lineTo(top + 5.6, 0)
+        ..lineTo(foot + stripe, 12)
+        ..arcToPoint(Offset(foot, 12), radius: const Radius.circular(stripe / 2))
+        ..close();
+      canvas
+        ..drawPath(p, _fill(i.isEven ? AppColors.coral : AppColors.surface))
+        ..drawPath(p, _ink);
+    }
+    canvas.restore();
+  }
+
   @override
-  bool shouldRepaint(_ArtPainter old) => old.t != t || old.art != art;
+  bool shouldRepaint(_ArtPainter old) => old.t != t || old.art != art || old.color != color;
 }

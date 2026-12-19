@@ -284,10 +284,15 @@ void main() {
       );
     }
   }
+  // Tall enough for the whole welcome screen, down to the legal line.
+  testWidgets(
+    'welcome_full @ 390',
+    (tester) => capture(tester, GoldenScreen('welcome_full', null, (_) => Routes.welcome), const Size(390, 1040), 1, 'welcome_full_390'),
+  );
   // The welcome illustrations, frame by frame: first and last must match.
   testWidgets('welcome_points frames', (tester) async {
     tester.view
-      ..physicalSize = const Size(1280, 480)
+      ..physicalSize = const Size(1280, 800)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(

@@ -66,7 +66,7 @@ void main() {
   Future<void> openKoliAsVisitor(WidgetTester tester) async {
     h = await AppHarness.pump(tester, size: phone);
     await settle(tester);
-    await tapText(tester, 'Look around first');
+    await tapText(tester, 'Get started');
     expect(top(), Routes.explore);
     unawaited(h.router.push(Routes.experience(_koli)));
     await settle(tester, 2);
@@ -85,7 +85,7 @@ void main() {
   testWidgets('Returning user goes from OTP straight to Home', (tester) async {
     h = await AppHarness.pump(tester, size: phone);
     await settle(tester);
-    await tapText(tester, 'Get started');
+    await tapText(tester, 'Log in or sign up');
     await signInWithOtp(tester, SeedIds.rohanPhone.substring(3));
     expect(top(), Routes.explore);
   });
@@ -94,7 +94,7 @@ void main() {
     testWidgets('New user sets up a profile; deal alerts ${optIn ? 'on when chosen' : 'off by default'}', (tester) async {
       h = await AppHarness.pump(tester, size: phone);
       await settle(tester);
-      await tapText(tester, 'Get started');
+      await tapText(tester, 'Log in or sign up');
       await signInWithOtp(tester, _newPhone);
       await completeSetup(tester, dealAlerts: optIn);
       expect(top(), Routes.explore);
@@ -108,6 +108,39 @@ void main() {
       expect(db.consents.firstWhere((c) => c.userId == me && c.key == 'marketing')!.granted, optIn);
     });
   }
+
+  for (final (who, number, landing) in <(String, String, String)>[
+    ('a guest', SeedIds.rohanPhone, Routes.hostApply),
+    ('an existing host', SeedIds.raviPhone, Routes.host),
+  ]) {
+    testWidgets('Become a host asks for sign-in, then takes $who to the right place', (tester) async {
+      h = await AppHarness.pump(tester, size: phone);
+      await settle(tester);
+      await tapText(tester, 'Become a host');
+      expect(top(), Routes.login);
+      expect(find.text(SignInReason.host.prompt), findsOneWidget);
+      await signInWithOtp(tester, number.substring(3));
+      expect(top(), landing);
+    });
+  }
+
+  testWidgets('Become a host: a new user sets up a profile, then applies', (tester) async {
+    h = await AppHarness.pump(tester, size: phone);
+    await settle(tester);
+    await tapText(tester, 'Become a host');
+    await signInWithOtp(tester, _newPhone);
+    await completeSetup(tester);
+    expect(top(), Routes.hostApply);
+  });
+
+  testWidgets('Become a host: the phone\'s Back returns to Welcome', (tester) async {
+    h = await AppHarness.pump(tester, size: phone);
+    await settle(tester);
+    await tapText(tester, 'Become a host');
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await settle(tester);
+    expect(top(), Routes.welcome);
+  });
 
   testWidgets('Booking signed out: returning user comes back to the same page', (tester) async {
     await openKoliAsVisitor(tester);

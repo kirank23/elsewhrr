@@ -177,6 +177,7 @@ SignInReason _reasonFor(String path) {
   if (path.startsWith(Routes.messages) || path.startsWith('/help/chat/')) return SignInReason.message;
   if (path.startsWith('/checkout/')) return SignInReason.book;
   if (path == Routes.wishlist) return SignInReason.save;
+  if (path == Routes.hostApply) return SignInReason.host;
   return SignInReason.account;
 }
 
@@ -219,6 +220,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Still browsing: requireSignIn opens Profile setup when it's needed.
       return Routes.isPublic(path) ? null : Routes.setupThen(uri.toString());
     }
+    // Already a host: nothing to apply for.
+    if (from == Routes.hostApply && s.isHost) return Routes.host;
     if (isEntry || path == Routes.setup) return from ?? homeFor(s);
     if (path.startsWith(Routes.admin) && !s.isAdmin) return homeFor(s);
     if (path.startsWith(Routes.host) && path != Routes.hostApply && path != Routes.hostNextSteps && !s.isHost) return Routes.hostApply;

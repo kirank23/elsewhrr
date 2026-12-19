@@ -155,13 +155,13 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Every kind of experience,\nhosted by locals'**
+  /// **'Why look elsewhere?'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Find something new to do, whatever you’re into, all across India.'**
+  /// **'Every kind of experience across India,\nhosted by locals.'**
   String get welcomeSubtitle;
 
   /// No description provided for @getStarted.

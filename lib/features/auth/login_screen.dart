@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import 'legal_line.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.reason, this.from});
@@ -74,115 +75,103 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-    return AppScaffold(
-      topBar: const TopBar(fallbackRoute: Routes.welcome),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xxl),
-        child: ContentWidth(
-          maxWidth: 480,
-          child: Form(
-            key: _form,
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const HighlightText('Log in or sign up', highlight: 'sign up'),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (widget.reason case final reason?) ...<Widget>[Text(reason.prompt, style: AppText.title), const SizedBox(height: AppSpacing.xs)],
-                  const Text('We’ll send a 6-digit code to your phone.', style: AppText.bodyMuted),
-                  const SizedBox(height: AppSpacing.xxl),
-                  AppTextField(
-                    label: l.phoneLabel,
-                    controller: _phone,
-                    hint: '98200 12345',
-                    prefixText: '+91  ',
-                    keyboardType: TextInputType.phone,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const <String>[AutofillHints.telephoneNumberNational],
-                    inputFormatters: const <TextInputFormatter>[PhoneInputFormatter()],
-                    validator: Validators.phone,
-                    onSubmitted: (_) => _send(OtpChannel.whatsapp),
-                    autofocus: true,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Padding(
-                    padding: _buttonInset,
-                    child: AppButton(
-                      label: l.continueWithWhatsapp,
-                      size: AppButtonSize.small,
-                      variant: AppButtonVariant.sun,
-                      loading: _sending == OtpChannel.whatsapp,
-                      onPressed: _busy ? null : () => _send(OtpChannel.whatsapp),
+    // The phone's Back goes to Welcome, not out of the app, when Login is the
+    // first screen (as it is after Become a host).
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.welcome);
+      },
+      child: AppScaffold(
+        topBar: const TopBar(fallbackRoute: Routes.welcome),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xxl),
+          child: ContentWidth(
+            maxWidth: 480,
+            child: Form(
+              key: _form,
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const HighlightText('Log in or sign up', highlight: 'sign up'),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (widget.reason case final reason?) ...<Widget>[Text(reason.prompt, style: AppText.title), const SizedBox(height: AppSpacing.xs)],
+                    const Text('We’ll send a 6-digit code to your phone.', style: AppText.bodyMuted),
+                    const SizedBox(height: AppSpacing.xxl),
+                    AppTextField(
+                      label: l.phoneLabel,
+                      controller: _phone,
+                      hint: '98200 12345',
+                      prefixText: '+91  ',
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const <String>[AutofillHints.telephoneNumberNational],
+                      inputFormatters: const <TextInputFormatter>[PhoneInputFormatter()],
+                      validator: Validators.phone,
+                      onSubmitted: (_) => _send(OtpChannel.whatsapp),
+                      autofocus: true,
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Padding(
-                    padding: _buttonInset,
-                    child: AppButton.secondary(
-                      label: l.continueWithSms,
-                      size: AppButtonSize.small,
-                      loading: _sending == OtpChannel.sms,
-                      onPressed: _busy ? null : () => _send(OtpChannel.sms),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  const Row(
-                    children: <Widget>[
-                      Expanded(child: Divider(color: AppColors.divider)),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                        child: Text('or', style: AppText.smallMuted),
+                    const SizedBox(height: AppSpacing.xl),
+                    Padding(
+                      padding: _buttonInset,
+                      child: AppButton(
+                        label: l.continueWithWhatsapp,
+                        size: AppButtonSize.small,
+                        variant: AppButtonVariant.sun,
+                        loading: _sending == OtpChannel.whatsapp,
+                        onPressed: _busy ? null : () => _send(OtpChannel.whatsapp),
                       ),
-                      Expanded(child: Divider(color: AppColors.divider)),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Padding(
-                    padding: _buttonInset,
-                    child: AppButton.secondary(
-                      label: 'Continue with Google',
-                      size: AppButtonSize.small,
-                      loading: _social == SocialProvider.google,
-                      onPressed: _busy ? null : () => _signIn(SocialProvider.google),
                     ),
-                  ),
-                  if (isIos) ...<Widget>[
                     const SizedBox(height: AppSpacing.md),
                     Padding(
                       padding: _buttonInset,
                       child: AppButton.secondary(
-                        label: 'Continue with Apple',
+                        label: l.continueWithSms,
                         size: AppButtonSize.small,
-                        loading: _social == SocialProvider.apple,
-                        onPressed: _busy ? null : () => _signIn(SocialProvider.apple),
+                        loading: _sending == OtpChannel.sms,
+                        onPressed: _busy ? null : () => _send(OtpChannel.sms),
                       ),
                     ),
-                  ],
-                  const SizedBox(height: AppSpacing.xxl),
-                  const InfoNote('Demo: any Indian mobile number works. The code is 123456.', icon: Icons.lightbulb_outline_rounded),
-                  const SizedBox(height: AppSpacing.lg),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    children: <Widget>[
-                      const Text('By continuing you agree to our ', style: AppText.caption),
-                      InkWell(
-                        onTap: () => context.push(Routes.legalDocument('terms')),
-                        child: Text(
-                          'Terms',
-                          style: AppText.caption.copyWith(color: AppColors.royal, fontWeight: FontWeight.w700),
+                    const SizedBox(height: AppSpacing.xxl),
+                    const Row(
+                      children: <Widget>[
+                        Expanded(child: Divider(color: AppColors.divider)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                          child: Text('or', style: AppText.smallMuted),
                         ),
+                        Expanded(child: Divider(color: AppColors.divider)),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    Padding(
+                      padding: _buttonInset,
+                      child: AppButton.secondary(
+                        label: 'Continue with Google',
+                        size: AppButtonSize.small,
+                        loading: _social == SocialProvider.google,
+                        onPressed: _busy ? null : () => _signIn(SocialProvider.google),
                       ),
-                      const Text(' and ', style: AppText.caption),
-                      InkWell(
-                        onTap: () => context.push(Routes.legalDocument('privacy')),
-                        child: Text(
-                          'Privacy policy',
-                          style: AppText.caption.copyWith(color: AppColors.royal, fontWeight: FontWeight.w700),
+                    ),
+                    if (isIos) ...<Widget>[
+                      const SizedBox(height: AppSpacing.md),
+                      Padding(
+                        padding: _buttonInset,
+                        child: AppButton.secondary(
+                          label: 'Continue with Apple',
+                          size: AppButtonSize.small,
+                          loading: _social == SocialProvider.apple,
+                          onPressed: _busy ? null : () => _signIn(SocialProvider.apple),
                         ),
                       ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.xxl),
+                    const InfoNote('Demo: any Indian mobile number works. The code is 123456.', icon: Icons.lightbulb_outline_rounded),
+                    const SizedBox(height: AppSpacing.lg),
+                    const LegalLine(),
+                  ],
+                ),
               ),
             ),
           ),

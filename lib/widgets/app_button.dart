@@ -18,6 +18,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.regular,
     this.icon,
     this.trailingIcon,
+    this.leading,
+    this.trailing,
     this.loading = false,
     this.expand = true,
     this.semanticLabel,
@@ -30,6 +32,8 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.regular,
     this.icon,
     this.trailingIcon,
+    this.leading,
+    this.trailing,
     this.loading = false,
     this.expand = true,
     this.semanticLabel,
@@ -45,7 +49,9 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.expand = false,
     this.semanticLabel,
-  }) : variant = AppButtonVariant.ghost;
+  }) : variant = AppButtonVariant.ghost,
+       leading = null,
+       trailing = null;
 
   const AppButton.danger({
     super.key,
@@ -57,7 +63,9 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
     this.semanticLabel,
-  }) : variant = AppButtonVariant.danger;
+  }) : variant = AppButtonVariant.danger,
+       leading = null,
+       trailing = null;
 
   final String label;
   final VoidCallback? onPressed;
@@ -65,6 +73,10 @@ class AppButton extends StatelessWidget {
   final AppButtonSize size;
   final IconData? icon;
   final IconData? trailingIcon;
+
+  /// Drawn in place of [icon] and [trailingIcon], for animated ones.
+  final Widget? leading;
+  final Widget? trailing;
   final bool loading;
   final bool expand;
   final String? semanticLabel;
@@ -95,11 +107,17 @@ class AppButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
           )
         else ...<Widget>[
-          if (icon != null) ...<Widget>[Icon(icon, size: AppSizes.iconMd, color: fg), const SizedBox(width: AppSpacing.sm)],
+          if (leading case final w?) ...<Widget>[w, const SizedBox(width: AppSpacing.sm)] else if (icon != null) ...<Widget>[
+            Icon(icon, size: AppSizes.iconMd, color: fg),
+            const SizedBox(width: AppSpacing.sm),
+          ],
           Flexible(
             child: Text(label, style: textStyle, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
-          if (trailingIcon != null) ...<Widget>[const SizedBox(width: AppSpacing.sm), Icon(trailingIcon, size: AppSizes.iconMd, color: fg)],
+          if (trailing case final w?) ...<Widget>[const SizedBox(width: AppSpacing.sm), w] else if (trailingIcon != null) ...<Widget>[
+            const SizedBox(width: AppSpacing.sm),
+            Icon(trailingIcon, size: AppSizes.iconMd, color: fg),
+          ],
         ],
       ],
     );

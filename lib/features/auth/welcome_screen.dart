@@ -5,15 +5,16 @@ import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import 'legal_line.dart';
 import 'welcome_points.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   static const List<(PointArt, String)> _points = <(PointArt, String)>[
-    (PointArt.verified, 'Every host is verified with a trial visit'),
-    (PointArt.split, 'Split the bill with friends in one tap'),
-    (PointArt.quest, 'Quests and monthly streaks as you explore'),
+    (PointArt.verified, 'Every host is verified with a trial visit.'),
+    (PointArt.split, 'Split the bill with friends in one tap.'),
+    (PointArt.quest, 'Quests and monthly streaks as you explore.'),
   ];
 
   @override
@@ -28,31 +29,51 @@ class WelcomeScreen extends StatelessWidget {
             constraints: BoxConstraints(minHeight: c.maxHeight - AppSpacing.xxl * 2),
             child: ContentWidth(
               maxWidth: 480,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const _Collage(),
-                  const SizedBox(height: AppSpacing.xxl),
-                  const Center(child: BrandLogo(BrandMark.horizontal, height: 58)),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(l.welcomeTitle, style: AppText.h2, textAlign: TextAlign.center),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(l.welcomeSubtitle, style: AppText.bodyMuted, textAlign: TextAlign.center),
-                  const SizedBox(height: AppSpacing.xl),
-                  const WelcomePoints(points: _points),
-                  const SizedBox(height: AppSpacing.xl),
-                  AppButton(label: l.getStarted, trailingIcon: Icons.arrow_forward_rounded, onPressed: () => context.push(Routes.login)),
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton.ghost(label: 'Look around first', expand: true, onPressed: () => context.go(Routes.explore)),
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton.secondary(label: 'Try a demo account', icon: Icons.play_circle_outline_rounded, onPressed: () => context.push(Routes.demo)),
-                  const SizedBox(height: AppSpacing.sm),
-                  Center(
-                    child: AppButton.ghost(label: l.becomeAHost, icon: Icons.storefront_rounded, onPressed: () => context.push(Routes.login)),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  const Text('By continuing you agree to our Terms and Privacy policy.', style: AppText.caption, textAlign: TextAlign.center),
-                ],
+              child: WelcomeLoop(
+                builder: (context, art) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const _Collage(),
+                    const SizedBox(height: AppSpacing.xxl),
+                    const Center(child: BrandLogo(BrandMark.horizontal, height: 58)),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(l.welcomeTitle, style: AppText.h2, textAlign: TextAlign.center),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(l.welcomeSubtitle, style: AppText.bodyMuted, textAlign: TextAlign.center),
+                    const SizedBox(height: AppSpacing.xl),
+                    for (final (kind, text) in _points)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: Row(
+                          children: <Widget>[
+                            art(kind),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(child: Text(text, style: AppText.body)),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: AppSpacing.xl),
+                    // Straight in as a visitor. Booking and saving ask for sign-in.
+                    AppButton(
+                      label: l.getStarted,
+                      trailing: art(PointArt.start, color: AppColors.onInk),
+                      onPressed: () => context.go(Routes.explore),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    // Asks for sign-in first, then opens the application.
+                    AppButton.secondary(label: l.becomeAHost, leading: art(PointArt.host), onPressed: () => context.go(Routes.hostApply)),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppButton.ghost(label: 'Log in or sign up', expand: true, onPressed: () => context.push(Routes.login)),
+                    AppButton.ghost(
+                      label: 'Try a demo account',
+                      icon: Icons.play_circle_outline_rounded,
+                      expand: true,
+                      onPressed: () => context.push(Routes.demo),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    const LegalLine(),
+                  ],
+                ),
               ),
             ),
           ),
