@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sunrise walks, monsoon treks, home kitchens and hidden lanes across India.'**
+  /// **'Find something new to do, whatever you’re into, all across India.'**
   String get welcomeSubtitle;
 
   /// No description provided for @getStarted.
@@ -173,13 +173,13 @@ abstract class AppLocalizations {
   /// No description provided for @continueWithWhatsapp.
   ///
   /// In en, this message translates to:
-  /// **'Continue with WhatsApp'**
+  /// **'Send via WhatsApp'**
   String get continueWithWhatsapp;
 
   /// No description provided for @continueWithSms.
   ///
   /// In en, this message translates to:
-  /// **'Send code by SMS'**
+  /// **'Send via SMS'**
   String get continueWithSms;
 
   /// No description provided for @phoneLabel.

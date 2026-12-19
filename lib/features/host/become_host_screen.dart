@@ -106,7 +106,7 @@ class _BecomeHostScreenState extends ConsumerState<BecomeHostScreen> {
                   const Text('Share your corner of India', style: AppText.h2),
                   const SizedBox(height: AppSpacing.sm),
                   const Text(
-                    'Walks, food trails, workshops, treks. If locals love it, travellers will too. We review every host, and someone from our team joins a trial session before you go live.',
+                    'Host anything you love doing. If locals love it, travellers will too. We review every host, and someone from our team joins a trial session before you go live.',
                     style: AppText.bodyMuted,
                   ),
                   if (app != null) ...<Widget>[

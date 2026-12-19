@@ -41,16 +41,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeSubtitle =>
-      'Sunrise walks, monsoon treks, home kitchens and hidden lanes across India.';
+      'Find something new to do, whatever you’re into, all across India.';
 
   @override
   String get getStarted => 'Get started';
 
   @override
-  String get continueWithWhatsapp => 'Continue with WhatsApp';
+  String get continueWithWhatsapp => 'Send via WhatsApp';
 
   @override
-  String get continueWithSms => 'Send code by SMS';
+  String get continueWithSms => 'Send via SMS';
 
   @override
   String get phoneLabel => 'Mobile number';

@@ -103,7 +103,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                     icon: Icons.luggage_rounded,
                     sticker: 'Your first one?',
                     title: 'No trips planned yet',
-                    message: 'Find a sunrise walk, a monsoon trek or a home kitchen near you.',
+                    message: 'Find something new to do near you.',
                     actionLabel: 'Explore',
                     onAction: () => context.go(Routes.explore),
                     secondaryLabel: 'Plan my weekend',

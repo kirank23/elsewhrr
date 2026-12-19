@@ -289,8 +289,17 @@ void main() {
         ..physicalSize = size
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const SplashApp());
+      var done = 0;
+      await tester.pumpWidget(SplashApp(onIntroDone: () => done++));
+      await tester.pump();
+      await tester.pump();
+      for (final (step, at) in <(int, int)>[(140, 140), (560, 700), (210, 910)]) {
+        await tester.pump(Duration(milliseconds: step));
+        if (size.width == 390) await expectLater(find.byType(SplashApp), matchesGoldenFile('files/splash_intro_${at}ms.png'));
+      }
+      expect(done, 0);
       await tester.pump(const Duration(seconds: 1));
+      expect(done, 1);
       await expectLater(find.byType(SplashApp), matchesGoldenFile('files/splash_$name.png'));
     });
   }

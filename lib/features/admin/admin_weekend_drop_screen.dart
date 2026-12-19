@@ -25,7 +25,7 @@ class AdminWeekendDropScreen extends ConsumerStatefulWidget {
 
 class _AdminWeekendDropScreenState extends ConsumerState<AdminWeekendDropScreen> {
   final _title = TextEditingController(text: 'Weekend drops are live');
-  final _body = TextEditingController(text: 'Fresh sunrise walks, food trails and last-minute deals this weekend. Seats are limited.');
+  final _body = TextEditingController(text: 'Fresh experiences and last-minute deals this weekend. Seats are limited.');
   String? _cityId;
   final Set<String> _categories = <String>{};
   bool _skipRecent = false;

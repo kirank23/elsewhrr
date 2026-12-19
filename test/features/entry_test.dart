@@ -41,7 +41,7 @@ void main() {
   Future<void> signInWithOtp(WidgetTester tester, String phone) async {
     await tester.enterText(find.byType(TextField).last, phone);
     await tester.pump();
-    await tapText(tester, 'Send code by SMS');
+    await tapText(tester, 'Send via SMS');
     await tester.enterText(find.byType(TextField).last, '123456');
     await settle(tester, 2);
   }

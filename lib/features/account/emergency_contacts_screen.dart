@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/routes.dart';
+import '../../core/phone_input_formatter.dart';
 import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -177,7 +178,7 @@ class _ContactFormState extends ConsumerState<_ContactForm> {
                 prefixText: '+91  ',
                 keyboardType: TextInputType.phone,
                 validator: Validators.phone,
-                inputFormatters: <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), LengthLimitingTextInputFormatter(12)],
+                inputFormatters: const <TextInputFormatter>[PhoneInputFormatter()],
               ),
               const SizedBox(height: AppSpacing.lg),
               Text('Relation', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),

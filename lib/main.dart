@@ -26,9 +26,12 @@ Future<void> main() async {
       };
       ErrorWidget.builder = (details) => const AppErrorView();
 
-      // The logo shows while the data loads.
-      runApp(const SplashApp());
-      await AssetCatalog.load();
+      // The logo intro plays first, because loading the data blocks the main
+      // thread and would freeze it; the finished logo stays while that runs.
+      // The timeout covers an app sent to the background, where nothing animates.
+      final intro = Completer<void>();
+      runApp(SplashApp(onIntroDone: intro.complete));
+      await Future.wait(<Future<void>>[AssetCatalog.load(), intro.future.timeout(const Duration(seconds: 3), onTimeout: () {})]);
 
       // Demo time travel shifts this clock; everything reads "now" from it.
       final clock = DemoClock();

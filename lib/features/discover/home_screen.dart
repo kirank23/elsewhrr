@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -57,6 +59,21 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// Today's weekday in India, "Thursday". Moves on at midnight, when the app
+/// comes back to the front, and with demo time travel.
+final _todayNameProvider = Provider.autoDispose<String>((ref) {
+  ref.watch(nowProvider);
+  final today = ref.watch(clockProvider).now().ist;
+  final sinceMidnight = Duration(hours: today.hour, minutes: today.minute, seconds: today.second);
+  final midnight = Timer(const Duration(days: 1, seconds: 1) - sinceMidnight, ref.invalidateSelf);
+  final resume = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(() {
+    midnight.cancel();
+    resume.dispose();
+  });
+  return DateFormat('EEEE', 'en_US').format(today);
+});
+
 class _HomeHeader extends ConsumerWidget {
   const _HomeHeader();
 
@@ -67,8 +84,7 @@ class _HomeHeader extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
     final l = AppLocalizations.of(context);
-    // Sunday is too late for Saturday.
-    final day = ref.watch(clockProvider).now().ist.weekday == DateTime.sunday ? 'Sunday' : 'Saturday';
+    final day = ref.watch(_todayNameProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
       child: Column(
@@ -117,13 +133,45 @@ class _HomeHeader extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          HighlightText('Go offbeat\nthis $day.', highlight: 'offbeat', style: AppText.display.copyWith(fontSize: 38, letterSpacing: -0.76)),
+          _Headline(day: day),
           const SizedBox(height: AppSpacing.sm),
           const Text('See what’s open, or swipe for ideas.', style: AppText.body),
           const SizedBox(height: AppSpacing.md),
           SearchField(hint: l.searchHint, readOnly: true, onTap: () => context.push(Routes.search())),
         ],
       ),
+    );
+  }
+}
+
+/// "Go offbeat this Thursday." Shrinks only when the day's name is wider than
+/// the screen (Wednesday on a small phone with large text), so it never breaks
+/// mid-word.
+class _Headline extends StatelessWidget {
+  const _Headline({required this.day});
+
+  final String day;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.display.copyWith(fontSize: 38, letterSpacing: -0.76);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final word = TextPainter(
+          text: TextSpan(text: '$day.', style: DefaultTextStyle.of(context).style.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final width = word.width;
+        word.dispose();
+        // A pixel to spare for rounding.
+        final fit = width < c.maxWidth ? 1.0 : (c.maxWidth - 1) / width;
+        return HighlightText(
+          'Go offbeat\nthis $day.',
+          highlight: 'offbeat',
+          style: style.copyWith(fontSize: 38 * fit, letterSpacing: -0.76 * fit),
+        );
+      },
     );
   }
 }

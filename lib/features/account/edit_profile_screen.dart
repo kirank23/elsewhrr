@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/phone_input_formatter.dart';
 import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -288,6 +289,7 @@ class _PhoneChangeState extends ConsumerState<_PhoneChange> {
                   prefixText: '+91  ',
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.done,
+                  inputFormatters: const <TextInputFormatter>[PhoneInputFormatter()],
                   validator: Validators.phone,
                   autofocus: true,
                 ),

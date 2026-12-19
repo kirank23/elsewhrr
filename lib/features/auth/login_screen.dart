@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/sign_in.dart';
+import '../../core/phone_input_formatter.dart';
 import '../../core/validators.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
@@ -26,6 +27,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const EdgeInsets _buttonInset = EdgeInsets.symmetric(horizontal: AppSpacing.xxl);
+
   final _form = GlobalKey<FormState>();
   final _phone = TextEditingController();
   OtpChannel? _sending;
@@ -96,20 +99,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.done,
                     autofillHints: const <String>[AutofillHints.telephoneNumberNational],
-                    inputFormatters: <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')), LengthLimitingTextInputFormatter(14)],
+                    inputFormatters: const <TextInputFormatter>[PhoneInputFormatter()],
                     validator: Validators.phone,
                     onSubmitted: (_) => _send(OtpChannel.whatsapp),
                     autofocus: true,
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  AppButton(
-                    label: l.continueWithWhatsapp,
-                    variant: AppButtonVariant.sun,
-                    loading: _sending == OtpChannel.whatsapp,
-                    onPressed: _busy ? null : () => _send(OtpChannel.whatsapp),
+                  Padding(
+                    padding: _buttonInset,
+                    child: AppButton(
+                      label: l.continueWithWhatsapp,
+                      size: AppButtonSize.small,
+                      variant: AppButtonVariant.sun,
+                      loading: _sending == OtpChannel.whatsapp,
+                      onPressed: _busy ? null : () => _send(OtpChannel.whatsapp),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  AppButton.secondary(label: l.continueWithSms, loading: _sending == OtpChannel.sms, onPressed: _busy ? null : () => _send(OtpChannel.sms)),
+                  Padding(
+                    padding: _buttonInset,
+                    child: AppButton.secondary(
+                      label: l.continueWithSms,
+                      size: AppButtonSize.small,
+                      loading: _sending == OtpChannel.sms,
+                      onPressed: _busy ? null : () => _send(OtpChannel.sms),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xxl),
                   const Row(
                     children: <Widget>[
@@ -122,17 +137,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xxl),
-                  AppButton.secondary(
-                    label: 'Continue with Google',
-                    loading: _social == SocialProvider.google,
-                    onPressed: _busy ? null : () => _signIn(SocialProvider.google),
+                  Padding(
+                    padding: _buttonInset,
+                    child: AppButton.secondary(
+                      label: 'Continue with Google',
+                      size: AppButtonSize.small,
+                      loading: _social == SocialProvider.google,
+                      onPressed: _busy ? null : () => _signIn(SocialProvider.google),
+                    ),
                   ),
                   if (isIos) ...<Widget>[
                     const SizedBox(height: AppSpacing.md),
-                    AppButton.secondary(
-                      label: 'Continue with Apple',
-                      loading: _social == SocialProvider.apple,
-                      onPressed: _busy ? null : () => _signIn(SocialProvider.apple),
+                    Padding(
+                      padding: _buttonInset,
+                      child: AppButton.secondary(
+                        label: 'Continue with Apple',
+                        size: AppButtonSize.small,
+                        loading: _social == SocialProvider.apple,
+                        onPressed: _busy ? null : () => _signIn(SocialProvider.apple),
+                      ),
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xxl),
