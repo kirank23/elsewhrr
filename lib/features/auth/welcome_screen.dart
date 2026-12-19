@@ -5,14 +5,15 @@ import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import 'welcome_points.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
-  static const List<(IconData, String)> _points = <(IconData, String)>[
-    (Icons.verified_user_rounded, 'Every host is verified with a trial visit'),
-    (Icons.groups_rounded, 'Split the bill with friends in one tap'),
-    (Icons.emoji_events_rounded, 'Quests and monthly streaks as you explore'),
+  static const List<(PointArt, String)> _points = <(PointArt, String)>[
+    (PointArt.verified, 'Every host is verified with a trial visit'),
+    (PointArt.split, 'Split the bill with friends in one tap'),
+    (PointArt.quest, 'Quests and monthly streaks as you explore'),
   ];
 
   @override
@@ -38,17 +39,7 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   Text(l.welcomeSubtitle, style: AppText.bodyMuted, textAlign: TextAlign.center),
                   const SizedBox(height: AppSpacing.xl),
-                  for (final (icon, text) in _points)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: Row(
-                        children: <Widget>[
-                          IconTile(icon),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: Text(text, style: AppText.body)),
-                        ],
-                      ),
-                    ),
+                  const WelcomePoints(points: _points),
                   const SizedBox(height: AppSpacing.xl),
                   AppButton(label: l.getStarted, trailingIcon: Icons.arrow_forward_rounded, onPressed: () => context.push(Routes.login)),
                   const SizedBox(height: AppSpacing.md),

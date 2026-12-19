@@ -155,7 +155,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Offbeat local experiences, hosted by locals'**
+  /// **'Every kind of experience,\nhosted by locals'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeSubtitle.

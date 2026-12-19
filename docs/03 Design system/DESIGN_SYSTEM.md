@@ -180,6 +180,7 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 | M-03 | Stickers do not animate in normal use. On celebration screens they can drop in with a slight overshoot (300 ms). |
 | M-04 | Badge unlock: badge scales 0.6 → 1.0 with overshoot and gentle confetti (12–20 small rectangles in sun, coral, royal, green, violet) for under 1.5 s. |
 | M-05 | Respect "reduce motion" (`MediaQuery.disableAnimations`): no confetti, no shimmer sweep, no overshoot. |
+| M-06 | Welcome points use drawn illustrations (verified seal, splitting bill, quest flag) that play one at a time, then rest. Reduced motion shows them at rest. |
 
 ---
 

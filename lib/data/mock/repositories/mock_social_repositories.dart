@@ -778,7 +778,7 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
       referrals: refs.map((r) => ReferralVm(referral: r, name: r.inviteeId == null ? 'Invited friend' : backend.displayName(r.inviteeId!))).toList(),
       earnedPaise: refs.where((r) => r.status == 'completed').fold<int>(0, (a, r) => a + r.rewardPaise),
       shareText:
-          'Join me on Elsewhrr for offbeat local experiences! Use my code ${p.referralCode} and we both get ${Money.format(reward)} off. https://elsewhrr.com/invite/${p.referralCode}',
+          'Join me on Elsewhrr for experiences of every kind, hosted by locals! Use my code ${p.referralCode} and we both get ${Money.format(reward)} off. https://elsewhrr.com/invite/${p.referralCode}',
     );
   });
 

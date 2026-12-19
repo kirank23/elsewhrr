@@ -9,8 +9,10 @@ import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
+import 'package:elsewhrr/features/auth/welcome_points.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
 import 'package:elsewhrr/features/states/splash_screen.dart';
+import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -282,6 +284,38 @@ void main() {
       );
     }
   }
+  // The welcome illustrations, frame by frame: first and last must match.
+  testWidgets('welcome_points frames', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1280, 480)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ColoredBox(
+        color: AppColors.bg,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: <Widget>[
+              for (final art in PointArt.values)
+                Row(
+                  children: <Widget>[
+                    for (final t in <double>[0, 0.1, 0.3, 0.5, 0.6, 0.7, 0.85, 1])
+                      SizedBox.square(
+                        dimension: 160,
+                        child: Center(
+                          child: Transform.scale(scale: 4.3, child: PointArtView(art, t: t)),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/welcome_points.png'));
+  });
   // Splash with the stacked logo, before the app has loaded.
   for (final (size, name) in <(Size, String)>[(const Size(390, 844), '390x844'), (const Size(820, 1180), '820x1180')]) {
     testWidgets('splash @ $name', (tester) async {

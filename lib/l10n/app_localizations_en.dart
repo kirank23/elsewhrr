@@ -37,7 +37,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabProfile => 'Profile';
 
   @override
-  String get welcomeTitle => 'Offbeat local experiences, hosted by locals';
+  String get welcomeTitle => 'Every kind of experience,\nhosted by locals';
 
   @override
   String get welcomeSubtitle =>

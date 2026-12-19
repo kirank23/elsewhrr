@@ -224,7 +224,7 @@ class _StoryArt extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text('$tier badge${vm.cityName == null ? '' : ' · ${vm.cityName}'}', style: AppText.body),
             const Spacer(),
-            const Text('Offbeat local experiences across India', style: AppText.caption),
+            const Text('Experiences across India, hosted by locals', style: AppText.caption),
           ],
         ),
       ),

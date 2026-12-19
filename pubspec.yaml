@@ -1,5 +1,5 @@
 name: elsewhrr
-description: "Elsewhrr is a marketplace for offbeat local experiences in India. Find something unusual near you, book it with trusted hosts and split the cost with friends."
+description: "Elsewhrr is a marketplace for experiences of every kind in India, hosted by locals. Find something new near you, book it with trusted hosts and split the cost with friends."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
