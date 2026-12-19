@@ -26,6 +26,7 @@ import 'package:elsewhrr/features/discover/meeting_map.dart';
 import 'package:elsewhrr/features/discover/see_all_screen.dart';
 import 'package:elsewhrr/features/discover/this_weekend.dart';
 import 'package:elsewhrr/features/discover/weekend_deck.dart';
+import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -245,9 +246,31 @@ void main() {
       await tap('Outdoor');
       expect(chip('Indoor').selected, isFalse, reason: 'nothing is both');
       await tap('Outdoor');
+
+      // Selected filters come first, in view, and go back when taken off.
+      List<String> labels() =>
+          tester.widgetList<AppChip>(find.descendant(of: find.byType(FilterChipRow), matching: find.byType(AppChip))).map((c) => c.label).toList();
+      final usual = labels();
+      await tap('Trending now');
+      await tap('Family friendly');
+      expect(labels().take(3), <String>['Family friendly', 'Trending now', 'Today']);
+      expect(tester.getTopLeft(find.widgetWithText(AppChip, 'Family friendly')).dx, AppSpacing.page);
+      await tap('Family friendly');
+      await tap('Trending now');
+      expect(labels(), usual);
       await tap('Offers');
-      expect(shown().every((i) => i.card.percentOff != null), isTrue);
-      await tap('Offers');
+      expect(shown(), isNotEmpty);
+      for (final i in shown()) {
+        final tile = find.byWidgetPredicate((w) => w is DiscoverTile && w.item.card.experience.id == i.card.experience.id);
+        final offer = '${i.card.percentOff}% off';
+        expect(find.descendant(of: tile, matching: find.byWidgetPredicate((w) => w is Sticker && w.text == offer)), findsOneWidget);
+        // The offer doesn't take the reason's place.
+        if (i.reason case final r?) expect(find.descendant(of: tile, matching: find.text(r)), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('${RegExp.escape(i.card.experience.title)}.*$offer', dotAll: true)), findsWidgets);
+      }
+      await tester.tap(find.widgetWithText(AppChip, 'Offers'));
+      await settle();
+      expect(find.text('This weekend'), findsOneWidget);
       await tap('Under ₹1,000');
       expect(shown(), isNotEmpty);
       expect(shown().every((i) => i.card.pricePaise <= 100000), isTrue);

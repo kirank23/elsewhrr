@@ -64,6 +64,9 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
 
   static const PriceRange _under = (min: null, max: 100000);
 
+  /// Offers are few, so they come from every date until a day is picked.
+  bool get _anyDay => _offers && _day == _Day.weekend;
+
   /// Anything besides the day.
   bool get _narrowed => _price != anyPrice || _quick.isNotEmpty || _offers || _near;
   bool get _filtered => _day != _Day.weekend || _narrowed;
@@ -146,7 +149,7 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
       filters = filters.copyWith(from: () => from, to: () => from.add(const Duration(days: 1)));
     }
     return DiscoverRequest(
-      rail: _day == _Day.weekend ? DiscoverRail.nearWeekend : DiscoverRail.forYou,
+      rail: _day == _Day.weekend && !_anyDay ? DiscoverRail.nearWeekend : DiscoverRail.forYou,
       cityId: widget.city.id,
       filters: filters,
       sort: _near ? DiscoverSort.nearest : DiscoverSort.recommended,
@@ -162,7 +165,7 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
     final title = view == WeekendView.swipe
         ? 'This weekend'
         : switch (_day) {
-            _Day.weekend => 'This weekend',
+            _Day.weekend => _anyDay ? 'Offers' : 'This weekend',
             _Day.today => 'Today',
             _Day.tomorrow => 'Tomorrow',
             _Day.picked => _dateText,
@@ -199,24 +202,48 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
     final request = _request(ref.watch(nowProvider).value ?? ref.read(clockProvider).now());
     final provider = discoverListProvider(request);
     return <Widget>[
-      ChipRow(
-        children: <Widget>[
-          AppChip(label: 'Today', selected: _day == _Day.today, onTap: () => _pickDay(_Day.today)),
-          AppChip(label: 'Tomorrow', selected: _day == _Day.tomorrow, onTap: () => _pickDay(_Day.tomorrow)),
-          AppChip(label: _day == _Day.picked ? _dateText : 'Date', icon: Icons.calendar_today_rounded, selected: _day == _Day.picked, onTap: _openDates),
+      FilterChipRow(
+        chips: <AppChip>[
+          AppChip(key: const ValueKey<String>('today'), label: 'Today', selected: _day == _Day.today, onTap: () => _pickDay(_Day.today)),
+          AppChip(key: const ValueKey<String>('tomorrow'), label: 'Tomorrow', selected: _day == _Day.tomorrow, onTap: () => _pickDay(_Day.tomorrow)),
           AppChip(
+            key: const ValueKey<String>('date'),
+            label: _day == _Day.picked ? _dateText : 'Date',
+            icon: Icons.calendar_today_rounded,
+            selected: _day == _Day.picked,
+            onTap: _openDates,
+          ),
+          AppChip(
+            key: const ValueKey<String>('price'),
             label: _price == anyPrice || _price == _under ? 'Price' : priceRangeText(_price),
             icon: Icons.tune_rounded,
             selected: _price != anyPrice && _price != _under,
             onTap: _openPrice,
           ),
           if (ref.watch(distancesEnabledProvider))
-            AppChip(label: _locating ? 'Finding you' : 'Near me', icon: Icons.near_me_outlined, selected: _near, onTap: _toggleNear),
-          AppChip(label: 'Offers', icon: Icons.local_offer_rounded, selected: _offers, onTap: () => _set(() => _offers = !_offers)),
-          for (final f in QuickFilter.values) ...<Widget>[
+            AppChip(
+              key: const ValueKey<String>('near'),
+              label: _locating ? 'Finding you' : 'Near me',
+              icon: Icons.near_me_outlined,
+              selected: _near,
+              onTap: _toggleNear,
+            ),
+          AppChip(
+            key: const ValueKey<String>('offers'),
+            label: 'Offers',
+            icon: Icons.local_offer_rounded,
+            selected: _offers,
+            onTap: () => _set(() => _offers = !_offers),
+          ),
+          for (final f in QuickFilter.values) ...<AppChip>[
             if (f == QuickFilter.trending)
-              AppChip(label: priceRangeText(_under), selected: _price == _under, onTap: () => _set(() => _price = _price == _under ? anyPrice : _under)),
-            AppChip(label: f.label, selected: _quick.contains(f), onTap: () => _toggleQuick(f)),
+              AppChip(
+                key: const ValueKey<String>('under'),
+                label: priceRangeText(_under),
+                selected: _price == _under,
+                onTap: () => _set(() => _price = _price == _under ? anyPrice : _under),
+              ),
+            AppChip(key: ValueKey<QuickFilter>(f), label: f.label, selected: _quick.contains(f), onTap: () => _toggleQuick(f)),
           ],
         ],
       ),
@@ -275,7 +302,7 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
 
   Widget _empty() {
     final when = switch (_day) {
-      _Day.weekend => 'this weekend',
+      _Day.weekend => _anyDay ? 'right now' : 'this weekend',
       _Day.today => 'today',
       _Day.tomorrow => 'tomorrow',
       _Day.picked => 'on $_dateText',

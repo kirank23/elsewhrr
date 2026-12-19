@@ -36,8 +36,9 @@ class ExperienceCard extends StatelessWidget {
   String get _semantic {
     final e = vm.experience;
     final deal = vm.percentOff == null ? '' : ', ${vm.percentOff}% off';
+    final fresh = vm.isNew ? ', new' : '';
     final seats = vm.nextSlot == null ? '' : ', ${vm.nextSlot!.seatsLeft} seats left';
-    return '${e.title}, ${vm.city.name}. $_when$deal$seats. Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. ${travel!.replaceFirst('~', 'about ')}'}';
+    return '${e.title}, ${vm.city.name}. $_when$deal$fresh$seats. Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. ${travel!.replaceFirst('~', 'about ')}'}';
   }
 
   @override
@@ -50,6 +51,7 @@ class ExperienceCard extends StatelessWidget {
     final left = vm.nextSlot?.seatsLeft ?? 0;
     return <Widget>[
       if (vm.percentOff != null) Sticker('${vm.percentOff}% off', color: AppColors.coral),
+      if (vm.isNew) const Sticker('New', color: AppColors.sun),
       if (vm.experience.isMystery) const Sticker('Mystery', color: AppColors.violet, angle: AppTilt.stickerAlt),
       if (left > 0 && left <= 5) Sticker('$left left', color: AppColors.surface, angle: AppTilt.stickerAlt),
       if (vm.questName != null) Sticker(vm.questName!, angle: -2),
@@ -59,9 +61,8 @@ class ExperienceCard extends StatelessWidget {
   Widget _heart() => AppIconButton(
     icon: Icons.favorite_rounded,
     label: vm.isWishlisted ? 'Remove from wishlist' : 'Save to wishlist',
-    filled: !compact,
     onPressed: onWishlist,
-    child: HeartIcon(key: ValueKey<String>(vm.experience.id), saved: vm.isWishlisted),
+    child: HeartIcon(key: ValueKey<String>(vm.experience.id), saved: vm.isWishlisted, onPhoto: !compact),
   );
 
   /// Tall photo card. Fills a bounded height, else keeps 3:4.

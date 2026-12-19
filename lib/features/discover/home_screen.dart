@@ -180,7 +180,7 @@ class _StreakPill extends StatelessWidget {
           height: AppSizes.tapTarget,
           child: Center(
             child: Container(
-              height: 36,
+              height: AppSizes.tapTarget,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               decoration: const BoxDecoration(color: AppColors.ink, borderRadius: AppRadii.pillR),
               child: Row(
@@ -192,7 +192,7 @@ class _StreakPill extends StatelessWidget {
                     MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 320
                         ? '$months'
                         : '$months ${months == 1 ? 'month' : 'months'}',
-                    style: AppText.caption.copyWith(color: AppColors.sun, fontWeight: FontWeight.w700),
+                    style: AppText.chip.copyWith(color: AppColors.sun),
                   ),
                 ],
               ),

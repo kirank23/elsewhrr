@@ -288,6 +288,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       nextSlot: vm.nextSlot,
       questName: vm.questName,
       isWishlisted: vm.isWishlisted,
+      isNew: vm.isNew,
       friendsGoing: going,
     );
   }
@@ -546,14 +547,12 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     final questCount = quest == null ? 0 : row(DiscoverRail.quest, questId: quest.quest.id, limit: RankingRules.pageSizeMax).items.length;
     final mystery = backend.visibleExperiences(cityId: cityId).where((e) => e.isMystery).firstOrNull;
     final friends = _friendIds();
-    final monthAgo = now.subtract(const Duration(days: 30));
     return HomeFeed(
       city: db.cities.require(cityId),
       weekend: <WeekendCardVm>[
         for (final i in row(DiscoverRail.nearWeekend, limit: RankingRules.pageSizeMax).items)
           // The mystery has its own card.
-          if (!i.card.experience.isMystery)
-            WeekendCardVm(card: i.card, going: _going(i.card.nextSlot!.slot, friends), isNew: i.card.experience.createdAt.isAfter(monthAgo)),
+          if (!i.card.experience.isMystery) WeekendCardVm(card: i.card, going: _going(i.card.nextSlot!.slot, friends)),
       ],
       picked: row(personalised ? DiscoverRail.forYou : DiscoverRail.trending).items,
       personalised: personalised,

@@ -45,6 +45,7 @@ class ExperienceCardVm {
     this.nextSlot,
     this.questName,
     this.isWishlisted = false,
+    this.isNew = false,
     this.friendsGoing = const <String>[],
   });
 
@@ -58,6 +59,9 @@ class ExperienceCardVm {
   final SlotVm? nextSlot;
   final String? questName;
   final bool isWishlisted;
+
+  /// Went live in the last 30 days.
+  final bool isNew;
   final List<String> friendsGoing;
 
   int get pricePaise => nextSlot?.deal?.dealPricePaise ?? experience.pricePaise;

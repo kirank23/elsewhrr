@@ -1,4 +1,3 @@
-import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../models/models.dart';
 import '../repositories/experience_repository.dart';
@@ -82,7 +81,7 @@ class MockAi {
     if (e.ratingCount > 0) bits.add('rated ${e.ratingAvg.toStringAsFixed(1)} by ${e.ratingCount} guests');
     if (req.who == PlanWho.solo && e.goodForSolo) bits.add('great if you’re going solo');
     if (_vibeCategories[req.vibe]!.contains(e.categoryId)) bits.add('fits your ${req.vibe.name} mood');
-    bits.add('${c.slot.seatsLeft} seats left ${c.slot.slot.startsAt.dayTime}');
+    bits.add(c.slot.seatsLeft == 1 ? '1 seat left' : '${c.slot.seatsLeft} seats left');
     final first = bits.first;
     return '${first[0].toUpperCase()}${first.substring(1)}${bits.length > 1 ? ', ${bits.skip(1).join(', ')}' : ''}.';
   }

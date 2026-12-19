@@ -241,7 +241,7 @@ class FlickeringFlame extends StatelessWidget {
 /// seconds, each at its own pace so a list never beats together. Saving makes
 /// it jump with a little burst, then rest; removing shrinks it back.
 class HeartIcon extends StatefulWidget {
-  const HeartIcon({super.key, required this.saved, this.size = 22, this.idleColor = AppColors.ink, this.savedColor = AppColors.danger});
+  const HeartIcon({super.key, required this.saved, this.size = 22, this.idleColor = AppColors.ink, this.savedColor = AppColors.danger, this.onPhoto = false});
 
   final bool saved;
   final double size;
@@ -249,6 +249,10 @@ class HeartIcon extends StatefulWidget {
   /// Outline colour before it's saved.
   final Color idleColor;
   final Color savedColor;
+
+  /// White outline over a see-through fill, so it shows on any photo without a
+  /// circle behind it.
+  final bool onPhoto;
 
   @override
   State<HeartIcon> createState() => _HeartIconState();
@@ -279,8 +283,15 @@ class _HeartIconState extends State<HeartIcon> with SingleTickerProviderStateMix
       active: !widget.saved,
       builder: (context, idle) => AnimatedBuilder(
         animation: _c,
-        builder: (context, _) =>
-            HeartView(saved: widget.saved, t: _c.value, idle: idle, size: widget.size, idleColor: widget.idleColor, savedColor: widget.savedColor),
+        builder: (context, _) => HeartView(
+          saved: widget.saved,
+          t: _c.value,
+          idle: idle,
+          size: widget.size,
+          idleColor: widget.idleColor,
+          savedColor: widget.savedColor,
+          onPhoto: widget.onPhoto,
+        ),
       ),
     );
   }
@@ -296,6 +307,7 @@ class HeartView extends StatelessWidget {
     this.size = 22,
     this.idleColor = AppColors.ink,
     this.savedColor = AppColors.danger,
+    this.onPhoto = false,
   });
 
   final bool saved;
@@ -304,6 +316,7 @@ class HeartView extends StatelessWidget {
   final double size;
   final Color idleColor;
   final Color savedColor;
+  final bool onPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -314,7 +327,15 @@ class HeartView extends StatelessWidget {
       painter: saved && t < 1 ? _HeartBurst(t) : null,
       child: Transform.scale(
         scale: scale,
-        child: Icon(saved ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: size, color: saved ? savedColor : idleColor),
+        child: onPhoto
+            ? Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  Icon(Icons.favorite_rounded, size: size, color: saved ? savedColor : AppColors.ink.withValues(alpha: 0.5)),
+                  Icon(Icons.favorite_border_rounded, size: size, color: AppColors.surface),
+                ],
+              )
+            : Icon(saved ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: size, color: saved ? savedColor : idleColor),
       ),
     );
   }

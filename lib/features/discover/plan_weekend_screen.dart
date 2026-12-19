@@ -147,7 +147,7 @@ class _PlanWeekendScreenState extends ConsumerState<PlanWeekendScreen> {
                 minLines: 1,
               ),
               const SizedBox(height: AppSpacing.xl),
-              AppButton(label: 'Plan it', variant: AppButtonVariant.violet, icon: Icons.auto_awesome_rounded, onPressed: _plan),
+              AppButton(label: 'Plan it', variant: AppButtonVariant.sun, icon: Icons.auto_awesome_rounded, onPressed: _plan),
             ],
           ),
         ),
@@ -274,7 +274,11 @@ class _ThinkingState extends State<_Thinking> with SingleTickerProviderStateMixi
                       width: 14,
                       height: 14,
                       transform: Matrix4.translationValues(0, -8 * math.sin((_c.value * 2 * math.pi) + i * 0.9).clamp(0, 1), 0),
-                      decoration: const BoxDecoration(color: AppColors.violet, shape: BoxShape.circle),
+                      decoration: BoxDecoration(
+                        color: AppColors.sun,
+                        shape: BoxShape.circle,
+                        border: Border.all(width: AppSizes.outline),
+                      ),
                     ),
                 ],
               ),
@@ -315,7 +319,7 @@ class _Plans extends ConsumerWidget {
                         children: <Widget>[
                           Row(
                             children: <Widget>[
-                              Sticker('Plan ${i + 1}', color: AppColors.violet),
+                              Sticker('Plan ${i + 1}'),
                               const SizedBox(width: AppSpacing.md),
                               Expanded(child: Text(p.title, style: AppText.h3)),
                             ],
@@ -329,38 +333,48 @@ class _Plans extends ConsumerWidget {
                               child: InkWell(
                                 borderRadius: AppRadii.mdR,
                                 onTap: () => context.push(Routes.experience(item.card.experience.slug)),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: <Widget>[
-                                    ExperienceImage(
-                                      url: item.card.coverImage,
-                                      categoryId: item.card.category.id,
-                                      alt: item.card.experience.title,
-                                      width: 64,
-                                      height: 64,
-                                      borderRadius: AppRadii.mdR,
-                                      cacheWidth: 200,
-                                    ),
-                                    const SizedBox(width: AppSpacing.md),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: <Widget>[
-                                          Text(item.card.experience.title, style: AppText.bodyStrong),
-                                          Text(
-                                            '${item.slot.slot.startsAt.dayTime} · ${Money.format(item.slot.deal?.dealPricePaise ?? item.card.experience.pricePaise)} $inclTaxes',
-                                            style: AppText.caption,
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        ExperienceImage(
+                                          url: item.card.coverImage,
+                                          categoryId: item.card.category.id,
+                                          alt: item.card.experience.title,
+                                          width: 64,
+                                          height: 64,
+                                          borderRadius: AppRadii.mdR,
+                                          cacheWidth: 200,
+                                        ),
+                                        const SizedBox(width: AppSpacing.md),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Text(item.card.experience.title, style: AppText.bodyStrong),
+                                              const SizedBox(height: AppSpacing.xxs),
+                                              Text(
+                                                '${item.slot.slot.startsAt.dayTime} · ${Money.format(item.slot.deal?.dealPricePaise ?? item.card.experience.pricePaise)} $inclTaxes',
+                                                style: AppText.caption,
+                                              ),
+                                            ],
                                           ),
-                                          const SizedBox(height: AppSpacing.xxs),
-                                          Text('Why: ${item.reason}', style: AppText.small),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
-                                    AppButton.secondary(
-                                      label: 'Book',
-                                      size: AppButtonSize.small,
-                                      expand: false,
-                                      onPressed: () => openCheckout(context, ref, item.slot.slot.id),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    Text('Why: ${item.reason}', style: AppText.small),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: AppButton.secondary(
+                                        label: 'Book',
+                                        size: AppButtonSize.small,
+                                        expand: false,
+                                        onPressed: () => openCheckout(context, ref, item.slot.slot.id),
+                                      ),
                                     ),
                                   ],
                                 ),

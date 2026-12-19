@@ -270,6 +270,7 @@ class MockBackend {
       nextSlot: slot ?? nextOpenSlot(e.id),
       questName: questNameFor(e.id),
       isWishlisted: (wishlist ?? wishlistIds()).contains(e.id),
+      isNew: RankingRules.isNew(e.createdAt, now),
     );
   }
 

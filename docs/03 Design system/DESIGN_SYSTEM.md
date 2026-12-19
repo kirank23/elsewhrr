@@ -61,7 +61,7 @@ Put these in `lib/theme/` (the build prompt's theme folder) and expose them thro
 | `green` | `#15803D` | Success, "checked in", money you receive |
 | `greenLight` | `#DCFCE7` | Success panels and tags |
 | `greenText` | `#14532D` | Text on `greenLight` |
-| `violet` | `#7C3AED` | AI features ("Write it for me", mystery) |
+| `violet` | `#7C3AED` | "Write it for me" and mystery. Plan my weekend uses `sun` |
 | `violetLight` | `#EDE9FE` | Soft violet tags |
 | `danger` | `#B42318` | Delete, SOS, refunds deducted |
 | `dangerLight` | `#FEE4E2` | Soft danger panels |
@@ -188,6 +188,9 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 | M-11 | Saving from a card also floats one large heart over its photo. Removing a save doesn't. |
 | M-12 | The bell sways gently now and then, and rings harder while something is unread. A tap rings it with sound waves before opening. An unsaved heart gives a soft double beat every few seconds; saving has its own burst. |
 | M-13 | Two sounds only: the bell on tap and a short chime on saving (`assets/sounds/`, generated for this app). They follow the phone's silent mode and never pause music. |
+| M-14 | The category sheet uses simple drawn pictures: one object on a plain tint, always still. Home's top row (city, streak, bell, profile) is one height, 44. |
+| M-15 | Selected filters move to the front of Home's filter row, and the row slides back to the start. Taken off, they return to their usual place. |
+| M-16 | The wishlist heart has no circle behind it. On photos it is a white outline over a see-through fill, red once saved; the tap area stays 44. A "New" sticker shows for 30 days after an activity goes live. |
 
 ---
 
@@ -214,7 +217,7 @@ Screen names match the canvas boards. "Nav" says which bottom nav and active tab
 | Search | Search field as a "pop" input; filter chips; results as photo cards. | Consumer · Explore |
 | Filters | Chip groups (single and multi select), price range, "Show N results" ink pill. | none |
 | Experience | Full-bleed tall photo header, stickers for category and "counts toward quest", host card, what to bring, reviews preview linking to Reviews, `BookBar` with "Book". | none |
-| Plan my weekend | AI planner: mood chips, budget, who's coming; generated plan as stacked cards. AI actions use `violet`. | Consumer · Plan |
+| Plan my weekend | AI planner: mood chips, budget, who's coming; generated plan as stacked cards. "Plan it", the loading dots and the plan stickers use `sun`. | Consumer · Plan |
 | Checkout | Guest stepper, "Split it with the squad" list, price breakdown with MONSOON20 sticker and "Change" link to Promo codes, credits `AppSwitch`, total, payment method row with "Change", `SlideToPay`. | none |
 | Booking confirmed | Full marigold background, ticket card, "Add to calendar", "Share with friends". | none |
 | My trips | Segmented Upcoming / Past / Cancelled; trip cards with date sticker. Empty state uses Empty state design. | Consumer · Trips |

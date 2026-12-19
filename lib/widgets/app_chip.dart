@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
@@ -100,9 +102,10 @@ class StatusPill extends StatelessWidget {
 
 /// Horizontal scrolling chip row.
 class ChipRow extends StatelessWidget {
-  const ChipRow({super.key, required this.children, this.padding = AppSpacing.pageInsets});
+  const ChipRow({super.key, required this.children, this.padding = AppSpacing.pageInsets, this.controller});
 
   final List<Widget> children;
+  final ScrollController? controller;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -111,6 +114,7 @@ class ChipRow extends StatelessWidget {
       alignment: Alignment.centerLeft,
       heightFactor: 1,
       child: SingleChildScrollView(
+        controller: controller,
         scrollDirection: Axis.horizontal,
         padding: padding.add(const EdgeInsets.only(bottom: AppSpacing.xs)),
         clipBehavior: Clip.none,
@@ -122,6 +126,47 @@ class ChipRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row of filters with the selected ones first. Turning one on brings the row
+/// back to the start, so it can be seen and taken off again.
+class FilterChipRow extends StatefulWidget {
+  const FilterChipRow({super.key, required this.chips});
+
+  /// In their usual order, which each group keeps.
+  final List<AppChip> chips;
+
+  @override
+  State<FilterChipRow> createState() => _FilterChipRowState();
+}
+
+class _FilterChipRowState extends State<FilterChipRow> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(FilterChipRow old) {
+    super.didUpdateWidget(old);
+    final before = <Key?>{
+      for (final c in old.chips)
+        if (c.selected) c.key,
+    };
+    if (widget.chips.every((c) => !c.selected || before.contains(c.key))) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (MediaQuery.disableAnimationsOf(context)) return _scroll.jumpTo(0);
+      unawaited(_scroll.animateTo(0, duration: AppDurations.page, curve: AppDurations.enter));
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ChipRow(controller: _scroll, children: <Widget>[...widget.chips.where((c) => c.selected), ...widget.chips.where((c) => !c.selected)]);
 }
 
 /// Small coral count bubble (unread messages, requests).

@@ -7,8 +7,9 @@ import '../../data/models/models.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import 'category_art.dart';
 
-/// Every category as an icon. Picking one opens search with it selected.
+/// Every category as a small still picture. Picking one opens search with it selected.
 Future<void> showCategoryPicker(BuildContext context) async {
   final picked = await BottomSheetX.show<String>(
     context,
@@ -52,7 +53,7 @@ class _CategoryButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Column(
           children: <Widget>[
-            IconTile(AppIcons.of(category.icon), size: 56),
+            CategoryArt(category.icon),
             const SizedBox(height: AppSpacing.sm),
             Text(
               category.name,

@@ -1,6 +1,7 @@
 import 'package:elsewhrr/app/routes.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/features/discover/category_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,7 @@ void main() {
     await settle();
     expect(h.router.routerDelegate.currentConfiguration.last.matchedLocation, Routes.explore, reason: 'the icon does not open search itself');
     for (final c in h.backend.db.categories.all) {
+      expect(CategoryArt.drawn, contains(c.icon), reason: '${c.name} has its own picture');
       expect(find.text(c.name), findsWidgets, reason: c.name);
     }
     final food = h.backend.db.categories.all.firstWhere((c) => c.id == 'food');

@@ -96,6 +96,10 @@ abstract final class RankingRules {
   static const double ratingPriorMean = 4.3;
   static const double ratingPriorWeight = 10;
   static const int newListingDays = 30;
+
+  /// Went live in the last [newListingDays] days.
+  static bool isNew(DateTime liveSince, DateTime now) => liveSince.isAfter(now.subtract(const Duration(days: newListingDays)));
+
   static const int maxPerHost = 2;
   static const double hostRepeatPenalty = 0.15;
   static const int categoryFreeSlots = 6;
@@ -251,12 +255,14 @@ abstract final class DiscoveryRanking {
     return c != 0 ? c : bId.compareTo(aId);
   }
 
+  static const String newReason = 'New on Elsewhrr';
+
   /// Why this listing is here, in the words the server uses.
   static String? reasonFor(ListingSignals s, ViewerSignals viewer, DateTime now) {
     if (viewer.interests.contains(s.categoryId)) return 'Matches your interests';
     if ((viewer.affinity[s.categoryId] ?? 0) >= 0.5) return 'Because you liked similar trips';
     if (s.km != null && s.km! < 5) return 'Near you';
-    if (s.freshness(now) > 0.5) return 'New on Elsewhrr';
+    if (s.freshness(now) > 0.5) return newReason;
     if (s.bookings30d >= 5) return 'Popular this month';
     return null;
   }

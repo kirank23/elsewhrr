@@ -375,13 +375,11 @@ class _DeckCard extends ConsumerWidget {
     final going = _goingLine(g);
     final travel = c.travelLineFrom(ref.watch(sharedPositionProvider));
     final others = g.total - g.friends.length;
-    final first = left <= 5
-        ? Sticker('$left left', color: AppColors.coral, angle: 4)
-        : c.percentOff != null
-        ? Sticker('${c.percentOff}% off', color: AppColors.coral, angle: 4)
-        : vm.isNew
-        ? const Sticker('New', color: AppColors.surface, angle: 4)
-        : null;
+    final stickers = <Widget>[
+      if (c.isNew) const Sticker('New', angle: -2),
+      if (c.percentOff case final p?) Sticker('$p% off', color: AppColors.coral, angle: 4),
+      if (left <= 5) Sticker('$left left', color: AppColors.sky, angle: -2),
+    ];
     void open() => context.push(Routes.experience(e.slug), extra: 'deck');
     return Semantics(
       button: true,
@@ -394,6 +392,8 @@ class _DeckCard extends ConsumerWidget {
         ?travel,
         e.summary,
         going,
+        if (c.percentOff case final p?) '$p% off',
+        if (c.isNew) 'New',
         if (left <= 5) '$left seats left',
         if (e.goodForSolo) 'Solo-friendly',
       ].join('. '),
@@ -426,7 +426,7 @@ class _DeckCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
-                      if (first != null) ...<Widget>[first, const SizedBox(height: AppSpacing.md)],
+                      for (final s in stickers) ...<Widget>[s, const SizedBox(height: AppSpacing.md)],
                       if (e.goodForSolo)
                         const Padding(
                           padding: EdgeInsets.only(right: AppSpacing.sm),

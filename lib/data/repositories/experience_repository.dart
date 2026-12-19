@@ -231,11 +231,10 @@ class GoingVm {
 
 /// One card in "Swipe your weekend".
 class WeekendCardVm {
-  const WeekendCardVm({required this.card, required this.going, required this.isNew});
+  const WeekendCardVm({required this.card, required this.going});
 
   final ExperienceCardVm card;
   final GoingVm going;
-  final bool isNew;
 }
 
 /// Home screen sections in one call.

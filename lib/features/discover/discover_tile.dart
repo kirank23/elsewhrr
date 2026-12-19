@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
+import '../../domain/discovery/ranking.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/experience_tile.dart';
@@ -78,6 +79,8 @@ class DiscoverTile extends ConsumerWidget {
         if (travel != null) spoken(travel),
         ?rain,
         '${Money.format(c.pricePaise)} $onwards',
+        if (c.percentOff case final p?) '$p% off',
+        if (_tagNew(item)) 'New',
         if (e.ratingCount > 0) 'Rated ${e.ratingAvg.toStringAsFixed(1)}',
         ?item.reason,
       ].join('. '),
@@ -115,6 +118,8 @@ class DiscoverTile extends ConsumerWidget {
     return Stack(
       children: <Widget>[
         card,
+        // Why it's here sits at the top of the photo, New and the offer at the bottom.
+        Positioned(left: AppSpacing.md, top: 0, height: photoHeight - AppSpacing.md, child: _PhotoStickers(item)),
         Positioned(
           left: 0,
           right: 0,
@@ -137,19 +142,46 @@ class DiscoverTile extends ConsumerWidget {
             ),
           ),
         Positioned(
-          right: AppSpacing.sm,
-          top: AppSpacing.sm,
+          right: AppSpacing.xxs,
+          top: AppSpacing.xxs,
           child: AppIconButton(
             icon: Icons.favorite_rounded,
             label: wished ? 'Remove from wishlist' : 'Save to wishlist',
-            filled: true,
             onPressed: () => toggleWishlist(context, ref, e.id, wasWished: wished),
-            child: HeartIcon(key: ValueKey<String>(e.id), saved: wished),
+            child: HeartIcon(key: ValueKey<String>(e.id), saved: wished, onPhoto: true),
           ),
         ),
       ],
     );
   }
+}
+
+/// New, unless the reason already says so.
+bool _tagNew(DiscoverItem item) => item.card.isNew && item.reason != DiscoveryRanking.newReason;
+
+/// "New" and "20% off" at the foot of a photo, as in search. The card reads
+/// them out.
+class _PhotoStickers extends StatelessWidget {
+  const _PhotoStickers(this.item);
+
+  final DiscoverItem item;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Align(
+        alignment: Alignment.bottomLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.sm,
+          children: <Widget>[
+            if (_tagNew(item)) const Sticker('New'),
+            if (item.card.percentOff case final p?) Sticker('$p% off', color: AppColors.coral),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// White label on a photo: "Matches your interests", or "Sponsored" outlined
@@ -205,7 +237,15 @@ class PickedStrip extends ConsumerWidget {
     final when = c.nextSlot?.slot.startsAt.dayMonth ?? 'No open dates';
     return Semantics(
       button: true,
-      label: <String>[e.title, when, if (travel != null) spoken(travel), '${Money.format(c.pricePaise)} $onwards', ?item.reason].join('. '),
+      label: <String>[
+        e.title,
+        when,
+        if (travel != null) spoken(travel),
+        '${Money.format(c.pricePaise)} $onwards',
+        if (c.percentOff case final p?) '$p% off',
+        if (_tagNew(item)) 'New',
+        ?item.reason,
+      ].join('. '),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: AppRadii.cardR,
@@ -213,15 +253,20 @@ class PickedStrip extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            ExperienceImage(
-              url: c.coverImage,
-              categoryId: c.category.id,
-              alt: e.title,
-              width: cardWidth,
-              height: 130,
-              heroTag: experienceHeroTag(e.id, 'picked'),
-              borderRadius: AppRadii.cardR,
-              cacheWidth: 600,
+            Stack(
+              children: <Widget>[
+                ExperienceImage(
+                  url: c.coverImage,
+                  categoryId: c.category.id,
+                  alt: e.title,
+                  width: cardWidth,
+                  height: 130,
+                  heroTag: experienceHeroTag(e.id, 'picked'),
+                  borderRadius: AppRadii.cardR,
+                  cacheWidth: 600,
+                ),
+                Positioned(left: AppSpacing.md, top: 0, height: 130 - AppSpacing.md, child: _PhotoStickers(item)),
+              ],
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),

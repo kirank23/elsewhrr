@@ -72,6 +72,8 @@ Each card carries a short **reason** the app can show: "Matches your search", "M
 
 Admin tunes weights in `app_config` → `ranking`. Change one value at a time and compare bookings per 100 home-page visits before and after.
 
+**New**: cards show "New" for 30 days after a listing first goes live. Freshness and this tag both read `experiences.created_at`, so the server must set it to the approval time on first approval, and leave it alone on later edits. `discover()` should return `is_new`. Neither is in `0006_discovery.sql` yet.
+
 ## 4. Pagination and the API
 
 Call from Flutter with `supabase.rpc('discover', params: {...})` or `rpc('home_feed', ...)`.

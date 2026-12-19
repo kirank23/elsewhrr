@@ -51,6 +51,32 @@ void main() {
   int refunded(String bookingId) => db.refunds.where((r) => r.bookingId == bookingId).fold<int>(0, (a, r) => a + r.amountPaise + r.creditsReturnedPaise);
   Payout payout(String bookingId) => db.payouts.firstWhere((p) => p.bookingId == bookingId)!;
 
+  test('New counts from the first approval, not from the draft or a later edit', () async {
+    final review = db.listingReviews.firstWhere(
+      (r) => r.status == ListingReviewStatus.pending && db.experiences.require(r.experienceId).liveVersionId == null,
+    )!;
+    final id = review.experienceId;
+    Experience now() => db.experiences.require(id);
+    final longAgo = b.now.subtract(const Duration(days: 90));
+    db.experiences.put(now().copyWith(createdAt: longAgo));
+    final v = db.experienceVersions.require(review.versionId);
+    db.experienceVersions.put(v.copyWith(snapshot: <String, dynamic>{...v.snapshot, 'created_at': longAgo.toIso8601String()}));
+    expect(b.cardVm(now()).isNew, isFalse);
+
+    await signIn(b, SeedIds.asha);
+    await fns.adminReviewListing(review.id, ListingReviewStatus.approved);
+    expect(b.cardVm(now()).isNew, isTrue);
+    // The same while an edit waits for review.
+    expect(b.cardVm(b.visibleExperience(now().copyWith(status: ExperienceStatus.inReview))!).isNew, isTrue);
+
+    clock.advance(const Duration(days: 31));
+    expect(b.cardVm(now()).isNew, isFalse);
+    // Approving an edit doesn't make it new again.
+    db.listingReviews.put(review.copyWith(id: 'edit', status: ListingReviewStatus.pending));
+    await fns.adminReviewListing('edit', ListingReviewStatus.approved);
+    expect(b.cardVm(now()).isNew, isFalse);
+  });
+
   group('cancellation rules', () {
     Future<Booking> bookWith(int hours, int percent) async {
       final e = listing('koli-village-sunrise-walk');

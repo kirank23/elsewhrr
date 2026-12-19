@@ -11,12 +11,15 @@ import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
 import 'package:elsewhrr/features/auth/welcome_points.dart';
 import 'package:elsewhrr/features/auth/welcome_scenes.dart';
+import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
 import 'package:elsewhrr/features/discover/city_button.dart';
+import 'package:elsewhrr/features/discover/weekend_deck.dart';
 import 'package:elsewhrr/features/states/splash_screen.dart';
 import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/host_admin_test.dart' show upcomingGuest;
@@ -442,6 +445,79 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       }
       await tester.pump(const Duration(seconds: 5));
+    });
+  }
+  // Cards with both a reason and an offer.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    testWidgets('home_offers @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      await h.visit(Routes.explore);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.ensureVisible(find.text('Offers'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Offers'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/home_offers_$name.png'));
+    });
+  }
+  // A listing that has just gone live, with and without an offer.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    testWidgets('home_new @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      final db = h.backend.db;
+      for (final e in db.experiences.all) {
+        db.experiences.put(e.copyWith(createdAt: h.backend.now.subtract(const Duration(days: 2))));
+      }
+      await h.visit(Routes.explore);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.ensureVisible(find.text('Offers'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Offers'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(find.byWidgetPredicate((w) => w is Sticker && w.text == 'New'), findsWidgets);
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/home_new_$name.png'));
+    });
+    testWidgets('swipe_new @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      final db = h.backend.db;
+      for (final e in db.experiences.all) {
+        db.experiences.put(e.copyWith(createdAt: h.backend.now.subtract(const Duration(days: 2))));
+      }
+      await h.visit(Routes.explore);
+      // Home loaded before the dates changed.
+      ProviderScope.containerOf(tester.element(find.byType(AppScaffold).last)).invalidate(homeFeedProvider);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.text('Swipe'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(find.descendant(of: find.byType(WeekendDeck), matching: find.byWidgetPredicate((w) => w is Sticker && w.text == 'New')), findsWidgets);
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_new_$name.png'));
+    });
+  }
+  // Plan my weekend: the form, the wait and the plans.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 1100), 1, '390'), (const Size(320, 1500), 1.3, '320_x1.3')]) {
+    testWidgets('plan_flow @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      await h.visit(Routes.plan);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.ensureVisible(find.text('Plan it'));
+      await tester.pump(const Duration(seconds: 1));
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/plan_form_$name.png'));
+      await tester.tap(find.text('Plan it'));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/plan_wait_$name.png'));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(find.byWidgetPredicate((w) => w is Sticker && w.text == 'Plan 1'), findsOneWidget);
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/plan_result_$name.png'));
     });
   }
   // The date and price sheets behind Home's chips.

@@ -177,9 +177,8 @@ class _GalleryState extends ConsumerState<_Gallery> {
                 AppIconButton(
                   icon: Icons.favorite_rounded,
                   label: widget.wished ? 'Remove from wishlist' : 'Save to wishlist',
-                  filled: true,
                   onPressed: () => toggleWishlist(context, ref, e.id, wasWished: widget.wished),
-                  child: HeartIcon(saved: widget.wished),
+                  child: HeartIcon(saved: widget.wished, onPhoto: true),
                 ),
               ],
             ),

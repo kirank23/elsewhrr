@@ -33,6 +33,7 @@ class ExperienceTile extends ConsumerWidget {
       nextSlot: vm.nextSlot,
       questName: vm.questName,
       isWishlisted: wished,
+      isNew: vm.isNew,
       friendsGoing: vm.friendsGoing,
     );
     return ExperienceCard(

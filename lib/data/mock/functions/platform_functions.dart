@@ -131,7 +131,8 @@ class SubmitListingFn extends MockFunction {
       );
       var saved = next;
       if (decision.liveImmediately) {
-        saved = next.copyWith(status: ExperienceStatus.live, liveVersionId: version.id);
+        // New counts from going live, not from starting the draft.
+        saved = next.copyWith(status: ExperienceStatus.live, liveVersionId: version.id, createdAt: next.liveVersionId == null ? now : next.createdAt);
         db.experienceVersions.put(version.copyWith(snapshot: snapshot(saved)));
         putPhotos(saved, draft.photoUrls);
       } else {
@@ -194,7 +195,11 @@ class AdminReviewListingFn extends MockFunction {
       switch (decision) {
         case ListingReviewStatus.approved:
           final v = db.experienceVersions.require(r.versionId);
-          final approved = Experience.fromJson(v.snapshot).copyWith(status: ExperienceStatus.live, liveVersionId: v.id, updatedAt: now);
+          // New counts from going live, not from starting the draft. The version
+          // keeps the date too, as it's what people see while an edit is in review.
+          final since = e.liveVersionId == null ? now : e.createdAt;
+          final approved = Experience.fromJson(v.snapshot).copyWith(status: ExperienceStatus.live, liveVersionId: v.id, createdAt: since, updatedAt: now);
+          db.experienceVersions.put(v.copyWith(snapshot: <String, dynamic>{...v.snapshot, 'created_at': approved.toJson()['created_at']}));
           db.experiences.put(approved.copyWith(ratingAvg: e.ratingAvg, ratingCount: e.ratingCount));
           final photos = SubmitListingFn.photosIn(v.snapshot);
           if (photos != null) SubmitListingFn(backend).putPhotos(approved, photos);
