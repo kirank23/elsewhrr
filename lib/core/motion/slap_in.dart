@@ -39,7 +39,8 @@ class SlapIn extends StatelessWidget {
           curve: MotionTokens.snap),
       child: child,
       builder: (context, value, child) => Opacity(
-        opacity: value,
+        // The snap curve overshoots 1; opacity must not.
+        opacity: value.clamp(0.0, 1.0),
         child: Transform.rotate(
           angle: (restingTilt + 0.14 * _tiltSign) * (1 - value),
           child: Transform.scale(scale: 1.15 - (0.15 * value), child: child),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/core/motion/motion.dart';
 import 'package:elsewhrr/data/enums/enums.dart';
 import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
@@ -326,6 +327,30 @@ void main() {
       await settle(tester);
       expect(done(h), before + 1);
     });
+  });
+
+  testWidgets('Tapping a stamp opens it without an error on any frame; tapping it there is safe', (tester) async {
+    final h = await open(tester);
+    await h.visit(Routes.stamps);
+    await settle(tester);
+
+    Future<void> everyFrame() async {
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        expect(tester.takeException(), isNull, reason: 'frame $i');
+      }
+    }
+
+    final stamp = find.byType(GoldStamp).first;
+    await Scrollable.ensureVisible(tester.element(stamp), alignment: 0.5);
+    await tester.pump();
+    await tester.tap(stamp);
+    await everyFrame();
+    expect(find.byType(GoldStampScreen), findsOneWidget);
+
+    await tester.tap(find.byType(StampDrop));
+    await everyFrame();
+    expect(find.byType(GoldStampScreen), findsOneWidget);
   });
 
   testWidgets('Gold opens once for an area, with the reward and next door', (tester) async {

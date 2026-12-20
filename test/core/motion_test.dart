@@ -144,4 +144,28 @@ void main() {
     await tester.pump();
     expect(find.text('still stamp'), findsOneWidget);
   });
+
+  for (final (name, child) in const <(String, Widget)>[
+    ('StampDrop', StampDrop(child: SizedBox(width: 80, height: 80))),
+    ('SlapIn', SlapIn(child: SizedBox(width: 80, height: 80))),
+  ]) {
+    for (final still in <bool>[false, true]) {
+      testWidgets(
+          '$name builds every frame without an error, platform reduce motion $still',
+          (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: still),
+              child: Center(child: child),
+            ),
+          ),
+        );
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+          expect(tester.takeException(), isNull, reason: 'frame $i');
+        }
+      });
+    }
+  }
 }

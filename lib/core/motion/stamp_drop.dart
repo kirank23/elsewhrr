@@ -90,12 +90,14 @@ class _StampDropState extends State<StampDrop>
           final t =
               CurvedAnimation(parent: _controller, curve: MotionTokens.snap)
                   .value;
+          // The snap curve overshoots 1; opacity must not.
+          final opacity = t.clamp(0.0, 1.0);
           if (still) {
             return AnimatedOpacity(
-                opacity: t, duration: MotionTokens.reduced, child: child);
+                opacity: opacity, duration: MotionTokens.reduced, child: child);
           }
           return Opacity(
-            opacity: t,
+            opacity: opacity,
             child: Transform.rotate(
               angle: -0.35 * (1 - t),
               child: Transform.scale(scale: 1.6 - 0.6 * t, child: child),
