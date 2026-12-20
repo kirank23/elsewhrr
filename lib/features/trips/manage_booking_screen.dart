@@ -108,9 +108,7 @@ class _DetailState extends ConsumerState<_Detail> {
       title: 'Cancel this booking?',
       message: quote.totalPaise > 0
           ? 'Your seats go back on sale and ${Money.format(quote.totalPaise)} is refunded. You can’t undo this.'
-          : b.status == BookingStatus.pendingPayment
-          ? 'Your seats go back on sale. You can’t undo this.'
-          : 'Your seats go back on sale and there’s no refund. You can’t undo this.',
+          : 'Your seats go back on sale. You can’t undo this.',
       confirmLabel: 'Cancel booking',
       cancelLabel: 'Keep it',
       destructive: true,
@@ -166,9 +164,7 @@ class _DetailState extends ConsumerState<_Detail> {
     final ok = await ConfirmDialog.show(
       context,
       title: 'Go down to $picked ${picked == 1 ? 'guest' : 'guests'}?',
-      message: quote.eligible
-          ? 'New total ${Money.format(quote.newTotalPaise)}. You’ll get ${Money.format(quote.totalPaise)} back.$lost'
-          : 'It’s inside the cancellation window, so there’s no refund for removed guests.',
+      message: 'New total ${Money.format(quote.newTotalPaise)}. You’ll get ${Money.format(quote.totalPaise)} back.$lost',
       confirmLabel: 'Remove guests',
     );
     if (!ok || !mounted) return;
@@ -226,7 +222,8 @@ class _DetailState extends ConsumerState<_Detail> {
     final upcoming = status.isUpcomingLike && !started;
     final offer = vm.offer;
     final canChange = organiser && status == BookingStatus.confirmed && !started && offer == null;
-    final canMove = canChange && vm.freeUntil.isAfter(now);
+    final canMove = canChange && vm.canMove(now);
+    final canCancel = vm.canCancel(now);
     final mine = vm.guests.any((g) => g.userId != null && g.userId == ref.read(sessionProvider).value?.userId);
     final replies = vm.host.responseMinutesAvg;
     final remindAt = TripReminder.at(vm.slot.startsAt, bookedAt: b.createdAt);
@@ -360,7 +357,7 @@ class _DetailState extends ConsumerState<_Detail> {
                           ],
                         ),
                       ),
-                    if (canChange && b.guests > 1)
+                    if (canChange && canCancel && b.guests > 1)
                       Align(
                         alignment: Alignment.centerLeft,
                         child: AppButton.ghost(label: 'Remove guests', icon: Icons.person_remove_rounded, onPressed: _busy ? null : _reduceGuests),
@@ -368,7 +365,10 @@ class _DetailState extends ConsumerState<_Detail> {
                   ],
                 ),
               ),
-              if (upcoming && organiser && offer == null) ...<Widget>[const SizedBox(height: AppSpacing.lg), _cancelCard(now)],
+              if (upcoming && organiser && offer == null) ...<Widget>[
+                const SizedBox(height: AppSpacing.lg),
+                if (canCancel) _cancelCard(now) else _cancelClosed(now),
+              ],
             ],
           ),
         ),
@@ -431,9 +431,13 @@ class _DetailState extends ConsumerState<_Detail> {
     );
   }
 
+  Widget _cancelClosed(DateTime now) => InfoNote(
+    '${b.allowCancellation ? 'The time to cancel ended ${vm.freeUntil.deadline(now)}.' : 'This host doesn’t allow cancellation.'} '
+    'If something’s wrong, message ${vm.host.displayName.firstName} or get help above.',
+  );
+
   Widget _cancelCard(DateTime now) {
     final quote = ref.watch(refundQuoteProvider(b));
-    final free = vm.freeUntil.isAfter(now);
     return AppCard(
       pop: true,
       child: AsyncView<RefundQuote>(
@@ -447,7 +451,7 @@ class _DetailState extends ConsumerState<_Detail> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Semantics(header: true, child: const Text('Cancel booking', style: AppText.h3)),
-              if (free && !waiting)
+              if (!waiting)
                 Text(
                   CancellationPolicy.freeUntil(vm.freeUntil, now),
                   style: AppText.small.copyWith(color: AppColors.green, fontWeight: FontWeight.w700),
@@ -464,11 +468,11 @@ class _DetailState extends ConsumerState<_Detail> {
                 ),
               Text(
                 back > 0
-                    ? '${!free && q.refundPercent < 100 ? 'It’s less than ${CancellationPolicy.window(b.cancellationHours)} to the start, so you get ${q.refundPercent}% back. ' : ''}${q.payerRefunds.length > 1 ? 'Each person gets refunded to the UPI or card they paid with' : 'It goes back to the UPI or card you paid with'}'
+                    ? '${q.payerRefunds.length > 1 ? 'Each person gets refunded to the UPI or card they paid with' : 'It goes back to the UPI or card you paid with'}'
                           '${q.creditsPaise > 0 ? ', and ${Money.format(q.creditsPaise)} comes back as credits' : ''}. Banks usually take a few working days.'
-                    : b.status == BookingStatus.pendingPayment
+                    : waiting
                     ? 'You haven’t paid yet, so there’s nothing to refund.'
-                    : 'It’s less than ${CancellationPolicy.window(b.cancellationHours)} to the start, so there’s no refund.',
+                    : 'Nothing was charged, so there’s nothing to refund.',
                 style: AppText.smallMuted,
               ),
               const SizedBox(height: AppSpacing.lg),

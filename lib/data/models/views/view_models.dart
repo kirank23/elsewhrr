@@ -1,6 +1,7 @@
 // VIEW-MODELS — NOT TABLES.
 // These join several table rows into what a screen needs. They are built by
 // repositories (mock today, Supabase views/RPCs later) and never persisted.
+import '../../../domain/refunds/cancellation_policy.dart';
 import '../../enums/enums.dart';
 import '../areas.dart';
 import '../booking_guests.dart';
@@ -167,6 +168,15 @@ class BookingDetailVm {
   List<PaymentShare> get friendShares => shares.where((s) => s.paymentLinkUrl != null && s.status != ShareStatus.expired).toList();
   List<PaymentShare> get unpaidShares => friendShares.where((s) => s.status == ShareStatus.pending).toList();
   DateTime get freeUntil => slot.startsAt.subtract(Duration(hours: booking.cancellationHours));
+
+  /// Seats that aren't confirmed yet can always be given up.
+  bool canCancel(DateTime now) =>
+      booking.status == BookingStatus.pendingPayment ||
+      booking.status == BookingStatus.awaitingFriends ||
+      CancellationPolicy.isOpen(allowed: booking.allowCancellation, startsAt: slot.startsAt, hours: booking.cancellationHours, now: now);
+  bool canMove(DateTime now) =>
+      booking.status == BookingStatus.confirmed &&
+      CancellationPolicy.isOpen(allowed: booking.allowDateChange, startsAt: slot.startsAt, hours: booking.cancellationHours, now: now);
 
   int get pendingShares => shares.where((s) => s.status == ShareStatus.pending).length;
 }

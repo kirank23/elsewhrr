@@ -29,8 +29,8 @@ class BeforeYouBook extends StatelessWidget {
     final placed = hasMeetingPosition(e, city);
     final rain = e.rainPlan == null ? null : RainPlan.explain(e.rainPlan!);
     final cancel = picked == null
-        ? CancellationPolicy.sentence(e.cancellationHours, e.lateRefundPercent)
-        : CancellationPolicy.forSession(picked!.startsAt, e.cancellationHours, e.lateRefundPercent, now);
+        ? CancellationPolicy.sentence(e.cancellationHours, canCancel: e.allowCancellation, canMove: e.allowDateChange)
+        : CancellationPolicy.forSession(picked!.startsAt, e.cancellationHours, now, canCancel: e.allowCancellation, canMove: e.allowDateChange);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[

@@ -22,16 +22,23 @@ void main() {
   });
 
   test('policies read the same everywhere', () {
-    expect(CancellationPolicy.of(72, 50), CancellationPolicy.moderate);
-    expect(CancellationPolicy.of(48, 0), isNull);
-    expect(CancellationPolicy.sentence(24, 0), 'Free cancellation until 24 hours before, then no refund.');
+    expect(CancellationPolicy.of(72, allowed: true), CancellationPolicy.moderate);
+    expect(CancellationPolicy.of(48, allowed: true), isNull);
+    expect(CancellationPolicy.of(48, allowed: false), CancellationPolicy.none);
+    expect(CancellationPolicy.sentence(24, canCancel: true, canMove: true), 'Free cancellation until 24 hours before. After that you can’t cancel.');
     final now = fromIst(2025, 12, 11, 10);
-    expect(CancellationPolicy.forSession(fromIst(2025, 12, 13, 6), 24, 0, now), 'Free cancellation until Fri 6 am, then no refund.');
     expect(
-      CancellationPolicy.forSession(fromIst(2025, 12, 27, 6, 30), 72, 50, now),
-      'Free cancellation until ${fromIst(2025, 12, 24, 6, 30).dayMonth}, 6:30 am, then 50% back.',
+      CancellationPolicy.forSession(fromIst(2025, 12, 13, 6), 24, now, canCancel: true, canMove: true),
+      'Free cancellation until Fri 6 am. After that you can’t cancel.',
     );
-    expect(CancellationPolicy.forSession(fromIst(2025, 12, 12, 6), 24, 0, now), 'Free cancellation has ended for this date: no refund.');
-    expect(CancellationPolicy.sentence(72, 50), 'Free cancellation until 3 days before, then 50% back.');
+    expect(
+      CancellationPolicy.forSession(fromIst(2025, 12, 27, 6, 30), 72, now, canCancel: true, canMove: false),
+      'Free cancellation until ${fromIst(2025, 12, 24, 6, 30).dayMonth}, 6:30 am. After that you can’t cancel. Dates can’t be changed after booking.',
+    );
+    expect(
+      CancellationPolicy.forSession(fromIst(2025, 12, 12, 6), 24, now, canCancel: true, canMove: true),
+      'Too close to the start to cancel: no refund for this date.',
+    );
+    expect(CancellationPolicy.sentence(72, canCancel: false, canMove: true), 'This host doesn’t allow cancellation.');
   });
 }

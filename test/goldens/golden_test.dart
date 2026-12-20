@@ -187,6 +187,14 @@ void main() {
     ),
     ('manage_booking', 1500, (s) async => (Routes.booking(s.fixedCode(await s.split(friendsPaid: 3))), null)),
     (
+      'manage_closed',
+      1500,
+      (s) async {
+        final x = await s.confirmed();
+        return (Routes.booking(s.fixedCode(x.copyWith(allowCancellation: false, allowDateChange: false))), null);
+      },
+    ),
+    (
       'reschedule',
       844,
       (s) async {
@@ -429,6 +437,63 @@ void main() {
     });
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('files/avatar_photo.png'));
   });
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    testWidgets('host_meeting_spot @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: true, size: size, textScale: scale);
+      Future<void> tap(String text) async {
+        await tester.ensureVisible(find.text(text));
+        await tester.pump();
+        await tester.tap(find.text(text));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+      }
+
+      await h.visit(Routes.editListing(h.backend.db.experiences.firstWhere((e) => e.slug == 'koli-village-sunrise-walk')!.id, step: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tap('Change');
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/host_meeting_spot_$name.png'));
+      await tap('Set it again');
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/host_meeting_spot_empty_$name.png'));
+    });
+  }
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    testWidgets('scratch_cards @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      Future<void> wait() async {
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+
+      await h.visit(Routes.promoCodes);
+      await wait();
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/scratch_list_$name.png'));
+      await tester.tap(find.text('Scratch to reveal').first);
+      await wait();
+      final card = tester.getRect(find.byType(ScratchCard));
+      final finger = await tester.startGesture(card.centerLeft + const Offset(30, 20));
+      await finger.moveTo(card.center + const Offset(0, -30));
+      await finger.moveTo(card.center + const Offset(60, 40));
+      await finger.up();
+      await tester.pump();
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/scratch_half_$name.png'));
+      await tester.tap(find.text('Show it without scratching'));
+      await wait();
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/scratch_open_$name.png'));
+    });
+  }
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    testWidgets('notifications_unread @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      await h.visit(Routes.notifications);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(find.text('Mark as read'), findsOneWidget);
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/notifications_unread_$name.png'));
+    });
+  }
   testWidgets('tier_up @ 390', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 844));
     await h.visit(Routes.passport);
@@ -625,7 +690,7 @@ void main() {
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
-      expect(find.byWidgetPredicate((w) => w is Sticker && w.text == 'New'), findsWidgets);
+      expect(find.byWidgetPredicate((w) => w is PhotoTag && w.text == 'New'), findsWidgets);
       await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/home_new_$name.png'));
     });
     testWidgets('swipe_new @ $name', (tester) async {
@@ -642,7 +707,7 @@ void main() {
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
-      expect(find.descendant(of: find.byType(WeekendDeck), matching: find.byWidgetPredicate((w) => w is Sticker && w.text == 'New')), findsWidgets);
+      expect(find.descendant(of: find.byType(WeekendDeck), matching: find.byWidgetPredicate((w) => w is PhotoTag && w.text == 'New')), findsWidgets);
       await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_new_$name.png'));
     });
   }

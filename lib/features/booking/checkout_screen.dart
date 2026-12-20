@@ -259,8 +259,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       CancellationPolicy.forSession(
                         q.slot.slot.startsAt,
                         q.experience.cancellationHours,
-                        q.experience.lateRefundPercent,
                         ref.read(clockProvider).now(),
+                        canCancel: q.experience.allowCancellation,
+                        canMove: q.experience.allowDateChange,
                       ),
                       style: AppText.caption,
                       textAlign: TextAlign.center,

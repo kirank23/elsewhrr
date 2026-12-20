@@ -239,8 +239,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                       label: l.logOut,
-                      variant: AppButtonVariant.dangerSolid,
-                      leading: const MovingIcon(Icons.logout_rounded, color: AppColors.onInk),
+                      variant: AppButtonVariant.danger,
+                      leading: const MovingIcon(Icons.logout_rounded, color: AppColors.danger),
                       onPressed: _logOut,
                     ),
                     const SizedBox(height: AppSpacing.lg),

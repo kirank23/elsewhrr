@@ -180,6 +180,15 @@ class MockBackend {
     _saveHomeOffers(<String, dynamic>{..._homeOffers, 'hidden_promo_ids': hidden.toList()});
   }
 
+  /// Bank and card offers are shown openly; other codes are scratch cards.
+  bool isCardOffer(String id) => ((_homeOffers['card_offer_ids'] as List?) ?? const <dynamic>[]).contains(id);
+
+  void setCardOffer(String id, bool on) {
+    final ids = <String>{...((_homeOffers['card_offer_ids'] as List?) ?? const <dynamic>[]).cast<String>()};
+    on ? ids.add(id) : ids.remove(id);
+    _saveHomeOffers(<String, dynamic>{..._homeOffers, 'card_offer_ids': ids.toList()});
+  }
+
   void setDealsOnHome(bool on) => _saveHomeOffers(<String, dynamic>{..._homeOffers, 'show_deals': on});
 
   void _saveHomeOffers(Map<String, dynamic> v) => db.appConfig.put(AppConfig(key: 'home_offers', value: v, updatedAt: now));

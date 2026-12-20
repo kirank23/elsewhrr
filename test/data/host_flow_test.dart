@@ -1,17 +1,24 @@
 import 'package:elsewhrr/core/clock.dart';
+import 'package:elsewhrr/core/result.dart';
 import 'package:elsewhrr/data/enums/enums.dart';
 import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_customer_repositories.dart';
 import 'package:elsewhrr/data/mock/repositories/mock_host_repositories.dart';
 import 'package:elsewhrr/data/mock/repositories/mock_platform_repositories.dart';
 import 'package:elsewhrr/data/mock/repositories/mock_social_repositories.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/models/models.dart';
 import 'package:elsewhrr/data/repositories/booking_repository.dart';
+import 'package:elsewhrr/data/repositories/experience_repository.dart';
 import 'package:elsewhrr/data/repositories/host_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
+import 'package:elsewhrr/domain/discovery/rain_plan.dart';
 import 'package:elsewhrr/domain/hosts/onboarding_steps.dart';
+import 'package:elsewhrr/domain/travel/meeting_spot.dart';
+import 'package:elsewhrr/domain/travel/stations.dart';
+import 'package:elsewhrr/features/common/trip.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_backend.dart';
@@ -78,36 +85,55 @@ void main() {
   });
 
   group('cancellation rules', () {
-    Future<Booking> bookWith(int hours, int percent) async {
+    Future<Booking> bookWith({int hours = 24, bool cancel = true, bool move = true}) async {
       final e = listing('koli-village-sunrise-walk');
-      db.experiences.put(e.copyWith(cancellationHours: hours, lateRefundPercent: percent));
+      db.experiences.put(e.copyWith(cancellationHours: hours, allowCancellation: cancel, allowDateChange: move));
       return book(koliSlot(after: const Duration(hours: 26)));
     }
 
-    test('Moderate: half back inside 3 days, and the host is paid for the other half', () async {
-      final booked = await bookWith(72, 50);
-      clock.advance(db.slots.require(booked.slotId).startsAt.difference(clock.now()) - const Duration(hours: 20));
-      final q = await fns.cancelBooking(SeedIds.rohan, booked.id);
-      expect(q.refundPercent, 50);
-      expect(refunded(booked.id), booked.totalPaise ~/ 2);
-      final kept = db.bookings.require(booked.id);
-      expect(kept.hostSharePaise, greaterThan(0));
-      expect(kept.hostSharePaise, lessThan(booked.hostSharePaise));
-      expect(payout(booked.id).amountPaise, kept.hostSharePaise);
-      expect(payout(booked.id).status, isNot(PayoutStatus.reversed));
+    void goTo(Booking x, {required Duration before}) => clock.advance(db.slots.require(x.slotId).startsAt.difference(clock.now()) - before);
+    Matcher closed() => throwsA(isA<AppFailure>().having((f) => f.code, 'code', 'cancel_closed'));
+
+    test('until the time passes there is a full refund, and after it no cancelling', () async {
+      final booked = await bookWith();
+      goTo(booked, before: const Duration(hours: 23, minutes: 59));
+      await expectLater(fns.cancelBooking(SeedIds.rohan, booked.id), closed());
+      expect(db.bookings.require(booked.id).status, BookingStatus.confirmed);
+      expect(refunded(booked.id), 0);
+      expect(payout(booked.id).amountPaise, booked.hostSharePaise);
+      expect(fns.changeDate.options(db.bookings.require(booked.id)), isEmpty);
     });
 
-    test('Strict: nothing back inside 7 days, and the host keeps their share', () async {
-      final booked = await bookWith(168, 0);
-      clock.advance(db.slots.require(booked.slotId).startsAt.difference(clock.now()) - const Duration(hours: 20));
-      await fns.cancelBooking(SeedIds.rohan, booked.id);
-      expect(refunded(booked.id), 0);
+    test('a host who doesn’t allow it: no cancelling and no fewer guests, however early', () async {
+      final booked = await bookWith(cancel: false);
+      await expectLater(fns.cancelBooking(SeedIds.rohan, booked.id), closed());
+      if (booked.guests > 1) await expectLater(fns.cancelBooking(SeedIds.rohan, booked.id, newGuests: 1), closed());
+      expect(fns.changeDate.options(booked), isNotEmpty, reason: 'moving is a separate choice');
+    });
+
+    test('a host who doesn’t allow date changes: nothing to pick, but cancelling works', () async {
+      final booked = await bookWith(move: false);
+      expect(fns.changeDate.options(booked), isEmpty);
+      expect((await fns.cancelBooking(SeedIds.rohan, booked.id)).refundPercent, 100);
+    });
+
+    test('seats that were never confirmed can be given up, and whoever paid gets it all back', () async {
+      final booked = await bookWith(cancel: false);
+      db.bookings.put(booked.copyWith(status: BookingStatus.awaitingFriends));
+      expect((await fns.cancelBooking(SeedIds.rohan, booked.id)).totalPaise, booked.totalPaise);
+    });
+
+    test('deleting an account ends the booking without a refund, and the host is paid', () async {
+      final booked = await bookWith(cancel: false);
+      final q = await fns.cancelBooking(SeedIds.rohan, booked.id, always: true);
+      expect(q.totalPaise, 0);
+      expect(db.bookings.require(booked.id).status, BookingStatus.cancelledByUser);
       expect(payout(booked.id).amountPaise, booked.hostSharePaise);
     });
 
     test('a booking keeps the rule it was made with', () async {
-      final booked = await bookWith(24, 0);
-      db.experiences.put(listing('koli-village-sunrise-walk').copyWith(cancellationHours: 168));
+      final booked = await bookWith();
+      db.experiences.put(listing('koli-village-sunrise-walk').copyWith(cancellationHours: 168, allowCancellation: false));
       final q = await fns.cancelBooking(SeedIds.rohan, booked.id);
       expect(q.refundPercent, 100);
       expect(refunded(booked.id), booked.totalPaise);
@@ -166,7 +192,17 @@ void main() {
   });
 
   group('listings', () {
-    ListingDraft edit(ListingDraft d, {String? title, int? step, List<String>? photos, String? description, String? summary, String? meeting}) => ListingDraft(
+    ListingDraft edit(
+      ListingDraft d, {
+      String? title,
+      int? step,
+      List<String>? photos,
+      String? description,
+      String? summary,
+      String? meeting,
+      Spot? spot,
+      String? rain,
+    }) => ListingDraft(
       experienceId: d.experienceId,
       title: title ?? d.title,
       summary: summary ?? d.summary,
@@ -183,13 +219,15 @@ void main() {
       maxGroupSize: d.maxGroupSize,
       pricePaise: d.pricePaise,
       meetingPointName: meeting ?? d.meetingPointName,
+      meetingSpot: spot ?? d.meetingSpot,
       cancellationHours: d.cancellationHours,
-      lateRefundPercent: d.lateRefundPercent,
+      allowCancellation: d.allowCancellation,
+      allowDateChange: d.allowDateChange,
       beginnerFriendly: d.beginnerFriendly,
       goodForSolo: d.goodForSolo,
       safetyNotes: d.safetyNotes,
       soloSafetyNotes: d.soloSafetyNotes,
-      rainPlan: d.rainPlan,
+      rainPlan: rain ?? d.rainPlan,
       photoUrls: photos ?? d.photoUrls,
       draftStep: step ?? d.draftStep,
       status: d.status,
@@ -208,6 +246,45 @@ void main() {
       expect(back.title, 'Worli sunset sketching');
       expect(back.photoUrls, <String>['file:///a.jpg', 'file:///b.jpg']);
       expect(db.experiences.require(saved.id).status, ExperienceStatus.draft);
+    });
+
+    test('a new listing needs its exact spot, and only that spot is used', () async {
+      final blank = (await hosts.draftFor(null)).valueOrNull!;
+      expect(blank.meetingSpot, isNull);
+      final words = edit(
+        blank,
+        title: 'Worli sunset sketching',
+        meeting: 'Worli Sea Face gate',
+        summary: 'Sketch the Sea Link at sunset.',
+        description: 'We sit on the sea wall and sketch the bridge and the boats as the light changes.',
+        photos: <String>[for (var i = 0; i < 5; i++) 'file:///$i.jpg'],
+      );
+      final saved = (await hosts.saveDraft(words)).valueOrNull!;
+      final city = db.cities.require(saved.cityId);
+      expect((await hosts.draftFor(saved.id)).valueOrNull!.meetingSpot, isNull, reason: 'the city centre is not a spot');
+      expect(directionsUrl(saved, city).queryParameters['destination'], 'Worli Sea Face gate, ${city.name}');
+
+      final rainy = edit(words, rain: RainPlan.refund);
+      expect((await hosts.submit(rainy)).failureOrNull?.message, contains('exact meeting spot'));
+      expect((await hosts.submit(edit(rainy, spot: (lat: 72.81654, lng: 19.02371)))).failureOrNull?.message, contains('km from'), reason: 'swapped numbers');
+      final r = (await hosts.submit(edit(rainy, spot: (lat: 19.02371, lng: 72.81654)))).valueOrNull!;
+      final e = db.experiences.require(r.experience.id);
+      expect((e.meetingLat, e.meetingLng), (19.02371, 72.81654));
+      expect(directionsUrl(e, city).queryParameters['destination'], '19.02371,72.81654');
+    });
+
+    test('near a station never finds a listing without a spot', () async {
+      final e = listing('koli-village-sunrise-walk');
+      final city = db.cities.require(e.cityId);
+      final station = MumbaiTrains.of(city.slug).first;
+      // Even when the city centre itself is at a station.
+      db.cities.put(city.copyWith(lat: station.lat, lng: station.lng));
+      final search = MockExperienceRepository(b, fns);
+      Future<bool> found() async => (await search.search(ExperienceQuery(cityId: city.id, nearStation: true))).valueOrNull!.any((c) => c.experience.id == e.id);
+      db.experiences.put(e.copyWith(meetingLat: station.lat, meetingLng: station.lng));
+      expect(await found(), isFalse);
+      db.experiences.put(e.copyWith(meetingLat: station.lat + 0.001, meetingLng: station.lng));
+      expect(await found(), isTrue);
     });
 
     test('a big edit to a live listing is reviewed while guests see the old one', () async {

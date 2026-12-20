@@ -6,8 +6,8 @@ import '../theme/theme.dart';
 import 'animated_icons.dart';
 import 'app_button.dart';
 import 'experience_image.dart';
+import 'photo_tag.dart';
 import 'rating_price_row.dart';
-import 'sticker.dart';
 
 /// Hero tag shared by the card image and the details gallery.
 String experienceHeroTag(String experienceId, [String scope = '']) => 'exp-$scope-$experienceId';
@@ -50,11 +50,11 @@ class ExperienceCard extends StatelessWidget {
   List<Widget> _stickers() {
     final left = vm.nextSlot?.seatsLeft ?? 0;
     return <Widget>[
-      if (vm.percentOff != null) Sticker('${vm.percentOff}% off', color: AppColors.coral),
-      if (vm.isNew) const Sticker('New', color: AppColors.sun),
-      if (vm.experience.isMystery) const Sticker('Mystery', color: AppColors.violet, angle: AppTilt.stickerAlt),
-      if (left > 0 && left <= 5) Sticker('$left left', color: AppColors.surface, angle: AppTilt.stickerAlt),
-      if (vm.areaName != null) Sticker('${vm.areaName} quest', angle: -2),
+      if (vm.percentOff case final p?) OfferTag(p),
+      if (vm.isNew) const PhotoTag('New'),
+      if (vm.experience.isMystery) const PhotoTag('Mystery'),
+      if (left > 0 && left <= 5) PhotoTag('$left left'),
+      if (vm.areaName != null) PhotoTag('${vm.areaName} quest'),
     ].take(2).toList();
   }
 

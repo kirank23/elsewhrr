@@ -65,7 +65,8 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
                 const _Section('Highlight and stickers', <Widget>[
                   HighlightText('Where to this weekend?', highlight: 'weekend?', style: AppText.h2, header: false),
                   Sticker('3 seats left'),
-                  Sticker('20% off', color: AppColors.coral, angle: AppTilt.stickerAlt),
+                  OfferTag(20),
+                  PhotoTag('Matches your interests'),
                   Sticker('Free to join', color: AppColors.greenLight, icon: Icons.check_rounded),
                 ]),
                 _Section('Buttons', <Widget>[

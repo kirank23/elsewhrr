@@ -311,7 +311,8 @@ class ExperienceSeed {
     this.difficulty = 'easy',
     this.minAge,
     this.cancellationHours = 24,
-    this.lateRefundPercent = 0,
+    this.allowCancellation = true,
+    this.allowDateChange = true,
     this.safety,
     this.soloSafety,
     this.rain,
@@ -346,7 +347,8 @@ class ExperienceSeed {
   final String difficulty;
   final int? minAge;
   final int cancellationHours;
-  final int lateRefundPercent;
+  final bool allowCancellation;
+  final bool allowDateChange;
   final String? safety;
 
   /// For women and solo guests.
@@ -1298,7 +1300,6 @@ const List<ExperienceSeed> moreMumbaiSeeds = <ExperienceSeed>[
     meetingPoint: 'Studio Mitti, Pali Hill, Bandra West',
     at: (lat: 19.064, lng: 72.827),
     cancellationHours: 72,
-    lateRefundPercent: 50,
     pattern: SlotPattern(<int>[7], <(int, int)>[(18, 30)]),
     solo: false,
     rating: 4.4,

@@ -84,7 +84,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo at a Passport quest, or scan guests' check-in QR codes if you host.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Used once when you check in at a Passport quest, to confirm you're at the spot. It isn't stored.</string>
+	<string>Used once when you check in at a Passport quest, which isn't stored, or when you as a host tap "I'm there now" to set a meeting point.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile photo or attach a picture to a review or support chat.</string>
 </dict>

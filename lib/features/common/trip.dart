@@ -11,6 +11,8 @@ import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../widgets/widgets.dart';
+import 'customer_providers.dart';
+import 'travel.dart';
 
 /// How long before the start Mystery Saturday says where to meet.
 const Duration _reveal = Duration(hours: 24);
@@ -24,10 +26,18 @@ String meetingPointText(Experience e, DateTime startsAt, DateTime now) => !e.isM
     ? 'Revealed: tap for directions'
     : 'Revealed ${startsAt.subtract(_reveal).shortTime(now)}';
 
+/// To the exact spot, or a search for the place's name when the host hasn't set
+/// one: the position is then only the city centre.
+Uri directionsUrl(Experience e, City? city) => Uri.https('www.google.com', '/maps/dir/', <String, String>{
+  'api': '1',
+  'destination': city == null || e.isMystery || isPlaced(e, city) ? '${e.meetingLat},${e.meetingLng}' : '${e.meetingPointName}, ${city.name}',
+});
+
 Future<void> openDirections(BuildContext context, Experience e) async {
   var ok = false;
   try {
-    ok = await launchUrl(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${e.meetingLat},${e.meetingLng}'), mode: LaunchMode.externalApplication);
+    final cities = await ProviderScope.containerOf(context, listen: false).read(citiesProvider.future);
+    ok = await launchUrl(directionsUrl(e, cities.where((c) => c.id == e.cityId).firstOrNull), mode: LaunchMode.externalApplication);
   } on Object {
     ok = false;
   }

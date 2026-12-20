@@ -113,7 +113,7 @@ class AdminPayoutVm {
 }
 
 class PromoStatsVm {
-  const PromoStatsVm({required this.promo, required this.redemptions, required this.discountGivenPaise, this.onHome = true});
+  const PromoStatsVm({required this.promo, required this.redemptions, required this.discountGivenPaise, this.onHome = true, this.isCardOffer = false});
 
   final PromoCode promo;
   final int redemptions;
@@ -121,6 +121,9 @@ class PromoStatsVm {
 
   /// Shown under "Offers for you" on Home while it runs.
   final bool onHome;
+
+  /// A bank or card offer: shown openly. Other codes are scratch cards.
+  final bool isCardOffer;
 }
 
 class AnalyticsVm {
@@ -374,6 +377,7 @@ abstract interface class AdminRepository {
 
   /// "Offers for you" on Home: which codes show, and the last-minute deals card.
   Future<AppResult<void>> setPromoOnHome(String id, bool show);
+  Future<AppResult<void>> setCardOffer(String id, bool isCardOffer);
   Stream<bool> watchDealsOnHome();
   Future<AppResult<void>> setDealsOnHome(bool show);
 

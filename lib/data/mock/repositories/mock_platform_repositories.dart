@@ -885,6 +885,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
         redemptions: reds.length,
         discountGivenPaise: reds.fold<int>(0, (a, r) => a + r.discountPaise),
         onHome: backend.promoOnHome(p.id),
+        isCardOffer: backend.isCardOffer(p.id),
       );
     }).toList();
   });
@@ -920,6 +921,13 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     _admin();
     backend.setPromoOnHome(db.promoCodes.require(id).id, show);
     _audit(show ? 'promo.show_on_home' : 'promo.hide_from_home', 'promo_codes', id);
+  });
+
+  @override
+  Future<AppResult<void>> setCardOffer(String id, bool isCardOffer) => tx(() {
+    _admin();
+    backend.setCardOffer(db.promoCodes.require(id).id, isCardOffer);
+    _audit(isCardOffer ? 'promo.card_offer' : 'promo.scratch_card', 'promo_codes', id);
   });
 
   @override

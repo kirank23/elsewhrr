@@ -187,11 +187,24 @@ class _PickDateScreenState extends ConsumerState<PickDateScreen> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          const Icon(Icons.check_rounded, size: AppSizes.iconMd, color: AppColors.green),
+                          CancellationPolicy.isOpen(
+                                allowed: e.allowCancellation,
+                                startsAt: s.slot.startsAt,
+                                hours: e.cancellationHours,
+                                now: ref.read(clockProvider).now(),
+                              )
+                              ? const Icon(Icons.check_rounded, size: AppSizes.iconMd, color: AppColors.green)
+                              : const Icon(Icons.info_outline_rounded, size: AppSizes.iconMd, color: AppColors.inkSoft),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Text(
-                              CancellationPolicy.forSession(s.slot.startsAt, e.cancellationHours, e.lateRefundPercent, ref.read(clockProvider).now()),
+                              CancellationPolicy.forSession(
+                                s.slot.startsAt,
+                                e.cancellationHours,
+                                ref.read(clockProvider).now(),
+                                canCancel: e.allowCancellation,
+                                canMove: e.allowDateChange,
+                              ),
                               style: AppText.caption.copyWith(color: AppColors.inkSoft),
                             ),
                           ),

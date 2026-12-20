@@ -71,12 +71,13 @@ class SubmitListingFn extends MockFunction {
       maxGroupSize: d.maxGroupSize,
       pricePaise: d.pricePaise,
       meetingPointName: d.meetingPointName.trim(),
-      meetingLat: base?.meetingLat ?? city.lat,
-      meetingLng: base?.meetingLng ?? city.lng,
+      meetingLat: d.meetingSpot?.lat ?? base?.meetingLat ?? city.lat,
+      meetingLng: d.meetingSpot?.lng ?? base?.meetingLng ?? city.lng,
       cancellationHours: d.cancellationHours,
       beginnerFriendly: d.beginnerFriendly,
       goodForSolo: d.goodForSolo,
-      lateRefundPercent: d.lateRefundPercent,
+      allowCancellation: d.allowCancellation,
+      allowDateChange: d.allowDateChange,
       safetyNotes: _text(d.safetyNotes),
       soloSafetyNotes: _text(d.soloSafetyNotes),
       rainPlan: _text(d.rainPlan),
@@ -528,7 +529,7 @@ class RequestAccountDeletionFn extends MockFunction {
       (b) => b.userId == me && (b.status == BookingStatus.confirmed || b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment),
     );
     for (final b in upcoming) {
-      await cancelBooking(me, b.id, reason: 'Account deletion');
+      await cancelBooking(me, b.id, reason: 'Account deletion', always: true);
     }
     final req = DeletionRequest(id: Ids.uuid(), userId: me, reason: reason, scheduledFor: now.add(const Duration(days: 14)), createdAt: now);
     db.deletionRequests.put(req);
@@ -561,11 +562,12 @@ class SupportAssistantReplyFn extends MockFunction {
           return 'Your refund of ${Money.format(r.amountPaise)} for ${e.title} is ${r.status == RefundStatus.processed ? 'processed' : 'on its way'}. UPI refunds usually arrive within 2 working days; cards take 5–7.';
         }
         final until = slot.startsAt.subtract(Duration(hours: booking.cancellationHours));
+        if (!booking.allowCancellation) {
+          return 'The host of ${e.title} doesn’t allow cancellation${booking.allowDateChange && until.isAfter(now) ? ', but you can still change the date: open Trips → Manage booking' : ''}. If something went wrong, tap “Talk to a person”.';
+        }
         return until.isAfter(now)
             ? '${CancellationPolicy.freeUntil(until, now)} for ${e.title} (${booking.code}). Open Trips → Manage booking → Cancel to see the exact amount.'
-            : booking.lateRefundPercent > 0
-            ? '${e.title} starts within ${CancellationPolicy.window(booking.cancellationHours)}, so you’d get ${booking.lateRefundPercent}% back if you cancel now. Open Trips → Manage booking → Cancel to see the exact amount.'
-            : '${e.title} starts within ${CancellationPolicy.window(booking.cancellationHours)}, so cancelling now isn’t refundable under our policy. If something went wrong, tap “Talk to a person”.';
+            : '${e.title} starts within ${CancellationPolicy.window(booking.cancellationHours)}, so it can’t be cancelled any more. If something went wrong, tap “Talk to a person”.';
       }
       if (RegExp(r'meet|where|location|address').hasMatch(q)) {
         return 'For ${e.title} on ${slot.startsAt.dayTime}, meet at: ${e.meetingPointName}. Open Trip day for directions.';

@@ -7,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/discovery/rain_plan.dart';
 import '../../domain/discovery/ranking.dart';
+import '../../domain/travel/meeting_spot.dart';
 import '../../domain/travel/stations.dart';
 import '../../domain/travel/travel_time.dart';
 import '../../theme/theme.dart';
@@ -65,7 +66,10 @@ class SharedPosition extends Notifier<(double, double)?> {
 
 /// Whether the app may show where this is on a map: not for the mystery, and
 /// not for a new listing, which starts at the city centre until it's placed.
-bool hasMeetingPosition(Experience e, City city) => !e.isMystery && (e.meetingLat != city.lat || e.meetingLng != city.lng);
+bool hasMeetingPosition(Experience e, City city) => !e.isMystery && isPlaced(e, city);
+
+/// The host has set the exact spot.
+bool isPlaced(Experience e, City city) => MeetingSpot.isSet(e.meetingLat, e.meetingLng, cityLat: city.lat, cityLng: city.lng);
 
 (Station, double)? nearestStation(Experience e, City city) => hasMeetingPosition(e, city) ? TravelTime.nearest(city.slug, e.meetingLat, e.meetingLng) : null;
 

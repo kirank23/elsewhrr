@@ -11,6 +11,7 @@ import '../../../domain/hosts/onboarding_steps.dart';
 import '../../../domain/hosts/star_host_rules.dart';
 import '../../../domain/pricing/pricing_engine.dart';
 import '../../../domain/refunds/refund_calculator.dart';
+import '../../../domain/travel/meeting_spot.dart';
 import '../../../domain/trip_reminder.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
@@ -232,6 +233,7 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       final pending = db.listingReviews.firstWhere((r) => r.experienceId == e.id && r.status == ListingReviewStatus.pending);
       if (pending != null) photos = SubmitListingFn.photosIn(db.experienceVersions.require(pending.versionId).snapshot) ?? photos;
     }
+    final city = db.cities.require(e.cityId);
     return ListingDraft(
       experienceId: e.id,
       title: e.title,
@@ -249,10 +251,12 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       maxGroupSize: e.maxGroupSize,
       pricePaise: e.pricePaise,
       meetingPointName: e.meetingPointName,
+      meetingSpot: MeetingSpot.isSet(e.meetingLat, e.meetingLng, cityLat: city.lat, cityLng: city.lng) ? (lat: e.meetingLat, lng: e.meetingLng) : null,
       cancellationHours: e.cancellationHours,
       beginnerFriendly: e.beginnerFriendly,
       goodForSolo: e.goodForSolo,
-      lateRefundPercent: e.lateRefundPercent,
+      allowCancellation: e.allowCancellation,
+      allowDateChange: e.allowDateChange,
       safetyNotes: e.safetyNotes,
       soloSafetyNotes: e.soloSafetyNotes,
       rainPlan: e.rainPlan,
@@ -276,10 +280,17 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
       if (d.summary.trim().isEmpty) throw const AppFailure.validation('Add a one-line summary.');
       if (d.description.trim().length < 60) throw const AppFailure.validation('Describe the experience in a few sentences.');
       if (d.meetingPointName.trim().isEmpty) throw const AppFailure.validation('Add a meeting point.');
+      // Listings from before this was asked can still be edited.
+      if (!d.hasLiveVersion && d.meetingSpot == null) throw const AppFailure.validation('Set the exact meeting spot in “The basics”.');
       if (!d.hasLiveVersion && d.photoUrls.length < ListingDraft.minPhotos) {
         throw const AppFailure.validation('Add at least ${ListingDraft.minPhotos} photos.');
       }
       if (!d.hasLiveVersion && RainPlan.isMissing(d.categoryId, d.rainPlan)) throw const AppFailure.validation('Say what happens if it rains.');
+    }
+    if (d.meetingSpot case final spot?) {
+      final city = db.cities.require(d.cityId);
+      final problem = MeetingSpot.check(spot, cityLat: city.lat, cityLng: city.lng, cityName: city.name);
+      if (problem != null) throw AppFailure.validation(problem);
     }
     final min = db.categories.get(d.categoryId)?.minPricePaise ?? 0;
     if (d.pricePaise < min) throw AppFailure.validation('The minimum price for this category is ₹${min ~/ 100}.');

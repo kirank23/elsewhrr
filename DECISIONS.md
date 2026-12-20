@@ -374,7 +374,16 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **Badges:** bronze is a swinging medal, silver a flipping shield, gold a trophy in turning light. Winning bronze or silver opens a small celebration; gold keeps its own screen.
 - **Profile photos** are cropped in the app to a 512 px square, without a new plugin.
 - **Friend QR** is a "friend pass" card with your photo in the middle. The code has extra spare data so it still scans.
-- **Profile:** Become a host is royal blue with a moving stall; Log out is solid red.
+- **Profile:** Become a host is royal blue with a moving stall.
 - **Offers for you** uses smaller cards. Admin > Offers and promo codes sets each code's first and last day, minimum order, uses per person and in total, whether it works with deals, and whether it shows on Home. A code works until 11:59 pm on its last day. The last-minute deals card has its own switch. Both are kept in `app_config.home_offers`; hosts still set the deals themselves.
 - **Prices don't mention taxes.** Tax wording comes back with the invoice. Fees and GST in host and admin screens stay.
-- **Saved demo data starts fresh** (data version 13).
+- **Hosts set the exact meeting spot** with "I'm there now" (needs a reading within 50 m) or by pasting the numbers from Google Maps. No pin on our own map: it has no streets, so it could be 100 m out, and only Mumbai has one. New listings can't be submitted without a spot; live ones can still be edited. A changed spot goes to review, and the reviewer gets a Google Maps link.
+- **No spot means the listing holds the city centre.** `MeetingSpot.isSet` is the only test for that: such a listing shows no station, never matches "Near a station", and directions search for the place's name. The real `submit-listing` must make the same checks (`MeetingSpot.check`), and the "near a station" filter must skip them.
+- **The meeting point is public** on the listing, before booking. The form used to say otherwise; it now asks hosts to pick a public place.
+- **Discount coupons are scratch cards** on Promo codes and Home, until scratched once per person. The foil hides only the offer, never the last day, and "Show it without scratching" is always there. Everyone gets the same coupon: nothing is drawn by chance. Shown openly: codes marked "Bank or card offer" in the admin panel, used codes, Gold rewards and last-minute deals. A code typed at checkout works either way. The backend needs a place for scratched codes per person.
+- **"Bank or card offer" only changes how a code looks.** Limiting a code to a bank's cards needs Razorpay Offers, so don't run one before that.
+- **Cancelling and changing dates are the host's choice.** The last listing step has a cancellation rule (Flexible, Moderate, Strict or No cancellation) and a "Guests can change their date" switch. Once the time passes, a paid booking can't be cancelled, moved or made smaller: the buttons go, and the server refuses. This replaces half back on Moderate. A booking keeps the rules it was made with, and guests see them before paying.
+- **Always possible:** giving up seats that aren't confirmed yet (whoever paid gets it all back), a full refund when the host cancels, and deleting an account (the booking ends without a refund).
+- **Log out** is a red outline again. Notifications has a "Mark as read" button instead of the ticks.
+- **Tags on photos** are see-through ("Matches your interests", New, seats left, Solo-friendly). Discounts are a coral price tag.
+- **Saved demo data starts fresh** (data version 14).

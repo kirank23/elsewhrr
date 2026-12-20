@@ -3,6 +3,7 @@ import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../domain/payouts/payout_schedule.dart';
 import '../../../domain/pricing/pricing_engine.dart';
+import '../../../domain/refunds/cancellation_policy.dart';
 import '../../../domain/refunds/refund_calculator.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
@@ -98,7 +99,7 @@ class DateChangeFn extends MockFunction {
     if (offerFor(b.id) != null) return const <RescheduleOption>[];
     final used = db.bookingChanges.where((c) => c.bookingId == b.id && c.appliedAt != null && !c.byHost).length;
     if (b.status != BookingStatus.confirmed ||
-        now.isAfter(from.startsAt.subtract(Duration(hours: b.cancellationHours))) ||
+        !CancellationPolicy.isOpen(allowed: b.allowDateChange, startsAt: from.startsAt, hours: b.cancellationHours, now: now) ||
         used >= backend.configInt('max_date_changes_per_booking', 2)) {
       return const <RescheduleOption>[];
     }

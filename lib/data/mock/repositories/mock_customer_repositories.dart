@@ -10,6 +10,7 @@ import '../../../domain/discovery/ranking.dart';
 import '../../../domain/discovery/wrapped_window.dart';
 import '../../../domain/gamification/level_rules.dart';
 import '../../../domain/gamification/streak_rules.dart';
+import '../../../domain/travel/meeting_spot.dart';
 import '../../../domain/travel/travel_time.dart';
 import '../../../features/passport/domain/area_progress.dart' show AreaProgress;
 import '../../enums/enums.dart';
@@ -417,7 +418,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
             responseMinutes: h.responseMinutesAvg,
             isStarHost: h.isStarHost,
             seats14d: seats[e.id] ?? 0,
-            km: position == null || e.isMystery ? null : DiscoveryRanking.kmBetween(position.$1, position.$2, e.meetingLat, e.meetingLng),
+            km: position == null || e.isMystery || !_placed(e) ? null : DiscoveryRanking.kmBetween(position.$1, position.$2, e.meetingLat, e.meetingLng),
           );
         }(),
     };
@@ -589,6 +590,11 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     );
   }
 
+  bool _placed(Experience e) {
+    final c = db.cities.require(e.cityId);
+    return MeetingSpot.isSet(e.meetingLat, e.meetingLng, cityLat: c.lat, cityLng: c.lng);
+  }
+
   /// The card with the session that fits [q], or null when [e] doesn't match.
   ExperienceCardVm? _match(Experience e, ExperienceQuery q, Set<String> wl, Set<String> friends, {Set<String> trending = const <String>{}}) {
     if (q.categoryIds.isNotEmpty && !q.categoryIds.contains(e.categoryId)) return null;
@@ -611,7 +617,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     // Where the mystery meets stays secret, so no place filter may find it.
     if (e.isMystery && (q.nearStation || q.neighbourhoodIds.isNotEmpty)) return null;
     if (q.neighbourhoodIds.isNotEmpty && !q.neighbourhoodIds.contains(e.neighbourhoodId)) return null;
-    if (q.nearStation && !TravelTime.isNearStation(db.cities.require(e.cityId).slug, e.meetingLat, e.meetingLng)) return null;
+    if (q.nearStation && (!_placed(e) || !TravelTime.isNearStation(db.cities.require(e.cityId).slug, e.meetingLat, e.meetingLng))) return null;
     final words = q.text.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isNotEmpty) {
       final hay =

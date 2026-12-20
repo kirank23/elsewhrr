@@ -136,7 +136,7 @@ class DiscoverTile extends ConsumerWidget {
               child: ExcludeSemantics(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: _PhotoPill(text, sponsored: sponsoredLabel != null),
+                  child: PhotoTag(text, outlined: sponsoredLabel != null),
                 ),
               ),
             ),
@@ -174,33 +174,9 @@ class _PhotoStickers extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSpacing.sm,
-          children: <Widget>[
-            if (_tagNew(item)) const Sticker('New'),
-            if (item.card.percentOff case final p?) Sticker('$p% off', color: AppColors.coral),
-          ],
+          children: <Widget>[if (_tagNew(item)) const PhotoTag('New'), if (item.card.percentOff case final p?) OfferTag(p)],
         ),
       ),
-    ),
-  );
-}
-
-/// White label on a photo: "Matches your interests", or "Sponsored" outlined
-/// in ink.
-class _PhotoPill extends StatelessWidget {
-  const _PhotoPill(this.text, {required this.sponsored});
-
-  final String text;
-  final bool sponsored;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-    decoration: BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.pillR, border: sponsored ? Border.all(width: 1.5) : null),
-    child: Text(
-      sponsored ? text.toUpperCase() : text,
-      style: sponsored ? AppText.overline.copyWith(color: AppColors.ink) : AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     ),
   );
 }

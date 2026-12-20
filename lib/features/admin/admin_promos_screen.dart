@@ -33,12 +33,12 @@ class AdminPromosScreen extends ConsumerWidget {
     ].join(' · ');
   }
 
-  Future<void> _edit(BuildContext context, PromoCode? p, {bool onHome = true}) async {
+  Future<void> _edit(BuildContext context, PromoCode? p, {bool onHome = true, bool cardOffer = false}) async {
     final saved = await BottomSheetX.show<PromoCode>(
       context,
       title: p == null ? 'New promo code' : 'Edit ${p.code}',
       fullHeight: true,
-      builder: (_) => _PromoSheet(initial: p, onHome: onHome),
+      builder: (_) => _PromoSheet(initial: p, onHome: onHome, cardOffer: cardOffer),
     );
     if (saved != null && context.mounted) Toast.show(context, '${saved.code} saved', kind: ToastKind.success);
   }
@@ -84,7 +84,7 @@ class AdminPromosScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: AppCard(
-                  onTap: () => _edit(context, s.promo, onHome: s.onHome),
+                  onTap: () => _edit(context, s.promo, onHome: s.onHome, cardOffer: s.isCardOffer),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -119,7 +119,7 @@ class AdminPromosScreen extends ConsumerWidget {
                             ? ' (ended)'
                             : s.promo.startsAt.isAfter(now)
                             ? ' (not started)'
-                            : ''}${s.onHome ? ' · on Home' : ''}',
+                            : ''}${s.onHome ? ' · on Home' : ''} · ${s.isCardOffer ? 'card offer' : 'scratch card'}',
                         style: AppText.caption,
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -155,10 +155,11 @@ class AdminPromosScreen extends ConsumerWidget {
 }
 
 class _PromoSheet extends ConsumerStatefulWidget {
-  const _PromoSheet({this.initial, required this.onHome});
+  const _PromoSheet({this.initial, required this.onHome, required this.cardOffer});
 
   final PromoCode? initial;
   final bool onHome;
+  final bool cardOffer;
 
   @override
   ConsumerState<_PromoSheet> createState() => _PromoSheetState();
@@ -184,6 +185,7 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
   late final _total = TextEditingController(text: widget.initial?.totalLimit == null ? '' : '${widget.initial!.totalLimit}');
   late bool _stacks = widget.initial?.stacksWithDeals ?? false;
   late bool _onHome = widget.onHome;
+  late bool _cardOffer = widget.cardOffer;
   late DateTime _starts = widget.initial?.startsAt ?? ref.read(clockProvider).now();
   late DateTime _ends = widget.initial?.endsAt ?? _endOfDay(_starts.add(const Duration(days: 28)));
   bool _busy = false;
@@ -255,6 +257,7 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
     final repo = ref.read(adminRepositoryProvider);
     final r = await repo.savePromo(promo);
     if (r.valueOrNull != null && _onHome != widget.onHome) await repo.setPromoOnHome(promo.id, _onHome);
+    if (r.valueOrNull != null && _cardOffer != widget.cardOffer) await repo.setCardOffer(promo.id, _cardOffer);
     if (!mounted) return;
     setState(() => _busy = false);
     r.fold((p) => Navigator.of(context).pop(p), (f) => Toast.show(context, f.message, kind: ToastKind.error));
@@ -345,6 +348,12 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
             ),
             ToggleRow(title: 'First booking only', value: _first, onChanged: (v) => setState(() => _first = v)),
             ToggleRow(title: 'Works with last-minute deals', value: _stacks, onChanged: (v) => setState(() => _stacks = v)),
+            ToggleRow(
+              title: 'Bank or card offer',
+              subtitle: 'Shown openly. Everything else is a scratch card. This doesn’t check which card the guest pays with.',
+              value: _cardOffer,
+              onChanged: (v) => setState(() => _cardOffer = v),
+            ),
             ToggleRow(
               title: 'Show in “Offers for you”',
               subtitle: 'On Home, to people who can use it. Hidden codes still work.',

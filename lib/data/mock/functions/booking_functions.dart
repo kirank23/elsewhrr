@@ -9,6 +9,7 @@ import '../../../domain/credits/credit_allocator.dart';
 import '../../../domain/payouts/payout_schedule.dart';
 import '../../../domain/pricing/pricing_engine.dart';
 import '../../../domain/promos/promo_validator.dart';
+import '../../../domain/refunds/cancellation_policy.dart';
 import '../../../domain/refunds/refund_calculator.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
@@ -205,7 +206,8 @@ class CreateOrderFn extends MockFunction {
         commissionPaise: quote.commissionPaise,
         hostSharePaise: quote.hostSharePaise,
         cancellationHours: q.experience.cancellationHours,
-        lateRefundPercent: q.experience.lateRefundPercent,
+        allowCancellation: q.experience.allowCancellation,
+        allowDateChange: q.experience.allowDateChange,
         whatsappReminder: req.whatsappReminder,
         isSplit: split,
         holdExpiresAt: now.add(Duration(minutes: holdMinutes)),
@@ -596,7 +598,8 @@ class CancelBookingFn extends MockFunction {
         now: now,
         startsAt: slot.startsAt,
         cancellationHours: b.cancellationHours,
-        lateRefundPercent: b.lateRefundPercent,
+        allowed: b.allowCancellation,
+        confirmed: b.status == BookingStatus.confirmed,
         byHost: offered,
       );
     }
@@ -621,11 +624,12 @@ class CancelBookingFn extends MockFunction {
       now: now,
       startsAt: slot.startsAt,
       cancellationHours: b.cancellationHours,
-      lateRefundPercent: b.lateRefundPercent,
     );
   }
 
-  Future<RefundQuote> call(String userId, String bookingId, {int? newGuests, String? reason}) async {
+  /// [always] is for leaving Elsewhrr: the booking ends even when it's too late
+  /// for a refund.
+  Future<RefundQuote> call(String userId, String bookingId, {int? newGuests, String? reason, bool always = false}) async {
     final b = db.bookings.require(bookingId);
     if (b.userId != userId) throw const AppFailure.unauthorized('Only the organiser can change this booking.');
     if (b.status != BookingStatus.confirmed && b.status != BookingStatus.awaitingFriends && b.status != BookingStatus.pendingPayment) {
@@ -636,6 +640,13 @@ class CancelBookingFn extends MockFunction {
     if (dates.offerFor(b.id) != null) {
       await db.transaction(() async => dates.refundOffer(b.id));
       return q;
+    }
+    if (!always && b.status == BookingStatus.confirmed) {
+      final startsAt = db.slots.require(b.slotId).startsAt;
+      if (!b.allowCancellation) throw const AppFailure.conflict('This host doesn’t allow cancellation.', code: 'cancel_closed');
+      if (!CancellationPolicy.isOpen(allowed: true, startsAt: startsAt, hours: b.cancellationHours, now: now)) {
+        throw const AppFailure.conflict('It’s too close to the start to cancel.', code: 'cancel_closed');
+      }
     }
     await db.transaction(() async {
       final writer = RefundWriter(this);

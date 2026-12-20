@@ -1,6 +1,7 @@
 import '../../core/result.dart';
 import '../../domain/deals/deal_rules.dart';
 import '../../domain/hosts/star_host_rules.dart';
+import '../../domain/travel/meeting_spot.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
 
@@ -23,10 +24,12 @@ class ListingDraft {
     required this.maxGroupSize,
     required this.pricePaise,
     required this.meetingPointName,
+    this.meetingSpot,
     required this.cancellationHours,
     required this.beginnerFriendly,
     required this.goodForSolo,
-    this.lateRefundPercent = 0,
+    this.allowCancellation = true,
+    this.allowDateChange = true,
     this.safetyNotes,
     this.soloSafetyNotes,
     this.rainPlan,
@@ -56,10 +59,14 @@ class ListingDraft {
   final int maxGroupSize;
   final int pricePaise;
   final String meetingPointName;
+
+  /// Null until the host has set it.
+  final Spot? meetingSpot;
   final int cancellationHours;
   final bool beginnerFriendly;
   final bool goodForSolo;
-  final int lateRefundPercent;
+  final bool allowCancellation;
+  final bool allowDateChange;
   final String? safetyNotes;
 
   /// For women and solo guests.

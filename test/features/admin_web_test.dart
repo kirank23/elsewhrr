@@ -348,6 +348,7 @@ void main() {
         '3',
       );
       await tap(find.text('Show in “Offers for you”'));
+      await tap(find.text('Bank or card offer'));
       await tap(find.textContaining('Till ').last);
       await tap(find.text('OK'));
       await tap(find.text('Save'));
@@ -356,6 +357,7 @@ void main() {
       expect(saved.startsAt, promo.startsAt, reason: 'untouched');
       expect((saved.endsAt.ist.day, saved.endsAt.ist.hour, saved.endsAt.ist.minute), (promo.endsAt.ist.day, 23, 59), reason: 'works all of its last day');
       expect(h.backend.promoOnHome(promo.id), isFalse);
+      expect(h.backend.isCardOffer(promo.id), isTrue);
       expect(h.backend.promoOnHome(db.promoCodes.all.firstWhere((p) => p.id != promo.id).id), isTrue);
     });
 

@@ -121,8 +121,8 @@ create table experiences (
   min_age integer, max_group_size integer not null,
   price_paise integer not null,
   meeting_point_name text not null, meeting_lat numeric not null, meeting_lng numeric not null,
-  cancellation_hours integer not null default 24,   -- free cancellation until this long before the start
-  late_refund_percent integer not null default 0,   -- refund after that: 0 or 50. Not in the backend schema yet
+  cancellation_hours integer not null default 24,   -- guests can cancel or move until this long before the start
+  allow_cancellation boolean not null default true, allow_date_change boolean not null default true,   -- what the host lets guests do. See backend migration 0010
   safety_notes text, rain_plan text,                -- not in the backend schema yet
   solo_safety_notes text,                           -- for women and solo guests. Not in the backend schema yet
   draft_step integer not null default 1,            -- 1 to 4, where the host left off
@@ -192,7 +192,7 @@ create table bookings (
   total_paise integer not null, credits_used_paise integer not null default 0,
   commission_base_paise integer not null, commission_rate_bps integer not null, commission_rule commission_scope not null, commission_version_id uuid not null references commission_rules(id),
   commission_paise integer not null, host_share_paise integer not null,   -- host share is after commission and 18% GST on it
-  cancellation_hours integer not null default 24, late_refund_percent integer not null default 0,   -- the rule when they booked. Not in the backend schema yet
+  cancellation_hours integer not null default 24, allow_cancellation boolean not null default true, allow_date_change boolean not null default true,   -- the rules when they booked. See backend migration 0010
   whatsapp_reminder boolean not null default false,   -- they asked for it at checkout. Not in the backend schema yet
   is_split boolean not null default false, hold_expires_at timestamptz,
   status booking_status not null default 'pending_payment',

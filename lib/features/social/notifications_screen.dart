@@ -70,11 +70,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         fallbackRoute: Routes.explore,
         actions: <Widget>[
           if (unread > 0)
-            AppIconButton(
-              icon: Icons.done_all_rounded,
-              label: 'Mark all read',
-              filled: true,
-              onPressed: () => ref.read(notificationRepositoryProvider).markAllRead(),
+            // Wraps rather than running off a narrow phone.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - AppSizes.tapTarget * 2),
+              child: AppButton.secondary(
+                label: 'Mark as read',
+                semanticLabel: 'Mark all as read',
+                size: AppButtonSize.small,
+                expand: false,
+                onPressed: () => ref.read(notificationRepositoryProvider).markAllRead(),
+              ),
             ),
         ],
       ),

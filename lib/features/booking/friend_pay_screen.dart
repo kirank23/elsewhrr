@@ -200,7 +200,7 @@ class _FriendPayScreenState extends ConsumerState<FriendPayScreen> {
         const SizedBox(height: AppSpacing.lg),
         Text(
           'This page opens in a browser too, no app needed. '
-          '${CancellationPolicy.freeUntil(d.freeUntil, ref.read(clockProvider).now())}.',
+          '${CancellationPolicy.forSession(d.slot.startsAt, d.booking.cancellationHours, ref.read(clockProvider).now(), canCancel: d.booking.allowCancellation, canMove: d.booking.allowDateChange)}',
           style: AppText.caption,
           textAlign: TextAlign.center,
         ),

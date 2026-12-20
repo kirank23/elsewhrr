@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/extensions/datetime_x.dart';
-import '../../core/money.dart';
-import '../../data/enums/enums.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import 'scratch_sheet.dart';
 
 /// Available codes with live validity, and a box to check any code.
 class PromoCodesScreen extends ConsumerStatefulWidget {
@@ -42,23 +40,9 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
         _message = match.reason ?? 'You can’t use this code right now.';
       } else {
         _ok = true;
-        _message = '${match.promo.code} is valid: ${_describe(match)}. Enter it at checkout.';
+        _message = '${match.promo.code} is valid: ${describePromo(match)}. Enter it at checkout.';
       }
     });
-  }
-
-  static String _describe(PromoVm vm) {
-    final p = vm.promo;
-    final off = p.type == PromoType.percent
-        ? '${p.percentOff}% off${p.maxDiscountPaise == null ? '' : ' up to ${Money.format(p.maxDiscountPaise!)}'}'
-        : '${Money.format(p.amountOffPaise ?? 0)} off';
-    final rules = <String>[
-      if (p.minGuests > 1) 'min ${p.minGuests} guests',
-      if (p.minOrderPaise > 0) 'min order ${Money.format(p.minOrderPaise)}',
-      if (p.firstBookingOnly) 'first booking only',
-      if (!p.stacksWithDeals) 'not on deals',
-    ];
-    return rules.isEmpty ? off : '$off · ${rules.join(' · ')}';
   }
 
   @override
@@ -126,36 +110,35 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
                   for (final vm in list)
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: Opacity(
-                        opacity: vm.usable ? 1 : 0.6,
-                        child: TicketCard(
-                          color: vm.usable ? AppColors.surface : AppColors.bg,
-                          main: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              Text(vm.promo.code, style: AppText.h3),
-                              Text(vm.promo.title, style: AppText.bodyStrong),
-                              Text(_describe(vm), style: AppText.caption),
-                              Text(
-                                vm.usable ? 'Valid till ${vm.promo.endsAt.longDate}' : (vm.reason ?? 'Not available'),
-                                style: AppText.caption.copyWith(color: vm.usable ? AppColors.muted : AppColors.danger),
+                      child: vm.toScratch
+                          ? _Covered(vm: vm)
+                          : Opacity(
+                              opacity: vm.usable ? 1 : 0.6,
+                              child: TicketCard(
+                                color: vm.usable ? AppColors.surface : AppColors.bg,
+                                main: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    Text(vm.promo.code, style: AppText.h3),
+                                    Text(vm.promo.title, style: AppText.bodyStrong),
+                                    Text(describePromo(vm), style: AppText.caption),
+                                    Text(
+                                      vm.usable ? 'Valid till ${vm.promo.endsAt.longDate}' : (vm.reason ?? 'Not available'),
+                                      style: AppText.caption.copyWith(color: vm.usable ? AppColors.muted : AppColors.danger),
+                                    ),
+                                  ],
+                                ),
+                                stub: vm.usable
+                                    ? AppButton.ghost(
+                                        label: 'Copy',
+                                        semanticLabel: 'Copy ${vm.promo.code}',
+                                        size: AppButtonSize.small,
+                                        onPressed: () => copyPromo(context, vm.promo.code),
+                                      )
+                                    : const Icon(Icons.block_rounded, color: AppColors.muted, semanticLabel: 'Not available'),
                               ),
-                            ],
-                          ),
-                          stub: vm.usable
-                              ? AppButton.ghost(
-                                  label: 'Copy',
-                                  semanticLabel: 'Copy ${vm.promo.code}',
-                                  size: AppButtonSize.small,
-                                  onPressed: () {
-                                    Clipboard.setData(ClipboardData(text: vm.promo.code));
-                                    Toast.show(context, '${vm.promo.code} copied');
-                                  },
-                                )
-                              : const Icon(Icons.block_rounded, color: AppColors.muted, semanticLabel: 'Not available'),
-                        ),
-                      ),
+                            ),
                     ),
                 ],
               ),
@@ -165,4 +148,36 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
       ),
     );
   }
+}
+
+/// A coupon still under its foil. It opens in a sheet, so scratching doesn't
+/// scroll the page.
+class _Covered extends StatelessWidget {
+  const _Covered({required this.vm});
+
+  final PromoVm vm;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    color: AppColors.sun,
+    border: Border.all(width: AppSizes.outline),
+    onTap: () => openScratchCard(context, vm),
+    semanticLabel: 'Scratch card. A discount coupon, valid till ${vm.promo.endsAt.longDate}.',
+    child: Row(
+      children: <Widget>[
+        const IconTile(Icons.redeem_rounded, size: 48, color: AppColors.surface),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text('Scratch to reveal', style: AppText.h3),
+              Text('Discount coupon · till ${vm.promo.endsAt.longDate}', style: AppText.caption.copyWith(color: AppColors.ink)),
+            ],
+          ),
+        ),
+        const Icon(Icons.chevron_right_rounded),
+      ],
+    ),
+  );
 }

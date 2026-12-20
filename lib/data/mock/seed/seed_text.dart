@@ -24,7 +24,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Booking',
     'Can I change the date of my booking?',
-    'Yes, as long as the new session has seats and you’re still outside the cancellation window (usually 24 hours before start). Open **Trips → Manage booking → Change date**. If the new session costs more you pay the difference; if it costs less we refund the difference.',
+    'Yes, if your host allows it, the new session has seats and there’s still time (usually until 24 hours before the start). Open **Trips → Manage booking → Change date**. If the new session costs more you pay the difference; if it costs less we refund the difference.',
     action: 'Go to my trips',
     link: '/trips',
     popular: true,
@@ -50,7 +50,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Payments and refunds',
     'What is the cancellation policy?',
-    'Cancel at least 24 hours before the start (or the time shown on the experience) for a full refund to your original payment method. Cancellations after that aren’t refunded. If the host cancels, you always get a full refund plus ₹200 Elsewhrr credit.',
+    'Each host sets this, and you see it before you pay. Most let you cancel for a full refund until 24 hours before the start. After the time shown, or if the host doesn’t allow cancellation, a paid booking can’t be cancelled. If the host cancels, you always get a full refund plus ₹200 Elsewhrr credit.',
     action: 'Read the cancellation policy',
     link: '/legal/cancellation',
     popular: true,
@@ -246,8 +246,9 @@ Download your data or delete your account any time from **Profile → Data and p
     'cancellation',
     'Cancellation policy',
     '''$_sampleNote## If you cancel
-- **At least 24 hours before start** (or the window shown on the experience): full refund to your original payment method. Credits you used come back with their original expiry (or 30 days if they’ve already expired).
-- **Less than that**: no refund, or half back on listings with the Moderate rule. The rule you saw when you paid is the one that counts.
+- **Before the time shown on the experience** (usually 24 hours before the start): full refund to your original payment method. Credits you used come back with their original expiry (or 30 days if they’ve already expired).
+- **After that time**: a paid booking can’t be cancelled.
+- **Some hosts don’t allow cancellation or date changes.** The experience says so before you pay. The rule you saw when you paid is the one that counts.
 - **Removing some guests**: we re-price the booking for the new group. If a promo code no longer qualifies, the lost discount is deducted from your refund. You see the exact amount before confirming.
 
 ## If the host cancels

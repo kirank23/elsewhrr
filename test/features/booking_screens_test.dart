@@ -235,6 +235,28 @@ void main() {
     expect(booking(x.id).totalPaise, x.totalPaise + 40000);
   });
 
+  testWidgets('Change date and cancel show only while the host allows them', (tester) async {
+    await start(tester);
+    final x = await run(tester, () async => (await states.confirmed()).id);
+    final db = h.backend.db;
+    Future<void> see({required bool move, required bool cancel, int hours = 1, String? why}) async {
+      db.bookings.put(booking(x).copyWith(allowDateChange: move, allowCancellation: cancel, cancellationHours: hours));
+      await h.visit(Routes.trips);
+      await h.visit(Routes.booking(booking(x).code));
+      await settle(tester);
+      final open = hours == 1;
+      expect(find.text('Change date'), move && open ? findsOneWidget : findsNothing);
+      expect(find.textContaining('Cancel and refund'), cancel && open ? findsOneWidget : findsNothing);
+      if (why != null) expect(find.textContaining(why), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+
+    await see(move: true, cancel: true);
+    await see(move: false, cancel: true);
+    await see(move: true, cancel: false, why: 'doesn’t allow cancellation');
+    await see(move: true, cancel: true, hours: 9999, why: 'The time to cancel ended');
+  });
+
   testWidgets('Cancel and refund ends on Booking cancelled', (tester) async {
     await start(tester);
     final x = await run(tester, () => states.split(friendsPaid: 3));

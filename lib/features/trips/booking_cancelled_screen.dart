@@ -10,7 +10,6 @@ import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
-import '../../domain/refunds/cancellation_policy.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_labels.dart';
@@ -97,7 +96,7 @@ class _Body extends ConsumerWidget {
                 InfoNote(
                   b.status == BookingStatus.expired
                       ? 'The seats were released before anyone was charged.'
-                      : 'It was cancelled less than ${CancellationPolicy.window(b.cancellationHours)} before the start, so there’s no refund.',
+                      : 'It was cancelled after the time to cancel had passed, so there’s no refund.',
                 )
               else ...<Widget>[
                 AppCard(

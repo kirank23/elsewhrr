@@ -4,20 +4,28 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
 import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/discovery/rain_plan.dart';
+import '../../domain/discovery/ranking.dart';
 import '../../domain/hosts/onboarding_steps.dart';
 import '../../domain/pricing/pricing_engine.dart';
 import '../../domain/refunds/cancellation_policy.dart';
+import '../../domain/travel/meeting_spot.dart';
+import '../../domain/travel/travel_time.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/host_providers.dart';
 import '../common/listing_tags.dart';
+import '../discover/meeting_map.dart';
+import '../passport/data/device_check_in.dart';
+import '../passport/domain/area_quest.dart';
+import '../passport/passport_providers.dart';
 
 /// Create or edit a listing in four steps: basics, words (with the AI
 /// writer), photos and details, price and rules.
@@ -67,6 +75,7 @@ class _FlowState extends ConsumerState<_Flow> {
   late final _price = TextEditingController(text: '${widget.initial.pricePaise ~/ Money.paisePerRupee}');
   final _notes = TextEditingController();
   late String _meeting = widget.initial.meetingPointName;
+  late Spot? _spot = widget.initial.meetingSpot;
   late List<String> _inclusions = <String>[...widget.initial.inclusions];
   late List<String> _bring = <String>[...widget.initial.whatToBring];
   late List<String> _tags = <String>[...widget.initial.tags];
@@ -78,7 +87,8 @@ class _FlowState extends ConsumerState<_Flow> {
   late int _group = widget.initial.maxGroupSize;
   late int? _minAge = widget.initial.minAge;
   late int _cancelHours = widget.initial.cancellationHours;
-  late int _latePercent = widget.initial.lateRefundPercent;
+  late bool _canCancel = widget.initial.allowCancellation;
+  late bool _canMove = widget.initial.allowDateChange;
   late String? _rain = widget.initial.rainPlan;
   late bool _beginner = widget.initial.beginnerFriendly;
   late bool _solo = widget.initial.goodForSolo;
@@ -132,8 +142,10 @@ class _FlowState extends ConsumerState<_Flow> {
     maxGroupSize: _group,
     pricePaise: _pricePaise,
     meetingPointName: _meeting,
+    meetingSpot: _spot,
     cancellationHours: _cancelHours,
-    lateRefundPercent: _latePercent,
+    allowCancellation: _canCancel,
+    allowDateChange: _canMove,
     beginnerFriendly: _beginner,
     goodForSolo: _solo,
     safetyNotes: _safety.text.trim(),
@@ -151,6 +163,7 @@ class _FlowState extends ConsumerState<_Flow> {
   String? _problem() => switch (_step) {
     1 when _title.text.trim().length < 5 => 'Give it a title of at least 5 letters.',
     1 when _meeting.trim().length < 5 => 'Add where guests meet.',
+    1 when _spot == null && !_initial.hasLiveVersion => 'Set the exact spot where guests meet.',
     2 when _summary.text.trim().isEmpty => 'Add a one-line summary.',
     2 when _description.text.trim().length < 60 => 'Describe it in a few sentences.',
     3 when !_initial.hasLiveVersion && _photos.length < ListingDraft.minPhotos => 'Add at least ${ListingDraft.minPhotos} photos. You have ${_photos.length}.',
@@ -285,15 +298,24 @@ class _FlowState extends ConsumerState<_Flow> {
   }
 
   Future<void> _editMeeting(List<Neighbourhood> hoods) async {
-    final r = await BottomSheetX.show<(String, String?)>(
+    final City city;
+    try {
+      city = (await ref.read(citiesProvider.future)).firstWhere((c) => c.id == _initial.cityId);
+    } on Object {
+      if (mounted) Toast.show(context, 'Couldn’t load your city. Try again.', kind: ToastKind.error);
+      return;
+    }
+    if (!mounted) return;
+    final r = await BottomSheetX.show<(String, String?, Spot?)>(
       context,
       title: 'Where do guests meet?',
-      builder: (_) => _MeetingSheet(name: _meeting, hoodId: _hoodId, hoods: hoods),
+      builder: (_) => _MeetingSheet(name: _meeting, hoodId: _hoodId, hoods: hoods, spot: _spot, city: city, spotNeeded: !_initial.hasLiveVersion),
     );
     if (r == null || !mounted) return;
     _set(() {
       _meeting = r.$1;
       _hoodId = r.$2;
+      _spot = r.$3;
     });
   }
 
@@ -394,7 +416,7 @@ class _FlowState extends ConsumerState<_Flow> {
         textCapitalization: TextCapitalization.sentences,
       ),
       const SizedBox(height: AppSpacing.md),
-      const _Label('Where do guests meet?', 'Guests see the exact spot only after booking'),
+      const _Label('Where do guests meet?', 'Guests see this on your listing, so pick a public place'),
       AppCard(
         border: Border.all(width: AppSizes.outline),
         shadow: false,
@@ -408,6 +430,7 @@ class _FlowState extends ConsumerState<_Flow> {
                 children: <Widget>[
                   Text(_meeting.isEmpty ? 'No meeting point yet' : _meeting, style: AppText.title),
                   if (hood != null) Text(hood.name, style: AppText.caption),
+                  if (_meeting.isNotEmpty) Text(_spot == null ? 'Exact spot not set yet' : 'Exact spot set', style: AppText.caption),
                 ],
               ),
             ),
@@ -609,7 +632,7 @@ class _FlowState extends ConsumerState<_Flow> {
     final rate = ref.watch(feeRateProvider(_categoryId)).value;
     final price = _pricePaise;
     final fee = rate == null ? null : PricingEngine.commission(price, rate);
-    final known = CancellationPolicy.of(_cancelHours, _latePercent);
+    final known = CancellationPolicy.of(_cancelHours, allowed: _canCancel);
     final rupees = price ~/ Money.paisePerRupee;
     void move(int by) => _price.text = '${(rupees + by).clamp(_minPrice() ~/ Money.paisePerRupee, 99999)}';
     return <Widget>[
@@ -669,19 +692,30 @@ class _FlowState extends ConsumerState<_Flow> {
       ),
       _gap,
       const _Label('Cancellation rule', 'Shown to guests before they pay'),
-      if (known == null) _Policy(name: 'Your current rule', summary: CancellationPolicy.sentence(_cancelHours, _latePercent), selected: true, onTap: () {}),
+      if (known == null)
+        _Policy(name: 'Your current rule', summary: CancellationPolicy.sentence(_cancelHours, canCancel: true, canMove: true), selected: true, onTap: () {}),
       for (final p in CancellationPolicy.values)
         _Policy(
           name: p.label,
           summary: p.summary,
           selected: p == known,
           onTap: () => _set(() {
-            _cancelHours = p.hours;
-            _latePercent = p.lateRefundPercent;
+            _canCancel = p.hours != null;
+            _cancelHours = p.hours ?? CancellationPolicy.flexible.hours!;
           }),
         ),
-      const SizedBox(height: AppSpacing.xs),
-      const InfoNote('If you cancel, every guest gets a full refund whatever rule you pick. A new rule only applies to new bookings.'),
+      const SizedBox(height: AppSpacing.sm),
+      AppCard(
+        padding: EdgeInsets.zero,
+        child: ToggleRow(
+          title: 'Guests can change their date',
+          subtitle: _canMove ? 'Until ${CancellationPolicy.window(_cancelHours)} before, if another date has seats.' : 'They can’t move to another date.',
+          value: _canMove,
+          onChanged: (v) => _set(() => _canMove = v),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.md),
+      const InfoNote('If you cancel, every guest gets a full refund whatever rule you pick. New rules only apply to new bookings.'),
     ];
   }
 }
@@ -773,42 +807,178 @@ class _Result extends StatelessWidget {
   }
 }
 
-class _MeetingSheet extends StatefulWidget {
-  const _MeetingSheet({required this.name, required this.hoodId, required this.hoods});
+class _MeetingSheet extends ConsumerStatefulWidget {
+  const _MeetingSheet({required this.name, required this.hoodId, required this.hoods, required this.spot, required this.city, required this.spotNeeded});
 
   final String name;
   final String? hoodId;
   final List<Neighbourhood> hoods;
+  final Spot? spot;
+  final City city;
+
+  /// Listings already live can be saved without one.
+  final bool spotNeeded;
 
   @override
-  State<_MeetingSheet> createState() => _MeetingSheetState();
+  ConsumerState<_MeetingSheet> createState() => _MeetingSheetState();
 }
 
-class _MeetingSheetState extends State<_MeetingSheet> {
+class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
   late final _c = TextEditingController(text: widget.name);
+  final _paste = TextEditingController();
   late String? _hoodId = widget.hoodId;
+  late Spot? _spot = widget.spot;
+  String? _problem;
+  bool _finding = false;
 
   @override
   void dispose() {
     _c.dispose();
+    _paste.dispose();
     super.dispose();
   }
 
+  City get _city => widget.city;
+
+  Future<void> _here() async {
+    setState(() {
+      _finding = true;
+      _problem = null;
+    });
+    // The place only matters to the demo, which "is" wherever it's told.
+    final (at, problem) = await ref.read(checkInDeviceProvider).locate(QuestPlace(lat: _city.lat, lng: _city.lng));
+    if (!mounted) return;
+    setState(() {
+      _finding = false;
+      if (at == null) {
+        _problem = problem == LocateProblem.denied
+            ? 'Elsewhrr can’t see your location. Allow it in Settings, or paste the spot.'
+            : 'Couldn’t find you. Try again outside.';
+      } else if (at.accuracyM > MeetingSpot.maxAccuracyM) {
+        _problem = 'Your phone is only sure to about ${at.accuracyM.round()} m. Step outside and try again.';
+      } else {
+        final s = (lat: at.lat, lng: at.lng);
+        _problem = MeetingSpot.check(s, cityLat: _city.lat, cityLng: _city.lng, cityName: _city.name);
+        if (_problem == null) _spot = s;
+      }
+    });
+  }
+
+  void _pasted() => setState(() {
+    final (s, problem) = MeetingSpot.parse(_paste.text, cityLat: _city.lat, cityLng: _city.lng, cityName: _city.name);
+    _problem = problem;
+    if (s != null) {
+      _spot = s;
+      _paste.clear();
+    }
+  });
+
+  Future<void> _maps(String query) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.https('www.google.com', '/maps/search/', <String, String>{'api': '1', 'query': query}), mode: LaunchMode.externalApplication);
+    } on Object {
+      ok = false;
+    }
+    if (!ok && mounted) setState(() => _problem = 'Couldn’t open Google Maps on this device.');
+  }
+
+  List<Widget> _setSpot(Spot s) {
+    final near = TravelTime.nearest(_city.slug, s.lat, s.lng);
+    final km = DiscoveryRanking.kmBetween(_city.lat, _city.lng, s.lat, s.lng);
+    return <Widget>[
+      Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: AppRadii.cardR,
+          border: Border.all(width: AppSizes.outline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (near != null) MeetingMap(lat: s.lat, lng: s.lng, station: near.$1, stationKm: near.$2),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text(
+                near == null ? 'About ${km.toStringAsFixed(1)} km from the middle of ${_city.name}' : MeetingMap.caption(near.$1, s.lat, s.lng, near.$2),
+                style: AppText.small,
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (widget.spot == s && _c.text.trim() != widget.name) ...<Widget>[
+        const SizedBox(height: AppSpacing.sm),
+        const Text('You changed the meeting point. Is this still the right spot?', style: AppText.small),
+      ],
+      const SizedBox(height: AppSpacing.sm),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: <Widget>[
+          AppButton.secondary(label: 'Check on Google Maps', size: AppButtonSize.small, expand: false, onPressed: () => _maps('${s.lat},${s.lng}')),
+          AppButton.ghost(label: 'Set it again', size: AppButtonSize.small, expand: false, onPressed: () => setState(() => _spot = null)),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _findSpot() => <Widget>[
+    AppButton.secondary(
+      label: 'I’m there now',
+      icon: Icons.my_location_rounded,
+      size: AppButtonSize.small,
+      loading: _finding,
+      onPressed: _finding ? null : _here,
+    ),
+    const SizedBox(height: AppSpacing.sm),
+    AppButton.secondary(
+      label: 'Find it on Google Maps',
+      icon: Icons.map_outlined,
+      size: AppButtonSize.small,
+      onPressed: () => _maps(_c.text.trim().isEmpty ? _city.name : '${_c.text.trim()}, ${_city.name}'),
+    ),
+    const SizedBox(height: AppSpacing.md),
+    const Text('In Google Maps, press and hold the spot, copy the two numbers it shows, and paste them here.', style: AppText.small),
+    const SizedBox(height: AppSpacing.sm),
+    AppTextField(
+      label: 'Paste the numbers',
+      controller: _paste,
+      hint: '19.02371, 72.81654',
+      textInputAction: TextInputAction.done,
+      onChanged: (_) => setState(() => _problem = null),
+      onSubmitted: (_) => _pasted(),
+    ),
+    const SizedBox(height: AppSpacing.sm),
+    AppButton.secondary(label: 'Use this spot', size: AppButtonSize.small, onPressed: _paste.text.trim().isEmpty ? null : _pasted),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final ready = _c.text.trim().length >= 5 && (_spot != null || !widget.spotNeeded);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           AppTextField(
-            label: 'Exact meeting point',
+            label: 'Meeting point',
             controller: _c,
             hint: 'e.g. Koliwada main gate, near Worli Fort',
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() {}),
           ),
+          const SizedBox(height: AppSpacing.lg),
+          const _Label('Exact spot', 'For directions and the nearest station'),
+          if (_spot case final s?) ..._setSpot(s) else ..._findSpot(),
+          if (_problem != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Semantics(
+              liveRegion: true,
+              child: Text(_problem!, style: AppText.small.copyWith(color: AppColors.danger)),
+            ),
+          ],
           if (widget.hoods.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
             const _Label('Neighbourhood'),
@@ -822,7 +992,7 @@ class _MeetingSheetState extends State<_MeetingSheet> {
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
-          AppButton(label: 'Save', onPressed: _c.text.trim().length < 5 ? null : () => Navigator.of(context).pop((_c.text.trim(), _hoodId))),
+          AppButton(label: 'Save', onPressed: ready ? () => Navigator.of(context).pop((_c.text.trim(), _hoodId, _spot ?? widget.spot)) : null),
         ],
       ),
     );

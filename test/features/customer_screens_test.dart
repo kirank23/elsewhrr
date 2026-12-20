@@ -1,10 +1,15 @@
+import 'package:elsewhrr/app/app.dart';
 import 'package:elsewhrr/app/routes.dart';
 import 'package:elsewhrr/data/enums/enums.dart';
+import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
+import 'package:elsewhrr/data/mock/repositories/mock_booking_repositories.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -104,6 +109,49 @@ void main() {
       }
     });
   }
+
+  testWidgets('Coupons are scratch cards, card offers are not', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: phone);
+    final repo = MockPromoRepository(h.backend, MockFunctions(h.backend));
+    final usable = (await tester.runAsync(repo.myCodes))!.valueOrNull!.where((v) => v.toScratch).toList();
+    expect(usable.length, greaterThan(1));
+    final first = usable.first.promo, second = usable[1].promo;
+    h.backend.setCardOffer(second.id, true);
+    // Home may have loaded the codes already.
+    ProviderScope.containerOf(tester.element(find.byType(ElsewhrrApp))).invalidate(myPromosProvider);
+
+    Future<void> wait() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      expect(tester.takeException(), isNull);
+    }
+
+    await h.visit(Routes.promoCodes);
+    await wait();
+    expect(find.text(first.code), findsNothing);
+    expect(find.text(second.code), findsOneWidget, reason: 'a card offer shows openly');
+
+    await tester.tap(find.text('Scratch to reveal').first);
+    await wait();
+    final card = tester.getRect(find.byType(ScratchCard));
+    final finger = await tester.startGesture(card.topLeft + const Offset(20, 25));
+    await finger.moveTo(card.topRight + const Offset(-20, 25));
+    await tester.pump();
+    expect(find.text('Copy code'), findsNothing, reason: 'one swipe is not enough');
+    for (final y in <double>[65, 105, 145]) {
+      await finger.moveTo(card.topLeft + Offset(20, y));
+      await finger.moveTo(card.topRight + Offset(-20, y));
+    }
+    await finger.up();
+    await wait();
+    expect(find.byType(ScratchCard), findsOneWidget, reason: 'the sheet stays put while scratching down');
+    expect(find.text('Copy code'), findsOneWidget);
+    await tester.tap(find.text('Copy code'));
+    await wait();
+    expect(find.text(first.code), findsOneWidget, reason: 'it stays scratched');
+    expect((await tester.runAsync(repo.myCodes))!.valueOrNull!.firstWhere((v) => v.promo.id == first.id).toScratch, isFalse);
+  });
 
   testWidgets('Offline: cached screens show the banner; uncached ones an offline message', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: phone);

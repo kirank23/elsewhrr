@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/enums/enums.dart';
+import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/admin_providers.dart';
+import '../common/customer_providers.dart';
+import '../common/travel.dart';
 import 'admin_listing_reviews_screen.dart';
 import 'admin_page.dart';
 
@@ -33,7 +37,8 @@ class AdminListingReviewDetailScreen extends ConsumerWidget {
     'min_age': 'Minimum age',
     'difficulty': 'Difficulty',
     'cancellation_hours': 'Cancellation window',
-    'late_refund_percent': 'Refund after that (%)',
+    'allow_cancellation': 'Guests can cancel',
+    'allow_date_change': 'Guests can change the date',
     'safety_notes': 'Safety notes',
     'solo_safety_notes': 'For women and solo guests',
     'rain_plan': 'If it rains',
@@ -48,6 +53,7 @@ class AdminListingReviewDetailScreen extends ConsumerWidget {
   static String show(String key, Object? v) {
     if (v == null) return '—';
     if (key.endsWith('_paise') && v is int) return Money.format(v);
+    if (v is bool) return v ? 'Yes' : 'No';
     if (v is List) return v.isEmpty ? '—' : v.join(', ');
     return '$v';
   }
@@ -202,6 +208,7 @@ class _DetailState extends ConsumerState<_Detail> {
             ],
           ),
         ),
+        if (r.experience.isMystery == false) ...<Widget>[const SizedBox(height: AppSpacing.md), _SpotCheck(snapshot: snap, liveSnapshot: live)],
         if (pending) ...<Widget>[
           const SizedBox(height: AppSpacing.xl),
           Wrap(
@@ -215,6 +222,44 @@ class _DetailState extends ConsumerState<_Detail> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The exact meeting spot, to compare with the written meeting point.
+class _SpotCheck extends ConsumerWidget {
+  const _SpotCheck({required this.snapshot, required this.liveSnapshot});
+
+  final Map<String, dynamic> snapshot;
+  final Map<String, dynamic>? liveSnapshot;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final e = Experience.fromJson(snapshot);
+    final city = ref.watch(citiesProvider).value?.where((c) => c.id == e.cityId).firstOrNull;
+    if (city == null) return const SizedBox.shrink();
+    final placed = isPlaced(e, city);
+    final moved = liveSnapshot != null && ('${liveSnapshot!['meeting_lat']}' != '${e.meetingLat}' || '${liveSnapshot!['meeting_lng']}' != '${e.meetingLng}');
+    return AppCard(
+      color: !placed || moved ? AppColors.sunLight : AppColors.surface,
+      shadow: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(moved ? 'Exact spot (changed)' : 'Exact spot', style: AppText.title),
+          const SizedBox(height: AppSpacing.xs),
+          Text(placed ? 'Check that it matches “${e.meetingPointName}”.' : 'Not set. Ask the host to set it before you approve.', style: AppText.small),
+          if (placed) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            AppButton.secondary(
+              label: 'Open in Google Maps',
+              size: AppButtonSize.small,
+              expand: false,
+              onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${e.meetingLat},${e.meetingLng}')),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

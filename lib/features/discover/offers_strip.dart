@@ -8,6 +8,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import '../money/scratch_sheet.dart';
 
 /// Offers on Home: last-minute deals, then the codes this person can use.
 /// Nothing shows when there are none.
@@ -41,12 +42,12 @@ class OffersStrip extends ConsumerWidget {
         ),
       for (final (i, c) in codes.indexed)
         _OfferCard(
-          color: _colors[i % _colors.length],
-          icon: Icons.local_offer_rounded,
-          overline: c.promo.code,
-          title: c.promo.title,
+          color: c.toScratch ? AppColors.sun : _colors[i % _colors.length],
+          icon: c.toScratch ? Icons.redeem_rounded : Icons.local_offer_rounded,
+          overline: c.toScratch ? 'SCRATCH CARD' : c.promo.code,
+          title: c.toScratch ? 'Scratch to reveal' : c.promo.title,
           line: 'Till ${c.promo.endsAt.longDate}',
-          onTap: () => context.push(Routes.promoCodes),
+          onTap: () => c.toScratch ? openScratchCard(context, c) : context.push(Routes.promoCodes),
         ),
     ];
     if (cards.isEmpty) return const SizedBox.shrink();

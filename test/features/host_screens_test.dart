@@ -53,14 +53,30 @@ void main() {
     expect(find.textContaining('STEP 1 OF 4'), findsOneWidget, reason: 'a title is needed first');
     await tester.enterText(find.byType(TextField).first, 'Worli sunset sketching');
     await tap(tester, find.text('Add'));
-    await tester.enterText(find.byType(TextField).last, 'Worli Sea Face gate');
+    Finder field(String label) => find.descendant(
+      of: find.ancestor(of: find.text(label), matching: find.byType(AppTextField)),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field('Meeting point'), 'Worli Sea Face gate');
     await tester.pump();
     await tap(tester, find.text('Save'));
+    expect(find.text('Paste the numbers'), findsOneWidget, reason: 'the exact spot is needed too');
+    await tester.enterText(field('Paste the numbers'), 'https://maps.app.goo.gl/abc123');
+    await tester.pump();
+    await tap(tester, find.text('Use this spot'));
+    expect(find.textContaining('doesn’t say where the pin is'), findsOneWidget);
+    await tester.enterText(field('Paste the numbers'), '19.00921, 72.81542');
+    await tester.pump();
+    await tap(tester, find.text('Use this spot'));
+    expect(find.text('Check on Google Maps'), findsOneWidget);
+    await tap(tester, find.text('Save'));
+    expect(find.text('Exact spot set'), findsOneWidget);
     await tap(tester, find.text('Next · describe it'));
     expect(find.textContaining('STEP 2 OF 4'), findsOneWidget);
     Experience draft() => db.experiences.firstWhere((e) => e.title == 'Worli sunset sketching')!;
     expect(draft().status, ExperienceStatus.draft);
     expect(draft().draftStep, 2);
+    expect((draft().meetingLat, draft().meetingLng), (19.00921, 72.81542));
 
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(2), 'Draw the Sea Link as the sun goes down.');

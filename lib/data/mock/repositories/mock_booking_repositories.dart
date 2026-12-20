@@ -420,6 +420,16 @@ class MockPaymentRepository extends MockRepo implements PaymentRepository {
 class MockPromoRepository extends MockRepo implements PromoRepository {
   MockPromoRepository(super.backend, super.fns);
 
+  String get _scratchedKey => 'scratched_promos:$me';
+  List<String> get _scratched => ((db.meta[_scratchedKey] as List?) ?? const <dynamic>[]).cast<String>();
+
+  @override
+  Future<AppResult<void>> markScratched(String promoId) => run(() {
+    if (_scratched.contains(promoId)) return;
+    db.meta[_scratchedKey] = <String>[..._scratched, promoId];
+    db.markMetaChanged();
+  });
+
   @override
   Future<AppResult<List<PromoVm>>> myCodes() => run(() {
     final completedOrPaid = db.bookings.where((b) => b.userId == me && (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed)).length;
@@ -437,7 +447,16 @@ class MockPromoRepository extends MockRepo implements PromoRepository {
       } else if (p.firstBookingOnly && completedOrPaid > 0) {
         reason = PromoFailure.firstBookingOnly.message;
       }
-      out.add(PromoVm(promo: p, usable: reason == null, reason: reason, usedByMe: used, onHome: backend.promoOnHome(p.id)));
+      out.add(
+        PromoVm(
+          promo: p,
+          usable: reason == null,
+          reason: reason,
+          usedByMe: used,
+          onHome: backend.promoOnHome(p.id),
+          toScratch: reason == null && used == 0 && !p.requiresEntitlement && !backend.isCardOffer(p.id) && !_scratched.contains(p.id),
+        ),
+      );
     }
     out.sort((a, b) {
       if (a.usable != b.usable) return a.usable ? -1 : 1;

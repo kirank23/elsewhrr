@@ -34,8 +34,8 @@ class RefundQuote {
   /// False when there is no refund at all.
   final bool eligible;
 
-  /// 100, or less when cancelled after free cancellation ended. The host is
-  /// paid for the rest.
+  /// 100, or 0 when someone leaves after the time to cancel, like by deleting
+  /// their account. The host is then paid.
   final int refundPercent;
   final List<PayerRefund> payerRefunds;
 
@@ -59,15 +59,6 @@ class RefundQuote {
 abstract final class RefundCalculator {
   static const Paise hostCancelGoodwillPaise = 20000;
 
-  static Paise _part(Paise amount, int percent) => Money.divRoundHalfUp(amount * percent, 100 * Money.paisePerRupee) * Money.paisePerRupee;
-
-  static int percentFor({required DateTime now, required DateTime startsAt, required int cancellationHours, int lateRefundPercent = 0}) =>
-      isRefundable(now: now, startsAt: startsAt, cancellationHours: cancellationHours)
-      ? 100
-      : now.isBefore(startsAt)
-      ? lateRefundPercent
-      : 0;
-
   /// Can they still cancel for a full refund?
   static bool isRefundable({required DateTime now, required DateTime startsAt, required int cancellationHours}) =>
       !now.isAfter(startsAt.subtract(Duration(hours: cancellationHours)));
@@ -79,12 +70,14 @@ abstract final class RefundCalculator {
     required DateTime now,
     required DateTime startsAt,
     required int cancellationHours,
-    int lateRefundPercent = 0,
+    bool allowed = true,
+    bool confirmed = true,
     bool byHost = false,
   }) {
-    final percent = byHost ? 100 : percentFor(now: now, startsAt: startsAt, cancellationHours: cancellationHours, lateRefundPercent: lateRefundPercent);
-    final eligible = percent > 0;
-    Paise part(Paise amount) => percent == 100 ? amount : _part(amount, percent);
+    // Nobody loses money on seats that were never confirmed.
+    final eligible = byHost || !confirmed || (allowed && isRefundable(now: now, startsAt: startsAt, cancellationHours: cancellationHours));
+    final percent = eligible ? 100 : 0;
+    Paise part(Paise amount) => eligible ? amount : 0;
     return RefundQuote(
       eligible: eligible,
       refundPercent: percent,
@@ -94,8 +87,8 @@ abstract final class RefundCalculator {
       newTotalPaise: 0,
       reason: byHost
           ? 'Host cancelled: full refund plus ${Money.format(hostCancelGoodwillPaise)} credit'
-          : percent > 0 && percent < 100
-          ? 'Cancelled less than $cancellationHours h before start: $percent% back'
+          : !confirmed
+          ? 'Cancelled before it was confirmed: full refund'
           : eligible
           ? 'Cancelled at least $cancellationHours h before start: full refund'
           : 'Cancelled less than $cancellationHours h before start: no refund',
@@ -116,11 +109,10 @@ abstract final class RefundCalculator {
     required DateTime now,
     required DateTime startsAt,
     required int cancellationHours,
-    int lateRefundPercent = 0,
   }) {
     assert(newGuests >= 1 && newGuests < oldGuests, 'partial cancellation keeps at least one guest');
-    final percent = percentFor(now: now, startsAt: startsAt, cancellationHours: cancellationHours, lateRefundPercent: lateRefundPercent);
-    final eligible = percent > 0;
+    final eligible = isRefundable(now: now, startsAt: startsAt, cancellationHours: cancellationHours);
+    final percent = eligible ? 100 : 0;
     final oldTotal = seatPricePaise * oldGuests - oldDiscountPaise;
     final newSubtotal = seatPricePaise * newGuests;
     final keptDiscount = promoStillQualifies ? (newDiscountPaise > newSubtotal ? newSubtotal : newDiscountPaise) : 0;
@@ -129,7 +121,7 @@ abstract final class RefundCalculator {
     final hypothetical = promoStillQualifies ? keptDiscount : (newDiscountPaise > newSubtotal ? newSubtotal : newDiscountPaise);
     final lost = promoStillQualifies ? 0 : hypothetical;
     final dropped = (oldTotal - newTotal).clamp(0, oldTotal);
-    final refundable = percent == 100 ? dropped : _part(dropped, percent);
+    final refundable = eligible ? dropped : 0;
     final cash = refundable < organiser.cashPaise ? refundable : organiser.cashPaise;
     final credits = refundable - cash;
     return RefundQuote(

@@ -277,7 +277,7 @@ void main() {
       for (final i in shown()) {
         final tile = find.byWidgetPredicate((w) => w is DiscoverTile && w.item.card.experience.id == i.card.experience.id);
         final offer = '${i.card.percentOff}% off';
-        expect(find.descendant(of: tile, matching: find.byWidgetPredicate((w) => w is Sticker && w.text == offer)), findsOneWidget);
+        expect(find.descendant(of: tile, matching: find.byWidgetPredicate((w) => w is OfferTag && '${w.percentOff}% off' == offer)), findsOneWidget);
         // The offer doesn't take the reason's place.
         if (i.reason case final r?) expect(find.descendant(of: tile, matching: find.text(r)), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp('${RegExp.escape(i.card.experience.title)}.*$offer', dotAll: true)), findsWidgets);

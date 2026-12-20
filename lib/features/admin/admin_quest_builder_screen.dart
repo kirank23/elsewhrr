@@ -11,6 +11,7 @@ import '../../widgets/widgets.dart';
 import '../common/admin_providers.dart';
 import '../common/customer_providers.dart';
 import '../common/gamification_providers.dart';
+import '../common/travel.dart';
 import '../passport/domain/area_progress.dart';
 import '../passport/ui/prize_badge.dart';
 import 'admin_page.dart';
@@ -267,7 +268,7 @@ class _QuestFormState extends ConsumerState<_QuestForm> {
     final e = widget.from;
     if (e == null) return null;
     final city = (ref.read(citiesProvider).value ?? const <City>[]).where((c) => c.id == e.cityId).firstOrNull;
-    return city == null || (e.meetingLat == city.lat && e.meetingLng == city.lng) ? null : (lat: e.meetingLat, lng: e.meetingLng);
+    return city == null || !isPlaced(e, city) ? null : (lat: e.meetingLat, lng: e.meetingLng);
   }
 
   late AreaQuestKind _kind = widget.quest?.kind ?? AreaQuestKind.booked;

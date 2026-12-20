@@ -375,11 +375,7 @@ class _DeckCard extends ConsumerWidget {
     final going = _goingLine(g);
     final travel = c.travelLineFrom(ref.watch(sharedPositionProvider));
     final others = g.total - g.friends.length;
-    final stickers = <Widget>[
-      if (c.isNew) const Sticker('New', angle: -2),
-      if (c.percentOff case final p?) Sticker('$p% off', color: AppColors.coral, angle: 4),
-      if (left <= 5) Sticker('$left left', color: AppColors.sky, angle: -2),
-    ];
+    final stickers = <Widget>[if (c.isNew) const PhotoTag('New'), if (c.percentOff case final p?) OfferTag(p), if (left <= 5) PhotoTag('$left left')];
     void open() => context.push(Routes.experience(e.slug), extra: 'deck');
     return Semantics(
       button: true,
@@ -427,11 +423,7 @@ class _DeckCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
                       for (final s in stickers) ...<Widget>[s, const SizedBox(height: AppSpacing.md)],
-                      if (e.goodForSolo)
-                        const Padding(
-                          padding: EdgeInsets.only(right: AppSpacing.sm),
-                          child: Sticker('Solo-friendly', angle: -4),
-                        ),
+                      if (e.goodForSolo) const PhotoTag('Solo-friendly'),
                     ],
                   ),
                 ),
