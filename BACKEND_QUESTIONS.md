@@ -16,8 +16,28 @@ Section 9 of `PASSPORT_MAP_AGENT_INSTRUCTIONS.md` is drafted as `docs/05 Backend
 3. Public copies of photos only when `photo_public` and `people_consent` are both true.
 4. Sending the reminders: area opened, season started, quest bookable.
 
+## Motion and stub-swap additions
+
+These are specified in `MOTION_SPEC_AGENT_INSTRUCTIONS.md` but are not implemented in the backend yet:
+
+1. `stub-token`: return a server-signed token for `(user_id, session_id)`, valid for five minutes.
+2. `stub-swap`: verify that both users attended the same session, it ended within 48 hours, neither user blocked the other, and the daily limit is not exceeded.
+3. `stub_connections`: store the two users, session, creation time and per-user removal state. Include connections in account export and account deletion.
+4. Realtime updates for the other phone, with offline scans queued client-side and accepted only after server confirmation.
+5. Public Instagram handles are opt-in and must never expose phone number, email or location.
+
 ## Questions
 1. 0008 deletes the old badge and quest tables. Is any of that data live and worth keeping?
 2. Should past trips count toward areas when this launches? The draft says no.
 3. Who checks photos made public, and how fast?
 4. Is the cost of the ₹200 gold reward carried by Elsewhrr, as drafted, or shared with hosts?
+
+## Phase 4 mock contract
+
+The app now exercises this contract locally without Supabase: a five-minute,
+signed-token-like stub payload is issued per attended `session_id`; swaps
+validate attendance, the 48-hour window, blocks and duplicate connections.
+Offline scans are queued in the device mock store and replayed when the fault
+switch is cleared. Production edge functions must preserve these checks,
+make reciprocal rows atomically, and return stable error codes (`expired`,
+`wrong_session`, `already_connected`, `offline`).

@@ -1,6 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../app/routes.dart';
 import '../../../app/sign_in.dart';
@@ -35,6 +39,7 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
   final TextEditingController _search = TextEditingController();
   bool _list = false;
   bool _india = false;
+  final GlobalKey _printKey = GlobalKey();
 
   @override
   void initState() {
@@ -69,8 +74,11 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
     final passport = ref.watch(cityPassportProvider(city));
     // One wait for both, so there is one placeholder and not two in a row.
     final both = switch (map) {
-      AsyncValue<CityMap>(:final value?) => passport.whenData((p) => (value, p)),
-      AsyncValue<CityMap>(:final error?, :final stackTrace) => AsyncError<(CityMap, CityPassport)>(error, stackTrace ?? StackTrace.current),
+      AsyncValue<CityMap>(:final value?) =>
+        passport.whenData((p) => (value, p)),
+      AsyncValue<CityMap>(:final error?, :final stackTrace) =>
+        AsyncError<(CityMap, CityPassport)>(
+            error, stackTrace ?? StackTrace.current),
       _ => const AsyncLoading<(CityMap, CityPassport)>(),
     };
     // Picking an area from anywhere brings the map back.
@@ -90,7 +98,8 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
           ..invalidate(cityMapProvider(city))
           ..invalidate(cityPassportProvider(city)),
         skeleton: const SkeletonList(count: 4),
-        builder: (context, v) => LayoutBuilder(builder: (context, c) => _page(v.$1, v.$2, c.biggest)),
+        builder: (context, v) => LayoutBuilder(
+            builder: (context, c) => _page(v.$1, v.$2, c.biggest)),
       ),
     );
   }
@@ -98,31 +107,47 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
   Widget _page(CityMap map, CityPassport passport, Size size) {
     final pick = ref.watch(passportPickProvider);
     final area = pick.areaId == null ? null : map.area(pick.areaId!)?.id;
-    final detail = area == null ? null : ref.watch(areaDetailProvider(area)).value;
+    final goldSelected = area != null && passport.areas[area]?.isGold == true;
+    final detail =
+        area == null ? null : ref.watch(areaDetailProvider(area)).value;
     final india = _india && ref.watch(indiaViewProvider);
     final found = _found(map);
-    final mapCard = CityMapView(
-      map: map,
-      passport: passport,
-      selectedArea: area,
-      quests: detail?.quests ?? const <AreaQuest>[],
-      selectedQuest: pick.questId,
-      onArea: (id) => id == null ? ref.read(passportPickProvider.notifier).clear() : ref.read(passportPickProvider.notifier).area(id),
-      onQuest: (q) => ref.read(passportPickProvider.notifier).quest(q),
+    final mapCard = RepaintBoundary(
+      key: _printKey,
+      child: CityMapView(
+        map: map,
+        passport: passport,
+        selectedArea: area,
+        quests: detail?.quests ?? const <AreaQuest>[],
+        selectedQuest: pick.questId,
+        onArea: (id) => id == null
+            ? ref.read(passportPickProvider.notifier).clear()
+            : ref.read(passportPickProvider.notifier).area(id),
+        onQuest: (q) => ref.read(passportPickProvider.notifier).quest(q),
+      ),
     );
-    final sheet = AreaSheet(map: map, passport: passport, areaId: area, questId: pick.questId);
+    final sheet = AreaSheet(
+        map: map, passport: passport, areaId: area, questId: pick.questId);
     final top = <Widget>[
-      _header(map),
+      _header(map, passport),
       if (!india) ...<Widget>[
         const SizedBox(height: AppSpacing.md),
         _searchRow(),
-        if (found != null) ...<Widget>[const SizedBox(height: AppSpacing.sm), _results(found, passport)],
+        if (found != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          _results(found, passport)
+        ],
         const SizedBox(height: AppSpacing.md),
         _Summary(passport),
       ],
     ];
     if (india) {
-      return _scroll(<Widget>[...top, const SizedBox(height: AppSpacing.lg), IndiaMapView(passport: passport, onMumbai: () => setState(() => _india = false))]);
+      return _scroll(<Widget>[
+        ...top,
+        const SizedBox(height: AppSpacing.lg),
+        IndiaMapView(
+            passport: passport, onMumbai: () => setState(() => _india = false))
+      ]);
     }
     if (_list) {
       return _scroll(<Widget>[
@@ -141,14 +166,16 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
             child: Padding(
               // A short, wide screen lets the map run behind the floating nav's
               // row, which sits in the middle and would otherwise halve it.
-              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.lg, AppSpacing.navClearance),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm,
+                  AppSpacing.lg, AppSpacing.navClearance),
               child: mapCard,
             ),
           ),
           SizedBox(
             width: (size.width * 0.44).clamp(320.0, 420.0),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(0, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
+              padding: const EdgeInsets.fromLTRB(
+                  0, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
               children: <Widget>[
                 ...top,
                 const SizedBox(height: AppSpacing.md),
@@ -165,7 +192,8 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
     // so it shrinks on a small phone instead of being covered.
     final first = size.height - AppSpacing.navClearance;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm,
+          AppSpacing.page, AppSpacing.navClearance),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -180,7 +208,10 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
                   Expanded(
                     child: Stack(
                       children: <Widget>[
-                        const SizedBox(height: 250, width: double.infinity),
+                        SizedBox(
+                          height: goldSelected ? 180 : 250,
+                          width: double.infinity,
+                        ),
                         Positioned.fill(child: mapCard),
                       ],
                     ),
@@ -199,97 +230,146 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
   }
 
   Widget _scroll(List<Widget> children) => ListView(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
-    children: <Widget>[
-      ContentWidth(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-      ),
-    ],
-  );
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm,
+            AppSpacing.page, AppSpacing.navClearance),
+        children: <Widget>[
+          ContentWidth(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children),
+          ),
+        ],
+      );
 
-  Widget _header(CityMap map) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: AppSpacing.md,
-    runSpacing: AppSpacing.sm,
-    children: <Widget>[
-      Semantics(
-        header: true,
-        label: 'Passport',
-        excludeSemantics: true,
-        child: Transform.rotate(
-          angle: AppTilt.radians(AppTilt.sticker),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-            decoration: BoxDecoration(
-              color: AppColors.sun,
-              borderRadius: AppRadii.stickerR,
-              border: Border.all(width: AppSizes.outline),
-              boxShadow: AppShadows.popSmall,
-            ),
-            child: const Text('Passport', style: AppText.h2),
-          ),
-        ),
+  Future<void> _sharePrint() async {
+    final context = _printKey.currentContext;
+    if (context == null) {
+      Toast.show(this.context, 'Switch to the map to share your print.',
+          kind: ToastKind.error);
+      return;
+    }
+    final boundary = context.findRenderObject()! as RenderRepaintBoundary;
+    final image =
+        await boundary.toImage(pixelRatio: 1080 / boundary.size.width);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (bytes == null || !mounted) return;
+    final passport =
+        ref.read(cityPassportProvider(ref.read(passportCityProvider))).value;
+    final percent = passport?.printedPercent ?? 0;
+    final map =
+        ref.read(cityMapProvider(ref.read(passportCityProvider))).value;
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'MY MUMBAI · $percent% PRINTED\n${map?.attribution ?? ''}',
+        files: <XFile>[
+          XFile.fromData(bytes.buffer.asUint8List(),
+              mimeType: 'image/png', name: 'my-mumbai-print.png')
+        ],
+        fileNameOverrides: const <String>['my-mumbai-print.png'],
       ),
-      if (ref.watch(indiaViewProvider))
-        SizedBox(
-          width: 190,
-          child: SegmentedTabs<bool>(
-            selected: _india,
-            onChanged: (v) => setState(() => _india = v),
-            tabs: <(bool, String)>[(false, map.cityName), (true, 'India')],
+    );
+  }
+
+  Widget _header(CityMap map, CityPassport passport) => Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.sm,
+        children: <Widget>[
+          Semantics(
+            header: true,
+            label: 'Passport',
+            excludeSemantics: true,
+            child: Transform.rotate(
+              angle: AppTilt.radians(AppTilt.sticker),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+                decoration: BoxDecoration(
+                  color: AppColors.sun,
+                  borderRadius: AppRadii.stickerR,
+                  border: Border.all(width: AppSizes.outline),
+                  boxShadow: AppShadows.popSmall,
+                ),
+                child: const Text('Passport', style: AppText.h2),
+              ),
+            ),
           ),
-        )
-      else
-        Text(map.cityName, style: AppText.h3),
-    ],
-  );
+          if (ref.watch(indiaViewProvider))
+            SizedBox(
+              width: 190,
+              child: SegmentedTabs<bool>(
+                selected: _india,
+                onChanged: (v) => setState(() => _india = v),
+                tabs: <(bool, String)>[(false, map.cityName), (true, 'India')],
+              ),
+            )
+          else
+            Text(map.cityName, style: AppText.h3),
+          AppIconButton(
+              icon: Icons.ios_share_rounded,
+              label: 'Share my print',
+              filled: true,
+              onPressed: _sharePrint),
+        ],
+      );
 
   Widget _searchRow() => Row(
-    children: <Widget>[
-      Expanded(
-        child: SearchField(controller: _search, hint: 'Search an area, like Bandra', onChanged: (_) => setState(() {})),
-      ),
-      const SizedBox(width: AppSpacing.sm),
-      AppIconButton(
-        icon: _list ? Icons.map_rounded : Icons.format_list_bulleted_rounded,
-        label: _list ? 'Map' : 'List',
-        filled: true,
-        onPressed: () => setState(() => _list = !_list),
-      ),
-    ],
-  );
+        children: <Widget>[
+          Expanded(
+            child: SearchField(
+                controller: _search,
+                hint: 'Search an area, like Bandra',
+                onChanged: (_) => setState(() {})),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          AppIconButton(
+            icon:
+                _list ? Icons.map_rounded : Icons.format_list_bulleted_rounded,
+            label: _list ? 'Map' : 'List',
+            filled: true,
+            onPressed: () => setState(() => _list = !_list),
+          ),
+        ],
+      );
 
   /// Null while nothing is typed.
   List<MapArea>? _found(CityMap map) {
     final q = _search.text.trim().toLowerCase();
     if (q.isEmpty) return null;
-    return map.areas.where((a) => a.name.toLowerCase().contains(q) || a.shortName.toLowerCase().contains(q)).take(6).toList();
+    return map.areas
+        .where((a) =>
+            a.name.toLowerCase().contains(q) ||
+            a.shortName.toLowerCase().contains(q))
+        .take(6)
+        .toList();
   }
 
   Widget _results(List<MapArea> found, CityPassport passport) => AppCard(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-    child: found.isEmpty
-        ? const Padding(
-            padding: EdgeInsets.all(AppSpacing.lg),
-            child: Text('No area with that name.', style: AppText.smallMuted),
-          )
-        : Column(
-            children: <Widget>[
-              for (final a in found)
-                AreaRow(
-                  area: a,
-                  progress: passport.areas[a.id],
-                  onTap: () {
-                    FocusScope.of(context).unfocus();
-                    _search.clear();
-                    setState(() => _list = false);
-                    ref.read(passportPickProvider.notifier).area(a.id);
-                  },
-                ),
-            ],
-          ),
-  );
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: found.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child:
+                    Text('No area with that name.', style: AppText.smallMuted),
+              )
+            : Column(
+                children: <Widget>[
+                  for (final a in found)
+                    AreaRow(
+                      area: a,
+                      progress: passport.areas[a.id],
+                      onTap: () {
+                        FocusScope.of(context).unfocus();
+                        _search.clear();
+                        setState(() => _list = false);
+                        ref.read(passportPickProvider.notifier).area(a.id);
+                      },
+                    ),
+                ],
+              ),
+      );
 }
 
 class _Summary extends StatelessWidget {
@@ -299,14 +379,20 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: AppSpacing.sm,
-    runSpacing: AppSpacing.xs,
-    children: <Widget>[
-      StatusPill(label: '${passport.goldCount} gold', color: AppColors.sun),
-      StatusPill(label: '${passport.inProgressCount} in progress', color: AppColors.sky),
-      StatusPill(label: '${passport.areaCount} areas', color: AppColors.surface, textColor: AppColors.ink),
-    ],
-  );
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        children: <Widget>[
+          StatusPill(label: '${passport.printedPercent}% printed', color: AppColors.sun),
+          StatusPill(label: '${passport.goldCount} gold', color: AppColors.sun),
+          StatusPill(
+              label: '${passport.inProgressCount} in progress',
+              color: AppColors.sky),
+          StatusPill(
+              label: '${passport.areaCount} areas',
+              color: AppColors.surface,
+              textColor: AppColors.ink),
+        ],
+      );
 }
 
 /// Below the map: people and perks, or a way in for visitors.
@@ -317,7 +403,9 @@ class _More extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vm = ref.watch(passportProvider).value;
     final xp = gameOn(ref, LaterGame.xpLevels);
-    final credits = vm == null ? null : ref.watch(creditSummaryProvider).value?.balancePaise;
+    final credits = vm == null
+        ? null
+        : ref.watch(creditSummaryProvider).value?.balancePaise;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -329,9 +417,13 @@ class _More extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 const Text('Your passport is waiting', style: AppText.h3),
-                const Text('Log in to do quests and collect stamps.', style: AppText.smallMuted),
+                const Text('Log in to do quests and collect stamps.',
+                    style: AppText.smallMuted),
                 const SizedBox(height: AppSpacing.md),
-                AppButton(label: 'Log in', onPressed: () => requireSignIn(context, ref, SignInReason.account)),
+                AppButton(
+                    label: 'Log in',
+                    onPressed: () =>
+                        requireSignIn(context, ref, SignInReason.account)),
               ],
             ),
           ),
@@ -345,11 +437,20 @@ class _More extends ConsumerWidget {
             runSpacing: AppSpacing.xs,
             children: <Widget>[
               if (xp)
-                AppChip(label: 'Level ${vm.level.current.id} · ${vm.level.current.name}', icon: Icons.bolt_rounded, onTap: () => context.push(Routes.levels)),
+                AppChip(
+                    label:
+                        'Level ${vm.level.current.id} · ${vm.level.current.name}',
+                    icon: Icons.bolt_rounded,
+                    onTap: () => context.push(Routes.levels)),
               if (gameOn(ref, LaterGame.streaks))
-                AppChip(label: '${vm.streakMonths}-month streak', icon: Icons.local_fire_department_rounded, onTap: () => context.push(Routes.levels)),
+                AppChip(
+                    label: '${vm.streakMonths}-month streak',
+                    icon: Icons.local_fire_department_rounded,
+                    onTap: () => context.push(Routes.levels)),
               AppChip(
-                label: credits == null ? 'Credits' : '${Money.format(credits)} credits',
+                label: credits == null
+                    ? 'Credits'
+                    : '${Money.format(credits)} credits',
                 icon: Icons.savings_rounded,
                 onTap: () => context.push(Routes.credits),
               ),
@@ -362,14 +463,19 @@ class _More extends ConsumerWidget {
             onTap: () => context.push(Routes.invite),
             child: Row(
               children: <Widget>[
-                const MovingIcon(Icons.card_giftcard_rounded, size: 32, color: AppColors.sun),
+                const MovingIcon(Icons.card_giftcard_rounded,
+                    size: 32, color: AppColors.sun),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('Invite friends, get ${Money.format(vm.referralRewardPaise)}', style: AppText.h3.copyWith(color: AppColors.onInk)),
-                      Text('Your code: ${vm.referralCode}', style: AppText.small.copyWith(color: AppColors.mutedOnInk)),
+                      Text(
+                          'Invite friends, get ${Money.format(vm.referralRewardPaise)}',
+                          style: AppText.h3.copyWith(color: AppColors.onInk)),
+                      Text('Your code: ${vm.referralCode}',
+                          style: AppText.small
+                              .copyWith(color: AppColors.mutedOnInk)),
                     ],
                   ),
                 ),
@@ -396,8 +502,8 @@ class SquadCard extends ConsumerWidget {
     final line = v == null
         ? 'Explore with friends and reach goals together.'
         : v.tripsDone >= v.tripsTarget
-        ? 'Goal reached! Where to next?'
-        : '${v.tripsDone} of ${v.tripsTarget} trips together';
+            ? 'Goal reached! Where to next?'
+            : '${v.tripsDone} of ${v.tripsTarget} trips together';
     return AppCard(
       pop: true,
       onTap: () => context.push(Routes.squad),
@@ -413,7 +519,8 @@ class SquadCard extends ConsumerWidget {
               borderRadius: AppRadii.mdR,
               border: Border.all(width: AppSizes.outline),
             ),
-            child: WelcomeSceneLoop(builder: (_, picture) => picture(WelcomeScene.squad)),
+            child: WelcomeSceneLoop(
+                builder: (_, picture) => picture(WelcomeScene.squad)),
           ),
           const SizedBox(width: AppSpacing.lg),
           Expanded(
@@ -425,7 +532,9 @@ class SquadCard extends ConsumerWidget {
                 Text(line, style: AppText.smallMuted),
                 if (v != null && v.members.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.sm),
-                  AvatarStack(names: <String>[for (final m in v.members) m.fullName], urls: <String?>[for (final m in v.members) m.avatarUrl]),
+                  AvatarStack(
+                      names: <String>[for (final m in v.members) m.fullName],
+                      urls: <String?>[for (final m in v.members) m.avatarUrl]),
                 ],
               ],
             ),

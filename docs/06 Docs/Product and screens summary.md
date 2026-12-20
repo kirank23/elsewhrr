@@ -1,17 +1,17 @@
 # Elsewhrr product and screens summary
 
-Dec 16, 2026 · @Kiran Khona
+Updated 20 Dec 2026 · @Kiran Khona
 
-Elsewhrr is a Mumbai-first Indian marketplace for offbeat local experiences, aimed at Gen Z and young adults, with a 71-screen mobile design already built and specified for an AI-assisted Flutter build.
+Elsewhrr is a Mumbai-first Indian marketplace for offbeat local experiences, aimed at Gen Z and young adults. The repository contains the offline Flutter mock app, host mode and admin console, with the base 71-screen design expanded by the flow-fix screens.
 
 ## Product at a glance
 
 - **What it is:** a mobile app where hosts and vendors list bookable experiences (trails, workshops, food walks, night outings) and Elsewhrr earns a commission on each booking.
 - **Who it is for:** Gen Z and young adults in Mumbai first; other Indian cities later.
-- **Where it comes from:** the founder's five-year profitable travel brand, Us In Boots, which supplies the first audience, trips and organiser.
-- **What is new:** a three-sided workflow. Vendors list activities, trip organisers combine them into packages with their own markup, and end users book the finished package.
+- **Initial supply:** Mumbai experiences are represented by the seed catalogue; the 34-activity research list is maintained separately.
+- **What is planned:** a three-sided workflow in which organisers may later combine vendor activities into packages with their own markup.
 - **Differentiation:** offbeat, host-led experiences, a Gen Z look and feel, light gamification (quests, levels, passport, squads) and per-vendor negotiated commission.
-- **Status:** all 71 screens redesigned by hand in the Gen Z style on a design canvas; build prompts, design system, payments addendum and a legal brief for counsel are written. No code is shipped yet.
+- **Status:** the mock app is implemented through the host/admin milestone and the flow-fix work. Current discovery includes list and swipe views, mood/date/price filters, saved cards and skipped-card suppression. The real Supabase/Razorpay backend remains a future migration.
 
 A list of 34 offbeat Mumbai activities was prepared separately as seed supply.
 
@@ -170,23 +170,21 @@ Open question for counsel: for a package, is the organiser or Elsewhrr the selle
 
 ## Build approach and deliverables
 
-The build is planned as a Flutter app on mock data first, driven by Claude Code from written prompts, with one app and a host mode.
+The current build is a Flutter app on mock data with one app and a host mode. Supabase/Razorpay is planned as a repository-only migration.
 
-- **Structure:** monorepo with shared packages and a rule against guest and host code importing each other, so a split into two apps stays possible; a web host dashboard for agencies comes later.
-- **Setup guides:** Android Studio, VS Code and Claude Code steps, plus how to resume a halted run.
-- **Design source:** the canvas is the visual truth; DESIGN\_SYSTEM.md replaces the older design section of the build prompt.
-- **Log:** DECISIONS.md is Claude Code's own running log; the lowercase decisions.md should be deleted.
+- **Structure:** one Flutter codebase with separate guest, host and admin areas and a rule against guest/host cross-imports.
+- **Design source:** `DESIGN_SYSTEM.md` is the current visual and interaction specification; the canvas and previews are references.
+- **Implementation log:** `DECISIONS.md` records choices and supersedes older prompt text where they differ.
 
 | Deliverable | Purpose |
 | --- | --- |
-| Design canvas, 71 screens | Visual source for the build |
+| Design canvas and 96 previews | Visual source for the build |
 | Elsewhrr-flutter-mock-build-prompt.md | Main build prompt |
 | DESIGN\_SYSTEM.md | Tokens, widgets, nav and interaction rules |
 | PAYMENTS\_COMMISSION\_ADDENDUM.md | Gaps, schema, resolver, promo and settlement rules, tests |
 | Legal brief for counsel (India) | To review with a lawyer |
 | DB and architecture whiteboard | Data model overview |
 | Doc of 34 offbeat Mumbai activities | Seed supply |
-| Domain and naming research | Explorzo recommended, explorzy as backup |
 
 ## Open decisions and next steps
 
@@ -196,7 +194,5 @@ The biggest open decision is who sells the package to the guest, because it shap
 - [ ] Mock up Organiser screens: vendor directory, package builder with margin calculator, publish and share.
 - [ ] Extend the build prompt, payments addendum and database for the three-way split.
 - [ ] Draft the Commercial Schedule template (one page) and Vendor, Organiser and Guest terms.
-- [ ] Rename "streak freeze" and add Mumbai-specific visual touches.
-- [ ] Add a short note for Claude Code on the monorepo and no-cross-imports rule.
 - [ ] Send the legal brief to counsel and pick the pilot vendors (20 to 30).
-- [ ] Commission custom illustration and badge art; have a trademark lawyer check names.
+- [ ] Have counsel confirm seller-of-record, sponsored-label wording, SOS copy and trip-chat moderation.

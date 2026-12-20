@@ -1,6 +1,6 @@
-# Build prompt: Elsewhrr app
+# Legacy full-app build prompt
 
-Copy everything below the line into your AI coding agent (Claude Code, Cursor, etc.). Run it one phase at a time and review each phase before saying "continue".
+Historical full-app planning prompt. The current mock implementation uses `Elsewhrr-flutter-mock-build-prompt.md`; follow the code, tests, `DECISIONS.md`, `DESIGN_SYSTEM.md` and the payment addendum for current behaviour. Do not use this file to reopen completed work.
 
 ---
 

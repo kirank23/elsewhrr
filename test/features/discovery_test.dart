@@ -504,7 +504,7 @@ void main() {
 
       await tester.tap(find.text('Swipe'));
       await settle();
-      final feed = tester.widget<WeekendDeck>(find.byType(WeekendDeck)).cards;
+      final feed = tester.widget<WeekendDeck>(find.byType(WeekendDeck)).cards.requireValue;
       await tester.ensureVisible(find.text('Low-key'));
       await settle();
       await tester.tap(find.text('Low-key'));
@@ -592,6 +592,102 @@ void main() {
       await tester.tap(find.text('Start again'));
       await settle();
       expect(find.text('1 of ${lowKey.length}'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('swipe shares the day and price with the list, and remembers skips', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 1200));
+      final repo = MockExperienceRepository(h.backend, MockFunctions(h.backend));
+      Future<Set<String>> skips() async => (await tester.runAsync(repo.skips))!.fold((v) => v, (f) => throw f);
+      Future<void> settle() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+
+      Future<void> tap(String text) async {
+        await tester.ensureVisible(find.text(text).first);
+        await settle();
+        await tester.tap(find.text(text).first);
+        await settle();
+      }
+
+      WeekendDeck deck() => tester.widget<WeekendDeck>(find.byType(WeekendDeck));
+      List<WeekendCardVm> cards() => deck().cards.requireValue;
+      List<String> inMood(Mood m) => <String>[
+        for (final c in cards())
+          if (m.matches(
+            categoryId: c.card.experience.categoryId,
+            tags: c.card.experience.tags,
+            goodForSolo: c.card.experience.goodForSolo,
+            pricePaise: c.card.pricePaise,
+          ))
+            c.card.experience.id,
+      ];
+      await h.visit(Routes.explore);
+      await settle();
+
+      // Picked in the list, kept in the swipe view; other filters aren't.
+      await tap('Tomorrow');
+      await tap('Under ₹1,000');
+      await tap('Offers');
+      await tap('Swipe');
+      expect(find.text('Offers'), findsNothing);
+      expect(cards(), isNotEmpty);
+      expect(cards().any((c) => c.card.percentOff == null), isTrue, reason: 'Offers stays with the list');
+      final tomorrow = h.backend.now.add(const Duration(days: 1));
+      for (final c in cards()) {
+        expect(c.card.nextSlot!.slot.startsAt.isSameIstDay(tomorrow), isTrue);
+        expect(c.card.pricePaise, lessThanOrEqualTo(100000));
+      }
+
+      // And back: cleared in one, cleared in the other.
+      await tap('Under ₹1,000');
+      await tap('Clear');
+      expect(cards().any((c) => c.card.pricePaise > 100000), isTrue);
+      await tap('List');
+      expect(tester.widget<AppChip>(find.widgetWithText(AppChip, 'Under ₹1,000')).selected, isFalse);
+      expect(tester.widget<AppChip>(find.widgetWithText(AppChip, 'Tomorrow')).selected, isTrue);
+      await tester.tap(find.widgetWithText(AppChip, 'Tomorrow'));
+      await settle();
+      await tap('Swipe');
+      expect(find.text('This weekend'), findsOneWidget);
+
+      // A skip is remembered, and Undo forgets it.
+      await tap('Low-key');
+      final all = inMood(Mood.lowKey);
+      expect(all.length, inInclusiveRange(2, WeekendDeck.maxCards));
+      await tester.tap(find.bySemanticsLabel('Skip'));
+      await settle();
+      expect(await skips(), <String>{all.first});
+      await tap('Undo');
+      expect(await skips(), isEmpty);
+      await tester.tap(find.bySemanticsLabel('Skip'));
+      await settle();
+      await tap('List');
+      await tap('Swipe');
+      await tap('Low-key');
+      expect(find.text('1 of ${all.length - 1}'), findsOneWidget);
+
+      // Nothing left: say so, and offer them again.
+      for (var i = 1; i < all.length; i++) {
+        await tester.tap(find.bySemanticsLabel('Skip'));
+        await settle();
+      }
+      expect(await skips(), all.toSet());
+      await tap('Low-key');
+      expect(find.text('You’ve seen them all'), findsOneWidget);
+      await tap('Show them again');
+      expect(find.text('1 of ${all.length}'), findsOneWidget);
+      expect(await skips(), isEmpty);
+
+      // They run out after two weeks.
+      await tester.runAsync(() => repo.setSkipped(all.toSet(), skipped: true));
+      h.backend.db.meta['swipe_skips:${SeedIds.rohan}'] = <String, String>{
+        all.first: h.backend.now.subtract(skipLasts).toIso8601String(),
+        all.last: h.backend.now.subtract(const Duration(days: 13)).toIso8601String(),
+      };
+      expect(await skips(), <String>{all.last});
       await tester.pump(const Duration(seconds: 5));
     });
 

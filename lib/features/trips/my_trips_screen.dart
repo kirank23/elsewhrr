@@ -261,6 +261,14 @@ class _TripCard extends ConsumerWidget {
               onPressed: () => context.push(Routes.writeReview(b.code)),
             ),
           ],
+          if (b.status == BookingStatus.completed) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            AppButton.ghost(
+              label: 'Swap stubs',
+              icon: Icons.confirmation_number_outlined,
+              onPressed: () => context.push(Routes.stubSwap(trip.slot.id)),
+            ),
+          ],
         ],
       ),
     );

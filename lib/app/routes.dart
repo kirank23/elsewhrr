@@ -82,6 +82,8 @@ abstract final class Routes {
 
   // Profile, account, money
   static const String profile = '/profile';
+  static const String stubs = '/profile/stubs';
+  static String stubSwap(String sessionId) => Uri(path: '/stubs/swap', queryParameters: <String, String>{'session': sessionId}).toString();
   static const String editProfile = '/profile/edit';
   static const String accountSettings = '/account/settings';
   static const String privacy = '/account/privacy';

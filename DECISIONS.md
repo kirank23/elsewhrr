@@ -1,6 +1,40 @@
 # Decisions and deviations
 
-Running log of choices made while building Elsewhrr. Milestones 1 to 7 followed the original `BUILD_PROMPT.md` (the current version is `docs/04 Build prompts/Elsewhrr-flutter-mock-build-prompt.md`); anything here that differs from it is deliberate.
+This is the implementation log for the current mock app. Code and tests are the final authority; within this file, the newest applicable entry wins. Prompt text is historical whenever it conflicts with a later decision here.
+
+## Motion phase 1 (20 December 2026)
+
+- Added a small shared motion layer under `lib/core/motion/`: specification durations/curves, throttled haptics, motion settings, `PressableSticker`, `SlapIn`, `RiseIn`, and `RollingNumber`.
+- Motion settings are local app state exposed through Riverpod and surfaced in Account settings. Haptics default on; reduce motion is independent and also honours the platform `disableAnimations` flag.
+- Reused Flutter's animation primitives rather than adding another animation dependency. Existing widgets remain unchanged to avoid changing established visual behaviour; new widgets are the migration path for buttons, chips and list entries.
+- The haptics wrapper delegates to `HapticFeedback`, which is safely a no-op on platforms without a haptic implementation, and centrally enforces the 80 ms throttle.
+
+## Motion phase 4 — stub swap
+
+- Stub swap uses the existing repository/provider boundary. The mock stores
+  reciprocal connections and pending scans in the local mock store; no
+  Supabase client or backend call is introduced.
+- Mock QR payloads are base64 JSON plus a deterministic checksum and are
+  explicitly not security. The production `stub-token` edge function must
+  replace this with a real signed token.
+- Profile → Stubs is the durable entry point. Scanner errors remain text, and
+  offline scans are confirmed only after replay, so privacy and consent are
+  not implied by the animation.
+
+## Motion phase 2 (20 December 2026)
+
+- Added reusable `TicketTear` and `StampDrop` widgets. They use the shared motion settings, can be skipped by tapping, and fire the appropriate throttled haptic at completion.
+- TicketTear is used for the booking-confirmed ticket and host check-in result. StampDrop is used for bronze/silver tier sheets and the gold celebration stamp.
+- Existing success visuals remain intact inside the new wrappers; TicketTear and StampDrop provide the paper-object transition without adding a new animation package.
+
+## Motion phase 3 (20 December 2026)
+
+- Passport area fills now use a fixed six-map-unit dot grid: live unstarted areas show faint paper dots, progress grows the sky dot radius, and gold areas retain the sun fill with a two-unit misprint outline.
+- Added a shared `printedPercent` calculation that excludes coming-soon areas and a Passport summary chip for the result.
+- The map detects newly completed quests and runs a clipped ink spread from the area label using the shared hero token. The existing backend and check-in providers are unchanged.
+- “Share my print” captures the existing map boundary and shares a PNG through the already-used `share_plus` integration. It is intentionally available only when the map is mounted.
+
+Milestones 1 to 7 followed the mock build prompt; later entries record flow fixes and current discovery behaviour. Anything here that differs from an older prompt is deliberate.
 
 ## Milestone 1: Foundation
 
@@ -386,4 +420,6 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **Always possible:** giving up seats that aren't confirmed yet (whoever paid gets it all back), a full refund when the host cancels, and deleting an account (the booking ends without a refund).
 - **Log out** is a red outline again. Notifications has a "Mark as read" button instead of the ticks.
 - **Tags on photos** are see-through ("Matches your interests", New, seats left, Solo-friendly). Discounts are a coral price tag.
+- **Swipe shares the day and the price with the list,** and nothing else: the moods do the rest, and more filters would leave a card or two.
+- **Skipped cards stay away for two weeks,** in every mood, also after a restart. Undo forgets the skip. Once every card in a mood is skipped, "Show them again" brings them back. Skips don't change the ranking.
 - **Saved demo data starts fresh** (data version 14).

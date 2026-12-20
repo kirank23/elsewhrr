@@ -1,26 +1,26 @@
-# Elsewhrr Flutter app: build the Passport area map
+# Elsewhrr Flutter app: Passport area map implementation reference
 
 **For:** the coding agent working on the Elsewhrr Flutter app.
-**Date:** 19 December 2026.
-**Design reference:** the "Elsewhrr passport: area map" design canvas. Its boards are "1 · Mumbai map (real shape)", "1b · Tapped: Ghatkopar", "2 · Ghatkopar quest list", "3 · Area complete: gold" and "4 · Later: India map". The founder will share screenshots or the link. Where this file and the canvas disagree, this file wins.
+**Updated:** 20 December 2026.
+**Status:** Passport phases 1–7 are implemented in the mock app. This file is the feature specification and maintenance reference; see `PROGRESS.md` for remaining device checks.
+**Design reference:** the "Elsewhrr passport: area map" design canvas. Its boards are "1 · Mumbai map (real shape)", "1b · Tapped: Ghatkopar", "2 · Ghatkopar quest list", "3 · Area complete: gold". Where this file and the canvas disagree, this file wins.
 
 You are replacing the old Passport tab (a growing wall of badges) with an **area map**:
 
 - Mumbai is drawn in its real shape and split into 24 areas.
 - The user picks an area. The map zooms into it and shows the area's quests as pins.
 - Any **10 quests** in an area earn that area's **gold stamp**. There are smaller steps at 3 (Bronze) and 6 (Silver).
-- Later, the same system zooms out to an India map, where each city is unlocked separately.
 
-Build it **on mock data first**. The backend for this feature does not exist yet. Section 9 says what to put in `BACKEND_QUESTIONS.md` so it can be built to match your app.
+It is built **on mock data first**. The backend for this feature is still pending; Section 9 and `BACKEND_QUESTIONS.md` define the migration contract.
 
 ---
 
 ## 0. Read first
 
-1. `docs/DESIGN_SYSTEM.md`. Use its colour, type, spacing, radius, border and shadow tokens everywhere.
+1. `docs/03 Design system/DESIGN_SYSTEM.md`. Use its colour, type, spacing, radius, border and shadow tokens everywhere.
    - The hex values in this file are only so you can match the canvas.
    - If a token you need is missing, add it to the design system file (and the theme) rather than hard-coding it.
-2. `APP_AGENT_INSTRUCTIONS.md`, section 1 (rules) and the architecture: Riverpod providers, repositories, and the mock backend behind `--dart-define=BACKEND=mock`. Everything here follows the same pattern.
+2. The repository `README.md`, `docs/README.md` and the existing architecture: Riverpod providers, repositories, and the mock backend behind `--dart-define=BACKEND=mock`. Everything here follows the same pattern.
 3. The two asset files shipped with this file (section 2).
 4. This whole file, before you write code.
 
@@ -125,7 +125,6 @@ passport/
     check_in_flow.dart
     tier_up.dart                    // Bronze/Silver toast + Gold full screen
     area_list_view.dart             // accessible list alternative
-    india_map_screen.dart           // behind a flag, section 7
   passport_providers.dart
 ```
 
@@ -154,7 +153,7 @@ Parse all 24 paths **once** when the map loads and keep the `Path` objects in `C
 
 ### 4.1 Layout, top to bottom
 
-1. **Header row.** A "Passport" sticker on the left (tilted −3°, sun fill, 2 px ink border). A `Mumbai | India` segmented control on the right. India only appears when the flag in section 7 is on; otherwise show the Mumbai title alone.
+1. **Header row.** A "Passport" sticker on the left (tilted −3°, sun fill, 2 px ink border). The title "Your Mumbai map" on the right, in display type. There is no city switcher.
 2. **Search field:** "Search an area, like Bandra". Filters areas by `name` and `short_name`, case-insensitive. Picking a result selects that area (same as tapping it).
 3. **Summary chips:** "2 gold", "7 in progress", "24 areas", from `CityPassport`.
 4. **Map card.**
@@ -332,16 +331,12 @@ Opened from **See quests**, a pin's "See all", or a list row. It scrolls.
 - Remove EXIF data from photos before upload (it includes GPS).
 - Update `store/data_safety.md`: "precise location, used only to confirm a quest check-in, not stored". Photos: user-provided, private unless the user makes them public.
 
-## 7. India map, built now but hidden (board 4)
+## 7. Mumbai only
 
-- Behind a remote or config flag `passport_india_view`, **off by default**.
-- Make everything city-scoped: `cityMap(cityId)`, `cityPassport(cityId)`, assets at `assets/passport/<city_id>_map.json`. Adding Pune later should only need a new asset and data, not new code.
-- The India screen has a hex-tile layout of cities in rough geographic positions (rows and columns in a small const list):
-  - Mumbai is a gold, enlarged tile with "3 gold".
-  - Every other city is a grey "soon" tile, not tappable, with a Semantics label "Pune: coming later".
-  - The bottom card shows "Mumbai · 3 of 24 areas gold" with a progress bar.
-  - "Which city should be next?" has a **Vote** button that opens a simple list of cities. The vote is saved locally in mock mode, and later sent to the backend.
-- The `Mumbai | India` control switches between the two screens. Tapping the Mumbai tile goes back to the Mumbai map.
+The Passport covers **Mumbai only**. Don't build an India map, a city switcher, a "next city" vote or any multi-city screen.
+
+- Keep the `cityId` parameter in the repository and the `city_id` field in the assets. They cost nothing and keep the data honest.
+- No UI anywhere should mention other cities.
 
 ## 8. Tests
 
@@ -401,7 +396,9 @@ The current backend has `quests`, `quest_items` (each linked to an experience), 
 
 Until then, `MockPassportRepository` is the only implementation. Keep it working behind `BACKEND=mock` after the real one arrives.
 
-## 10. Phases
+## 10. Historical implementation phases
+
+All phases below are complete in the current mock implementation. Keep them as acceptance criteria for regressions; do not restart them unless code or tests show a failure.
 
 | # | Phase | Done when |
 |---|---|---|
@@ -410,15 +407,13 @@ Until then, `MockPassportRepository` is the only implementation. Keep it working
 | 3 | Bottom sheet states, pins, clustering, search, list view | The sheet, pin, search and list widget tests pass. |
 | 4 | Area quest list and quest detail sheet | All 4 kinds show the right button. |
 | 5 | Check-in flow, tier-up toast, gold screen, share image, profile stamps | Check-in unit tests pass; the manual outdoor check works. |
-| 6 | India view behind the flag, city-scoped assets | The flag off hides India completely; the flag on shows board 4. |
-| 7 | Screen sizes, text scale, dark mode, accessibility pass | The whole section 8 checklist is ticked. |
+| 6 | Screen sizes, text scale, dark mode, accessibility pass | The whole section 8 checklist is ticked. |
 
-## 11. When you finish
+## 11. Maintenance handoff
 
-Reply with:
+When changing this feature:
 
-- what you built, phase by phase;
-- screenshots of the map at city zoom, zoomed into Ghatkopar with a pin selected, the quest list and the gold screen, on 360×740;
-- the test results;
-- anything you decided on your own (from `DECISIONS.md`);
-- what you wrote in `BACKEND_QUESTIONS.md`.
+- update `PROGRESS.md` for device or performance checks;
+- record behavioural decisions in `DECISIONS.md`;
+- keep the mock repository working until the backend contract in Section 9 is implemented;
+- update `BACKEND_QUESTIONS.md` when the Supabase contract changes.

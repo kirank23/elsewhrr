@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/motion/motion.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/area_progress.dart';
@@ -241,7 +242,8 @@ class PrizePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PrizePainter old) => old.tier != tier || old.earned != earned || old.clock != clock;
+  bool shouldRepaint(PrizePainter oldDelegate) =>
+      oldDelegate.tier != tier || oldDelegate.earned != earned || oldDelegate.clock != clock;
 }
 
 /// A bronze or silver just won. Gold has a screen of its own.
@@ -269,11 +271,8 @@ class TierUpSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Center(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: 1),
-              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 900),
-              curve: Curves.elasticOut,
-              builder: (_, k, badge) => Transform.scale(scale: math.max(0.01, k), child: badge),
+            child: StampDrop(
+              kind: tier == Tier.silver ? StampKind.silver : StampKind.bronze,
               child: PrizeBadge(tier, size: 168),
             ),
           ),

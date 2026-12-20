@@ -1,6 +1,6 @@
-# Prompt for Claude Code: apply the app flow fixes to the Flutter app
+# Completed reference: app flow fixes
 
-Paste this into Claude Code in the Elsewhrr Flutter repo. The app already runs on mock data. This update renames the app to Elsewhrr, adds the logo and 24 screens, and fixes flows found in the 17 Dec review (`APP_FLOW_AUDIT.md`). Follow `DESIGN_SYSTEM.md` and the existing widgets; the design canvas "Elsewhrr app · Gen Z refresh" (row "Flow fixes", screens 72 to 95) is the visual source. Screen images are in `02 Screens/images/` of the project zip; logo files are in `08 Logo/`.
+This file records the implementation brief for the completed flow fixes. It is retained for traceability; do not treat it as an outstanding work queue. The changes renamed the app, added the logo and 24 screens, and fixed the flows in `APP_FLOW_AUDIT.md`. Follow the code, tests, `DECISIONS.md` and `DESIGN_SYSTEM.md` for the current result.
 
 ## Rules
 1. Keep the guest and host code apart (no cross-imports). Admin pages stay in the web admin.

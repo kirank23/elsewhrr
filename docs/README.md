@@ -1,19 +1,40 @@
-# Elsewhrr complete package (updated 17 Dec 2026)
+# Elsewhrr documentation
 
-Start with **01 Context document/Elsewhrr_Complete_Context.docx**: it explains the whole project and lists every file.
+Updated 20 Dec 2026. This folder contains the current mock-app specification, implementation history, backend plan and design references.
 
-| Folder | What is inside |
+## Read in this order
+
+1. `../README.md` — how to run and test the current app.
+2. `03 Design system/DESIGN_SYSTEM.md` — current visual and interaction rules.
+3. `04 Build prompts/Elsewhrr-flutter-mock-build-prompt.md` — mock-app architecture and feature requirements.
+4. `04 Build prompts/PAYMENTS_COMMISSION_ADDENDUM.md` — authoritative replacement for the payment, promo and commission sections.
+5. `DECISIONS.md` — implementation decisions; newer entries override older prompt text.
+6. `05 Backend/BACKEND_RAZORPAY_BUILD_PROMPT.md` — future real-backend migration plan.
+
+## Source-of-truth order
+
+For the current mock app, use this precedence:
+
+1. Working code and tests.
+2. The latest relevant entry in `DECISIONS.md`.
+3. `DESIGN_SYSTEM.md` for visual behaviour.
+4. The mock build prompt and its addenda for unimplemented or not-yet-decided behaviour.
+
+For the future backend, use `05 Backend/BACKEND_DATA_SPEC.md`, the numbered migrations, and the backend build prompt. Backend documents do not override current mock-app behaviour unless a decision explicitly says so.
+
+## Folder guide
+
+| Folder | Purpose |
 | --- | --- |
-| 01 Context document | Word document with the full context, screens, data dictionary and next steps |
-| 02 Screens | `images/`: 96 full-length PNG renders; `source/`: the 96 screen source files and canvas.json from the design canvas; a contact sheet of all screens |
-| 03 Design system | DESIGN_SYSTEM.md and badge SVGs |
-| 04 Build prompts | Flutter mock-app build prompt (main), FLOW_FIXES_UPDATE_PROMPT.md (apply the 17 Dec flow fixes, rename and logo), earlier full build prompt, payments and commission addendum |
-| 05 Backend | Backend + Razorpay build prompt, data spec, discovery and ranking addendum, combined schema, migrations 0001-0007, security tests (226 checks), discovery tests (90 checks) and flow tests (88 checks) |
-| 06 Docs | APP_FLOW_AUDIT.md (17 Dec flow review: 33 flaws and fixes), product and screens summary, legal brief for counsel (India), 34 offbeat Mumbai activities |
-| 07 Whiteboard | Architecture whiteboard data (JSON) |
-| 08 Logo | Approved elsewhrr logo (ticket + sticker wordmark), SVG only: horizontal and stacked lockups, wordmark, on-ink, one-colour black and white, ticket icon, 1024 px app icon, favicon. Usage rules in DESIGN_SYSTEM.md section 2a |
+| `01 Context document` | Original project context document. Reference only. |
+| `02 Screens` | Design-canvas source and previews. Visual reference only. |
+| `03 Design system` | Current tokens, widgets, navigation and interaction rules. |
+| `04 Build prompts` | Main mock-app prompt, completed flow-fix reference, and payment addendum. |
+| `05 Backend` | Future Supabase/Razorpay plan, schema, migrations and SQL tests. |
+| `06 Docs` | Product summary, flow audit, legal brief and Mumbai seed research. |
+| `07 Whiteboard` | Architecture source data. |
+| `08 Logo` | Approved SVG brand assets. |
 
-Notes
-- Source of truth for the database: `05 Backend/BACKEND_DATA_SPEC.md` and the migrations. PAYMENTS_COMMISSION_ADDENDUM.md and the older prompts still mention commission columns on `bookings` and a `payouts` table; both have since moved/been removed.
-- Screen source files open in the design canvas; the PNGs are previews with the canvas's sample data.
-- Never put real secrets in these files. Razorpay stays in test mode until you decide otherwise.
+The flow-fix prompt and flow audit describe completed work; they are not a new work queue. The original full build prompt is retained for history and is not the authority for changes already recorded in code or `DECISIONS.md`.
+
+Never put real secrets in these files. Razorpay remains in test mode until explicitly changed.

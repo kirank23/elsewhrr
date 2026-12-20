@@ -372,6 +372,14 @@ abstract interface class ExperienceRepository {
   /// `discover()`: one ranked page of 20. Pass [DiscoverPage.nextCursor] back
   /// as [cursor] for the next.
   Future<AppResult<DiscoverPage>> discover(DiscoverRequest request, {String? cursor});
+
+  /// Cards for the swipe view, best first, without the mystery. Skipped ones
+  /// are included: the view hides them, and can bring them back.
+  Future<AppResult<List<WeekendCardVm>>> swipeCards(DiscoverRequest request);
+
+  /// Listings skipped in the last two weeks (`skipLasts`).
+  Future<AppResult<Set<String>>> skips();
+  Future<AppResult<void>> setSkipped(Set<String> experienceIds, {required bool skipped});
   Future<AppResult<List<ExperienceCardVm>>> search(ExperienceQuery query);
   Future<AppResult<List<ExperienceCardVm>>> deals(String cityId, DealWindow window);
 

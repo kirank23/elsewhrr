@@ -4,6 +4,8 @@
 
 The Flutter project `elsewhrr` holds the customer app, host mode and admin panel in one codebase. It is a demo: it runs fully offline on mock data and a mock payment gateway.
 
+**Current state (20 Dec 2026):** the mock app is implemented through the host/admin milestone and the flow-fix work. The current discovery implementation includes list and swipe views, mood/date/price filters, saved cards, two-week skipped-card suppression and golden/widget coverage.
+
 ## Run it
 
 ```sh
@@ -46,8 +48,10 @@ flutter build web --release --no-web-resources-cdn
 
 ## Where things are
 
-- [docs/README.md](docs/README.md): the spec, screens, design system, backend plan and logo
-- [docs/04 Build prompts/FLOW_FIXES_UPDATE_PROMPT.md](docs/04%20Build%20prompts/FLOW_FIXES_UPDATE_PROMPT.md): the update being built now, step by step
+- [docs/README.md](docs/README.md): documentation map and source-of-truth order
+- [docs/03 Design system/DESIGN_SYSTEM.md](docs/03%20Design%20system/DESIGN_SYSTEM.md): current visual and interaction specification
+- [docs/04 Build prompts/Elsewhrr-flutter-mock-build-prompt.md](docs/04%20Build%20prompts/Elsewhrr-flutter-mock-build-prompt.md): mock-app implementation specification
+- [docs/04 Build prompts/FLOW_FIXES_UPDATE_PROMPT.md](docs/04%20Build%20prompts/FLOW_FIXES_UPDATE_PROMPT.md): completed flow-fix reference
 - [DECISIONS.md](DECISIONS.md): decisions and deviations, by milestone
 - `test/goldens/files/`: screenshots of the key screens
 - `lib/domain/`: business rules in pure Dart

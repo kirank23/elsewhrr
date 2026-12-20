@@ -5,6 +5,7 @@ import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/result.dart';
 import '../../../core/validators.dart';
+import '../../../domain/discovery/mood.dart';
 import '../../../domain/discovery/quick_filter.dart';
 import '../../../domain/discovery/ranking.dart';
 import '../../../domain/discovery/wrapped_window.dart';
@@ -558,14 +559,9 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     final personalised = !_viewer().isEmpty;
     final nudge = _areaNudge(cityId, (slug) => row(DiscoverRail.quest, areaSlug: slug, limit: RankingRules.pageSizeMax).items.length);
     final mystery = backend.visibleExperiences(cityId: cityId).where((e) => e.isMystery).firstOrNull;
-    final friends = _friendIds();
     return HomeFeed(
       city: db.cities.require(cityId),
-      weekend: <WeekendCardVm>[
-        for (final i in row(DiscoverRail.nearWeekend, limit: RankingRules.pageSizeMax).items)
-          // The mystery has its own card.
-          if (!i.card.experience.isMystery) WeekendCardVm(card: i.card, going: _going(i.card.nextSlot!.slot, friends)),
-      ],
+      weekend: _swipeCards(DiscoverRequest(rail: DiscoverRail.nearWeekend, cityId: cityId)),
       picked: row(personalised ? DiscoverRail.forYou : DiscoverRail.trending).items,
       personalised: personalised,
       bestDealPercent: !backend.dealsOnHome
@@ -575,6 +571,42 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       mystery: mystery == null ? null : _mystery(mystery),
       wrapped: _wrapped(),
     );
+  });
+
+  List<WeekendCardVm> _swipeCards(DiscoverRequest request) {
+    final friends = _friendIds();
+    return <WeekendCardVm>[
+      for (final i in _discover(request, limit: RankingRules.pageSizeMax).items)
+        // The mystery has its own card.
+        if (!i.card.experience.isMystery) WeekendCardVm(card: i.card, going: _going(i.card.nextSlot!.slot, friends)),
+    ];
+  }
+
+  @override
+  Future<AppResult<List<WeekendCardVm>>> swipeCards(DiscoverRequest request) => run(() => _swipeCards(request));
+
+  String get _skipsKey => 'swipe_skips:${backend.meIdOrNull ?? 'visitor'}';
+
+  /// Listing id to when it was skipped, without the ones that have run out.
+  Map<String, String> get _skips => <String, String>{
+    if (db.meta[_skipsKey] case final Map<dynamic, dynamic> m)
+      for (final MapEntry<dynamic, dynamic>(:key, :value) in m.entries)
+        if (now.difference(DateTime.parse('$value')) < skipLasts) '$key': '$value',
+  };
+
+  @override
+  Future<AppResult<Set<String>>> skips() => run(() => _skips.keys.toSet());
+
+  @override
+  Future<AppResult<void>> setSkipped(Set<String> experienceIds, {required bool skipped}) => run(() {
+    final at = now.toIso8601String();
+    db.meta[_skipsKey] = <String, String>{
+      for (final e in _skips.entries)
+        if (!experienceIds.contains(e.key)) e.key: e.value,
+      if (skipped)
+        for (final id in experienceIds) id: at,
+    };
+    db.markMetaChanged();
   });
 
   GoingVm _going(Slot slot, Set<String> friends) {

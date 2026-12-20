@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/motion/haptics.dart';
 import '../theme/theme.dart';
 import 'app_switch.dart';
 import 'icon_tile.dart';
@@ -22,7 +22,7 @@ class ToggleRow extends StatelessWidget {
         onTap: onChanged == null
             ? null
             : () {
-                HapticFeedback.selectionClick();
+                Haptics.instance.selectionClick();
                 onChanged!(!value);
               },
         child: ConstrainedBox(

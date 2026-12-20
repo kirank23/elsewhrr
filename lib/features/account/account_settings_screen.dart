@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/motion/motion.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
@@ -47,6 +48,26 @@ class AccountSettingsScreen extends ConsumerWidget {
                       icon: Icons.currency_exchange_rounded,
                       value: me?.profile.displayCurrency ?? 'INR',
                       onTap: () => context.push(Routes.currency),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SettingsGroup(
+                  title: 'Motion',
+                  children: <Widget>[
+                    ToggleRow(
+                      title: 'Haptics',
+                      subtitle: 'Small taps for presses and progress',
+                      icon: Icons.vibration_rounded,
+                      value: ref.watch(motionSettingsProvider).hapticsEnabled,
+                      onChanged: ref.read(motionSettingsProvider.notifier).setHaptics,
+                    ),
+                    ToggleRow(
+                      title: 'Reduce motion',
+                      subtitle: 'Use fades instead of movement',
+                      icon: Icons.accessibility_new_rounded,
+                      value: ref.watch(motionSettingsProvider).reduceMotion || MediaQuery.disableAnimationsOf(context),
+                      onChanged: ref.read(motionSettingsProvider.notifier).setReduceMotion,
                     ),
                   ],
                 ),

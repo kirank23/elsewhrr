@@ -1,3 +1,6 @@
+/// How long a card skipped in the swipe view stays away.
+const Duration skipLasts = Duration(days: 14);
+
 /// The moods on Home. Each is a simple rule, so new listings join by themselves.
 enum Mood {
   touchGrass('Touch grass'),

@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/motion/motion.dart';
 import '../../data/enums/enums.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -40,7 +40,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     r.fold((res) {
-      HapticFeedback.mediumImpact();
+      Haptics.instance.mediumImpact();
       setState(() {
         _last = res;
         _camera = false;
@@ -182,7 +182,9 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                                     const SizedBox(
                                       width: 48,
                                       height: 48,
-                                      child: AppLottie(AppLotties.successTick, decorative: false, semanticLabel: 'Checked in'),
+                                      child: TicketTear(
+                                        child: AppLottie(AppLotties.successTick, decorative: false, semanticLabel: 'Checked in'),
+                                      ),
                                     ),
                                     const SizedBox(width: AppSpacing.md),
                                     Expanded(

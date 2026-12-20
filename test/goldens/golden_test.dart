@@ -13,6 +13,7 @@ import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
+import 'package:elsewhrr/domain/discovery/mood.dart';
 import 'package:elsewhrr/features/auth/welcome_points.dart';
 import 'package:elsewhrr/features/common/avatar_crop_screen.dart';
 import 'package:elsewhrr/features/common/customer_providers.dart';
@@ -657,6 +658,41 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       }
       await tester.pump(const Duration(seconds: 5));
+    });
+  }
+  // Swipe with a day and price, then a mood with every card skipped.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 1000), 1, '390'), (const Size(320, 1060), 1.3, '320_x1.3')]) {
+    testWidgets('swipe_filters @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      Future<void> tap(String text) async {
+        await tester.ensureVisible(find.text(text).first);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text(text).first);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      }
+
+      await h.visit(Routes.explore);
+      await tester.pump(const Duration(seconds: 2));
+      await tap('Tomorrow');
+      await tap('Under ₹1,000');
+      await tap('Swipe');
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_filters_$name.png'));
+      while (find.bySemanticsLabel('Skip').hitTestable().evaluate().isNotEmpty) {
+        await tester.tap(find.bySemanticsLabel('Skip'));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_filters_end_$name.png'));
+      await tap('List');
+      await tap('Swipe');
+      for (final m in Mood.values) {
+        await tap(m.label);
+        if (find.text('You’ve seen them all').evaluate().isNotEmpty) break;
+      }
+      expect(find.text('You’ve seen them all'), findsOneWidget);
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_filters_seen_$name.png'));
     });
   }
   // Cards with both a reason and an offer.

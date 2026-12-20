@@ -1,6 +1,6 @@
-# Build prompt: Elsewhrr Flutter app (mock data + mock payments, investor demo)
+# Mock-app implementation specification
 
-Copy everything below the line into your AI coding agent (Claude Code, Cursor, etc.) in one go. It is written so the agent can build without stopping. If it does stop, reply "continue with the next milestone".
+This is the main architecture and feature specification for the offline Flutter mock app. It is retained as a reference for implementation and maintenance. For behaviour already implemented, follow the code, tests and the latest `DECISIONS.md` entry; `DESIGN_SYSTEM.md` and `PAYMENTS_COMMISSION_ADDENDUM.md` override the relevant sections below.
 
 ---
 

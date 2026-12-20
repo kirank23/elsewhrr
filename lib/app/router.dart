@@ -100,6 +100,7 @@ import '../features/social/friends_screen.dart';
 import '../features/social/invite_screen.dart';
 import '../features/social/notifications_screen.dart';
 import '../features/social/squad_screen.dart';
+import '../features/social/stubs_screen.dart';
 import '../features/states/force_update_screen.dart';
 import '../features/states/maintenance_screen.dart';
 import '../features/states/not_found_screen.dart';
@@ -306,6 +307,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // ----------------------------------------- profile and account
       _route(Routes.profile, (s) => const ProfileScreen()),
+      _route(Routes.stubs, (s) => const StubsScreen()),
+      _route('/stubs/swap',
+          (s) => StubSwapScreen(sessionId: s.uri.queryParameters['session'] ?? '')),
       _route(Routes.editProfile, (s) => const EditProfileScreen()),
       _route(Routes.accountSettings, (s) => const AccountSettingsScreen()),
       _route(Routes.privacy, (s) => const DataPrivacyScreen()),

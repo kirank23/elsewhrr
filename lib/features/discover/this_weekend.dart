@@ -136,8 +136,12 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
     });
   }
 
-  DiscoverRequest _request(DateTime now) {
-    var filters = ExperienceQuery(minPricePaise: _price.min, maxPricePaise: _price.max, quick: _quick, dealsOnly: _offers);
+  /// The swipe view shares only the day and the price: the moods do the rest,
+  /// and more filters would leave a card or two.
+  DiscoverRequest _request(DateTime now, {bool swipe = false}) {
+    var filters = swipe
+        ? ExperienceQuery(minPricePaise: _price.min, maxPricePaise: _price.max)
+        : ExperienceQuery(minPricePaise: _price.min, maxPricePaise: _price.max, quick: _quick, dealsOnly: _offers);
     if (_day != _Day.weekend) {
       final t = now.istDate;
       final days = switch (_day) {
@@ -149,11 +153,11 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
       filters = filters.copyWith(from: () => from, to: () => from.add(const Duration(days: 1)));
     }
     return DiscoverRequest(
-      rail: _day == _Day.weekend && !_anyDay ? DiscoverRail.nearWeekend : DiscoverRail.forYou,
+      rail: _day == _Day.weekend && (swipe || !_anyDay) ? DiscoverRail.nearWeekend : DiscoverRail.forYou,
       cityId: widget.city.id,
       filters: filters,
-      sort: _near ? DiscoverSort.nearest : DiscoverSort.recommended,
-      position: _near ? ref.watch(sharedPositionProvider) : null,
+      sort: _near && !swipe ? DiscoverSort.nearest : DiscoverSort.recommended,
+      position: _near && !swipe ? ref.watch(sharedPositionProvider) : null,
     );
   }
 
@@ -162,14 +166,14 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
     // Turning the location off takes "Near me" off too.
     ref.listen(sharedPositionProvider, (_, here) => here == null && _near ? setState(() => _near = false) : null);
     final view = ref.watch(weekendViewProvider);
-    final title = view == WeekendView.swipe
-        ? 'This weekend'
-        : switch (_day) {
-            _Day.weekend => _anyDay ? 'Offers' : 'This weekend',
-            _Day.today => 'Today',
-            _Day.tomorrow => 'Tomorrow',
-            _Day.picked => _dateText,
-          };
+    // Loaded early, so the first card is right when swiping starts.
+    ref.watch(swipeSkipsProvider);
+    final title = switch (_day) {
+      _Day.weekend => _anyDay && view == WeekendView.list ? 'Offers' : 'This weekend',
+      _Day.today => 'Today',
+      _Day.tomorrow => 'Tomorrow',
+      _Day.picked => _dateText,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -193,7 +197,46 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        if (view == WeekendView.swipe) WeekendDeck(cards: widget.cards) else ..._list(),
+        if (view == WeekendView.swipe) _deck() else ..._list(),
+      ],
+    );
+  }
+
+  Widget _deck() {
+    final filtered = _day != _Day.weekend || _price != anyPrice;
+    final provider = swipeCardsProvider(_request(ref.watch(nowProvider).value ?? ref.read(clockProvider).now(), swipe: true));
+    return WeekendDeck(
+      cards: filtered ? ref.watch(provider) : AsyncData<List<WeekendCardVm>>(widget.cards),
+      filterKey: (_day, _day == _Day.picked ? _date : null, _price),
+      when: _when,
+      onRetry: () => ref.invalidate(provider),
+      onClear: filtered
+          ? () => _set(() {
+              _day = _Day.weekend;
+              _date = null;
+              _price = anyPrice;
+            })
+          : null,
+      filters: <Widget>[
+        AppChip(
+          key: const ValueKey<String>('date'),
+          label: switch (_day) {
+            _Day.weekend => 'Date',
+            _Day.today => 'Today',
+            _Day.tomorrow => 'Tomorrow',
+            _Day.picked => _dateText,
+          },
+          icon: Icons.calendar_today_rounded,
+          selected: _day != _Day.weekend,
+          onTap: _openDates,
+        ),
+        AppChip(
+          key: const ValueKey<String>('price'),
+          label: _price == anyPrice ? 'Price' : priceRangeText(_price),
+          icon: Icons.tune_rounded,
+          selected: _price != anyPrice,
+          onTap: _openPrice,
+        ),
       ],
     );
   }
@@ -300,13 +343,15 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
     );
   }
 
+  String get _when => switch (_day) {
+    _Day.weekend => 'this weekend',
+    _Day.today => 'today',
+    _Day.tomorrow => 'tomorrow',
+    _Day.picked => 'on $_dateText',
+  };
+
   Widget _empty() {
-    final when = switch (_day) {
-      _Day.weekend => _anyDay ? 'right now' : 'this weekend',
-      _Day.today => 'today',
-      _Day.tomorrow => 'tomorrow',
-      _Day.picked => 'on $_dateText',
-    };
+    final when = _anyDay ? 'right now' : _when;
     return EmptyState(
       compact: true,
       icon: Icons.event_busy_rounded,

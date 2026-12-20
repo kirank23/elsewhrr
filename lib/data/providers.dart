@@ -17,6 +17,7 @@ import 'mock/repositories/mock_demo_repository.dart';
 import 'mock/repositories/mock_host_repositories.dart';
 import 'mock/repositories/mock_platform_repositories.dart';
 import 'mock/repositories/mock_social_repositories.dart';
+import 'mock/repositories/mock_stub_repository.dart';
 import 'models/models.dart';
 import 'repositories/repositories.dart';
 
@@ -119,6 +120,11 @@ final passportRepositoryProvider = Provider<PassportRepository>((ref) {
 final socialRepositoryProvider = Provider<SocialRepository>((ref) {
   final (b, f) = _mock(ref);
   return MockSocialRepository(b, f);
+});
+
+final stubRepositoryProvider = Provider<StubRepository>((ref) {
+  final (b, f) = _mock(ref);
+  return MockStubRepository(b, f);
 });
 
 final messagingRepositoryProvider = Provider<MessagingRepository>((ref) {

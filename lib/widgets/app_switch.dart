@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/motion/haptics.dart';
 import '../theme/theme.dart';
 
 /// Chunky switch: ink outline, marigold when on, ink knob.
@@ -23,7 +23,7 @@ class AppSwitch extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: enabled
             ? () {
-                HapticFeedback.selectionClick();
+                Haptics.instance.selectionClick();
                 onChanged!(!value);
               }
             : null,

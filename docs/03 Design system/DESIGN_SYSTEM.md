@@ -1,6 +1,6 @@
-# Elsewhrr · Design system (Gen Z refresh)
+# Elsewhrr · Design system (current)
 
-Source of truth for the app's look and feel. The design canvas "Elsewhrr app · Gen Z refresh" (https://claude.ai/artifact/BtypMiNf5s4baox3oZPzgh, 71 screens) shows every screen.
+Source of truth for the app's look and feel. The base design canvas "Elsewhrr app · Gen Z refresh" contains 71 screens; the flow-fix work added screens 72–95, and the repository now contains 96 screen previews. Use this file for rules and the previews for layout reference.
 
 How this file relates to the build prompt (`Elsewhrr-flutter-mock-build-prompt.md`):
 - It **replaces section 3 (Design system)** of the build prompt, and the font line in section 1 (Plus Jakarta Sans is no longer used).
@@ -190,7 +190,7 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 | M-07 | The city button's map pin hops when Home opens, when the city changes, and every few seconds. Nothing runs between hops; reduced motion keeps it still. |
 | M-08 | Icons move too: hearts beat when saved or removed, the bell rings while something is unread, the streak flame flares, and the open tab's icon has its own motion (compass spins, sparkles twinkle, seal turns, ticket waves). Each is about a second, then rests. This replaces "no bounce" in M-02 for tab icons only. |
 | M-09 | The four tiles at the top of Welcome are drawn, gently looping scenes (trek, chai, pottery, squad campfire), not stock photos. They never overlap, and stickers sit on an outer bottom edge. Reduced motion shows them as still pictures. |
-| M-10 | Swipe cards follow the finger and tilt, with a SAVE or SKIP stamp. Right saves, left skips, a short drag springs back, and Undo returns the last card. Reduced motion drops the tilt and the flight. |
+| M-10 | Swipe cards follow the finger and tilt, with a SAVE or SKIP stamp. Right saves, left skips, a short drag springs back, and Undo returns the last card. Date and Price chips sit before the moods, with a thin line between. Reduced motion drops the tilt and the flight. |
 | M-11 | Saving from a card also floats one large heart over its photo. Removing a save doesn't. |
 | M-12 | The bell sways gently now and then, and rings harder while something is unread. A tap rings it with sound waves before opening. An unsaved heart gives a soft double beat every few seconds; saving has its own burst. |
 | M-13 | Two sounds only: the bell on tap and a short chime on saving (`assets/sounds/`, generated for this app). They follow the phone's silent mode and never pause music. |

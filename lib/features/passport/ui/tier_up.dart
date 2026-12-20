@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -13,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../app/routes.dart';
 import '../../../core/extensions/datetime_x.dart';
 import '../../../core/money.dart';
+import '../../../core/motion/motion.dart';
 import '../../../data/providers.dart' hide CheckInResult;
 import '../../../theme/theme.dart';
 import '../../../widgets/widgets.dart';
@@ -184,7 +184,6 @@ class _GoldStampScreenState extends ConsumerState<GoldStampScreen> {
     if (_first != null) return;
     _first = !s.seen;
     if (s.seen) return;
-    unawaited(HapticFeedback.mediumImpact());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(ref.read(passportRepositoryProvider).markCelebrated(widget.areaId));
     });
@@ -249,20 +248,15 @@ class _GoldStampScreenState extends ConsumerState<GoldStampScreen> {
   }
 
   Widget _celebration(AreaStamp s, CityMap? map, CityPassport? passport) {
-    final still = MediaQuery.disableAnimationsOf(context);
     final quests = passport?.rules.goldAt ?? 10;
     final area = map?.area(s.areaId)?.name ?? s.areaName;
     final next = map == null || passport == null ? null : nextDoor(map, passport, s.areaId);
     final onInk = AppText.h1.copyWith(color: AppColors.onInk);
     final year = s.goldAt.ist.year;
-    Widget stamp = GoldStamp(area: s.areaName, city: s.cityName, year: year, quests: quests);
-    if (!still) {
-      stamp = stamp
-          .animate()
-          .scale(begin: const Offset(1.8, 1.8), duration: AppDurations.camera, curve: Curves.easeOutBack)
-          .rotate(begin: -0.12, end: 0, duration: AppDurations.camera, curve: Curves.easeOutBack)
-          .fadeIn(duration: AppDurations.tap);
-    }
+    final Widget stamp = StampDrop(
+      kind: StampKind.gold,
+      child: GoldStamp(area: s.areaName, city: s.cityName, year: year, quests: quests),
+    );
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[

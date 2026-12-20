@@ -23,5 +23,6 @@ export 'review_repository.dart';
 export 'safety_repository.dart';
 export 'slot_repository.dart';
 export 'social_repository.dart';
+export 'stub_repository.dart';
 export 'support_repository.dart';
 export 'wishlist_repository.dart';

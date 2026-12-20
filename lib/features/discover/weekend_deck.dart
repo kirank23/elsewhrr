@@ -17,14 +17,52 @@ import '../../domain/discovery/ranking.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/experience_tile.dart';
+import '../common/fetch.dart';
 import '../common/travel.dart';
+
+/// Listings this person skipped, so they stay away after the app restarts.
+final swipeSkipsProvider = AsyncNotifierProvider<SwipeSkips, Set<String>>(SwipeSkips.new);
+
+class SwipeSkips extends AsyncNotifier<Set<String>> {
+  @override
+  Future<Set<String>> build() async {
+    ref.watch(sessionProvider.select((s) => s.value?.userId));
+    // Never worth an error: without them the cards just come back.
+    return (await ref.read(experienceRepositoryProvider).skips()).fold((ids) => ids, (_) => const <String>{});
+  }
+
+  Future<void> mark(Set<String> ids, {required bool skipped}) async {
+    if (ids.isEmpty) return;
+    final now = state.value ?? const <String>{};
+    state = AsyncData<Set<String>>(skipped ? now.union(ids) : now.difference(ids));
+    await ref.read(experienceRepositoryProvider).setSkipped(ids, skipped: skipped);
+  }
+}
+
+/// The swipe cards for a day or price.
+final swipeCardsProvider = FutureProvider.autoDispose.family<List<WeekendCardVm>, DiscoverRequest>(
+  (ref, r) => fetchCached(ref, 'swipe:${r.hashCode}', () => ref.read(experienceRepositoryProvider).swipeCards(r)),
+);
 
 /// Mood chips and a stack of cards to throw: right saves, left skips. Undo
 /// brings the last card back, and takes back its save.
 class WeekendDeck extends ConsumerStatefulWidget {
-  const WeekendDeck({super.key, required this.cards});
+  const WeekendDeck({super.key, required this.cards, this.filters = const <Widget>[], this.filterKey, this.when = 'this weekend', this.onClear, this.onRetry});
 
-  final List<WeekendCardVm> cards;
+  final AsyncValue<List<WeekendCardVm>> cards;
+
+  /// Day and price, before the moods.
+  final List<Widget> filters;
+
+  /// The deck starts over when this changes.
+  final Object? filterKey;
+
+  /// "this weekend", "tomorrow", "on Sat 26 Dec".
+  final String when;
+
+  /// Takes the day and price off. Null when there are none.
+  final VoidCallback? onClear;
+  final VoidCallback? onRetry;
 
   static const int maxCards = 10;
 
@@ -33,7 +71,13 @@ class WeekendDeck extends ConsumerStatefulWidget {
 }
 
 class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProviderStateMixin {
-  late Mood _mood = Mood.values.firstWhere((m) => _cardsFor(m).isNotEmpty, orElse: () => Mood.touchGrass);
+  /// Null until the cards are in: then the first mood that has some.
+  Mood? _picked;
+  Mood get _mood => _picked ?? Mood.touchGrass;
+
+  /// The skipped cards left out of this deck. Cards skipped since stay in
+  /// until it starts over, so the count and Undo keep working.
+  Set<String>? _hidden;
 
   /// How far the top card has been dragged sideways, in pixels.
   late final AnimationController _x = AnimationController.unbounded(vsync: this, value: 0);
@@ -55,13 +99,19 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
   double get _away => (MediaQuery.sizeOf(context).width + _width) / 2 + 120;
   bool get _still => MediaQuery.disableAnimationsOf(context);
 
-  List<WeekendCardVm> _cardsFor(Mood mood) => widget.cards
-      .where((c) {
-        final e = c.card.experience;
-        return mood.matches(categoryId: e.categoryId, tags: e.tags, goodForSolo: e.goodForSolo, pricePaise: c.card.pricePaise);
-      })
-      .take(WeekendDeck.maxCards)
-      .toList();
+  Iterable<WeekendCardVm> _allFor(Mood mood) => (widget.cards.value ?? const <WeekendCardVm>[]).where((c) {
+    final e = c.card.experience;
+    return mood.matches(categoryId: e.categoryId, tags: e.tags, goodForSolo: e.goodForSolo, pricePaise: c.card.pricePaise);
+  });
+
+  List<WeekendCardVm> _cardsFor(Mood mood) =>
+      _allFor(mood).where((c) => !(_hidden?.contains(c.card.experience.id) ?? false)).take(WeekendDeck.maxCards).toList();
+
+  @override
+  void didUpdateWidget(WeekendDeck old) {
+    super.didUpdateWidget(old);
+    if (old.filterKey != widget.filterKey) _restart();
+  }
 
   @override
   void dispose() {
@@ -72,11 +122,18 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
   void _restart([Mood? mood]) {
     _x.value = 0;
     setState(() {
-      _mood = mood ?? _mood;
+      _picked = mood ?? _picked;
+      _hidden = ref.read(swipeSkipsProvider).value;
       _index = 0;
       _flying = false;
       _thrown.clear();
     });
+  }
+
+  /// Brings back the cards skipped in this mood.
+  void _again() {
+    unawaited(ref.read(swipeSkipsProvider.notifier).mark(<String>{for (final c in _allFor(_mood)) c.card.experience.id}, skipped: false));
+    _restart();
   }
 
   void _dragStart(DragStartDetails d, double height) {
@@ -126,6 +183,7 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
     }
     final saved = ref.read(wishlistIdsProvider).value?.contains(id) ?? card.isWishlisted;
     final save = right && !saved ? toggleWishlist(context, ref, id, wasWished: false, quiet: true) : null;
+    if (!right) unawaited(ref.read(swipeSkipsProvider.notifier).mark(<String>{id}, skipped: true));
     _x.value = 0;
     setState(() {
       _thrown.add((right: right, id: id, save: save));
@@ -139,6 +197,7 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
     if (_flying || _thrown.isEmpty) return;
     final last = _thrown.removeLast();
     setState(() => _index--);
+    if (!last.right) unawaited(ref.read(swipeSkipsProvider.notifier).mark(<String>{last.id}, skipped: false));
     if (_still) {
       _x.value = 0;
     } else {
@@ -196,9 +255,39 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
     },
   );
 
+  Widget _empty() {
+    final when = widget.when;
+    if (_allFor(_mood).isNotEmpty) {
+      return EmptyState(
+        compact: true,
+        icon: Icons.style_rounded,
+        title: 'You’ve seen them all',
+        message: 'You skipped every “${_mood.label}” card $when. Skipped cards stay away for two weeks.',
+        actionLabel: 'Show them again',
+        onAction: _again,
+      );
+    }
+    final none = widget.cards.requireValue.isEmpty;
+    final clear = widget.onClear;
+    return EmptyState(
+      compact: true,
+      icon: Icons.event_busy_rounded,
+      title: 'Nothing here $when',
+      message: clear != null
+          ? (none ? 'Try another day or price.' : 'Try another mood, day or price.')
+          : (none ? 'Seats go fast. See what’s on next instead.' : 'Try another mood, or see everything that’s open.'),
+      actionLabel: clear != null ? 'Clear day and price' : (none ? 'Browse all' : 'See the whole weekend'),
+      onAction: clear ?? () => context.push(none ? Routes.search() : Routes.seeAll(DiscoverRail.nearWeekend.name)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cards = _cardsFor(_mood);
+    final skips = ref.watch(swipeSkipsProvider);
+    _hidden ??= skips.value;
+    final ready = widget.cards.hasValue && _hidden != null;
+    if (ready) _picked ??= Mood.values.where((m) => _cardsFor(m).isNotEmpty).firstOrNull;
+    final cards = ready ? _cardsFor(_mood) : const <WeekendCardVm>[];
     final index = math.min(_index, cards.length);
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final height = 432 + (scale > 1 ? (scale - 1) * 184 : 0.0);
@@ -207,7 +296,7 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
         ? _layer(
             key: const ValueKey<String>('end'),
             top: i == index,
-            child: _EndCard(mood: _mood, onAgain: _restart),
+            child: _EndCard(mood: _mood, onAgain: _again, onClear: widget.onClear),
           )
         : _layer(
             key: ValueKey<String>(cards[i].card.experience.id),
@@ -218,7 +307,11 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         ChipRow(
-          children: <Widget>[for (final m in Mood.values) AppChip(label: m.label, selected: _mood == m, onTap: () => _restart(m))],
+          children: <Widget>[
+            ...widget.filters,
+            if (widget.filters.isNotEmpty) const SizedBox(height: 20, child: VerticalDivider(width: 1, thickness: 1, color: AppColors.line)),
+            for (final m in Mood.values) AppChip(label: m.label, selected: _picked == m, onTap: () => _restart(m)),
+          ],
         ),
         if (cards.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.xs),
@@ -252,18 +345,21 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
           ),
         ],
         const SizedBox(height: AppSpacing.xs),
-        if (cards.isEmpty)
+        if (!ready)
           Padding(
             padding: AppSpacing.pageInsets,
-            child: EmptyState(
-              compact: true,
-              icon: Icons.event_busy_rounded,
-              title: 'Nothing here this weekend',
-              message: widget.cards.isEmpty ? 'Seats go fast. See what’s on next instead.' : 'Try another mood, or see everything that’s open.',
-              actionLabel: widget.cards.isEmpty ? 'Browse all' : 'See the whole weekend',
-              onAction: () => context.push(widget.cards.isEmpty ? Routes.search() : Routes.seeAll(DiscoverRail.nearWeekend.name)),
+            child: AsyncView<List<WeekendCardVm>>(
+              value: widget.cards.hasValue ? const AsyncLoading<List<WeekendCardVm>>() : widget.cards,
+              showOfflineBanner: false,
+              onRetry: widget.onRetry ?? () {},
+              skeleton: Skeleton(
+                child: SkeletonBox(height: height, radius: AppRadii.sheet),
+              ),
+              builder: (_, _) => const SizedBox.shrink(),
             ),
           )
+        else if (cards.isEmpty)
+          Padding(padding: AppSpacing.pageInsets, child: _empty())
         else ...<Widget>[
           Padding(
             padding: AppSpacing.pageInsets,
@@ -569,10 +665,11 @@ class _Actions extends ConsumerWidget {
 }
 
 class _EndCard extends StatelessWidget {
-  const _EndCard({required this.mood, required this.onAgain});
+  const _EndCard({required this.mood, required this.onAgain, this.onClear});
 
   final Mood mood;
   final VoidCallback onAgain;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -589,12 +686,16 @@ class _EndCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Try another mood, or see everything that’s open.',
+            onClear == null ? 'Try another mood, or see everything that’s open.' : 'Try another mood, day or price.',
             style: AppText.small.copyWith(color: AppColors.mutedOnInk),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.xxl),
-          AppButton.secondary(label: 'See the whole weekend', expand: false, onPressed: () => context.push(Routes.seeAll(DiscoverRail.nearWeekend.name))),
+          AppButton.secondary(
+            label: onClear == null ? 'See the whole weekend' : 'Clear day and price',
+            expand: false,
+            onPressed: onClear ?? () => context.push(Routes.seeAll(DiscoverRail.nearWeekend.name)),
+          ),
           const SizedBox(height: AppSpacing.md),
           AppButton.secondary(label: 'Start again', expand: false, onPressed: onAgain),
         ],

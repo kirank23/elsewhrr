@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/motion/haptics.dart';
 import '../theme/theme.dart';
 
 /// Tap behaviour shared by buttons, chips and pop cards: 0.97 press scale and
@@ -35,7 +35,7 @@ class _PressableState extends State<Pressable> {
       onTapUp: enabled ? (_) => _set(false) : null,
       onTap: enabled
           ? () {
-              HapticFeedback.lightImpact();
+              Haptics.instance.selectionClick();
               widget.onTap!();
             }
           : null,

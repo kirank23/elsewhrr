@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -9,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
+import '../../core/motion/motion.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../domain/trip_reminder.dart';
@@ -51,7 +51,6 @@ class _BookingConfirmedScreenState extends ConsumerState<BookingConfirmedScreen>
         });
       } else if (!_buzzed) {
         _buzzed = true;
-        HapticFeedback.mediumImpact().ignore();
         // After the celebration, if they left it on at checkout.
         _calendar = Timer(const Duration(milliseconds: 1800), () {
           final here = ModalRoute.of(context)?.isCurrent ?? true;
@@ -99,7 +98,11 @@ class _Body extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const Center(child: AppLottie(AppLotties.successTick, width: 118, height: 118, semanticLabel: 'Booking confirmed')),
+              const Center(
+                child: TicketTear(
+                  child: AppLottie(AppLotties.successTick, width: 118, height: 118, semanticLabel: 'Booking confirmed'),
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
               Semantics(
                 header: true,

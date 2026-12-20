@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/motion/haptics.dart';
 import '../theme/theme.dart';
 import 'pressable.dart';
 
@@ -202,7 +202,7 @@ class AppIconButton extends StatelessWidget {
           onTap: onPressed == null
               ? null
               : () {
-                  HapticFeedback.selectionClick();
+                  Haptics.instance.selectionClick();
                   onPressed!();
                 },
           child: SizedBox.square(

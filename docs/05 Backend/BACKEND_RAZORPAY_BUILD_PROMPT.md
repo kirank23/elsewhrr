@@ -1,6 +1,6 @@
-# Elsewhrr: backend and Razorpay build prompt
+# Future backend and Razorpay migration plan
 
-Give this file to Claude Code together with the existing files in the project:
+This is a future migration plan, not the current app's implementation guide. Use it only when replacing the mock repositories with Supabase and Razorpay. It depends on:
 `Elsewhrr-flutter-mock-build-prompt.md`, `DESIGN_SYSTEM.md`, `PAYMENTS_COMMISSION_ADDENDUM.md` and `DECISIONS.md`.
 Those files stay the source of truth for screens, schema, commission and promo rules. This file says how to turn the mock layer into a real backend.
 

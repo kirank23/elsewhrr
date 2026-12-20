@@ -146,6 +146,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           icon: Icons.verified_rounded,
                           onTap: () => context.push(Routes.stamps),
                         ),
+                        SettingsRow(
+                          title: 'Stubs',
+                          subtitle: 'People you met on your trips',
+                          icon: Icons.confirmation_number_outlined,
+                          onTap: () => context.push(Routes.stubs),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),

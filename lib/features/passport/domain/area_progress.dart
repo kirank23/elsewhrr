@@ -60,22 +60,29 @@ class PassportRules {
   }
 
   int thresholdOf(Tier t) => switch (t) {
-    Tier.none => 0,
-    Tier.bronze => bronzeAt,
-    Tier.silver => silverAt,
-    Tier.gold => goldAt,
-  };
+        Tier.none => 0,
+        Tier.bronze => bronzeAt,
+        Tier.silver => silverAt,
+        Tier.gold => goldAt,
+      };
 
   /// The next stamp to earn, null once gold.
   Tier? nextAfter(Tier t) => t == Tier.gold ? null : Tier.values[t.index + 1];
 
   /// An area opens by itself with enough quests that can be done all year.
-  bool canGoLive(Iterable<AreaQuest> quests) => quests.where((q) => q.kind != QuestKind.seasonal).length >= minNonSeasonal;
+  bool canGoLive(Iterable<AreaQuest> quests) =>
+      quests.where((q) => q.kind != QuestKind.seasonal).length >=
+      minNonSeasonal;
 }
 
 @immutable
 class AreaProgress {
-  const AreaProgress({required this.areaId, required this.status, required this.completed, required this.tier, required this.rules});
+  const AreaProgress(
+      {required this.areaId,
+      required this.status,
+      required this.completed,
+      required this.tier,
+      required this.rules});
 
   final String areaId;
   final AreaStatus status;
@@ -96,7 +103,11 @@ class AreaProgress {
 
 @immutable
 class CityPassport {
-  const CityPassport({required this.cityId, required this.areas, required this.recentAreaIds, required this.rules});
+  const CityPassport(
+      {required this.cityId,
+      required this.areas,
+      required this.recentAreaIds,
+      required this.rules});
 
   final String cityId;
   final Map<String, AreaProgress> areas;
@@ -106,12 +117,27 @@ class CityPassport {
   int get goldCount => areas.values.where((a) => a.isGold).length;
   int get inProgressCount => areas.values.where((a) => a.inProgress).length;
   int get areaCount => areas.length;
+
+  /// Completed quests divided by the live-area capacity, excluding coming-soon areas.
+  int get printedPercent {
+    final live = areas.values.where((a) => a.isLive).toList();
+    final total = live.length * rules.goldAt;
+    if (total == 0) return 0;
+    final done = live.fold<int>(0, (sum, area) => sum + area.completed);
+    return (done * 100 / total).round().clamp(0, 100);
+  }
 }
 
 /// An area with its quests.
 @immutable
 class AreaDetail {
-  const AreaDetail({required this.id, required this.name, required this.progress, required this.quests, this.regionLabel, this.description});
+  const AreaDetail(
+      {required this.id,
+      required this.name,
+      required this.progress,
+      required this.quests,
+      this.regionLabel,
+      this.description});
 
   final String id;
   final String name;
