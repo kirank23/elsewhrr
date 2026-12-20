@@ -50,6 +50,8 @@ final commissionNoticesProvider = StreamProvider.autoDispose<List<CommissionNoti
 
 final adminPromosProvider = StreamProvider.autoDispose<List<PromoStatsVm>>((ref) => ref.watch(adminRepositoryProvider).watchPromos());
 
+final adminAreasProvider = StreamProvider.autoDispose.family<List<AdminAreaVm>, String>((ref, cityId) => ref.watch(adminRepositoryProvider).watchAreas(cityId));
+
 final supportInboxProvider = StreamProvider.autoDispose<List<TicketVm>>((ref) => ref.watch(supportRepositoryProvider).watchInbox());
 
 final analyticsProvider = FutureProvider.autoDispose<AnalyticsVm>(

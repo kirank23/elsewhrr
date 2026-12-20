@@ -23,9 +23,10 @@ create type funded_by            as enum ('platform','host');
 create type commission_scope     as enum ('default','star_host','deal','category','host');
 create type credit_reason        as enum ('referral','host_cancellation','prize','refund_return','booking_use','expiry','admin_adjustment','welcome');
 create type payment_method_type  as enum ('upi_app','upi_id','card','netbanking','wallet');
-create type badge_category       as enum ('monsoon','food','heritage','trek','social');
-create type badge_tier           as enum ('bronze','silver','gold');
-create type quest_rule           as enum ('all','any_n');
+create type area_status          as enum ('live','coming_soon');
+create type area_quest_kind      as enum ('booked','self_guided','seasonal','social');
+create type stamp_tier           as enum ('bronze','silver','gold');
+create type quest_completion_source as enum ('booking','check_in','social');
 create type friend_request_status as enum ('pending','accepted','ignored','cancelled');
 create type notification_type    as enum ('trip','friend','deal','quest','payment','host','system');
 create type ticket_status        as enum ('open','waiting_on_user','waiting_on_agent','resolved');
@@ -72,7 +73,16 @@ create table emergency_contacts (id uuid primary key default gen_random_uuid(), 
 -- ===== Places =====
 create table cities (id uuid primary key default gen_random_uuid(), name text not null, slug text unique not null, state text not null, lat numeric not null, lng numeric not null, is_live boolean not null default true, sort_order integer not null default 0);
 alter table profiles add constraint profiles_home_city_fk foreign key (home_city_id) references cities(id);
-create table neighbourhoods (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), name text not null, polygon jsonb not null);  -- [[x,y],...] normalised 0..1 for the stylised map
+create table areas (
+  id uuid primary key default gen_random_uuid(),
+  city_id uuid not null references cities(id),
+  slug text not null,                          -- same id as in assets/passport/<city>_map.json
+  name text not null, short_name text not null, region_label text, description text,
+  status area_status not null default 'coming_soon',
+  sort_order integer not null default 0, map_version integer not null default 1,
+  unique (city_id, slug)
+);
+create table neighbourhoods (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), name text not null, area_id uuid references areas(id));  -- where a listing is; its area is the one it counts toward in the Passport
 
 -- ===== Hosts and listings =====
 create table host_applications (
@@ -166,7 +176,8 @@ create table promo_codes (
   type promo_type not null, percent_off integer, max_discount_paise integer, amount_off_paise integer,
   min_order_paise integer not null default 0, min_guests integer not null default 1,
   first_booking_only boolean not null default false, stacks_with_deals boolean not null default false,
-  city_id uuid references cities(id), category_id text references categories(id), quest_id uuid,
+  city_id uuid references cities(id), category_id text references categories(id),
+  requires_entitlement boolean not null default false,   -- only for the person it was given to
   per_user_limit integer not null default 1, total_limit integer, used_count integer not null default 0,
   funded_by funded_by not null default 'platform', budget_paise integer,
   starts_at timestamptz not null, ends_at timestamptz not null, is_active boolean not null default true
@@ -211,24 +222,34 @@ create table review_votes (review_id uuid references reviews(id) on delete casca
 -- ===== Gamification =====
 create table levels (id integer primary key, name text not null, min_xp integer not null);   -- 1 Newbie 0, 2 Wanderer 300, 3 Explorer 900, 4 Local Legend 2000, 5 City Insider 4000
 create table level_perks (id uuid primary key default gen_random_uuid(), level_id integer not null references levels(id), title text not null, description text not null);
-create table badges (id uuid primary key default gen_random_uuid(), slug text unique not null, name text not null, category badge_category not null, tier badge_tier not null, city_id uuid references cities(id), description text not null, is_hidden boolean not null default false, available_from timestamptz, available_to timestamptz);
-create table quests (id uuid primary key default gen_random_uuid(), name text not null, city_id uuid not null references cities(id), description text not null, rule quest_rule not null default 'all', required_count integer not null, badge_id uuid not null references badges(id), reward_promo_id uuid references promo_codes(id), xp_reward integer not null default 200, starts_at timestamptz not null, ends_at timestamptz not null, is_active boolean not null default true);
-alter table promo_codes add constraint promo_quest_fk foreign key (quest_id) references quests(id);
-create table quest_items (quest_id uuid references quests(id) on delete cascade, experience_id uuid references experiences(id), sort_order integer not null default 0, primary key (quest_id, experience_id));
-create table user_quest_progress (user_id uuid references profiles(id), quest_id uuid references quests(id), completed_experience_ids uuid[] not null default '{}', completed_at timestamptz, primary key (user_id, quest_id));
-create table user_badges (user_id uuid references profiles(id), badge_id uuid references badges(id), earned_at timestamptz not null default now(), seen_celebration boolean not null default false, primary key (user_id, badge_id));
+create table area_quests (
+  id uuid primary key default gen_random_uuid(),
+  area_id uuid not null references areas(id),
+  kind area_quest_kind not null, title text not null, meta text not null default '',
+  experience_id uuid references experiences(id),   -- booked quests; null until a host is found
+  lat numeric, lng numeric, radius_m integer not null default 150,
+  season_months integer[], sort_order integer not null, is_live boolean not null default true
+);
+create table user_area_quest_completions (
+  user_id uuid references profiles(id), quest_id uuid references area_quests(id),
+  completed_at timestamptz not null default now(), source quest_completion_source not null,
+  photo_path text, photo_public boolean not null default false, people_consent boolean not null default false,
+  primary key (user_id, quest_id)
+);
+create table user_area_stamps (
+  user_id uuid references profiles(id), area_id uuid references areas(id),
+  tier stamp_tier not null, gold_at timestamptz, reward_promo_id uuid references promo_codes(id),
+  seen_celebration boolean not null default false,
+  primary key (user_id, area_id)
+);
+create table passport_reminders (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), area_id uuid references areas(id), quest_id uuid references area_quests(id), created_at timestamptz not null default now(), sent_at timestamptz);
+create table city_votes (user_id uuid primary key references profiles(id), city_name text not null, created_at timestamptz not null default now());
 create table xp_events (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), source xp_source not null, amount integer not null, ref_id uuid, created_at timestamptz not null default now());
 create table streaks (user_id uuid primary key references profiles(id), current_months integer not null default 0, best_months integer not null default 0, last_month date, freezes_left integer not null default 1);
-create table user_neighbourhoods (user_id uuid references profiles(id), neighbourhood_id uuid references neighbourhoods(id), first_visited_at timestamptz not null, primary key (user_id, neighbourhood_id));
 create table squads (id uuid primary key default gen_random_uuid(), name text not null, owner_id uuid not null references profiles(id), emoji text, created_at timestamptz not null default now());
 create table squad_members (squad_id uuid references squads(id) on delete cascade, user_id uuid references profiles(id), joined_at timestamptz not null default now(), primary key (squad_id, user_id));
 create table trivia_questions (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id), question text not null, options text[] not null, correct_index integer not null, explanation text not null, xp integer not null default 10);
 create table trivia_attempts (id uuid primary key default gen_random_uuid(), question_id uuid not null references trivia_questions(id), user_id uuid not null references profiles(id), chosen_index integer not null, is_correct boolean not null, created_at timestamptz not null default now(), unique (question_id, user_id));
-create table guess_games (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), image_url text not null, answer text not null, accepted_answers text[] not null, clues text[] not null, prize_credit_paise integer not null default 5000, week_start date not null);
-create table guess_attempts (id uuid primary key default gen_random_uuid(), game_id uuid not null references guess_games(id), user_id uuid not null references profiles(id), guess text not null, clues_used integer not null, is_correct boolean not null, xp_awarded integer not null default 0, created_at timestamptz not null default now());
-create table story_cards (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id), title text not null, body text not null, image_url text);
-create table user_story_cards (user_id uuid references profiles(id), story_card_id uuid references story_cards(id), unlocked_at timestamptz not null default now(), primary key (user_id, story_card_id));
-create table phrases (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id), phrase text not null, language text not null, meaning text not null, audio_url text);
 create table great_guest_awards (id uuid primary key default gen_random_uuid(), booking_guest_id uuid unique not null references booking_guests(id), host_id uuid not null references hosts(id), created_at timestamptz not null default now());
 create table star_host_progress (host_id uuid primary key references hosts(id), rating_avg numeric not null, cancellation_rate_bps integer not null, reply_minutes_avg integer not null, guests_hosted integer not null, updated_at timestamptz not null default now());
 create table referrals (id uuid primary key default gen_random_uuid(), referrer_id uuid not null references profiles(id), invitee_phone_hash text, invitee_id uuid references profiles(id), status text not null default 'invited', reward_paise integer not null default 20000, reminded_at timestamptz, created_at timestamptz not null default now()); -- status: invited | joined | completed_first_trip | rewarded

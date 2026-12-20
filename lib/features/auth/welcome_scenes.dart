@@ -5,13 +5,16 @@ import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
 
-/// The moving pictures at the top of Welcome. All drawn here, so there are no
+/// The moving pictures at the top of Welcome, and the squad's. All drawn here, so there are no
 /// photo rights to clear.
 enum WelcomeScene {
   trek('Trekking up a hill at sunrise'),
   chai('Hot chai and a vada pav'),
   pottery('Hands shaping a pot on a wheel'),
-  streak('Months ticked off on a calendar, beside a flame');
+  streak('Months ticked off on a calendar, beside a flame'),
+
+  /// On the squad card in Passport.
+  squad('Friends around a campfire at night');
 
   const WelcomeScene(this.label);
 
@@ -117,8 +120,95 @@ class ScenePainter extends CustomPainter {
         _pottery(canvas);
       case WelcomeScene.trek:
         _trek(canvas);
+      case WelcomeScene.squad:
+        _squad(canvas);
     }
     canvas.restore();
+  }
+
+  // ------------------------------------------------------------- squad
+
+  void _squad(Canvas canvas) {
+    _sky(canvas, const <Color>[AppColors.violetText, AppColors.violet, AppColors.lilac]);
+    for (final (i, (x, y)) in const <(double, double)>[(10, 12), (26, 26), (44, 9), (62, 20), (90, 40), (7, 42)].indexed) {
+      canvas.drawCircle(Offset(x, y), 1.3, _fill(AppColors.surface.withValues(alpha: 0.65 + 0.35 * _wave(2, i / 6))));
+    }
+    canvas
+      ..drawCircle(const Offset(82, 17), 9, _fill(AppColors.sunLight))
+      ..drawCircle(const Offset(82, 17), 9, _ink);
+
+    // Hills, then the ground they sit on.
+    _shape(
+      canvas,
+      Path()
+        ..moveTo(-4, 66)
+        ..quadraticBezierTo(20, 42, 46, 62)
+        ..quadraticBezierTo(74, 38, 104, 60)
+        ..lineTo(104, 90)
+        ..lineTo(-4, 90)
+        ..close(),
+      AppColors.violetText,
+    );
+    _shape(
+      canvas,
+      Path()
+        ..moveTo(-4, 80)
+        ..quadraticBezierTo(50, 70, 104, 80)
+        ..lineTo(104, _h + 4)
+        ..lineTo(-4, _h + 4)
+        ..close(),
+      AppColors.catTrek,
+    );
+
+    // Four friends. Each bobs in turn, so a little wave goes round.
+    _friend(canvas, const Offset(35, 80), AppColors.sky, 0.25, lift: 0);
+    _friend(canvas, const Offset(65, 80), AppColors.coral, 0.5, lift: 0);
+    _friend(canvas, const Offset(15, 90), AppColors.sun, 0, lift: -1);
+    _friend(canvas, const Offset(85, 90), AppColors.mint, 0.75, lift: 1);
+
+    // The fire in the middle, with sparks.
+    final glow = 17 + 1.5 * _wave(5);
+    canvas.drawCircle(const Offset(50, 90), glow, _fill(AppColors.sunGlow.withValues(alpha: 0.35)));
+    canvas
+      ..drawLine(const Offset(40, 101), const Offset(60, 96), _line(AppColors.ink, 7))
+      ..drawLine(const Offset(40, 96), const Offset(60, 101), _line(AppColors.ink, 7))
+      ..drawLine(const Offset(40, 101), const Offset(60, 96), _line(AppColors.catHeritage, 3.6))
+      ..drawLine(const Offset(40, 96), const Offset(60, 101), _line(AppColors.catHeritage, 3.6));
+    Path flame(double w, double h, double sway) => Path()
+      ..moveTo(50 - w, 92)
+      ..quadraticBezierTo(50 - w - 1, 92 - h * 0.5, 50 + sway, 96 - h - 4)
+      ..quadraticBezierTo(50 + w + 2, 92 - h * 0.45, 50 + w, 92)
+      ..quadraticBezierTo(50, 100, 50 - w, 92)
+      ..close();
+    _shape(canvas, flame(9, 25 + 2 * _wave(6), 2.5 * _wave(3)), AppColors.coral);
+    canvas.drawPath(flame(5, 15 + 2 * _wave(8, 0.3), 1.8 * _wave(4)), _fill(AppColors.sun));
+    for (var i = 0; i < 5; i++) {
+      final f = (_t * 4 + i / 5) % 1;
+      canvas.drawCircle(Offset(50 + (i - 2) * 4 + 3 * math.sin((f + i / 5) * math.pi * 2), 68 - 34 * f), 1.4 * (1 - f) + 0.3, _fill(AppColors.sun));
+    }
+  }
+
+  /// Someone sitting; [lift] raises an arm to the left (-1) or right (1).
+  void _friend(Canvas canvas, Offset seat, Color top, double phase, {required int lift}) {
+    canvas
+      ..save()
+      ..translate(seat.dx, seat.dy - 1.6 * math.max(0, _wave(4, phase)));
+    if (lift != 0) {
+      final hand = Offset(lift * 12.0, -25 + 2.5 * _wave(4, phase));
+      canvas
+        ..drawLine(Offset(lift * 6.0, -9), hand, _line(AppColors.ink, 6.4))
+        ..drawLine(Offset(lift * 6.0, -9), hand, _line(top, 3))
+        ..drawCircle(hand, 2.6, _fill(_skin))
+        ..drawCircle(hand, 2.6, _line(AppColors.ink, 1.4));
+    }
+    _shape(canvas, Path()..addRRect(RRect.fromLTRBR(-8.5, -14, 8.5, 6, const Radius.circular(7))), top);
+    _shape(canvas, Path()..addOval(Rect.fromCircle(center: const Offset(0, -20), radius: 7)), _skin);
+    canvas
+      ..drawArc(Rect.fromCircle(center: const Offset(0, -20.5), radius: 7), math.pi, math.pi, true, _fill(AppColors.ink))
+      ..drawCircle(const Offset(-2.6, -18.5), 0.9, _fill(AppColors.ink))
+      ..drawCircle(const Offset(2.6, -18.5), 0.9, _fill(AppColors.ink))
+      ..drawArc(Rect.fromCircle(center: const Offset(0, -17.5), radius: 2.6), 0.4, math.pi - 0.8, false, _line(AppColors.ink, 1.1))
+      ..restore();
   }
 
   // -------------------------------------------------------------- chai

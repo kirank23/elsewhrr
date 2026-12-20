@@ -1,12 +1,12 @@
 import 'package:elsewhrr/core/extensions/datetime_x.dart';
 import 'package:elsewhrr/data/enums/enums.dart';
-import 'package:elsewhrr/data/mock/functions/badge_facts.dart';
+import 'package:elsewhrr/data/mock/functions/squad_facts.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/domain/commission/commission_resolver.dart';
 import 'package:elsewhrr/domain/credits/credit_allocator.dart';
-import 'package:elsewhrr/domain/gamification/badge_rules.dart';
+import 'package:elsewhrr/domain/gamification/squad_rules.dart';
 import 'package:elsewhrr/domain/gamification/streak_rules.dart';
 import 'package:elsewhrr/domain/hosts/star_host_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,12 +66,12 @@ void main() {
     expect(active.length, 6);
   });
 
-  test('Rohan: level 3, 4 badges, 7 completed, credits, referral code', () {
+  test('Rohan: level 3, 2 gold stamps, 7 completed, credits, referral code', () {
     final p = db.profiles.require(rohan);
     expect(p.levelId, 3);
     expect(db.levels.get('3')!.name, 'Explorer');
     expect(p.referralCode, 'ROHAN200');
-    expect(db.userBadges.where((u) => u.userId == rohan).length, 4);
+    expect(db.userAreaStamps.where((u) => u.userId == rohan && u.tier == StampTier.gold).length, 2);
     expect(b.completedBookingsOf(rohan).length, 7);
     final ledger = b.ledgerOf(rohan);
     expect(CreditAllocator.balance(ledger, b.now), 60000);
@@ -113,14 +113,11 @@ void main() {
     expect(db.paymentShares.where((s) => s.bookingId == nye.id && s.status == ShareStatus.pending).length, 2);
   });
 
-  test('Quests: Monsoon Trail 2/4, Old Bombay complete; squad 2/3', () {
-    final trail = db.quests.firstWhere((q) => q.name == 'Mumbai Monsoon Trail')!;
-    final vm = b.questVm(trail, rohan);
-    expect(vm.done, 2);
-    expect(vm.target, 4);
-    final old = db.quests.firstWhere((q) => q.name == 'Old Bombay')!;
-    expect(b.questVm(old, rohan).isComplete, isTrue);
-    expect(BadgeRules.squadProgress(badgeFacts(db, rohan)), 2);
+  test('Passport: 24 areas, 17 open; squad 2/3', () {
+    expect(db.areas.all, hasLength(24));
+    expect(db.areas.where((a) => a.status == AreaState.live), hasLength(17));
+    expect(db.areaQuests.all, hasLength(204));
+    expect(SquadRules.progress(squadTogether(db, rohan)), 2);
   });
 
   test('Ravi is at 82% of Star Host criteria and not a Star Host', () {

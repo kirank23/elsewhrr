@@ -11,15 +11,9 @@ _Waitlist _$WaitlistFromJson(Map<String, dynamic> json) => _Waitlist(
   slotId: json['slot_id'] as String,
   userId: json['user_id'] as String,
   seats: (json['seats'] as num?)?.toInt() ?? 1,
-  status:
-      $enumDecodeNullable(_$WaitlistStatusEnumMap, json['status']) ??
-      WaitlistStatus.waiting,
-  notifiedAt: json['notified_at'] == null
-      ? null
-      : DateTime.parse(json['notified_at'] as String),
-  offerExpiresAt: json['offer_expires_at'] == null
-      ? null
-      : DateTime.parse(json['offer_expires_at'] as String),
+  status: $enumDecodeNullable(_$WaitlistStatusEnumMap, json['status']) ?? WaitlistStatus.waiting,
+  notifiedAt: json['notified_at'] == null ? null : DateTime.parse(json['notified_at'] as String),
+  offerExpiresAt: json['offer_expires_at'] == null ? null : DateTime.parse(json['offer_expires_at'] as String),
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 

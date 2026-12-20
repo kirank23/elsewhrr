@@ -98,7 +98,8 @@ class _HomeHeader extends ConsumerWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: CityButton(city: city?.name, onTap: canChangeCity ? () => showCityPicker(context, ref) : null),
+                  // Mumbai is the only open city, so it shows while the real one loads.
+                  child: CityButton(city: city?.name ?? 'Mumbai', onTap: canChangeCity ? () => showCityPicker(context, ref) : null),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -322,7 +323,7 @@ class _HomeBody extends ConsumerWidget {
     final picked = feed.picked.where((i) => !above.contains(i.card.experience.id)).toList();
     final cards = <Widget>[
       if (feed.mystery case final m?) _MysteryCard(vm: m),
-      if (feed.activeQuest case final q?) _QuestCard(vm: q, count: feed.questCount),
+      if (feed.areaNudge case final a?) _AreaCard(vm: a),
       if (feed.wrapped case final w? when gameOn(ref, LaterGame.wrapped)) _WrappedCard(vm: w),
     ];
     return Column(
@@ -351,30 +352,30 @@ class _HomeBody extends ConsumerWidget {
   }
 }
 
-/// The quest closest to done. Opens the listings that still count toward it.
-class _QuestCard extends StatelessWidget {
-  const _QuestCard({required this.vm, required this.count});
+/// The Passport area closest to its next stamp. Opens the listings that still
+/// count toward it.
+class _AreaCard extends StatelessWidget {
+  const _AreaCard({required this.vm});
 
-  final QuestProgressVm vm;
-  final int count;
+  final AreaNudgeVm vm;
 
   @override
   Widget build(BuildContext context) {
-    final progress = '${vm.done} of ${vm.target} done';
-    final left = count == 1 ? '1 experience counts toward it' : '$count experiences count toward it';
-    final label = vm.done == 0 ? 'START A QUEST' : 'CONTINUE YOUR QUEST';
+    final progress = '${vm.done} of ${vm.goldAt} done';
+    final left = vm.listings == 1 ? '1 experience counts toward it' : '${vm.listings} experiences count toward it';
+    final label = vm.done == 0 ? 'START AN AREA' : '${vm.toNext} MORE TO ${vm.next.toUpperCase()}';
     return AppCard(
       pop: true,
-      onTap: () => context.push(Routes.seeAll(DiscoverRail.quest.name, questId: vm.quest.id)),
-      semanticLabel: '$label. ${vm.quest.name}. $progress. $left.',
+      onTap: () => context.push(Routes.seeAll(DiscoverRail.quest.name, area: vm.slug)),
+      semanticLabel: '${vm.name}. $progress. $label. $left.',
       child: _RowCardBody(
-        icon: Icons.auto_awesome_rounded,
+        icon: Icons.map_rounded,
         iconColor: AppColors.ink,
         tile: AppColors.violetLight,
         tileBorder: true,
         overline: label,
         overlineColor: AppColors.violet,
-        title: '${vm.quest.name} · $progress',
+        title: '${vm.name} · $progress',
         titleColor: AppColors.ink,
         line: left,
         lineColor: AppColors.muted,
@@ -502,7 +503,7 @@ class _WrappedCard extends StatelessWidget {
     final month = DateFormat('MMMM', 'en_US').format(vm.month.ist);
     final first = vm.neighbourhoods > 0 ? _count(vm.neighbourhoods, 'neighbourhood') : _count(vm.trips, 'trip');
     final second = '${vm.sunrises > 0 ? '${_count(vm.sunrises, 'sunrise')} ' : ''}0 regrets.';
-    void open() => context.push(Routes.storyCards);
+    void open() => context.go(Routes.passport);
     return AppCard(
       color: AppColors.ink,
       padding: EdgeInsets.zero,
@@ -543,56 +544,6 @@ class _WrappedCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Quest card used on Passport.
-class QuestProgressCard extends StatelessWidget {
-  const QuestProgressCard({super.key, required this.vm});
-
-  final QuestProgressVm vm;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = vm.nextItem;
-    return AppCard(
-      pop: true,
-      onTap: () => context.push(Routes.quest(vm.quest.id)),
-      semanticLabel: '${vm.quest.name}. ${vm.done} of ${vm.target} done.',
-      child: Row(
-        children: <Widget>[
-          BadgeMedal(
-            category: vm.badge.category,
-            tier: vm.badge.tier,
-            label: vm.badge.name,
-            city: vm.cityName,
-            state: vm.isComplete ? BadgeMedalState.earned : BadgeMedalState.progress,
-            progress: vm.fraction,
-            size: 72,
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Text('QUEST', style: AppText.overline),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(vm.quest.name, style: AppText.title),
-                const SizedBox(height: AppSpacing.sm),
-                ProgressBar(value: vm.fraction, semanticLabel: '${vm.done} of ${vm.target}'),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  vm.isComplete ? 'Complete! Badge earned.' : '${vm.done} of ${vm.target} done${next == null ? '' : ' · Next: ${next.title}'}',
-                  style: AppText.caption,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

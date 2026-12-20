@@ -9,17 +9,19 @@ import '../../../core/money.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/credits/credit_allocator.dart';
 import '../../../domain/gamification/launch_games.dart';
-import '../../../domain/gamification/quest_progress.dart';
 import '../../../domain/gamification/streak_rules.dart';
+import '../../../domain/gamification/xp_rules.dart';
 import '../../../domain/payouts/payout_schedule.dart';
 import '../../../domain/pricing/pricing_engine.dart';
 import '../../../domain/promos/promo_validator.dart';
 import '../../../domain/reviews/review_level_decider.dart';
 import '../../../domain/reviews/review_tags.dart';
+import '../../../features/passport/domain/area_progress.dart' show PassportRules, Tier;
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../mock_database.dart';
 import 'catalog.dart';
+import 'passport_seed.dart';
 import 'seed_text.dart';
 
 /// Well-known seed ids used by the demo (switch user, deep links, tests).
@@ -28,7 +30,7 @@ abstract final class SeedIds {
   static String host(String key) => Ids.seed('host:$key');
   static String experience(String slug) => Ids.seed('experience:$slug');
   static String city(String slug) => Ids.seed('city:$slug');
-  static String quest(String key) => Ids.seed('quest:$key');
+  static String areaQuest(String area, int sort) => Ids.seed('area-quest:$area:$sort');
   static String promo(String code) => Ids.seed('promo:$code');
 
   static final String rohan = user('rohan');
@@ -128,6 +130,7 @@ class SeedBuilder {
     _ravisListings();
     _finalizeSlots();
     _adminQueues();
+    _passport();
   }
 
   // ======================================================================
@@ -176,6 +179,7 @@ class SeedBuilder {
       'gateway_fees_paid_by': 'platform',
       'commission_notice_days': 30,
       'deal_alerts_per_day': 1,
+      'passport_rules': passportRulesSeed,
     };
     for (final e in cfg.entries) {
       db.appConfig.put(AppConfig(key: e.key, value: e.value, updatedAt: now.subtract(const Duration(days: 30))));
@@ -189,10 +193,11 @@ class SeedBuilder {
     for (final e in flags.entries) {
       db.featureFlags.put(FeatureFlag(key: e.key, enabled: true, description: e.value));
     }
-    // Off at launch, on once people book regularly (product owner, 18 Dec).
+    // Most are off until people book regularly (product owner, 18 Dec).
     for (final g in LaterGame.values) {
-      db.featureFlags.put(FeatureFlag(key: g.key, enabled: false, description: g.title));
+      db.featureFlags.put(FeatureFlag(key: g.key, enabled: g.onAtLaunch, description: g.title));
     }
+    db.featureFlags.put(const FeatureFlag(key: 'passport_india_view', enabled: false, description: 'Passport: India map of cities'));
     const rates = <String, double>{'USD': 83.2, 'EUR': 90.5, 'GBP': 105.8, 'AED': 22.65, 'SGD': 61.9};
     for (final e in rates.entries) {
       db.exchangeRates.put(ExchangeRate(currency: e.key, inrPerUnit: e.value, updatedAt: now.subtract(const Duration(hours: 6))));
@@ -206,41 +211,113 @@ class SeedBuilder {
       db.cities.put(
         City(id: cityId, name: c.name, slug: c.slug, state: c.state, lat: c.lat, lng: c.lng, isLive: liveCitySlugs.contains(c.slug), sortOrder: order++),
       );
-      final polys = _tessellate(c.neighbourhoods.length, c.slug.hashCode);
+      if (c.slug == 'mumbai') _areas(cityId);
       for (int i = 0; i < c.neighbourhoods.length; i++) {
         final id = Ids.seed('nb:${c.slug}:${c.neighbourhoods[i]}');
         _neighbourhoodIds['${c.slug}|${c.neighbourhoods[i]}'] = id;
-        db.neighbourhoods.put(Neighbourhood(id: id, cityId: cityId, name: c.neighbourhoods[i], polygon: polys[i]));
+        db.neighbourhoods.put(
+          Neighbourhood(id: id, cityId: cityId, name: c.neighbourhoods[i], areaId: c.slug == 'mumbai' ? _areaIds[_areaOfHood[c.neighbourhoods[i]]] : null),
+        );
       }
     }
   }
 
-  /// Jittered-grid tessellation in 0..1 (shared vertices so cells tile).
-  List<List<List<double>>> _tessellate(int n, int seed) {
-    final r = Random(seed);
-    final cols = n <= 6 ? 2 : 3;
-    final rows = (n / cols).ceil();
-    final verts = <List<List<double>>>[
-      for (int y = 0; y <= rows; y++)
-        <List<double>>[
-          for (int x = 0; x <= cols; x++)
-            <double>[
-              (x == 0 || x == cols) ? x / cols : x / cols + (r.nextDouble() - 0.5) * 0.12 / cols * 2,
-              (y == 0 || y == rows) ? y / rows : y / rows + (r.nextDouble() - 0.5) * 0.12 / rows * 2,
-            ],
-        ],
-    ];
-    double round3(double v) => (v * 1000).round() / 1000;
-    final out = <List<List<double>>>[];
-    for (int i = 0; i < n; i++) {
-      final x = i % cols;
-      final y = i ~/ cols;
-      out.add(<List<double>>[
-        for (final v in <List<double>>[verts[y][x], verts[y][x + 1], verts[y + 1][x + 1], verts[y + 1][x]])
-          <double>[round3(0.04 + v[0] * 0.92), round3(0.04 + v[1] * 0.92)],
-      ]);
+  final Map<String, String> _areaIds = <String, String>{};
+
+  /// Which Passport area each Mumbai neighbourhood is in.
+  static const Map<String, String> _areaOfHood = <String, String>{
+    'Colaba': 'colaba',
+    'Fort': 'colaba',
+    'Worli': 'worli',
+    'Bandra': 'bandra',
+    'Dharavi': 'dadar',
+    'Powai': 'powai',
+    'Girgaon': 'girgaon',
+    'Byculla': 'byculla',
+    'Juhu': 'andheri',
+    'Andheri': 'andheri',
+  };
+
+  void _areas(String cityId) {
+    for (final (i, a) in areaSeeds.indexed) {
+      final id = Ids.seed('area:${a.slug}');
+      _areaIds[a.slug] = id;
+      db.areas.put(
+        Area(
+          id: id,
+          cityId: cityId,
+          slug: a.slug,
+          name: a.name,
+          shortName: a.shortName,
+          regionLabel: a.region,
+          description: a.description,
+          status: a.live ? AreaState.live : AreaState.comingSoon,
+          sortOrder: i,
+        ),
+      );
     }
-    return out;
+  }
+
+  /// Quests per area. Booked ones take a real listing of that area where there
+  /// is one; the others are waiting for a host.
+  void _passport() {
+    final rohan = SeedIds.rohan;
+    final been = <String>{for (final (b, _) in _rohanCompleted) b.experienceId};
+    final listings = <String, List<Experience>>{};
+    for (final e in db.experiences.where((e) => e.cityId == SeedIds.mumbai && e.status == ExperienceStatus.live && !e.isMystery)) {
+      final area = e.neighbourhoodId == null ? null : db.neighbourhoods.require(e.neighbourhoodId!).areaId;
+      if (area != null) listings.putIfAbsent(area, () => <Experience>[]).add(e);
+    }
+    // Ghatkopar was last, then Bandra and Girgaon.
+    int daysAgo(String area, int sort) =>
+        switch (area) {
+          'colaba' => 75,
+          'dongri' => 110,
+          _ => 8 + (passportRecentSeed.contains(area) ? passportRecentSeed.indexOf(area) * 3 : 20),
+        } +
+        (12 - sort) * 2;
+
+    for (final q in areaQuestSeeds) {
+      final areaId = _areaIds[q.area]!;
+      final fitting = q.kind == AreaQuestKind.booked
+          ? (listings[areaId] ?? const <Experience>[]).where((e) => been.contains(e.id) == q.done).firstOrNull
+          : null;
+      listings[areaId]?.remove(fitting);
+      final row = db.areaQuests.put(
+        AreaQuestRow(
+          id: SeedIds.areaQuest(q.area, q.sort),
+          areaId: areaId,
+          kind: q.kind,
+          title: fitting?.title ?? q.title,
+          meta: q.meta,
+          experienceId: fitting?.id,
+          lat: q.lat,
+          lng: q.lng,
+          radiusM: q.radiusM,
+          seasonMonths: q.months,
+          sortOrder: q.sort,
+        ),
+      );
+      if (!q.done) continue;
+      db.userAreaQuestCompletions.put(
+        QuestCompletion(
+          userId: rohan,
+          questId: row.id,
+          completedAt: now.subtract(Duration(days: daysAgo(q.area, q.sort))),
+          source: q.kind == AreaQuestKind.booked ? QuestCompletionSource.booking : QuestCompletionSource.checkIn,
+        ),
+      );
+    }
+    final rules = PassportRules.fromJson(passportRulesSeed);
+    for (final a in db.areas.all) {
+      final done = db.userAreaQuestCompletions.where((c) => db.areaQuests.require(c.questId).areaId == a.id);
+      final tier = rules.tierFor(done.length);
+      if (tier == Tier.none) continue;
+      final last = done.map((c) => c.completedAt).reduce((x, y) => x.isAfter(y) ? x : y);
+      db.userAreaStamps.put(
+        UserAreaStamp(userId: rohan, areaId: a.id, tier: StampTier.values.byName(tier.name), goldAt: tier == Tier.gold ? last : null, seenCelebration: true),
+      );
+    }
   }
 
   Profile _profile(
@@ -727,7 +804,7 @@ class SeedBuilder {
     db.promoCodes.putAll(<PromoCode>[
       promo(
         'MONSOON20',
-        '20% off Mumbai Monsoon Trail',
+        '20% off a Mumbai experience',
         PromoType.percent,
         percent: 20,
         capRupees: 750,
@@ -737,7 +814,7 @@ class SeedBuilder {
         budgetRupees: 500000,
         from: now.subtract(const Duration(days: 150)),
         to: at(60, 23, 59),
-        description: 'Reward for the Mumbai Monsoon Trail quest. Up to ₹750 off any Mumbai experience. Not valid with deals.',
+        description: 'Up to ₹750 off any Mumbai experience. Not valid with deals.',
       ),
       promo(
         'WELCOME150',
@@ -917,8 +994,6 @@ class SeedBuilder {
   // ======================================================================
   // Gamification definitions
 
-  late final Map<String, AppBadge> _badges = <String, AppBadge>{};
-
   void _gamificationDefs() {
     const levels = <(int, String, int)>[(1, 'Newbie', 0), (2, 'Wanderer', 300), (3, 'Explorer', 900), (4, 'Local Legend', 2000), (5, 'City Insider', 4000)];
     for (final (id, name, xp) in levels) {
@@ -936,131 +1011,6 @@ class SeedBuilder {
         db.levelPerks.put(LevelPerk(id: Ids.seed('perk:${e.key}:$i'), levelId: e.key, title: e.value[i].$1, description: e.value[i].$2));
       }
     }
-    AppBadge badge(String slug, String name, BadgeCategory c, BadgeTier t, String desc, {String? city, bool hidden = false, DateTime? from, DateTime? to}) {
-      final b = AppBadge(
-        id: Ids.seed('badge:$slug'),
-        slug: slug,
-        name: name,
-        category: c,
-        tier: t,
-        cityId: city == null ? null : SeedIds.city(city),
-        description: desc,
-        isHidden: hidden,
-        availableFrom: from,
-        availableTo: to,
-      );
-      _badges[slug] = b;
-      db.badges.put(b);
-      return b;
-    }
-
-    final year = _today.year;
-    badge(
-      'monsoon-starter',
-      'Monsoon Starter',
-      BadgeCategory.monsoon,
-      BadgeTier.bronze,
-      'Do any experience during the monsoon (June to September).',
-      from: fromIst(year, 6, 1),
-      to: fromIst(year, 9, 30, 23, 59),
-    );
-    badge('rain-chaser', 'Rain Chaser', BadgeCategory.monsoon, BadgeTier.silver, 'Do 3 monsoon-tagged experiences.');
-    badge(
-      'mumbai-monsoon-trail',
-      'Mumbai Monsoon Trail',
-      BadgeCategory.monsoon,
-      BadgeTier.gold,
-      'Complete all four Mumbai Monsoon Trail experiences.',
-      city: 'mumbai',
-    );
-    badge('first-bite', 'First Bite', BadgeCategory.food, BadgeTier.bronze, 'Complete your first food experience.');
-    badge('street-food-scholar', 'Street Food Scholar', BadgeCategory.food, BadgeTier.silver, 'Complete 3 food experiences.');
-    badge('spice-route', 'Spice Route', BadgeCategory.food, BadgeTier.gold, 'Complete food experiences in 3 different cities.');
-    badge('story-seeker', 'Story Seeker', BadgeCategory.heritage, BadgeTier.bronze, 'Complete your first heritage walk.');
-    badge('susegad-goa', 'Susegad Goa', BadgeCategory.heritage, BadgeTier.silver, 'Complete the Susegad Goa quest.', city: 'goa');
-    badge('old-bombay', 'Old Bombay', BadgeCategory.heritage, BadgeTier.gold, 'Complete the Old Bombay quest.', city: 'mumbai');
-    badge('first-summit', 'First Summit', BadgeCategory.trek, BadgeTier.bronze, 'Complete your first trek.');
-    badge('sahyadri-forts', 'Sahyadri Forts', BadgeCategory.trek, BadgeTier.silver, 'Climb 2 of Pune’s forts.', city: 'pune');
-    badge('peak-bagger', 'Peak Bagger', BadgeCategory.trek, BadgeTier.gold, 'Complete 5 treks.');
-    badge('plus-one', 'Plus One', BadgeCategory.social, BadgeTier.bronze, 'Book an experience with a friend.');
-    badge('squad-goals', 'Squad Goals', BadgeCategory.social, BadgeTier.silver, 'Complete 3 experiences with your squad.');
-    badge('night-owl', 'Night Owl', BadgeCategory.social, BadgeTier.gold, 'A secret badge. Keep exploring after dark…', hidden: true);
-
-    Quest quest(
-      String key,
-      String name,
-      String city,
-      String desc,
-      QuestRule rule,
-      List<String> slugs,
-      String badgeSlug, {
-      int? required,
-      String? rewardPromo,
-      int xp = 200,
-    }) {
-      final q = Quest(
-        id: SeedIds.quest(key),
-        name: name,
-        cityId: SeedIds.city(city),
-        description: desc,
-        rule: rule,
-        requiredCount: required ?? slugs.length,
-        badgeId: _badges[badgeSlug]!.id,
-        rewardPromoId: rewardPromo == null ? null : SeedIds.promo(rewardPromo),
-        xpReward: xp,
-        startsAt: now.subtract(const Duration(days: 150)),
-        endsAt: at(60, 23, 59),
-      );
-      db.quests.put(q);
-      for (int i = 0; i < slugs.length; i++) {
-        db.questItems.put(QuestItem(questId: q.id, experienceId: SeedIds.experience(slugs[i]), sortOrder: i));
-      }
-      return q;
-    }
-
-    quest(
-      'monsoon-trail',
-      'Mumbai Monsoon Trail',
-      'mumbai',
-      'Four experiences that show Mumbai at its wettest and wildest. Finish all four for the gold Monsoon badge and 20% off your next trip.',
-      QuestRule.all,
-      <String>['koli-village-sunrise-walk', 'kalavantin-sunrise-trek', 'waterfall-rappel-karjat', 'monsoon-food-crawl-mohammed-ali-road'],
-      'mumbai-monsoon-trail',
-      rewardPromo: 'MONSOON20',
-      xp: 300,
-    );
-    quest(
-      'old-bombay',
-      'Old Bombay',
-      'mumbai',
-      'Art Deco facades, wadi lanes and the makers of Dharavi: the city before it became Mumbai.',
-      QuestRule.all,
-      <String>['art-deco-kala-ghoda-walk', 'girgaon-wadis-heritage-walk', 'dharavi-makers-tour'],
-      'old-bombay',
-    );
-    quest(
-      'sahyadri-forts',
-      'Sahyadri Forts',
-      'pune',
-      'Any two of Pune’s fort experiences.',
-      QuestRule.anyN,
-      <String>['sinhagad-night-trek', 'peshwa-heritage-walk-shaniwar-wada', 'rajmachi-firefly-camping'],
-      'sahyadri-forts',
-      required: 2,
-    );
-    quest(
-      'susegad-goa',
-      'Susegad Goa',
-      'goa',
-      'Slow down: walk Fontainhas, cycle Divar and paddle Chorao’s mangroves.',
-      QuestRule.all,
-      <String>['fontainhas-latin-quarter-walk', 'divar-island-cycling', 'chorao-mangrove-kayaking'],
-      'susegad-goa',
-      xp: 250,
-    );
-    db.promoCodes.update(SeedIds.promo('MONSOON20'), (p) => p.copyWith(questId: SeedIds.quest('monsoon-trail')));
-
-    // Trivia, story cards, phrases.
     for (final e in triviaSeeds.entries) {
       for (int i = 0; i < e.value.length; i++) {
         final t = e.value[i];
@@ -1076,43 +1026,6 @@ class SeedBuilder {
         );
       }
     }
-    for (final e in storySeeds.entries) {
-      db.storyCards.put(
-        StoryCard(
-          id: Ids.seed('story:${e.key}'),
-          experienceId: SeedIds.experience(e.key),
-          title: e.value.title,
-          body: e.value.body,
-          imageUrl: 'assets/images/experiences/${e.key}-2.jpg',
-        ),
-      );
-      db.phrases.put(
-        Phrase(
-          id: Ids.seed('phrase:${e.key}'),
-          experienceId: SeedIds.experience(e.key),
-          phrase: e.value.phrase,
-          language: e.value.language,
-          meaning: e.value.meaning,
-        ),
-      );
-    }
-    final weekStart = _today.subtract(Duration(days: _today.weekday - 1));
-    db.guessGames.put(
-      GuessGame(
-        id: Ids.seed('guess:${weekStart.toIso8601String()}'),
-        cityId: SeedIds.mumbai,
-        imageUrl: 'assets/images/experiences/girgaon-wadis-heritage-walk-3.jpg',
-        answer: 'Banganga Tank',
-        acceptedAnswers: const <String>['banganga', 'banganga tank', 'banganga talao', 'walkeshwar tank'],
-        clues: const <String>[
-          'It’s a water tank older than most of the city around it.',
-          'Legend says Lord Ram shot an arrow here to bring up water.',
-          'It sits in Walkeshwar, near Malabar Hill.',
-          'Its name means “the Ganga brought by an arrow”.',
-        ],
-        weekStart: weekStart,
-      ),
-    );
   }
 
   (List<String>, int) _shuffleOptions(List<String> options, int correct, String seed) {
@@ -1496,7 +1409,7 @@ class SeedBuilder {
         userId: rohanId,
         amountPaise: 20000,
         reason: CreditReason.prize,
-        note: 'Guess the place winner',
+        note: 'Monsoon photo contest',
         expiresAt: now.add(const Duration(days: 60)),
         createdAt: now.subtract(const Duration(days: 30)),
       ),
@@ -1520,57 +1433,21 @@ class SeedBuilder {
     var streak = const StreakState(currentMonths: 0, bestMonths: 0, lastMonth: null, freezesLeft: 1);
     DateTime startOf(Booking b) => db.slots.require(b.slotId).startsAt;
     final sorted = _rohanCompleted.toList()..sort((a, b) => startOf(a.$1).compareTo(startOf(b.$1)));
-    final questProgress = <String, List<String>>{};
-    final questDefs = db.quests.all;
     for (final (b, slug) in sorted) {
       final slot = db.slots.require(b.slotId);
       final when = slot.startsAt.add(const Duration(minutes: 5));
       xpEvent(XpSource.checkIn, 100, b.id, when, 'checkin:$slug');
       streak = StreakRules.onCheckIn(streak, when);
-      final e = _exp[slug]!;
-      if (e.neighbourhoodId != null && !db.userNeighbourhoods.contains('$rohanId|${e.neighbourhoodId}')) {
-        db.userNeighbourhoods.put(UserNeighbourhood(userId: rohanId, neighbourhoodId: e.neighbourhoodId!, firstVisitedAt: when));
-      }
-      if (storySeeds.containsKey(slug)) {
-        db.userStoryCards.put(UserStoryCard(userId: rohanId, storyCardId: Ids.seed('story:$slug'), unlockedAt: when));
-      }
-      for (final q in questDefs) {
-        final items = db.questItems.where((i) => i.questId == q.id).map((i) => i.experienceId).toList();
-        final done = questProgress[q.id] ?? <String>[];
-        final res = QuestProgress.onCheckIn(
-          experienceId: e.id,
-          questExperienceIds: items,
-          completedIds: done,
-          rule: q.rule,
-          requiredCount: q.requiredCount,
-          alreadyCompleted: false,
-        );
-        if (res.advanced) {
-          questProgress[q.id] = res.completedIds;
-          db.userQuestProgress.put(
-            UserQuestProgress(userId: rohanId, questId: q.id, completedExperienceIds: res.completedIds, completedAt: res.justCompleted ? when : null),
-          );
-          if (res.justCompleted) {
-            xpEvent(XpSource.quest, q.xpReward, q.id, when, 'quest:${q.id}');
-            db.userBadges.put(UserBadge(userId: rohanId, badgeId: q.badgeId, earnedAt: when, seenCelebration: true));
-          }
-        }
-      }
       // Reviews for all but the most recent (kayaking).
       if (slug != 'kayaking-powai-lake') {
         xpEvent(XpSource.review, 30, b.id, when.add(const Duration(hours: 20)), 'review:$slug');
       }
     }
-    // First-of-category badges.
-    DateTime firstOf(String cat) => sorted.firstWhere((x) => _exp[x.$2]!.categoryId == cat).$1.createdAt.add(const Duration(days: 5));
-    db.userBadges.putAll(<UserBadge>[
-      UserBadge(userId: rohanId, badgeId: _badges['story-seeker']!.id, earnedAt: firstOf('walks'), seenCelebration: true),
-      UserBadge(userId: rohanId, badgeId: _badges['first-bite']!.id, earnedAt: firstOf('food'), seenCelebration: true),
-      UserBadge(userId: rohanId, badgeId: _badges['first-summit']!.id, earnedAt: firstOf('treks'), seenCelebration: true),
-    ]);
     xpEvent(XpSource.trivia, 30, null, now.subtract(const Duration(days: 23)), 'trivia:1');
     xpEvent(XpSource.trivia, 30, null, now.subtract(const Duration(days: 40)), 'trivia:2');
-    xpEvent(XpSource.guessPlace, 50, null, now.subtract(const Duration(days: 30)), 'guess:1');
+    // Gold in Colaba and Dongri.
+    xpEvent(XpSource.quest, XpRules.areaGold, null, now.subtract(const Duration(days: 75)), 'gold:colaba');
+    xpEvent(XpSource.quest, XpRules.areaGold, null, now.subtract(const Duration(days: 110)), 'gold:dongri');
     xpEvent(XpSource.referral, 100, null, now.subtract(const Duration(days: 80)), 'referral:aditi');
 
     db.streaks.put(
@@ -1871,14 +1748,7 @@ class SeedBuilder {
       ),
       (NotificationType.friend, 'Ishaan wants to be friends', 'Ishaan Verma sent you a friend request.', '/social/friends?tab=requests', 300, false),
       (NotificationType.friend, 'Meera wants to be friends', 'Meera Joshi sent you a friend request.', '/social/friends?tab=requests', 60 * 24, false),
-      (
-        NotificationType.quest,
-        'You’re halfway there',
-        'Mumbai Monsoon Trail: 2 of 4 done. Next up: Koli village sunrise walk.',
-        '/quest/${SeedIds.quest('monsoon-trail')}',
-        60 * 24 * 3,
-        true,
-      ),
+      (NotificationType.quest, 'Bronze in Ghatkopar', '4 of 10 done. 2 more to Silver.', '/passport/area/ghatkopar', 60 * 24 * 3, true),
       (
         NotificationType.trip,
         'How was kayaking?',
@@ -1897,14 +1767,7 @@ class SeedBuilder {
         false,
       ),
       (NotificationType.friend, 'Neha went on a walk', 'Neha checked in on the Girgaon wadis walk.', '/friend/neha.iyer', 60 * 24 * 5, true),
-      (
-        NotificationType.quest,
-        'New quest in Goa',
-        'Susegad Goa: walk Fontainhas, cycle Divar, paddle Chorao.',
-        '/quest/${SeedIds.quest('susegad-goa')}',
-        60 * 24 * 6,
-        true,
-      ),
+      (NotificationType.quest, 'Silver in Girgaon', '7 of 10 done. 3 more to gold.', '/passport/area/girgaon', 60 * 24 * 6, true),
       (
         NotificationType.payment,
         'Refund processed',
@@ -1921,7 +1784,7 @@ class SeedBuilder {
         60 * 24 * 23,
         true,
       ),
-      (NotificationType.system, 'Guess the place is live', 'This week’s photo is from South Mumbai. Win ₹50 credit.', '/passport/guess', 60 * 24 * 2, true),
+      (NotificationType.system, 'Your Passport is now a map', 'Pick an area of Mumbai and collect its stamp.', '/passport', 60 * 24 * 2, true),
       (NotificationType.friend, 'Sahil joined Weekend Wanderers', 'Your squad now has 4 members.', '/social/squad', 60 * 24 * 100, true),
       (
         NotificationType.deal,

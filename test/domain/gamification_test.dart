@@ -1,8 +1,6 @@
 import 'package:elsewhrr/data/enums/enums.dart';
 import 'package:elsewhrr/data/models/models.dart';
-import 'package:elsewhrr/domain/gamification/badge_rules.dart';
 import 'package:elsewhrr/domain/gamification/level_rules.dart';
-import 'package:elsewhrr/domain/gamification/quest_progress.dart';
 import 'package:elsewhrr/domain/gamification/streak_rules.dart';
 import 'package:elsewhrr/domain/gamification/xp_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,9 +14,6 @@ void main() {
       expect(XpRules.fixedFor(XpSource.review), 30);
       expect(XpRules.fixedFor(XpSource.referral), 100);
       expect(XpRules.fixedFor(XpSource.greatGuest), 50);
-    });
-    test('guess the place scales with clues used', () {
-      expect(<int>[1, 2, 3, 4, 7].map(XpRules.guessPlace), <int>[50, 40, 30, 20, 20]);
     });
     test('trivia: 10 per correct answer, capped at 30 a day', () {
       expect(XpRules.trivia(correct: false, earnedTodayFromTrivia: 0), 0);
@@ -133,127 +128,5 @@ void main() {
       expect(StreakRules.displayMonths(noFreeze, ist(2025, 12, 1)), 0);
       expect(StreakRules.displayMonths(empty, ist(2025, 12, 1)), 0);
     });
-  });
-
-  group('quests', () {
-    const ids = <String>['a', 'b', 'c', 'd'];
-
-    test('progress only for quest experiences, once each', () {
-      final r1 = QuestProgress.onCheckIn(
-        experienceId: 'x',
-        questExperienceIds: ids,
-        completedIds: const <String>[],
-        rule: QuestRule.all,
-        requiredCount: 4,
-        alreadyCompleted: false,
-      );
-      expect(r1.advanced, isFalse);
-      final r2 = QuestProgress.onCheckIn(
-        experienceId: 'a',
-        questExperienceIds: ids,
-        completedIds: const <String>['a'],
-        rule: QuestRule.all,
-        requiredCount: 4,
-        alreadyCompleted: false,
-      );
-      expect(r2.advanced, isFalse);
-    });
-
-    test('all: the 3rd of 4 advances but does not complete; the 4th completes', () {
-      final r3 = QuestProgress.onCheckIn(
-        experienceId: 'c',
-        questExperienceIds: ids,
-        completedIds: const <String>['a', 'b'],
-        rule: QuestRule.all,
-        requiredCount: 4,
-        alreadyCompleted: false,
-      );
-      expect(r3.advanced, isTrue);
-      expect(r3.completedIds, hasLength(3));
-      expect(r3.justCompleted, isFalse);
-      final r4 = QuestProgress.onCheckIn(
-        experienceId: 'd',
-        questExperienceIds: ids,
-        completedIds: r3.completedIds,
-        rule: QuestRule.all,
-        requiredCount: 4,
-        alreadyCompleted: false,
-      );
-      expect(r4.justCompleted, isTrue);
-    });
-
-    test('any N completes at N', () {
-      final r = QuestProgress.onCheckIn(
-        experienceId: 'b',
-        questExperienceIds: ids,
-        completedIds: const <String>['a'],
-        rule: QuestRule.anyN,
-        requiredCount: 2,
-        alreadyCompleted: false,
-      );
-      expect(r.justCompleted, isTrue);
-      expect(QuestProgress.target(rule: QuestRule.anyN, requiredCount: 2, itemCount: 4), 2);
-      expect(QuestProgress.target(rule: QuestRule.all, requiredCount: 2, itemCount: 4), 4);
-    });
-
-    test('an already-completed quest does not complete twice', () {
-      final r = QuestProgress.onCheckIn(
-        experienceId: 'c',
-        questExperienceIds: ids,
-        completedIds: const <String>['a', 'b'],
-        rule: QuestRule.anyN,
-        requiredCount: 2,
-        alreadyCompleted: true,
-      );
-      expect(r.justCompleted, isFalse);
-    });
-  });
-
-  group('activity badges', () {
-    BadgeFact fact(
-      String category, {
-      String city = 'mumbai',
-      List<String> tags = const <String>[],
-      int hour = 10,
-      bool split = false,
-      int squad = 0,
-      int month = 12,
-    }) => BadgeFact(
-      categoryId: category,
-      cityId: city,
-      tags: tags,
-      startsAtIst: DateTime.utc(2025, month, 6, hour),
-      wasSplit: split,
-      squadMembersOnBooking: squad,
-    );
-
-    test('first experience badges', () {
-      expect(BadgeRules.qualifies(<BadgeFact>[fact('walks')]), <String>{'story-seeker'});
-      expect(BadgeRules.qualifies(<BadgeFact>[fact('food', split: true)]), containsAll(<String>['first-bite', 'plus-one']));
-    });
-
-    test('counted badges with progress', () {
-      final two = <BadgeFact>[fact('food'), fact('food', city: 'pune')];
-      expect(BadgeRules.qualifies(two), isNot(contains('street-food-scholar')));
-      expect(BadgeRules.progress('street-food-scholar', two), closeTo(2 / 3, 1e-9));
-      final three = <BadgeFact>[...two, fact('food', city: 'delhi')];
-      expect(BadgeRules.qualifies(three), containsAll(<String>['street-food-scholar', 'spice-route']));
-      expect(BadgeRules.progress('street-food-scholar', three), 1);
-    });
-
-    test('squad goals: 3 experiences with ≥ 3 squad members', () {
-      final facts = <BadgeFact>[fact('walks', squad: 3), fact('food', squad: 4), fact('treks', squad: 2)];
-      expect(BadgeRules.squadProgress(facts), 2);
-      expect(BadgeRules.qualifies(facts), isNot(contains('squad-goals')));
-      expect(BadgeRules.qualifies(<BadgeFact>[...facts, fact('walks', squad: 3)]), contains('squad-goals'));
-    });
-
-    test('night owl counts evening starts and nightlife', () {
-      final facts = <BadgeFact>[fact('walks', hour: 19), fact('nightlife'), fact('food', hour: 21)];
-      expect(BadgeRules.qualifies(facts), contains('night-owl'));
-      expect(BadgeRules.progress('night-owl', facts.take(1).toList()), closeTo(1 / 3, 1e-9));
-    });
-
-    test('unknown slugs have no progress', () => expect(BadgeRules.progress('nope', <BadgeFact>[fact('walks')]), 0));
   });
 }

@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_harness.dart';
 import 'account_social_test.dart' show accountLocations;
 import 'customer_screens_test.dart' show customerLocations;
-import 'gamification_test.dart' show passportLocations;
 import 'host_admin_test.dart' show adminLocations, hostLocations;
+import 'passport/passport_screens_test.dart' show passportLocations;
 
 /// No button may sit under a notch or camera hole, or end a page behind the
 /// phone's own navigation bar.

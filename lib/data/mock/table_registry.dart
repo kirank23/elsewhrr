@@ -12,6 +12,7 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<Device>(Device.table, Device.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<EmergencyContact>(EmergencyContact.table, EmergencyContact.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<City>(City.table, City.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<Area>(Area.table, Area.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Neighbourhood>(Neighbourhood.table, Neighbourhood.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<HostApplication>(HostApplication.table, HostApplication.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Host>(Host.table, Host.fromJson, (r) => r.toJson(), (r) => r.pk),
@@ -45,23 +46,17 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<ReviewVote>(ReviewVote.table, ReviewVote.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Level>(Level.table, Level.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<LevelPerk>(LevelPerk.table, LevelPerk.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<AppBadge>(AppBadge.table, AppBadge.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<Quest>(Quest.table, Quest.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<QuestItem>(QuestItem.table, QuestItem.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<UserQuestProgress>(UserQuestProgress.table, UserQuestProgress.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<UserBadge>(UserBadge.table, UserBadge.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<AreaQuestRow>(AreaQuestRow.table, AreaQuestRow.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<QuestCompletion>(QuestCompletion.table, QuestCompletion.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<UserAreaStamp>(UserAreaStamp.table, UserAreaStamp.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<PassportReminder>(PassportReminder.table, PassportReminder.fromJson, (r) => r.toJson(), (r) => r.pk),
+  TableSpec<CityVote>(CityVote.table, CityVote.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<XpEvent>(XpEvent.table, XpEvent.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Streak>(Streak.table, Streak.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<UserNeighbourhood>(UserNeighbourhood.table, UserNeighbourhood.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Squad>(Squad.table, Squad.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<SquadMember>(SquadMember.table, SquadMember.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<TriviaQuestion>(TriviaQuestion.table, TriviaQuestion.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<TriviaAttempt>(TriviaAttempt.table, TriviaAttempt.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<GuessGame>(GuessGame.table, GuessGame.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<GuessAttempt>(GuessAttempt.table, GuessAttempt.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<StoryCard>(StoryCard.table, StoryCard.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<UserStoryCard>(UserStoryCard.table, UserStoryCard.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<Phrase>(Phrase.table, Phrase.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<GreatGuestAward>(GreatGuestAward.table, GreatGuestAward.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<StarHostProgress>(StarHostProgress.table, StarHostProgress.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Referral>(Referral.table, Referral.fromJson, (r) => r.toJson(), (r) => r.pk),
@@ -97,6 +92,7 @@ abstract final class Tables {
   static const String devices = 'devices';
   static const String emergencyContacts = 'emergency_contacts';
   static const String cities = 'cities';
+  static const String areas = 'areas';
   static const String neighbourhoods = 'neighbourhoods';
   static const String hostApplications = 'host_applications';
   static const String hosts = 'hosts';
@@ -130,23 +126,17 @@ abstract final class Tables {
   static const String reviewVotes = 'review_votes';
   static const String levels = 'levels';
   static const String levelPerks = 'level_perks';
-  static const String badges = 'badges';
-  static const String quests = 'quests';
-  static const String questItems = 'quest_items';
-  static const String userQuestProgress = 'user_quest_progress';
-  static const String userBadges = 'user_badges';
+  static const String areaQuests = 'area_quests';
+  static const String userAreaQuestCompletions = 'user_area_quest_completions';
+  static const String userAreaStamps = 'user_area_stamps';
+  static const String passportReminders = 'passport_reminders';
+  static const String cityVotes = 'city_votes';
   static const String xpEvents = 'xp_events';
   static const String streaks = 'streaks';
-  static const String userNeighbourhoods = 'user_neighbourhoods';
   static const String squads = 'squads';
   static const String squadMembers = 'squad_members';
   static const String triviaQuestions = 'trivia_questions';
   static const String triviaAttempts = 'trivia_attempts';
-  static const String guessGames = 'guess_games';
-  static const String guessAttempts = 'guess_attempts';
-  static const String storyCards = 'story_cards';
-  static const String userStoryCards = 'user_story_cards';
-  static const String phrases = 'phrases';
   static const String greatGuestAwards = 'great_guest_awards';
   static const String starHostProgress = 'star_host_progress';
   static const String referrals = 'referrals';
@@ -182,6 +172,7 @@ extension MockTables on MockDatabase {
   MockTable<Device> get devices => table<Device>(Tables.devices);
   MockTable<EmergencyContact> get emergencyContacts => table<EmergencyContact>(Tables.emergencyContacts);
   MockTable<City> get cities => table<City>(Tables.cities);
+  MockTable<Area> get areas => table<Area>(Tables.areas);
   MockTable<Neighbourhood> get neighbourhoods => table<Neighbourhood>(Tables.neighbourhoods);
   MockTable<HostApplication> get hostApplications => table<HostApplication>(Tables.hostApplications);
   MockTable<Host> get hosts => table<Host>(Tables.hosts);
@@ -215,23 +206,17 @@ extension MockTables on MockDatabase {
   MockTable<ReviewVote> get reviewVotes => table<ReviewVote>(Tables.reviewVotes);
   MockTable<Level> get levels => table<Level>(Tables.levels);
   MockTable<LevelPerk> get levelPerks => table<LevelPerk>(Tables.levelPerks);
-  MockTable<AppBadge> get badges => table<AppBadge>(Tables.badges);
-  MockTable<Quest> get quests => table<Quest>(Tables.quests);
-  MockTable<QuestItem> get questItems => table<QuestItem>(Tables.questItems);
-  MockTable<UserQuestProgress> get userQuestProgress => table<UserQuestProgress>(Tables.userQuestProgress);
-  MockTable<UserBadge> get userBadges => table<UserBadge>(Tables.userBadges);
+  MockTable<AreaQuestRow> get areaQuests => table<AreaQuestRow>(Tables.areaQuests);
+  MockTable<QuestCompletion> get userAreaQuestCompletions => table<QuestCompletion>(Tables.userAreaQuestCompletions);
+  MockTable<UserAreaStamp> get userAreaStamps => table<UserAreaStamp>(Tables.userAreaStamps);
+  MockTable<PassportReminder> get passportReminders => table<PassportReminder>(Tables.passportReminders);
+  MockTable<CityVote> get cityVotes => table<CityVote>(Tables.cityVotes);
   MockTable<XpEvent> get xpEvents => table<XpEvent>(Tables.xpEvents);
   MockTable<Streak> get streaks => table<Streak>(Tables.streaks);
-  MockTable<UserNeighbourhood> get userNeighbourhoods => table<UserNeighbourhood>(Tables.userNeighbourhoods);
   MockTable<Squad> get squads => table<Squad>(Tables.squads);
   MockTable<SquadMember> get squadMembers => table<SquadMember>(Tables.squadMembers);
   MockTable<TriviaQuestion> get triviaQuestions => table<TriviaQuestion>(Tables.triviaQuestions);
   MockTable<TriviaAttempt> get triviaAttempts => table<TriviaAttempt>(Tables.triviaAttempts);
-  MockTable<GuessGame> get guessGames => table<GuessGame>(Tables.guessGames);
-  MockTable<GuessAttempt> get guessAttempts => table<GuessAttempt>(Tables.guessAttempts);
-  MockTable<StoryCard> get storyCards => table<StoryCard>(Tables.storyCards);
-  MockTable<UserStoryCard> get userStoryCards => table<UserStoryCard>(Tables.userStoryCards);
-  MockTable<Phrase> get phrases => table<Phrase>(Tables.phrases);
   MockTable<GreatGuestAward> get greatGuestAwards => table<GreatGuestAward>(Tables.greatGuestAwards);
   MockTable<StarHostProgress> get starHostProgress => table<StarHostProgress>(Tables.starHostProgress);
   MockTable<Referral> get referrals => table<Referral>(Tables.referrals);

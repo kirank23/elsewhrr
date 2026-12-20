@@ -45,8 +45,18 @@ abstract final class AppColors {
   static const Color mapLand = Color(0xFFEFF3F8);
   static const Color mapWater = Color(0xFFD7E8F8);
   static const Color mapExplored = Color(0xFF8CCBA8);
+  static const Color mapWave = Color(0xFFBFD9F1);
+  static const Color mapWaterText = Color(0xFF5B83AB);
+  static const Color mapSoon = Color(0xFFE9EDF3);
+  static const Color mapHatch = Color(0xFFCDD5E0);
 
-  // Badge tiers.
+  // Passport quests.
+  static const Color mint = Color(0xFF9BE0B0);
+  static const Color mintLight = Color(0xFFEFFBF3);
+  static const Color lilac = Color(0xFFC9B8FF);
+  static const Color bronzeLight = Color(0xFFF3C9A6);
+
+  // Stamp tiers.
   static const Color bronze = Color(0xFFC98B4E);
   static const Color silver = Color(0xFFB8C2CC);
   static const Color gold = Color(0xFFF2B632);
@@ -103,12 +113,14 @@ abstract final class AppRadii {
   static const double md = 16;
   static const double card = 24;
   static const double group = 22;
+  static const double panel = 20;
   static const double sticker = 10;
   static const double sheet = 28;
   static const double pill = 999;
 
   static const BorderRadius cardR = BorderRadius.all(Radius.circular(card));
   static const BorderRadius groupR = BorderRadius.all(Radius.circular(group));
+  static const BorderRadius panelR = BorderRadius.all(Radius.circular(panel));
   static const BorderRadius stickerR = BorderRadius.all(Radius.circular(sticker));
   static const BorderRadius pillR = BorderRadius.all(Radius.circular(pill));
   static const BorderRadius smR = BorderRadius.all(Radius.circular(sm));
@@ -141,6 +153,7 @@ abstract final class AppDurations {
   static const Duration shimmer = Duration(milliseconds: 1200);
   static const Duration minSkeleton = Duration(milliseconds: 300);
   static const Duration toast = Duration(seconds: 3);
+  static const Duration camera = Duration(milliseconds: 450);
   static const Duration progress = Duration(milliseconds: 600);
   static const Curve enter = Curves.easeOutCubic;
   static const Curve exit = Curves.easeInCubic;
@@ -194,6 +207,9 @@ abstract final class AppTilt {
 /// Layout breakpoints (logical px).
 abstract final class Breakpoints {
   static const double compact = 600;
+
+  /// From here the Passport puts its sheet beside the map.
+  static const double sidePanel = 700;
   static const double expanded = 840;
 
   static bool isCompact(double width) => width < compact;

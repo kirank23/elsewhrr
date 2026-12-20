@@ -20,7 +20,6 @@ class FriendProfileVm {
   const FriendProfileVm({
     required this.person,
     required this.levelName,
-    required this.badges,
     required this.recentTrips,
     required this.tripsVisible,
     required this.sharedTrips,
@@ -29,7 +28,6 @@ class FriendProfileVm {
 
   final PersonVm person;
   final String levelName;
-  final List<AppBadge> badges;
   final List<Experience> recentTrips;
   final bool tripsVisible;
   final int sharedTrips;

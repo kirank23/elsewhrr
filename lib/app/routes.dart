@@ -49,8 +49,8 @@ abstract final class Routes {
   static const String searchPath = '/search';
 
   /// A whole row from Home. [rail] is a `DiscoverRail` name.
-  static String seeAll(String rail, {String? questId}) =>
-      Uri(path: '/see-all/$rail', queryParameters: questId == null ? null : <String, String>{'quest': questId}).toString();
+  static String seeAll(String rail, {String? area}) =>
+      Uri(path: '/see-all/$rail', queryParameters: area == null ? null : <String, String>{'area': area}).toString();
   static String experience(String slug) => '/experience/$slug';
   static String pickDate(String slug, {String? slotId}) =>
       slotId == null ? '/experience/$slug/dates' : Uri(path: '/experience/$slug/dates', queryParameters: <String, String>{'slot': slotId}).toString();
@@ -72,12 +72,13 @@ abstract final class Routes {
   static String pay(String token) => '/pay/$token';
 
   // Passport and games
-  static String quest(String id) => '/quest/$id';
-  static String celebration(String badgeId) => '/celebration/$badgeId';
+
+  /// The map with an area chosen.
+  static String passportAt(String area) => '/passport?area=$area';
+  static String area(String area) => '/passport/area/$area';
+  static String goldStamp(String area) => '/passport/gold/$area';
+  static const String stamps = '/passport/stamps';
   static const String levels = '/passport/levels';
-  static const String neighbourhoodMap = '/passport/map';
-  static const String guessThePlace = '/passport/guess';
-  static const String storyCards = '/passport/stories';
 
   // Profile, account, money
   static const String profile = '/profile';
@@ -176,7 +177,7 @@ abstract final class Routes {
       path == help ||
       path.startsWith('/see-all/') ||
       path.startsWith('/experience/') ||
-      path.startsWith('/quest/') ||
+      path.startsWith('/passport/area/') ||
       path.startsWith('/help/article/');
 
   /// Routes reachable without signing in.

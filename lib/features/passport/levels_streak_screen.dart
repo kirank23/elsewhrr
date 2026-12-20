@@ -24,7 +24,7 @@ class LevelsStreakScreen extends ConsumerWidget {
     XpSource.review => 'Wrote a review',
     XpSource.trivia => 'Trip trivia',
     XpSource.guessPlace => 'Guess the place',
-    XpSource.quest => 'Completed a quest',
+    XpSource.quest => 'Turned an area gold',
     XpSource.referral => 'Friend joined and went on a trip',
     XpSource.greatGuest => 'Great Guest award',
     XpSource.streak => 'Streak bonus',
@@ -120,7 +120,7 @@ class LevelsStreakScreen extends ConsumerWidget {
                         ),
                       const SizedBox(height: AppSpacing.lg),
                       const Text(
-                        'XP only comes from things you actually do: check-ins (+100), reviews (+30), trivia (+10 a correct answer, up to 30 a day), Guess the place and quests.',
+                        'XP only comes from things you actually do: check-ins (+100), reviews (+30), trivia (+10 a correct answer, up to 30 a day) and gold area stamps.',
                         style: AppText.caption,
                         textAlign: TextAlign.center,
                       ),

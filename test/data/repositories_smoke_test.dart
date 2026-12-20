@@ -53,7 +53,7 @@ void main() {
     final feed = await ok(exp.homeFeed(city.id));
     expect(feed.weekend, isNotEmpty);
     expect(feed.picked, isNotEmpty);
-    expect(feed.activeQuest?.quest.name, 'Mumbai Monsoon Trail');
+    expect(feed.areaNudge, isNotNull);
     expect(await ok(exp.search(ExperienceQuery(cityId: city.id, text: 'koli'))), isNotEmpty);
     for (final s in ExperienceSort.values) {
       await ok(exp.search(ExperienceQuery(cityId: city.id, sort: s, dealsOnly: true)));
@@ -113,16 +113,11 @@ void main() {
 
     final g = MockGamificationRepository(b, f);
     final passport = await first(g.watchPassport());
-    expect(passport!.badges.where((x) => x.earned).length, 4);
-    expect(passport.streakMonths, 5);
+    expect(passport!.streakMonths, 5);
     await first(g.watchLevels());
-    await ok(g.neighbourhoodMap(city.id));
     await ok(g.trivia(completed.booking.code)).then((_) {}, onError: (_) {});
-    await ok(g.guessGame());
-    expect(await first(g.watchStoryCards()), isNotEmpty);
     final squad = await ok(g.squad());
-    expect(squad.questDone, 2);
-    await first(g.watchPendingCelebrations());
+    expect(squad.tripsDone, 2);
 
     final social = MockSocialRepository(b, f);
     expect((await first(social.watchFriends())).length, 3);
@@ -219,7 +214,7 @@ void main() {
     expect(await first(MockWishlistRepository(b, f).watchCards()), isEmpty);
     expect((await first(MockCreditRepository(b, f).watchSummary())).balancePaise, 0);
     final passport = await first(MockGamificationRepository(b, f).watchPassport());
-    expect(passport!.badges.where((x) => x.earned), isEmpty);
+    expect(passport!.streakMonths, 0);
     final squad = await MockGamificationRepository(b, f).squad();
     expect(squad, isA<Err<Object?>>());
     expect(await first(MockSocialRepository(b, f).watchFriends()), isEmpty);

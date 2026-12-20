@@ -26,7 +26,7 @@ abstract class PromoCode with _$PromoCode {
     @Default(false) bool stacksWithDeals,
     String? cityId,
     String? categoryId,
-    String? questId,
+    @Default(false) bool requiresEntitlement,
     @Default(1) int perUserLimit,
     int? totalLimit,
     @Default(0) int usedCount,

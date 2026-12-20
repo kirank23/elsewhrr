@@ -197,8 +197,8 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                                             Text(
                                               <String>[
                                                 if (gameOn(ref, LaterGame.xpLevels)) '+${_last!.xpAwarded} XP for them',
-                                                if (_last!.questName != null) '${_last!.questName} ${_last!.questProgress ?? ''}'.trim(),
-                                                if (_last!.badgeEarnedId != null && gameOn(ref, LaterGame.badges)) 'New badge!',
+                                                if (_last!.areaName != null) '${_last!.areaName} ${_last!.areaProgress ?? ''}'.trim(),
+                                                if (_last!.stamp != null) '${_last!.stamp} stamp!',
                                               ].join(' · '),
                                               style: AppText.caption,
                                             ),

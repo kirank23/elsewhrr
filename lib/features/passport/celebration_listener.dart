@@ -1,13 +1,20 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/result.dart';
 import '../../data/providers.dart';
-import '../common/gamification_providers.dart';
+import '../../widgets/widgets.dart';
+import 'domain/area_progress.dart';
+import 'passport_providers.dart';
+import 'ui/tier_up.dart';
 
-/// Opens the badge celebration when a new badge lands (for example right
-/// after a host checks the customer in), once per badge, in customer mode.
+/// Opens the gold screen when an area turns gold, also when a host's check-in
+/// did it, once per area and only in customer mode. Says the rest in a toast.
 class CelebrationListener extends ConsumerStatefulWidget {
   const CelebrationListener({super.key, required this.router, required this.child});
 
@@ -35,30 +42,53 @@ class _CelebrationListenerState extends ConsumerState<CelebrationListener> {
     super.dispose();
   }
 
-  void _onRoute() {
-    final v = ref.read(pendingCelebrationsProvider).value;
-    if (v != null && v.isNotEmpty) _maybeOpen(v);
+  void _onRoute() => _maybeOpen(ref.read(stampsProvider).value);
+
+  void _maybeOpen(List<AreaStamp>? stamps) {
+    final session = ref.read(sessionProvider).value;
+    if (stamps == null || session == null || session.hostMode || session.needsProfileSetup) return;
+    final path = widget.router.routerDelegate.currentConfiguration.uri.path;
+    if (path.startsWith('/passport/gold') || _blocked.contains(path)) return;
+    for (final s in stamps) {
+      if (s.seen || !_opened.add('${session.userId}|${s.areaId}')) continue;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.router.push(Routes.goldStamp(s.areaId));
+      });
+      return;
+    }
   }
 
-  void _maybeOpen(List<CelebrationVm> pending) {
-    final session = ref.read(sessionProvider).value;
-    if (session == null || session.hostMode || session.needsProfileSetup || pending.isEmpty) return;
-    final next = pending.firstWhere((c) => !_opened.contains(c.badge.id), orElse: () => pending.first);
-    if (_opened.contains(next.badge.id)) return;
-    final path = widget.router.routerDelegate.currentConfiguration.uri.path;
-    if (path.startsWith('/celebration') || _blocked.contains(path)) return;
-    _opened.add(next.badge.id);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.router.push(Routes.celebration(next.badge.id));
-    });
+  Future<void> _say(CheckInNote note) async {
+    void toast(String text, ToastKind kind) {
+      final context = widget.router.routerDelegate.navigatorKey.currentContext;
+      if (context != null && context.mounted) Toast.show(context, text, kind: kind);
+    }
+
+    if (note.error case final e?) return toast(e, ToastKind.error);
+    final r = note.result!;
+    if (!r.ok) return toast('“${note.quest.title}” couldn’t be checked in. Try again at the spot.', ToastKind.error);
+    var message = 'Quest done';
+    try {
+      // Read here, because the page that checked in may not have loaded it.
+      final area = await ref.read(passportRepositoryProvider).area(note.quest.areaId);
+      final text = checkInMessage(note.quest, r, area.name, area.progress.rules);
+      if (text == null) return;
+      message = text;
+    } on AppFailure {
+      // It still counted; only the numbers are missing.
+    }
+    if (!mounted) return;
+    unawaited(HapticFeedback.lightImpact());
+    toast(message, ToastKind.success);
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<AsyncValue<List<CelebrationVm>>>(pendingCelebrationsProvider, (_, next) {
-      final v = next.value;
-      if (v != null) _maybeOpen(v);
-    });
+    ref
+      ..listen(stampsProvider, (_, next) => _maybeOpen(next.value))
+      ..listen(checkInNewsProvider, (_, next) {
+        if (next != null) unawaited(_say(next));
+      });
     return widget.child;
   }
 }

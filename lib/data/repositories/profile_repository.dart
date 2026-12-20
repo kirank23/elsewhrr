@@ -7,7 +7,7 @@ class MeVm {
     required this.profile,
     required this.level,
     required this.nextLevel,
-    required this.badgeCount,
+    required this.goldCount,
     required this.tripsCompleted,
     required this.cityName,
     this.streakMonths = 0,
@@ -16,7 +16,9 @@ class MeVm {
   final Profile profile;
   final Level level;
   final Level? nextLevel;
-  final int badgeCount;
+
+  /// Gold area stamps.
+  final int goldCount;
   final int tripsCompleted;
   final String cityName;
   final int streakMonths;

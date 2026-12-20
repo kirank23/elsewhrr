@@ -53,18 +53,16 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<true/>
@@ -84,7 +82,9 @@
 	<key>NSContactsUsageDescription</key>
 	<string>The calendar can suggest people and places when you save an event.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Hosts use the camera to scan guests' check-in QR codes.</string>
+	<string>Take a photo at a Passport quest, or scan guests' check-in QR codes if you host.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Used once when you check in at a Passport quest, to confirm you're at the spot. It isn't stored.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile photo or attach a picture to a review or support chat.</string>
 </dict>

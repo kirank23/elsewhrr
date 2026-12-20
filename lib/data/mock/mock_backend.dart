@@ -13,7 +13,6 @@ import '../enums/enums.dart';
 import '../models/models.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/demo_repository.dart';
-import '../repositories/experience_repository.dart';
 import 'fault_injector.dart';
 import 'mock_database.dart';
 import 'mock_store.dart';
@@ -248,11 +247,24 @@ class MockBackend {
     return db.wishlists.where((w) => w.userId == me).map((w) => w.experienceId).toSet();
   }
 
-  String? questNameFor(String experienceId) {
-    final items = db.questItems.where((q) => q.experienceId == experienceId);
-    for (final i in items) {
-      final q = db.quests.get(i.questId);
-      if (q != null && q.isActive && q.endsAt.isAfter(now)) return q.name;
+  /// A code given to one person works only for them.
+  bool canUsePromo(PromoCode p, String userId) =>
+      !p.requiresEntitlement || db.userAreaStamps.where((s) => s.userId == userId && s.rewardPromoId == p.id).isNotEmpty;
+
+  /// Open on the map: switched on, with enough quests that can be done all
+  /// year.
+  bool areaIsOpen(Area a) {
+    if (a.status != AreaState.live) return false;
+    final rules = db.appConfig.require('passport_rules').value as Map;
+    final yearRound = db.areaQuests.where((q) => q.areaId == a.id && q.isLive && q.kind != AreaQuestKind.seasonal).length;
+    return yearRound >= (rules['min_non_seasonal_to_go_live'] as int);
+  }
+
+  /// The Passport area a listing counts toward, if it's one of its quests.
+  Area? areaFor(String experienceId) {
+    for (final q in db.areaQuests.where((q) => q.isLive && q.experienceId == experienceId)) {
+      final a = db.areas.require(q.areaId);
+      if (areaIsOpen(a)) return a;
     }
     return null;
   }
@@ -268,7 +280,7 @@ class MockBackend {
       hostName: host.displayName,
       coverImage: coverImage(e.id),
       nextSlot: slot ?? nextOpenSlot(e.id),
-      questName: questNameFor(e.id),
+      areaName: areaFor(e.id)?.shortName,
       isWishlisted: (wishlist ?? wishlistIds()).contains(e.id),
       isNew: RankingRules.isNew(e.createdAt, now),
     );
@@ -316,7 +328,6 @@ class MockBackend {
     final e = visibleExperience(raw) ?? raw;
     final host = db.hosts.require(e.hostId);
     final reviews = db.reviews.where((r) => r.experienceId == e.id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final questIds = db.questItems.where((q) => q.experienceId == e.id).map((q) => q.questId).toSet();
     return ExperienceDetailVm(
       experience: e,
       category: db.categories.require(e.categoryId),
@@ -328,7 +339,7 @@ class MockBackend {
       reviewsPreview: reviews.take(3).map(reviewVm).toList(),
       ratingDistribution: ratingDistribution(e.id),
       neighbourhoodName: e.neighbourhoodId == null ? null : db.neighbourhoods.get(e.neighbourhoodId!)?.name,
-      quests: <Quest>[for (final id in questIds) ?db.quests.get(id)],
+      area: areaFor(e.id),
       isWishlisted: wishlistIds().contains(e.id),
     );
   }
@@ -368,25 +379,6 @@ class MockBackend {
 
   /// Completed bookings with the user checked in.
   List<Booking> completedBookingsOf(String userId) => db.bookings.where((b) => b.userId == userId && b.status == BookingStatus.completed);
-
-  QuestProgressVm questVm(Quest q, String? userId) {
-    final items = (db.questItems.where(
-      (i) => i.questId == q.id,
-    )..sort((a, b) => a.sortOrder.compareTo(b.sortOrder))).map((i) => db.experiences.get(i.experienceId)).whereType<Experience>().toList();
-    final progress = userId == null ? null : db.userQuestProgress.get('$userId|${q.id}');
-    final target = q.rule == QuestRule.all ? items.length : q.requiredCount;
-    return QuestProgressVm(
-      quest: q,
-      badge: db.badges.require(q.badgeId),
-      items: items,
-      completedIds: progress?.completedExperienceIds ?? const <String>[],
-      target: target,
-      completedAt: progress?.completedAt,
-      rewardCode: q.rewardPromoId == null ? null : db.promoCodes.get(q.rewardPromoId!)?.code,
-      cityName: db.cities.get(q.cityId)?.name,
-      covers: <String, String>{for (final e in items) e.id: coverImage(e.id)},
-    );
-  }
 
   /// "Sat 20 Dec · 6:00 am" helper for notifications.
   String when(DateTime t) => t.dayTime;

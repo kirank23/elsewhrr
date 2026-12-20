@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Neighbourhood {
 
- String get id; String get cityId; String get name; List<List<double>> get polygon;
+ String get id; String get cityId; String get name; String? get areaId;
 /// Create a copy of Neighbourhood
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $NeighbourhoodCopyWith<Neighbourhood> get copyWith => _$NeighbourhoodCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as Neighbourhood;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Neighbourhood&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.cityId, _this.cityId) || other.cityId == _this.cityId)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.polygon, _this.polygon));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Neighbourhood&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.cityId, _this.cityId) || other.cityId == _this.cityId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.areaId, _this.areaId) || other.areaId == _this.areaId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Neighbourhood;
-  return Object.hash(runtimeType,_this.id,_this.cityId,_this.name,const DeepCollectionEquality().hash(_this.polygon));
+  return Object.hash(runtimeType,_this.id,_this.cityId,_this.name,_this.areaId);
 }
 
 @override
 String toString() {
   final _this = this as Neighbourhood;
-  return 'Neighbourhood(id: ${_this.id}, cityId: ${_this.cityId}, name: ${_this.name}, polygon: ${_this.polygon})';
+  return 'Neighbourhood(id: ${_this.id}, cityId: ${_this.cityId}, name: ${_this.name}, areaId: ${_this.areaId})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $NeighbourhoodCopyWith<$Res>  {
   factory $NeighbourhoodCopyWith(Neighbourhood value, $Res Function(Neighbourhood) _then) = _$NeighbourhoodCopyWithImpl;
 @useResult
 $Res call({
- String id, String cityId, String name, List<List<double>> polygon
+ String id, String cityId, String name, String? areaId
 });
 
 
@@ -71,13 +71,13 @@ class _$NeighbourhoodCopyWithImpl<$Res>
 
 /// Create a copy of Neighbourhood
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? cityId = null,Object? name = null,Object? polygon = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? cityId = null,Object? name = null,Object? areaId = freezed,}) {
   return _then(Neighbourhood(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,cityId: null == cityId ? _self.cityId : cityId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,polygon: null == polygon ? _self.polygon : polygon // ignore: cast_nullable_to_non_nullable
-as List<List<double>>,
+as String,areaId: freezed == areaId ? _self.areaId : areaId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -162,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String cityId,  String name,  List<List<double>> polygon)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String cityId,  String name,  String? areaId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Neighbourhood() when $default != null:
-return $default(_that.id,_that.cityId,_that.name,_that.polygon);case _:
+return $default(_that.id,_that.cityId,_that.name,_that.areaId);case _:
   return orElse();
 
 }
@@ -183,10 +183,10 @@ return $default(_that.id,_that.cityId,_that.name,_that.polygon);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String cityId,  String name,  List<List<double>> polygon)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String cityId,  String name,  String? areaId)  $default,) {final _that = this;
 switch (_that) {
 case _Neighbourhood():
-return $default(_that.id,_that.cityId,_that.name,_that.polygon);case _:
+return $default(_that.id,_that.cityId,_that.name,_that.areaId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +203,10 @@ return $default(_that.id,_that.cityId,_that.name,_that.polygon);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String cityId,  String name,  List<List<double>> polygon)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String cityId,  String name,  String? areaId)?  $default,) {final _that = this;
 switch (_that) {
 case _Neighbourhood() when $default != null:
-return $default(_that.id,_that.cityId,_that.name,_that.polygon);case _:
+return $default(_that.id,_that.cityId,_that.name,_that.areaId);case _:
   return null;
 
 }
@@ -218,19 +218,13 @@ return $default(_that.id,_that.cityId,_that.name,_that.polygon);case _:
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _Neighbourhood extends Neighbourhood {
-  const _Neighbourhood({required this.id, required this.cityId, required this.name, required  List<List<double>> polygon}): _polygon = polygon,super._();
+  const _Neighbourhood({required this.id, required this.cityId, required this.name, this.areaId}): super._();
   factory _Neighbourhood.fromJson(Map<String, dynamic> json) => _$NeighbourhoodFromJson(json);
 
 @override final  String id;
 @override final  String cityId;
 @override final  String name;
- final  List<List<double>> _polygon;
-@override List<List<double>> get polygon {
-  if (_polygon is EqualUnmodifiableListView) return _polygon;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_polygon);
-}
-
+@override final  String? areaId;
 
 /// Create a copy of Neighbourhood
 /// with the given fields replaced by the non-null parameter values.
@@ -245,18 +239,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Neighbourhood&&(identical(other.id, id) || other.id == id)&&(identical(other.cityId, cityId) || other.cityId == cityId)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.polygon, _polygon));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Neighbourhood&&(identical(other.id, id) || other.id == id)&&(identical(other.cityId, cityId) || other.cityId == cityId)&&(identical(other.name, name) || other.name == name)&&(identical(other.areaId, areaId) || other.areaId == areaId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,cityId,name,const DeepCollectionEquality().hash(_polygon));
+    return Object.hash(runtimeType,id,cityId,name,areaId);
 }
 
 @override
 String toString() {
-    return 'Neighbourhood(id: $id, cityId: $cityId, name: $name, polygon: $polygon)';
+    return 'Neighbourhood(id: $id, cityId: $cityId, name: $name, areaId: $areaId)';
 }
 
 
@@ -267,7 +261,7 @@ abstract mixin class _$NeighbourhoodCopyWith<$Res> implements $NeighbourhoodCopy
   factory _$NeighbourhoodCopyWith(_Neighbourhood value, $Res Function(_Neighbourhood) _then) = __$NeighbourhoodCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String cityId, String name, List<List<double>> polygon
+ String id, String cityId, String name, String? areaId
 });
 
 
@@ -284,13 +278,13 @@ class __$NeighbourhoodCopyWithImpl<$Res>
 
 /// Create a copy of Neighbourhood
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? cityId = null,Object? name = null,Object? polygon = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? cityId = null,Object? name = null,Object? areaId = freezed,}) {
   return _then(_Neighbourhood(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,cityId: null == cityId ? _self.cityId : cityId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,polygon: null == polygon ? _self._polygon : polygon // ignore: cast_nullable_to_non_nullable
-as List<List<double>>,
+as String,areaId: freezed == areaId ? _self.areaId : areaId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

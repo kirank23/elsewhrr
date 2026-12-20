@@ -162,7 +162,7 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 | `BookBar(price, cta)` | Fixed bar for booking screens: white, 2px ink top border, padding 14/20/24. Price on the left (Bricolage 24/800 plus "per person"), `sun` pill CTA on the right. |
 | `SlideToPay(amount)` | Ink track, height 60, with a marigold round thumb carrying an arrow. Label "Slide to pay ₹X". On release past 85%, fire the payment; otherwise spring back. Provide a "Pay ₹X" tap button for accessibility (screen readers and switch access). |
 | `TicketCard` | Coupon or ticket shape: 2px ink border, dashed vertical divider, two 22px half-circle notches cut at the divider in the page bg colour. Used for promo codes, referral code and the booking ticket. |
-| `Badge(category, tier, city, label, state, size, progress)` | Keep the build prompt's section 12 spec exactly: chunky hexagon, tier rim (bronze `#C98B4E`, silver `#B8C2CC`, gold `#F2B632`), category icon, city ribbon, locked / progress (water fill) / earned (shine on first view), `CustomPainter`, crisp at 40–200 px. Gen Z additions only: a 2px ink outline and a hard 3px ink shadow under the hexagon. See the Quest stamp system board. |
+| `GoldStamp(area, city, year, quests, size)` | Round gold stamp with a 2px-style ink outline and hard ink shadow, words on a circle, a coral star and "10/10". Same widget on the gold screen, the stamps grid and the share picture. |
 | `EmptyState(art, title, body, ctas)` | Centred, H1 title with highlight, body in `inkSoft`, one `sun` CTA and one ink CTA. |
 | `Skeleton` | Rounded `track` blocks shaped like the real layout, with a light shimmer band sweeping left to right every 1.2 s (`shimmer` package or a custom `ShaderMask`). |
 | `InfoNote(icon, text)` | Small info panel: white, 2px `line` border, radius 18, 12px `inkSoft` text. Used for privacy, payment-safety and policy notes. |
@@ -178,7 +178,7 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 | M-01 | Keep the build prompt's 0.97 press scale and haptic. On "pop" elements (hard ink shadow), also move the element down 2px and halve the shadow while pressed. |
 | M-02 | Keep the build prompt's durations: 150 ms taps, 250 ms state changes, 350 ms page transitions. Chip and tab selection is a 150 ms colour fade, no bounce. |
 | M-03 | Stickers do not animate in normal use. On celebration screens they can drop in with a slight overshoot (300 ms). |
-| M-04 | Badge unlock: badge scales 0.6 → 1.0 with overshoot and gentle confetti (12–20 small rectangles in sun, coral, royal, green, violet) for under 1.5 s. |
+| M-04 | Gold stamp: scales 1.8 → 1.0 with a small turn and gentle confetti the first time. No motion with reduce motion on. |
 | M-05 | Respect "reduce motion" (`MediaQuery.disableAnimations`): no confetti, no shimmer sweep, no overshoot. |
 | M-06 | Welcome uses drawn illustrations (verified seal, splitting bill, quest flag, and the Get started arrow and host shop on their buttons) that play one at a time, then rest. Reduced motion shows them at rest. |
 | M-07 | The city button's map pin hops when Home opens, when the city changes, and every few seconds. Nothing runs between hops; reduced motion keeps it still. |
@@ -228,17 +228,17 @@ Screen names match the canvas boards. "Nav" says which bottom nav and active tab
 
 | Screen | Key decisions | Nav |
 |--------|---------------|-----|
-| Quests (Passport) | Level pill and credit pill in header; city quest card with badge, progress bar and checklist; segmented "My badges / All quests"; 3-column badge grid; ink referral card; links to City map and Squad. | Consumer · Passport |
+| Passport | Area map of the city in a 22px-radius card: gold = sun, in progress = sky, not started = white, coming soon = hatched grey. Sheet (radius 20, hard shadow) below, or beside from 700px. Squad card with a moving picture, streak, credits and ink referral card underneath. | Consumer · Passport |
 | Levels | Huge level number, XP bar, coral streak card with month tiles and "1 freeze left", perk ladder (your level highlighted marigold, future levels faded), limited and secret badges. | Consumer · Passport |
-| Celebrate | Full-screen celebration on `skyLight`, confetti, 200px badge, +XP and tier stickers, level card, auto-applied reward panel, "Share to Instagram" (opens Story card) and "Keep exploring". | none |
-| Squad | Squad quest card with outing tiles (done = green with tick, to-do = dashed "?"); leaderboard with tabs (This month / Friends / Bandra); "You" row highlighted. Copy: "XP only comes from experiences you actually go to." | Consumer · Passport |
-| City map | Neighbourhoods as tilted stickers: explored = marigold with tick, suggested = sky, not yet = dashed white; progress bar; suggestion card to unlock the next area. | Consumer · Passport |
+| Gold area | Full screen on ink: gold stamp, "Ghatkopar is gold.", reward card, "Share to your story", and the next area. | none |
+| Squad | Squad goal card with outing tiles (done = green with tick, to-do = dashed "?"); leaderboard with tabs (This month / Friends / Bandra); "You" row highlighted. Copy: "XP only comes from experiences you actually go to." | Consumer · Passport |
+| Area quests | Sky hero with the area name, stamp ladder (Bronze, Silver, Gold), filter chips and quest rows. | Consumer · Passport |
 | Friends | Segmented Friends / Requests; level stickers; Accept (marigold) and Ignore (outline); squad card and invite card. | Consumer (no active tab) |
 | Add friends | Search; three tiles (From contacts, Scan QR, My QR); "People you went with"; "Add" toggles to "Requested". Contacts note: we only check which numbers are on Elsewhrr. | none |
-| Friend profile | Big avatar ring, level sticker, stats (trips, badges, trips together), badges row, "Going next" card with Join. Privacy note when the friend chose to share. | none |
+| Friend profile | Big avatar ring, level sticker, stats (trips together), "Going next" card with Join. Privacy note when the friend chose to share. | none |
 | Invite | `TicketCard` with code and Copy ("Copied!" state), share tiles, invite list with "Nudge". | none |
 | Notifications | Filter chips All / Trips / Friends / Deals; TODAY / EARLIER stickers; unread = bold text + coral dot; each item deep-links to its screen. | Consumer (no active tab) |
-| Story cards / Story card | Stacked tilted cards (host story, local phrase with audio button, host shout-out). Story card is a 9:16 share image. | Consumer · Passport |
+| Stamps | Grid of gold stamps, opened from the profile. | none |
 | Trivia | Big 2×2 answer tiles; correct turns green, wrong pick turns coral; result card with XP. | none |
 | Guess the place | Picture unblurs with each clue; fewer XP per extra clue; guess input + marigold "Guess". | Consumer · Explore |
 | Mystery | Dark ink screen, tilted "?" card, clue stickers, hint panel, free swap note, `BookBar`. | none |
@@ -334,3 +334,15 @@ Log every choice you make while building in `DECISIONS.md`, as the build prompt 
 
 - Dark mode is out of scope for the investor demo. Light only.
 - Photos: follow the build prompt's image rule (bundled JPEGs, or gradient and category-icon placeholders with the list of files needed in `DECISIONS.md`). Keep the tall card aspect ratios from this file.
+
+## Passport map tokens
+| Token | Value | Use |
+|---|---|---|
+| `AppColors.mint` / `mintLight` | `#9BE0B0` / `#EFFBF3` | Quest done: pin / row |
+| `AppColors.lilac` | `#C9B8FF` | Seasonal quest |
+| `AppColors.bronzeLight` | `#F3C9A6` | Bronze chip and step |
+| `AppColors.mapSoon` / `mapHatch` | `#E9EDF3` / `#CDD5E0` | Coming-soon area and its hatching |
+| `AppColors.mapWave` / `mapWaterText` | `#BFD9F1` / `#5B83AB` | Waves / sea names |
+| `AppRadii.panel` | 20 | Map sheet |
+| `AppDurations.camera` | 450 ms | Map moves to an area |
+| `Breakpoints.sidePanel` | 700 | Sheet goes beside the map |

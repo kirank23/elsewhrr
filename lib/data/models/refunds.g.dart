@@ -13,14 +13,10 @@ _Refund _$RefundFromJson(Map<String, dynamic> json) => _Refund(
   amountPaise: (json['amount_paise'] as num).toInt(),
   creditsReturnedPaise: (json['credits_returned_paise'] as num?)?.toInt() ?? 0,
   reason: json['reason'] as String,
-  status:
-      $enumDecodeNullable(_$RefundStatusEnumMap, json['status']) ??
-      RefundStatus.pending,
+  status: $enumDecodeNullable(_$RefundStatusEnumMap, json['status']) ?? RefundStatus.pending,
   gatewayRefundId: json['gateway_refund_id'] as String?,
   createdAt: DateTime.parse(json['created_at'] as String),
-  processedAt: json['processed_at'] == null
-      ? null
-      : DateTime.parse(json['processed_at'] as String),
+  processedAt: json['processed_at'] == null ? null : DateTime.parse(json['processed_at'] as String),
 );
 
 Map<String, dynamic> _$RefundToJson(_Refund instance) => <String, dynamic>{
@@ -36,8 +32,4 @@ Map<String, dynamic> _$RefundToJson(_Refund instance) => <String, dynamic>{
   'processed_at': instance.processedAt?.toIso8601String(),
 };
 
-const _$RefundStatusEnumMap = {
-  RefundStatus.pending: 'pending',
-  RefundStatus.processed: 'processed',
-  RefundStatus.failed: 'failed',
-};
+const _$RefundStatusEnumMap = {RefundStatus.pending: 'pending', RefundStatus.processed: 'processed', RefundStatus.failed: 'failed'};

@@ -1,5 +1,5 @@
-// Seed text content: FAQs, legal documents, review snippets, trivia, story
-// cards and phrases. Policies match BUILD_PROMPT §10.
+// Seed text content: FAQs, legal documents, review snippets and trivia.
+// Policies match BUILD_PROMPT §10.
 
 class FaqSeed {
   const FaqSeed(this.topic, this.title, this.body, {this.action, this.link, this.popular = false});
@@ -115,7 +115,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Credits and promos',
     'How do I earn credits?',
-    'Invite friends (₹200 when they complete their first trip), win the weekly Guess the place, or receive goodwill credit if a host cancels.',
+    'Invite friends (₹200 when they complete their first trip), win a photo contest, or receive goodwill credit if a host cancels.',
     action: 'Invite friends',
     link: '/social/invite',
   ),
@@ -448,74 +448,6 @@ const Map<String, List<TriviaSeed>> triviaSeeds = <String, List<TriviaSeed>>{
       'A steel tumbler and davara.',
     ),
   ],
-};
-
-class StorySeed {
-  const StorySeed(this.title, this.body, this.phrase, this.language, this.meaning);
-  final String title;
-  final String body;
-  final String phrase;
-  final String language;
-  final String meaning;
-}
-
-const Map<String, StorySeed> storySeeds = <String, StorySeed>{
-  'koli-village-sunrise-walk': StorySeed(
-    'The island before the city',
-    'Long before seven islands became Bombay, Koli fishermen named them. Mumbai itself comes from Mumbadevi, the Kolis’ patron goddess.',
-    'Kasa kai?',
-    'Koli Marathi',
-    'How are you? (a friendly greeting on the docks)',
-  ),
-  'kalavantin-sunrise-trek': StorySeed(
-    'A queen’s watchtower',
-    'Kalavantin was a lookout over the trade routes from the Konkan coast to the Deccan, its steps cut straight into the rock.',
-    'Har Har Mahadev',
-    'Marathi',
-    'The Maratha battle cry, still shouted from summits',
-  ),
-  'monsoon-food-crawl-mohammed-ali-road': StorySeed(
-    'Midnight kitchens',
-    'During Ramzan, Mohammed Ali Road’s stalls run until dawn, feeding thousands after the fast is broken.',
-    'Ek plate aur',
-    'Bambaiya Hindi',
-    'One more plate',
-  ),
-  'kayaking-powai-lake': StorySeed(
-    'A lake built for water',
-    'Powai lake was made in 1891 to supply drinking water; it turned out too polluted, so it became a lake for leisure instead.',
-    'Paani mein dhyaan',
-    'Hindi',
-    'Watch the water: a paddler’s reminder',
-  ),
-  'art-deco-kala-ghoda-walk': StorySeed(
-    'Miami of the East',
-    'Mumbai has more Art Deco buildings than anywhere except Miami, most built between 1930 and 1950 on reclaimed land.',
-    'Aamchi Mumbai',
-    'Marathi',
-    'Our Mumbai',
-  ),
-  'girgaon-wadis-heritage-walk': StorySeed(
-    'Villages inside the city',
-    'Each Girgaon wadi had its own well, temple and families who have lived there for over a century.',
-    'Kaay mhanta?',
-    'Marathi',
-    'What do you say? (how’s it going?)',
-  ),
-  'dharavi-makers-tour': StorySeed(
-    'Kumbharwada',
-    'The potters of Kumbharwada came from Saurashtra in the 1890s, and some families still fire kilns their great-grandparents built.',
-    'Maati',
-    'Gujarati',
-    'Clay, earth',
-  ),
-  'juhu-sunrise-yoga': StorySeed(
-    'Juhu’s quiet hour',
-    'Before 7 am, Juhu belongs to joggers, fishermen and yoga mats. By noon it’s Mumbai’s busiest beach.',
-    'Shanti',
-    'Sanskrit',
-    'Peace',
-  ),
 };
 
 /// Clues for mystery experiences (shown before the reveal), by slug.

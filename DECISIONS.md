@@ -334,3 +334,20 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **The 24 new screens** all have goldens. Added in this check: the seven host screens from Step 5 (My listings, Reviews, listing steps 1, 3 and 4, Payout setup, Cancel a session) and admin Host applications.
 - **APP_FLOW_AUDIT.md sections 1 to 5:** every item has a widget test that taps through it on mock data. Added in this check: Next steps' host guide, photo shoot and rules buttons (#27), and approving and rejecting a host application (#30). #11 (the sign-up trigger) is a backend item; the mock creates the profile at sign-up.
 - **Differs from the audit:** #30 says Analytics was folded into Overview; it stays under "More" in the admin menu, as chosen in Step 6. #31's auto-drafted quests and reward budgets are not built (no tables for them yet).
+
+### Passport area map (PASSPORT_MAP_AGENT_INSTRUCTIONS.md)
+- **Removed:** activity badges, city quests that gave a badge, Guess the place, Neighbourhood map and Story cards, with their tables, screens, routes and switches. The monthly Wrapped card on Home now opens Passport.
+- **Squad stays, and is on at launch.** Its goal is "3 trips together" with no badge. The XP leaderboard shows only while XP is on. Its Passport card has a drawn, moving picture in the Welcome style. A member without a squad sees "No squad yet" instead of an error.
+- **Passport layout:** the map and its sheet fill the first screen; the squad, streak, credits and invite cards are below. From 700 px wide, the sheet moves beside the map. The sheet never overlaps the map, so the camera needs no allowance for it.
+- **Visitors can use the map** without an account; a card asks them to log in to collect stamps.
+- **Pins:** Ghatkopar shows 11, not 12, because "Bring 3 friends" has no single place. A cluster is drawn as two stacked circles, so "5 quests" isn't read as quest 5. At full zoom, a cluster opens its first quest.
+- **Booked quests without a listing** offer "Remind me" instead of "See times".
+- **A finished area stays open and gold** for the person who finished it, even if it later closes for others.
+- **Friends don't see each other's stamps.** Stamps are private in the database rules, so the friend page no longer has a badges row.
+- **Offline check-ins wait in memory only.** Each one holds a position, which must not be written to the phone, so they are lost if the app is closed. The message says to keep the app open.
+- **Trips from before this feature don't count** toward areas. Seeded old gold stamps have no reward code.
+- **Gold reward:** a single-use ₹200 code only its owner can use. Gold also gives 200 XP, hidden while XP is off.
+- **Home** shows the area closest to its next stamp, and opens the listings that still count toward it.
+- **Admin:** the old quest builder is now "Passport and games": open or close an area, and add, edit or retire its quests.
+- **Demo:** Demo controls → Passport → "I'm at the quest" lets check-in work from anywhere with a sample picture.
+- **Top-left city on Home** says Mumbai from the first frame instead of "Choose city".

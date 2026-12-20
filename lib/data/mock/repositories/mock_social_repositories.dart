@@ -5,22 +5,21 @@ import '../../../core/extensions/host_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../core/result.dart';
-import '../../../domain/gamification/badge_rules.dart';
 import '../../../domain/gamification/level_rules.dart';
+import '../../../domain/gamification/squad_rules.dart';
 import '../../../domain/gamification/streak_rules.dart';
 import '../../../domain/gamification/xp_rules.dart';
 import '../../../domain/trip_group_rules.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/contacts_repository.dart';
-import '../../repositories/experience_repository.dart';
 import '../../repositories/gamification_repository.dart';
 import '../../repositories/host_repository.dart';
 import '../../repositories/messaging_repository.dart';
 import '../../repositories/notification_repository.dart';
 import '../../repositories/review_repository.dart';
 import '../../repositories/social_repository.dart';
-import '../functions/badge_facts.dart';
+import '../functions/squad_facts.dart';
 import '../mock_database.dart';
 import 'mock_repo.dart';
 
@@ -211,87 +210,21 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
 
   List<Level> get _levels => db.levels.all..sort((a, b) => a.minXp.compareTo(b.minXp));
 
-  List<BadgeVm> _badges(String userId) {
-    final earned = <String, UserBadge>{for (final b in db.userBadges.where((b) => b.userId == userId)) b.badgeId: b};
-    final facts = badgeFacts(db, userId);
-    final questByBadge = <String, Quest>{for (final q in db.quests.all) q.badgeId: q};
-    final out = <BadgeVm>[];
-    for (final b in db.badges.all) {
-      final mine = earned[b.id];
-      if (b.isHidden && mine == null) continue;
-      // A badge for a city that isn't open can't be earned yet.
-      if (mine == null && b.cityId != null && !(db.cities.get(b.cityId!)?.isLive ?? false)) continue;
-      if (mine == null && b.availableTo != null && b.availableTo!.isBefore(now)) continue;
-      double progress = 0;
-      if (mine == null) {
-        final q = questByBadge[b.id];
-        progress = q != null ? backend.questVm(q, userId).fraction : BadgeRules.progress(b.slug, facts);
-      }
-      out.add(
-        BadgeVm(
-          badge: b,
-          earnedAt: mine?.earnedAt,
-          progress: mine != null ? 1 : progress,
-          cityName: b.cityId == null ? null : db.cities.get(b.cityId!)?.name,
-          seenCelebration: mine?.seenCelebration ?? true,
-        ),
-      );
-    }
-    out.sort((a, b) {
-      if (a.earned != b.earned) return a.earned ? -1 : 1;
-      if (a.earned) return b.earnedAt!.compareTo(a.earnedAt!);
-      return b.progress.compareTo(a.progress);
-    });
-    return out;
-  }
-
   StreakState _streakState(Streak? s) =>
       StreakState(currentMonths: s?.currentMonths ?? 0, bestMonths: s?.bestMonths ?? 0, lastMonth: s?.lastMonth, freezesLeft: s?.freezesLeft ?? 1);
 
   @override
-  Stream<PassportVm?> watchPassport() => watch(
-    <String>{Tables.profiles, Tables.userBadges, Tables.userQuestProgress, Tables.streaks, Tables.userNeighbourhoods, Tables.quests, Tables.bookingGuests},
-    () {
-      final id = backend.meIdOrNull;
-      if (id == null) return null;
-      final p = db.profiles.get(id);
-      if (p == null) return null;
-      final cityId = p.homeCityId;
-      final quests =
-          db.quests
-              .where(
-                (q) =>
-                    q.isActive &&
-                    (q.cityId == cityId || db.userQuestProgress.contains('$id|${q.id}')) &&
-                    (q.endsAt.isAfter(now) || db.userQuestProgress.contains('$id|${q.id}')),
-              )
-              .map((q) => backend.questVm(q, id))
-              .toList()
-            ..sort((a, b) {
-              if (a.isComplete != b.isComplete) return a.isComplete ? 1 : -1;
-              return b.fraction.compareTo(a.fraction);
-            });
-      final hoods = cityId == null ? const <Neighbourhood>[] : db.neighbourhoods.where((n) => n.cityId == cityId);
-      final explored = db.userNeighbourhoods.where((u) => u.userId == id).map((u) => u.neighbourhoodId).toSet();
-      return PassportVm(
-        profile: p,
-        level: LevelRules.progress(p.xp, _levels),
-        quests: quests,
-        badges: _badges(id),
-        streakMonths: StreakRules.displayMonths(_streakState(db.streaks.get(id)), now),
-        referralCode: p.referralCode,
-        referralRewardPaise: backend.configInt('referral_reward_paise', 20000),
-        neighbourhoodsExplored: hoods.where((n) => explored.contains(n.id)).length,
-        neighbourhoodsTotal: hoods.length,
-      );
-    },
-  );
-
-  @override
-  Future<AppResult<QuestProgressVm>> quest(String questId) => run(() {
-    final q = db.quests.get(questId);
-    if (q == null) throw const AppFailure.notFound('That quest has ended.');
-    return backend.questVm(q, backend.meIdOrNull);
+  Stream<PassportVm?> watchPassport() => watch(<String>{Tables.profiles, Tables.streaks}, () {
+    final id = backend.meIdOrNull;
+    final p = id == null ? null : db.profiles.get(id);
+    if (p == null) return null;
+    return PassportVm(
+      profile: p,
+      level: LevelRules.progress(p.xp, _levels),
+      streakMonths: StreakRules.displayMonths(_streakState(db.streaks.get(p.id)), now),
+      referralCode: p.referralCode,
+      referralRewardPaise: backend.configInt('referral_reward_paise', 20000),
+    );
   });
 
   @override
@@ -312,29 +245,6 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
       displayStreak: StreakRules.displayMonths(_streakState(streak), now),
       recentXp: (db.xpEvents.where((x) => x.userId == p.id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt))).take(20).toList(),
     );
-  });
-
-  @override
-  Future<AppResult<NeighbourhoodMapVm>> neighbourhoodMap(String cityId) => run(() {
-    final city = db.cities.require(cityId);
-    final hoods = db.neighbourhoods.where((n) => n.cityId == cityId)..sort((a, b) => a.name.compareTo(b.name));
-    final id = backend.meIdOrNull;
-    final explored = <String, DateTime>{
-      for (final u in db.userNeighbourhoods.where((u) => u.userId == id))
-        if (hoods.any((n) => n.id == u.neighbourhoodId)) u.neighbourhoodId: u.firstVisitedAt,
-    };
-    String? suggestedId;
-    ExperienceCardVm? suggestion;
-    final candidates = backend.visibleExperiences(cityId: cityId).where((e) => e.neighbourhoodId != null && !explored.containsKey(e.neighbourhoodId)).toList()
-      ..sort((a, b) => b.ratingAvg.compareTo(a.ratingAvg));
-    for (final e in candidates) {
-      final s = backend.nextOpenSlot(e.id);
-      if (s == null) continue;
-      suggestedId = e.neighbourhoodId;
-      suggestion = backend.cardVm(e, slot: s);
-      break;
-    }
-    return NeighbourhoodMapVm(city: city, neighbourhoods: hoods, explored: explored, suggestedId: suggestedId, suggestion: suggestion);
   });
 
   int _triviaXpToday(String userId) {
@@ -361,54 +271,6 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
 
   @override
   Future<AppResult<TriviaAnswer>> answerTrivia(String questionId, int chosenIndex) => tx(() => fns.submitTrivia(me, questionId, chosenIndex));
-
-  GuessGame _currentGame() {
-    final p = db.profiles.get(me);
-    final games = db.guessGames.where((g) => !g.weekStart.isAfter(now)).toList()..sort((a, b) => b.weekStart.compareTo(a.weekStart));
-    if (games.isEmpty) throw const AppFailure.notFound('No game this week. Check back Monday.');
-    return games.firstWhere((g) => g.cityId == p?.homeCityId, orElse: () => games.first);
-  }
-
-  @override
-  Future<AppResult<GuessVm>> guessGame() => run(() {
-    final g = _currentGame();
-    final attempts = db.guessAttempts.where((a) => a.gameId == g.id && a.userId == me)..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    final clues = attempts.fold<int>(1, (a, x) => x.cluesUsed > a ? x.cluesUsed : a);
-    return GuessVm(
-      game: g,
-      cityName: db.cities.get(g.cityId)?.name ?? '',
-      attempts: attempts,
-      solved: attempts.any((a) => a.isCorrect),
-      cluesRevealed: clues.clamp(1, g.clues.length),
-    );
-  });
-
-  @override
-  Future<AppResult<GuessResult>> submitGuess(String gameId, String guess, int cluesUsed) => tx(() {
-    if (guess.trim().isEmpty) throw const AppFailure.validation('Type a guess first.');
-    return fns.submitGuess(me, gameId, guess, cluesUsed);
-  });
-
-  @override
-  Stream<List<StoryCardVm>> watchStoryCards() => watch(<String>{Tables.userStoryCards, Tables.storyCards}, () {
-    final id = backend.meIdOrNull;
-    final unlocked = <String, DateTime>{for (final u in db.userStoryCards.where((u) => u.userId == id)) u.storyCardId: u.unlockedAt};
-    final out = <StoryCardVm>[
-      for (final c in db.storyCards.all)
-        StoryCardVm(
-          card: c,
-          experienceTitle: db.experiences.get(c.experienceId)?.title ?? '',
-          unlockedAt: unlocked[c.id],
-          phrase: db.phrases.firstWhere((p) => p.experienceId == c.experienceId),
-        ),
-    ];
-    out.sort((a, b) {
-      if (a.unlocked != b.unlocked) return a.unlocked ? -1 : 1;
-      if (a.unlocked) return b.unlockedAt!.compareTo(a.unlockedAt!);
-      return a.experienceTitle.compareTo(b.experienceTitle);
-    });
-    return out;
-  });
 
   /// XP earned this calendar month (IST), for monthly leaderboards.
   int _monthXp(String userId) {
@@ -441,46 +303,15 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
     };
     final p = db.profiles.require(me);
     final local = db.profiles.where((x) => x.homeCityId == p.homeCityId && x.fullName.isNotEmpty && !backend.blockedBetween(me, x.id));
-    final facts = badgeFacts(db, me);
     return SquadVm(
       squad: squad,
       members: members,
-      questDone: BadgeRules.squadProgress(facts).clamp(0, BadgeRules.squadQuestTarget),
-      questTarget: BadgeRules.squadQuestTarget,
+      tripsDone: SquadRules.progress(squadTogether(db, me)).clamp(0, SquadRules.tripsTarget),
+      tripsTarget: SquadRules.tripsTarget,
       friendsBoard: _board(friends.map(db.profiles.get).whereType<Profile>(), me),
       neighbourhoodBoard: _board(local, me).take(20).toList(),
     );
   });
-
-  @override
-  Stream<List<CelebrationVm>> watchPendingCelebrations() => watch(<String>{Tables.userBadges}, () {
-    final id = backend.meIdOrNull;
-    if (id == null) return const <CelebrationVm>[];
-    final p = db.profiles.get(id);
-    final pending = db.userBadges.where((b) => b.userId == id && !b.seenCelebration).toList()..sort((a, b) => a.earnedAt.compareTo(b.earnedAt));
-    return <CelebrationVm>[
-      for (final ub in pending)
-        if (db.badges.get(ub.badgeId) case final badge?)
-          CelebrationVm(
-            badge: badge,
-            xpGained: db.xpEvents
-                .where((x) => x.userId == id && !x.createdAt.isBefore(ub.earnedAt.subtract(const Duration(minutes: 1))))
-                .fold<int>(0, (a, x) => a + x.amount),
-            totalXp: p?.xp ?? 0,
-            questName:
-                db.quests.firstWhere((q) => q.badgeId == badge.id)?.name ??
-                db.quests.all.where((q) => db.userQuestProgress.get('$id|${q.id}')?.completedExperienceIds.isNotEmpty ?? false).map((q) => q.name).firstOrNull,
-            cityName: badge.cityId == null ? null : db.cities.get(badge.cityId!)?.name,
-          ),
-    ];
-  });
-
-  @override
-  Future<void> markCelebrated(String badgeId) async {
-    final id = backend.meIdOrNull;
-    if (id == null) return;
-    db.userBadges.update('$id|$badgeId', (b) => b.copyWith(seenCelebration: true));
-  }
 }
 
 // ------------------------------------------------------------------- social
@@ -640,9 +471,6 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
               .fold<List<Experience>>(<Experience>[], (acc, e) => acc.any((x) => x.id == e.id) ? acc : (acc..add(e)))
               .take(6)
               .toList();
-    final badges = (db.userBadges.where((b) => b.userId == p.id).toList()..sort((a, b) => b.earnedAt.compareTo(a.earnedAt)))
-        .map((b) => db.badges.require(b.badgeId))
-        .toList();
     final going = !visible || p.id == me
         ? <(Experience, Slot)>[]
         : <(Experience, Slot)>[
@@ -656,7 +484,6 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
       goingNext: going,
       person: person,
       levelName: db.levels.get('${p.levelId}')?.name ?? '',
-      badges: badges,
       recentTrips: trips,
       tripsVisible: visible,
       sharedTrips: _tripsTogether(me, p.id),

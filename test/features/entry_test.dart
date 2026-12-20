@@ -262,6 +262,7 @@ void main() {
     await h.visit(Routes.trips);
     expect(findHeadline('Your trips live here'), findsOneWidget);
     await h.visit(Routes.passport);
+    await settle(tester);
     expect(findHeadline('Your passport is waiting'), findsOneWidget);
     await tapText(tester, 'Log in');
     await signInWithOtp(tester, SeedIds.rohanPhone.substring(3));

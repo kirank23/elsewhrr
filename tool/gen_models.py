@@ -19,7 +19,7 @@ MOCK_DIR = os.path.join(ROOT, 'lib/data/mock')
 CLASS_NAMES = {
     'profiles': 'Profile', 'user_roles': 'UserRole', 'devices': 'Device',
     'emergency_contacts': 'EmergencyContact', 'cities': 'City',
-    'neighbourhoods': 'Neighbourhood', 'host_applications': 'HostApplication',
+    'neighbourhoods': 'Neighbourhood', 'areas': 'Area', 'host_applications': 'HostApplication',
     'hosts': 'Host', 'categories': 'ExperienceCategory', 'experiences': 'Experience',
     'experience_photos': 'ExperiencePhoto', 'experience_versions': 'ExperienceVersion',
     'listing_reviews': 'ListingReview', 'slots': 'Slot', 'slot_discounts': 'SlotDiscount',
@@ -31,14 +31,13 @@ CLASS_NAMES = {
     'credit_ledger': 'CreditLedger', 'payment_methods': 'PaymentMethod',
     'exchange_rates': 'ExchangeRate', 'webhook_events': 'WebhookEvent',
     'reviews': 'Review', 'review_votes': 'ReviewVote', 'levels': 'Level',
-    'level_perks': 'LevelPerk', 'badges': 'AppBadge', 'quests': 'Quest',
-    'quest_items': 'QuestItem', 'user_quest_progress': 'UserQuestProgress',
-    'user_badges': 'UserBadge', 'xp_events': 'XpEvent', 'streaks': 'Streak',
-    'user_neighbourhoods': 'UserNeighbourhood', 'squads': 'Squad',
+    'level_perks': 'LevelPerk', 'area_quests': 'AreaQuestRow',
+    'user_area_quest_completions': 'QuestCompletion', 'user_area_stamps': 'UserAreaStamp',
+    'passport_reminders': 'PassportReminder', 'city_votes': 'CityVote',
+    'xp_events': 'XpEvent', 'streaks': 'Streak',
+    'squads': 'Squad',
     'squad_members': 'SquadMember', 'trivia_questions': 'TriviaQuestion',
-    'trivia_attempts': 'TriviaAttempt', 'guess_games': 'GuessGame',
-    'guess_attempts': 'GuessAttempt', 'story_cards': 'StoryCard',
-    'user_story_cards': 'UserStoryCard', 'phrases': 'Phrase',
+    'trivia_attempts': 'TriviaAttempt', 
     'great_guest_awards': 'GreatGuestAward', 'star_host_progress': 'StarHostProgress',
     'referrals': 'Referral', 'friend_requests': 'FriendRequest',
     'friendships': 'Friendship', 'blocks': 'Block', 'reports': 'Report',
@@ -55,13 +54,12 @@ CLASS_NAMES = {
     'payment_issues': 'PaymentIssue', 'weekend_drops': 'WeekendDrop',
 }
 
-# Enum names that would clash with a table class.
-ENUM_NAME_OVERRIDES = {'user_role': 'AppRole'}
+# Enum names that would clash with a table class or an app type.
+ENUM_NAME_OVERRIDES = {'user_role': 'AppRole', 'area_status': 'AreaState'}
 ENUM_VALUE_OVERRIDES = {'default': 'standard'}
 
 # Typed jsonb columns: (table, column) -> (dart type, default literal or None)
 JSONB_TYPES = {
-    ('neighbourhoods', 'polygon'): 'List<List<double>>',
     ('hosts', 'onboarding_steps'): 'Map<String, bool>',
     ('listing_reviews', 'ai_flags'): 'List<Map<String, dynamic>>',
     ('listing_reviews', 'requested_changes'): 'List<Map<String, dynamic>>',
@@ -164,6 +162,8 @@ def dart_type(table, c):
         return 'DateTime', '@DateOnlyConverter()'
     if t == 'jsonb':
         return 'Map<String, dynamic>', None
+    if t == 'integer[]':
+        return 'List<int>', None
     if t in ('text[]', 'uuid[]'):
         return 'List<String>', None
     if t in enums:

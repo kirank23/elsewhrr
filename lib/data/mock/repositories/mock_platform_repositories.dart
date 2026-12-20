@@ -378,7 +378,12 @@ class MockPrivacyRepository extends MockRepo implements PrivacyRepository {
       'bookings': <Object>[for (final b in bookings) b.toJson()],
       'payments': <Object>[for (final p in db.payments.where((p) => ids.contains(p.bookingId))) p.toJson()],
       'reviews': <Object>[for (final x in db.reviews.where((x) => x.userId == me)) x.toJson()],
-      'badges': <Object>[for (final b in db.userBadges.where((b) => b.userId == me)) b.toJson()],
+      'passport': <String, Object>{
+        'quests': <Object>[for (final c in db.userAreaQuestCompletions.where((c) => c.userId == me)) c.toJson()],
+        'stamps': <Object>[for (final s in db.userAreaStamps.where((s) => s.userId == me)) s.toJson()],
+        'reminders': <Object>[for (final r in db.passportReminders.where((r) => r.userId == me)) r.toJson()],
+        'city_votes': <Object>[for (final v in db.cityVotes.where((v) => v.userId == me)) v.toJson()],
+      },
       // Only my own words: the other side's messages are their data.
       'messages': <Object>[
         for (final m in db.messages.where((m) => m.senderId == me || (chats.contains(m.conversationId) && m.senderType == MessageSenderType.user))) m.toJson(),
@@ -398,7 +403,7 @@ class MockPrivacyRepository extends MockRepo implements PrivacyRepository {
     return DeletionImpact(
       upcomingBookings: upcoming,
       creditsPaise: backend.creditBalance(me),
-      badges: db.userBadges.where((b) => b.userId == me).length,
+      areaQuests: db.userAreaQuestCompletions.where((c) => c.userId == me).length,
       isHost: backend.myHost != null,
     );
   });
@@ -905,57 +910,51 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
-  Future<AppResult<Quest>> createQuest({
-    required String name,
-    required String cityId,
-    required String description,
-    required DateTime startsAt,
-    required DateTime endsAt,
-    required List<String> experienceIds,
-    required QuestRule rule,
-    required int requiredCount,
-    required BadgeCategory badgeCategory,
-    required BadgeTier badgeTier,
-    String? rewardPromoId,
-    required int xpReward,
-  }) => tx(() {
+  Stream<List<AdminAreaVm>> watchAreas(String cityId) => watch(<String>{Tables.areas, Tables.areaQuests, Tables.experiences}, () {
+    final rows = db.areas.where((a) => a.cityId == cityId).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return <AdminAreaVm>[
+      for (final a in rows)
+        AdminAreaVm(
+          area: a,
+          quests: db.areaQuests.where((q) => q.areaId == a.id).toList()..sort((x, y) => x.sortOrder.compareTo(y.sortOrder)),
+          listings: <String, String>{
+            for (final q in db.areaQuests.where((q) => q.areaId == a.id && q.experienceId != null))
+              q.experienceId!: db.experiences.get(q.experienceId!)?.title ?? 'Listing removed',
+          },
+        ),
+    ];
+  });
+
+  @override
+  Future<AppResult<void>> setAreaOpen(String areaId, bool open) => tx(() {
     _admin();
-    if (name.trim().length < 3) throw const AppFailure.validation('Name the quest.');
-    if (experienceIds.length < 2) throw const AppFailure.validation('Pick at least 2 experiences.');
-    if (!endsAt.isAfter(startsAt)) throw const AppFailure.validation('The end date must be after the start.');
-    if (rule == QuestRule.anyN && (requiredCount < 1 || requiredCount > experienceIds.length)) {
-      throw AppFailure.validation('Required count must be between 1 and ${experienceIds.length}.');
+    final a = db.areas.require(areaId);
+    final next = a.copyWith(status: open ? AreaState.live : AreaState.comingSoon);
+    if (open && !backend.areaIsOpen(next)) {
+      throw AppFailure.validation('${a.name} needs at least ${fns.passport.rules.minNonSeasonal} live quests that can be done all year.');
     }
-    final slug = name.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
-    final badge = AppBadge(
-      id: Ids.uuid(),
-      slug: '$slug-${Ids.token(4).toLowerCase()}',
-      name: name.trim(),
-      category: badgeCategory,
-      tier: badgeTier,
-      cityId: cityId,
-      description: 'Complete the ${name.trim()} quest.',
-    );
-    db.badges.put(badge);
-    final q = Quest(
-      id: Ids.uuid(),
-      name: name.trim(),
-      cityId: cityId,
-      description: description.trim(),
-      rule: rule,
-      requiredCount: rule == QuestRule.all ? experienceIds.length : requiredCount,
-      badgeId: badge.id,
-      rewardPromoId: rewardPromoId,
-      xpReward: xpReward,
-      startsAt: startsAt,
-      endsAt: endsAt,
-    );
-    db.quests.put(q);
-    for (int i = 0; i < experienceIds.length; i++) {
-      db.questItems.put(QuestItem(questId: q.id, experienceId: experienceIds[i], sortOrder: i));
+    db.areas.put(next);
+    _audit(open ? 'area.open' : 'area.close', 'areas', a.id);
+  });
+
+  @override
+  Future<AppResult<AreaQuestRow>> saveAreaQuest(AreaQuestRow quest) => tx(() {
+    _admin();
+    if (quest.title.trim().length < 3) throw const AppFailure.validation('Give the quest a title.');
+    final self = quest.kind == AreaQuestKind.selfGuided || (quest.kind == AreaQuestKind.seasonal && quest.experienceId == null);
+    if (self && (quest.lat == null || quest.lng == null)) throw const AppFailure.validation('A self-guided quest needs a place to check in.');
+    if ((quest.lat == null) != (quest.lng == null) || (quest.lat ?? 0).abs() > 90 || (quest.lng ?? 0).abs() > 180) {
+      throw const AppFailure.validation('Check the latitude and longitude.');
     }
-    _audit('quest.create', 'quests', q.id, after: q.toJson());
-    return q;
+    if (quest.radiusM < 50 || quest.radiusM > 1000) throw const AppFailure.validation('The check-in distance must be 50 to 1000 metres.');
+    final months = quest.seasonMonths ?? const <int>[];
+    if (quest.kind == AreaQuestKind.seasonal ? months.isEmpty : months.isNotEmpty) {
+      throw AppFailure.validation(months.isEmpty ? 'Pick the months for a seasonal quest.' : 'Only seasonal quests have months.');
+    }
+    final before = db.areaQuests.get(quest.id);
+    final saved = db.areaQuests.put(quest.copyWith(title: quest.title.trim(), meta: quest.meta.trim()));
+    _audit(before == null ? 'area_quest.create' : 'area_quest.update', 'area_quests', saved.id, before: before?.toJson(), after: saved.toJson());
+    return saved;
   });
 
   @override

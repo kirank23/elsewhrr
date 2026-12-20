@@ -12,8 +12,8 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/fetch.dart';
-import '../common/gamification_providers.dart';
 import '../common/travel.dart';
+import '../passport/passport_providers.dart';
 import 'discover_tile.dart';
 import 'search_results_screen.dart';
 
@@ -68,10 +68,12 @@ class DiscoverListController extends AsyncNotifier<DiscoverList> {
 
 /// Every listing in a Home row, ranked, with sort chips and filters.
 class SeeAllScreen extends ConsumerStatefulWidget {
-  const SeeAllScreen({super.key, required this.rail, this.questId});
+  const SeeAllScreen({super.key, required this.rail, this.area});
 
   final DiscoverRail rail;
-  final String? questId;
+
+  /// Slug of the Passport area, for the quest row.
+  final String? area;
 
   @override
   ConsumerState<SeeAllScreen> createState() => _SeeAllScreenState();
@@ -116,7 +118,7 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
 
   Widget _header(City? city) {
     final name = ref.watch(meProvider).value?.profile.fullName.firstName ?? '';
-    final quest = widget.questId == null ? null : ref.watch(questProvider(widget.questId!)).value;
+    final area = widget.area == null ? null : ref.watch(areaDetailProvider(widget.area!)).value;
     final (String over, String title, String highlight, String line) = switch (widget.rail) {
       DiscoverRail.forYou => (
         'PICKED FOR YOU',
@@ -129,10 +131,12 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
       DiscoverRail.nearWeekend => ('OPEN SEATS', 'Near you this weekend', 'weekend', 'Friday evening to Sunday night.'),
       DiscoverRail.trending => ('MOST BOOKED', 'Popular in ${city?.name ?? 'your city'}', 'Popular', 'What people booked in the last 30 days.'),
       DiscoverRail.quest => (
-        'YOUR QUEST',
-        quest?.quest.name ?? 'Your quest',
-        (quest?.quest.name ?? 'Your quest').split(' ').last,
-        quest == null ? 'Each of these counts toward it.' : '${quest.done} of ${quest.target} done. Each of these counts toward it.',
+        'YOUR PASSPORT',
+        area == null ? 'Quests you can book' : 'Quests in ${area.name}',
+        area?.name.split(' ').last ?? 'book',
+        area == null
+            ? 'Each of these counts toward an area stamp.'
+            : '${area.progress.shown} of ${area.progress.rules.goldAt} done. Each of these counts toward the stamp.',
       ),
     };
     return Padding(
@@ -144,10 +148,10 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
           HighlightText(title, highlight: highlight),
           const SizedBox(height: AppSpacing.sm),
           Text(line, style: AppText.smallMuted),
-          if (widget.rail == DiscoverRail.quest && widget.questId != null)
+          if (widget.rail == DiscoverRail.quest && widget.area != null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: AppButton.secondary(label: 'Quest and reward', expand: false, onPressed: () => context.push(Routes.quest(widget.questId!))),
+              child: AppButton.secondary(label: 'All quests and the reward', expand: false, onPressed: () => context.push(Routes.area(widget.area!))),
             ),
         ],
       ),
@@ -162,7 +166,7 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
         : DiscoverRequest(
             rail: widget.rail,
             cityId: city.id,
-            questId: widget.questId,
+            areaSlug: widget.area,
             filters: _filters,
             sort: _sort,
             position: ref.watch(sharedPositionProvider),

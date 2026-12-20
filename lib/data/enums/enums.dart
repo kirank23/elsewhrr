@@ -380,27 +380,38 @@ enum PaymentMethodType {
   final String dbValue;
 }
 
-/// Postgres enum `badge_category`.
-enum BadgeCategory {
-  @JsonValue('monsoon')
-  monsoon('monsoon'),
-  @JsonValue('food')
-  food('food'),
-  @JsonValue('heritage')
-  heritage('heritage'),
-  @JsonValue('trek')
-  trek('trek'),
-  @JsonValue('social')
-  social('social');
+/// Postgres enum `area_status`.
+enum AreaState {
+  @JsonValue('live')
+  live('live'),
+  @JsonValue('coming_soon')
+  comingSoon('coming_soon');
 
-  const BadgeCategory(this.dbValue);
+  const AreaState(this.dbValue);
 
   /// The exact Postgres value.
   final String dbValue;
 }
 
-/// Postgres enum `badge_tier`.
-enum BadgeTier {
+/// Postgres enum `area_quest_kind`.
+enum AreaQuestKind {
+  @JsonValue('booked')
+  booked('booked'),
+  @JsonValue('self_guided')
+  selfGuided('self_guided'),
+  @JsonValue('seasonal')
+  seasonal('seasonal'),
+  @JsonValue('social')
+  social('social');
+
+  const AreaQuestKind(this.dbValue);
+
+  /// The exact Postgres value.
+  final String dbValue;
+}
+
+/// Postgres enum `stamp_tier`.
+enum StampTier {
   @JsonValue('bronze')
   bronze('bronze'),
   @JsonValue('silver')
@@ -408,20 +419,22 @@ enum BadgeTier {
   @JsonValue('gold')
   gold('gold');
 
-  const BadgeTier(this.dbValue);
+  const StampTier(this.dbValue);
 
   /// The exact Postgres value.
   final String dbValue;
 }
 
-/// Postgres enum `quest_rule`.
-enum QuestRule {
-  @JsonValue('all')
-  all('all'),
-  @JsonValue('any_n')
-  anyN('any_n');
+/// Postgres enum `quest_completion_source`.
+enum QuestCompletionSource {
+  @JsonValue('booking')
+  booking('booking'),
+  @JsonValue('check_in')
+  checkIn('check_in'),
+  @JsonValue('social')
+  social('social');
 
-  const QuestRule(this.dbValue);
+  const QuestCompletionSource(this.dbValue);
 
   /// The exact Postgres value.
   final String dbValue;

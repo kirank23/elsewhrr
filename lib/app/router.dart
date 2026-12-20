@@ -84,12 +84,11 @@ import '../features/money/credits_screen.dart';
 import '../features/money/payment_methods_screen.dart';
 import '../features/money/payments_invoices_screen.dart';
 import '../features/money/promo_codes_screen.dart';
-import '../features/passport/badge_celebration_screen.dart';
-import '../features/passport/guess_the_place_screen.dart';
 import '../features/passport/levels_streak_screen.dart';
-import '../features/passport/neighbourhood_map_screen.dart';
-import '../features/passport/passport_screen.dart';
-import '../features/passport/quest_screen.dart';
+import '../features/passport/ui/area_quests_screen.dart';
+import '../features/passport/ui/passport_screen.dart';
+import '../features/passport/ui/stamps_screen.dart';
+import '../features/passport/ui/tier_up.dart';
 import '../features/reviews/experience_reviews_screen.dart';
 import '../features/reviews/my_reviews_screen.dart';
 import '../features/reviews/write_review_screen.dart';
@@ -108,7 +107,6 @@ import '../features/trips/booking_cancelled_screen.dart';
 import '../features/trips/manage_booking_screen.dart';
 import '../features/trips/my_trips_screen.dart';
 import '../features/trips/reschedule_screen.dart';
-import '../features/trips/story_cards_screen.dart';
 import '../features/trips/trip_day_screen.dart';
 import '../features/trips/trip_trivia_screen.dart';
 import '../theme/theme.dart';
@@ -167,9 +165,11 @@ Page<void> _page(GoRouterState state, Widget child) => CustomTransitionPage<void
 GoRoute _route(String path, Widget Function(GoRouterState s) build, {List<RouteBase> routes = const <RouteBase>[]}) =>
     GoRoute(path: path, parentNavigatorKey: rootNavigatorKey, pageBuilder: (context, s) => _page(s, build(s)), routes: routes);
 
-GoRoute _tab(String path, Widget child) => GoRoute(
+GoRoute _tab(String path, Widget child) => _tabOf(path, (_) => child);
+
+GoRoute _tabOf(String path, Widget Function(GoRouterState s) build) => GoRoute(
   path: path,
-  pageBuilder: (context, s) => NoTransitionPage<void>(key: s.pageKey, child: child),
+  pageBuilder: (context, s) => NoTransitionPage<void>(key: s.pageKey, child: build(s)),
 );
 
 SignInReason _reasonFor(String path) {
@@ -249,7 +249,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: <StatefulShellBranch>[
           StatefulShellBranch(routes: <RouteBase>[_tab(Routes.explore, const HomeScreen())]),
           StatefulShellBranch(routes: <RouteBase>[_tab(Routes.plan, const PlanWeekendScreen())]),
-          StatefulShellBranch(routes: <RouteBase>[_tab(Routes.passport, const PassportScreen())]),
+          StatefulShellBranch(routes: <RouteBase>[_tabOf(Routes.passport, (s) => PassportScreen(area: s.uri.queryParameters['area']))]),
           StatefulShellBranch(routes: <RouteBase>[_tab(Routes.trips, const MyTripsScreen())]),
         ],
       ),
@@ -258,7 +258,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(Routes.searchPath, (s) => SearchResultsScreen(query: s.uri.queryParameters['q'], category: s.uri.queryParameters['cat'])),
       _route(
         '/see-all/:rail',
-        (s) => SeeAllScreen(rail: DiscoverRail.values.asNameMap()[s.pathParameters['rail']] ?? DiscoverRail.forYou, questId: s.uri.queryParameters['quest']),
+        (s) => SeeAllScreen(rail: DiscoverRail.values.asNameMap()[s.pathParameters['rail']] ?? DiscoverRail.forYou, area: s.uri.queryParameters['area']),
       ),
       _route(
         '/experience/:slug',
@@ -299,12 +299,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route('/pay/:token', (s) => FriendPayScreen(token: s.pathParameters['token']!)),
 
       // ------------------------------------------- passport and games
-      _route('/quest/:questId', (s) => QuestScreen(questId: s.pathParameters['questId']!)),
-      _route('/celebration/:badgeId', (s) => BadgeCelebrationScreen(badgeId: s.pathParameters['badgeId']!)),
+      _route('/passport/area/:area', (s) => AreaQuestsScreen(areaId: s.pathParameters['area']!)),
+      _route('/passport/gold/:area', (s) => GoldStampScreen(areaId: s.pathParameters['area']!)),
+      _route(Routes.stamps, (s) => const StampsScreen()),
       _route(Routes.levels, (s) => const LevelsStreakScreen()),
-      _route(Routes.neighbourhoodMap, (s) => const GameGate(game: LaterGame.neighbourhoodMap, child: NeighbourhoodMapScreen())),
-      _route(Routes.guessThePlace, (s) => const GameGate(game: LaterGame.guessThePlace, child: GuessThePlaceScreen())),
-      _route(Routes.storyCards, (s) => const GameGate(game: LaterGame.storyCards, child: StoryCardsScreen())),
 
       // ----------------------------------------- profile and account
       _route(Routes.profile, (s) => const ProfileScreen()),

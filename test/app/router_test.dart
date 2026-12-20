@@ -33,12 +33,12 @@ void main() {
       Routes.trips,
       Routes.search('koli'),
       Routes.seeAll('forYou'),
-      Routes.seeAll('quest', questId: SeedIds.quest('monsoon-trail')),
+      Routes.seeAll('quest', area: 'colaba'),
       Routes.experience('koli-village-sunrise-walk'),
       Routes.experienceReviews('koli-village-sunrise-walk'),
       Routes.deals,
       Routes.mystery,
-      Routes.quest(b.db.quests.all.first.id),
+      Routes.area('ghatkopar'),
       Routes.help,
       Routes.faqArticle(b.db.faqArticles.all.first.id),
     ]) {
@@ -64,8 +64,6 @@ void main() {
     final share = db.paymentShares.firstWhere((s) => s.paymentLinkUrl != null)!;
     final ticket = db.supportTickets.firstWhere((t) => t.userId == SeedIds.rohan)!;
     final convo = db.conversations.firstWhere((c) => c.userId == SeedIds.rohan && c.ticketId == null)!;
-    final quest = db.quests.all.first;
-    final badge = db.badges.all.first;
     final faq = db.faqArticles.all.first;
     final slot = db.slots.all.firstWhere((s) => s.startsAt.isAfter(b.now));
     final locations = <String>[
@@ -75,7 +73,7 @@ void main() {
       Routes.trips,
       Routes.search('koli'),
       Routes.seeAll('forYou'),
-      Routes.seeAll('quest', questId: SeedIds.quest('monsoon-trail')),
+      Routes.seeAll('quest', area: 'colaba'),
       Routes.experience('koli-village-sunrise-walk'),
       Routes.experienceReviews('koli-village-sunrise-walk'),
       Routes.deals,
@@ -94,12 +92,12 @@ void main() {
       Routes.writeReview(booking.code),
       Routes.trivia(booking.code),
       Routes.pay(Uri.parse(share.paymentLinkUrl!).pathSegments.last),
-      Routes.quest(quest.id),
-      Routes.celebration(badge.id),
+      Routes.area('ghatkopar'),
+      Routes.area('kurla'),
+      Routes.goldStamp('colaba'),
+      Routes.stamps,
+      Routes.passportAt('bandra'),
       Routes.levels,
-      Routes.neighbourhoodMap,
-      Routes.guessThePlace,
-      Routes.storyCards,
       Routes.profile,
       Routes.editProfile,
       Routes.accountSettings,
@@ -244,8 +242,8 @@ void main() {
       '/booking/:code': booking.code,
       '/payment/:orderId': db.payments.firstWhere((p) => db.bookings.get(p.bookingId)?.userId == SeedIds.rohan)!.gatewayOrderId,
       '/pay/:token': Uri.parse(share.paymentLinkUrl!).pathSegments.last,
-      '/quest/:questId': db.quests.all.first.id,
-      '/celebration/:badgeId': db.badges.all.first.id,
+      '/passport/area/:area': 'ghatkopar',
+      '/passport/gold/:area': 'colaba',
       '/account/legal/:type': 'terms',
       '/help/article/:id': db.faqArticles.all.first.id,
       '/help/chat/:ticketId': db.supportTickets.firstWhere((t) => t.userId == SeedIds.rohan)!.id,

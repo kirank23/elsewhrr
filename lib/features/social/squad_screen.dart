@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../app/shells.dart';
 import '../../core/money.dart';
+import '../../core/result.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
+import '../common/gamification_providers.dart';
 
-/// Your squad, its shared quest, and weekly XP leaderboards.
+/// Your squad and its shared goal, and leaderboards while XP is on.
 class SquadScreen extends ConsumerStatefulWidget {
   const SquadScreen({super.key});
 
@@ -27,103 +29,116 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
     return AppScaffold(
       nav: const CustomerNav(CustomerTab.passport),
       topBar: const TopBar(title: 'Your squad', fallbackRoute: Routes.passport),
-      body: AsyncView<SquadVm>(
-        value: squad,
-        onRetry: () => ref.invalidate(squadProvider),
-        skeleton: const SkeletonList(count: 6),
-        builder: (context, v) {
-          final board = _neighbourhood ? v.neighbourhoodBoard : v.friendsBoard;
-          final done = v.questDone >= v.questTarget;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
-            children: <Widget>[
-              ContentWidth(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: squad.error is AppFailure && (squad.error! as AppFailure).kind == FailureKind.notFound
+          ? EmptyState(
+              icon: Icons.groups_outlined,
+              title: 'No squad yet',
+              message: 'Add friends to start one, then explore together.',
+              actionLabel: 'Add friends',
+              onAction: () => context.push(Routes.addFriends),
+            )
+          : AsyncView<SquadVm>(
+              value: squad,
+              onRetry: () => ref.invalidate(squadProvider),
+              skeleton: const SkeletonList(count: 6),
+              builder: (context, v) {
+                final board = _neighbourhood ? v.neighbourhoodBoard : v.friendsBoard;
+                final done = v.tripsDone >= v.tripsTarget;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
                   children: <Widget>[
-                    AppCard(
-                      pop: true,
+                    ContentWidth(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              Text(v.squad.emoji ?? '🧭', style: const TextStyle(fontSize: 32)),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                          AppCard(
+                            pop: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                Row(
                                   children: <Widget>[
-                                    Text(v.squad.name, style: AppText.h3),
-                                    Text('${v.members.length} members', style: AppText.caption),
+                                    Text(v.squad.emoji ?? '🧭', style: const TextStyle(fontSize: 32)),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(v.squad.name, style: AppText.h3),
+                                          Text('${v.members.length} members', style: AppText.caption),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    AvatarStack(
+                                      names: <String>[for (final m in v.members) m.fullName],
+                                      urls: <String?>[for (final m in v.members) m.avatarUrl],
+                                    ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              AvatarStack(names: <String>[for (final m in v.members) m.fullName], urls: <String?>[for (final m in v.members) m.avatarUrl]),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Text('Squad quest: ${v.questTarget} trips together this month', style: AppText.bodyStrong),
-                          const SizedBox(height: AppSpacing.sm),
-                          ExcludeSemantics(
-                            child: Wrap(
-                              spacing: AppSpacing.sm,
-                              runSpacing: AppSpacing.sm,
-                              children: <Widget>[for (int i = 0; i < v.questTarget.clamp(0, 8); i++) _OutingTile(done: i < v.questDone)],
+                                const SizedBox(height: AppSpacing.lg),
+                                Text('Squad goal: ${v.tripsTarget} trips together', style: AppText.bodyStrong),
+                                const SizedBox(height: AppSpacing.sm),
+                                ExcludeSemantics(
+                                  child: Wrap(
+                                    spacing: AppSpacing.sm,
+                                    runSpacing: AppSpacing.sm,
+                                    children: <Widget>[for (int i = 0; i < v.tripsTarget.clamp(0, 8); i++) _OutingTile(done: i < v.tripsDone)],
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                ProgressBar(
+                                  value: v.tripsTarget == 0 ? 0 : (v.tripsDone / v.tripsTarget).clamp(0, 1).toDouble(),
+                                  semanticLabel: '${v.tripsDone} of ${v.tripsTarget} squad trips',
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  done ? 'Goal reached! Where to next?' : '${v.tripsDone} of ${v.tripsTarget} done · book together to count',
+                                  style: AppText.caption,
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                AppButton.secondary(label: 'Plan the next one', icon: Icons.event_rounded, onPressed: () => context.go(Routes.plan)),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          ProgressBar(
-                            value: v.questTarget == 0 ? 0 : (v.questDone / v.questTarget).clamp(0, 1).toDouble(),
-                            semanticLabel: '${v.questDone} of ${v.questTarget} squad trips',
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            done ? 'Quest complete! Everyone gets the squad badge.' : '${v.questDone} of ${v.questTarget} done · book together to count',
-                            style: AppText.caption,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          AppButton.secondary(label: 'Plan the next one', icon: Icons.event_rounded, onPressed: () => context.go(Routes.plan)),
+                          if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
+                            const SizedBox(height: AppSpacing.xl),
+                            Semantics(header: true, child: const Text('This week', style: AppText.h3)),
+                            const SizedBox(height: AppSpacing.sm),
+                            SegmentedTabs<bool>(
+                              selected: _neighbourhood,
+                              onChanged: (v) => setState(() => _neighbourhood = v),
+                              tabs: const <(bool, String)>[(false, 'Friends'), (true, 'Neighbourhood')],
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            if (board.isEmpty)
+                              EmptyState(
+                                compact: true,
+                                icon: Icons.leaderboard_outlined,
+                                title: 'No one on the board yet',
+                                message: 'Earn XP on trips, trivia and quests to show up here.',
+                                actionLabel: 'Add friends',
+                                onAction: () => context.push(Routes.addFriends),
+                              )
+                            else
+                              AppCard(
+                                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                                child: Column(children: <Widget>[for (final e in board) _BoardRow(entry: e)]),
+                              ),
+                            const SizedBox(height: AppSpacing.md),
+                            const Text(
+                              'XP only comes from experiences you actually go to. Only people who show themselves on leaderboards appear. Change yours in Data and privacy.',
+                              style: AppText.caption,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
-                    Semantics(header: true, child: const Text('This week', style: AppText.h3)),
-                    const SizedBox(height: AppSpacing.sm),
-                    SegmentedTabs<bool>(
-                      selected: _neighbourhood,
-                      onChanged: (v) => setState(() => _neighbourhood = v),
-                      tabs: const <(bool, String)>[(false, 'Friends'), (true, 'Neighbourhood')],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    if (board.isEmpty)
-                      EmptyState(
-                        compact: true,
-                        icon: Icons.leaderboard_outlined,
-                        title: 'No one on the board yet',
-                        message: 'Earn XP on trips, trivia and quests to show up here.',
-                        actionLabel: 'Add friends',
-                        onAction: () => context.push(Routes.addFriends),
-                      )
-                    else
-                      AppCard(
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                        child: Column(children: <Widget>[for (final e in board) _BoardRow(entry: e)]),
-                      ),
-                    const SizedBox(height: AppSpacing.md),
-                    const Text(
-                      'XP only comes from experiences you actually go to. Only people who show themselves on leaderboards appear. Change yours in Data and privacy.',
-                      style: AppText.caption,
-                      textAlign: TextAlign.center,
-                    ),
                   ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+                );
+              },
+            ),
     );
   }
 }

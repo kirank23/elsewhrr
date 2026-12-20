@@ -8,14 +8,7 @@ abstract final class XpRules {
   static const int triviaDailyCap = 30;
   static const int referralCompleted = 100;
   static const int greatGuest = 50;
-
-  /// Guess-the-place by clues used (1 → 50, 2 → 40, 3 → 30, 4+ → 20).
-  static int guessPlace(int cluesUsed) => switch (cluesUsed) {
-    <= 1 => 50,
-    2 => 40,
-    3 => 30,
-    _ => 20,
-  };
+  static const int areaGold = 200;
 
   /// Trivia XP for one answer, respecting the daily cap.
   static int trivia({required bool correct, required int earnedTodayFromTrivia}) {
@@ -34,8 +27,9 @@ abstract final class XpRules {
     XpSource.trivia => triviaCorrect,
     XpSource.referral => referralCompleted,
     XpSource.greatGuest => greatGuest,
+    // An old game; people keep the XP they won.
     XpSource.guessPlace => 50,
-    XpSource.quest => 200,
+    XpSource.quest => areaGold,
     XpSource.streak => 0,
   };
 }

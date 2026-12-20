@@ -81,7 +81,7 @@ void main() {
     expect(again, isFalse);
   });
 
-  test('check-in moves Monsoon Trail to 3/4 and awards XP', () async {
+  test('check-in counts toward the area and awards XP', () async {
     final res = await fns.createOrder(SeedIds.rohan, CheckoutRequest(slotId: plainKoliSlot().id, guests: 1));
     await fns.verifyPayment(res.order!, const PaymentOutcome(PaymentOutcomeKind.success));
     await settle();
@@ -89,8 +89,10 @@ void main() {
     final xpBefore = db.profiles.require(SeedIds.rohan).xp;
     final guest = db.bookingGuests.firstWhere((g) => g.bookingId == res.booking.id)!;
     final r = await fns.checkInGuest(qrToken: guest.qrToken, allowEarly: true);
-    expect(r.questName, 'Mumbai Monsoon Trail');
-    expect(r.questProgress, '3/4');
+    final quest = db.areaQuests.firstWhere((q) => q.experienceId == res.booking.experienceId)!;
+    expect(r.areaName, db.areas.require(quest.areaId).name);
+    expect(r.areaProgress, matches(RegExp(r'^\d+/10$')));
+    expect(db.userAreaQuestCompletions.where((c) => c.userId == SeedIds.rohan && c.questId == quest.id).single.source, QuestCompletionSource.booking);
     expect(db.profiles.require(SeedIds.rohan).xp, xpBefore + 100);
     final again = await fns.checkInGuest(qrToken: guest.qrToken, allowEarly: true);
     expect(again.alreadyCheckedIn, isTrue);

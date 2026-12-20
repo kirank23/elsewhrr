@@ -12,6 +12,7 @@ import 'data/mock/mock_backend.dart';
 import 'data/mock/mock_store.dart';
 import 'data/mock/session_store.dart';
 import 'data/providers.dart';
+import 'features/passport/data/map_license.dart';
 import 'features/states/app_error_screen.dart';
 import 'features/states/splash_screen.dart';
 
@@ -34,6 +35,7 @@ Future<void> main() async {
       runApp(SplashApp(onIntroDone: intro.complete));
       await Future.wait(<Future<void>>[AssetCatalog.load(), intro.future.timeout(const Duration(seconds: 3), onTimeout: () {})]);
 
+      registerMapLicense();
       Sounds.output = DeviceSounds().call;
 
       // Demo time travel shifts this clock; everything reads "now" from it.

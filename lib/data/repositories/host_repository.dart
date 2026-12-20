@@ -156,22 +156,19 @@ class SessionVm {
   int get checkedIn => guests.where((g) => g.guest.checkedInAt != null).length;
 }
 
-/// The effects of a check-in, for the celebration flow.
+/// What a check-in did for the guest.
 class CheckInResult {
-  const CheckInResult({
-    required this.guestName,
-    required this.xpAwarded,
-    this.questName,
-    this.questProgress,
-    this.badgeEarnedId,
-    this.alreadyCheckedIn = false,
-  });
+  const CheckInResult({required this.guestName, required this.xpAwarded, this.areaName, this.areaProgress, this.stamp, this.alreadyCheckedIn = false});
 
   final String guestName;
   final int xpAwarded;
-  final String? questName;
-  final String? questProgress;
-  final String? badgeEarnedId;
+
+  /// The Passport area this counted toward, and "5/10".
+  final String? areaName;
+  final String? areaProgress;
+
+  /// "Silver", when it earned a stamp.
+  final String? stamp;
   final bool alreadyCheckedIn;
 }
 

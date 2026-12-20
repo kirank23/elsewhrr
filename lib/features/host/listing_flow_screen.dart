@@ -16,7 +16,6 @@ import '../../domain/refunds/cancellation_policy.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
-import '../common/gamification_providers.dart';
 import '../common/host_providers.dart';
 
 /// Create or edit a listing in four steps: basics, words (with the AI
@@ -380,7 +379,7 @@ class _FlowState extends ConsumerState<_Flow> {
 
   List<Widget> _basics() {
     final categories = ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[];
-    final hoods = ref.watch(neighbourhoodMapProvider(_initial.cityId)).value?.neighbourhoods ?? const <Neighbourhood>[];
+    final hoods = ref.watch(neighbourhoodsProvider(_initial.cityId)).value ?? const <Neighbourhood>[];
     final hood = hoods.where((h) => h.id == _hoodId).firstOrNull;
     return <Widget>[
       const _Label('What kind of experience?'),

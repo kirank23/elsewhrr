@@ -10,7 +10,7 @@ import '../../widgets/widgets.dart';
 class CityButton extends StatelessWidget {
   const CityButton({super.key, required this.city, this.onTap});
 
-  final String? city;
+  final String city;
 
   /// Null when there is only one city.
   final VoidCallback? onTap;
@@ -19,11 +19,10 @@ class CityButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = city ?? 'Choose city';
     final still = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: onTap != null,
-      label: 'City: ${city ?? 'choose'}${onTap == null ? '' : '. Change city'}',
+      label: 'City: $city${onTap == null ? '' : '. Change city'}',
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
@@ -43,7 +42,7 @@ class CityButton extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      if (pin) ...<Widget>[HoppingPin(key: ValueKey<String>(name)), const SizedBox(width: AppSpacing.xs)],
+                      if (pin) ...<Widget>[HoppingPin(key: ValueKey<String>(city)), const SizedBox(width: AppSpacing.xs)],
                       Flexible(
                         child: AnimatedSwitcher(
                           duration: still ? Duration.zero : AppDurations.page,
@@ -55,7 +54,7 @@ class CityButton extends StatelessWidget {
                               child: child,
                             ),
                           ),
-                          child: Text(name, key: ValueKey<String>(name), style: AppText.chip, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Text(city, key: ValueKey<String>(city), style: AppText.chip, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                       ),
                       if (onTap != null && pin)

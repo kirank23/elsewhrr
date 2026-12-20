@@ -319,6 +319,18 @@ class AuditVm {
   final String adminName;
 }
 
+class AdminAreaVm {
+  const AdminAreaVm({required this.area, required this.quests, required this.listings});
+
+  final Area area;
+  final List<AreaQuestRow> quests;
+
+  /// Titles of the linked listings, by id.
+  final Map<String, String> listings;
+
+  bool get isOpen => area.status == AreaState.live;
+}
+
 abstract interface class AdminRepository {
   Future<AppResult<AdminOverviewVm>> overview();
   Stream<List<HostApplicationVm>> watchApplications();
@@ -349,20 +361,12 @@ abstract interface class AdminRepository {
   Future<AppResult<PromoCode>> savePromo(PromoCode promo);
   Future<AppResult<void>> setPromoActive(String id, bool active);
 
-  Future<AppResult<Quest>> createQuest({
-    required String name,
-    required String cityId,
-    required String description,
-    required DateTime startsAt,
-    required DateTime endsAt,
-    required List<String> experienceIds,
-    required QuestRule rule,
-    required int requiredCount,
-    required BadgeCategory badgeCategory,
-    required BadgeTier badgeTier,
-    String? rewardPromoId,
-    required int xpReward,
-  });
+  /// Passport areas of a city, with every quest, live or not.
+  Stream<List<AdminAreaVm>> watchAreas(String cityId);
+
+  /// Opens an area on the map, or marks it "coming soon".
+  Future<AppResult<void>> setAreaOpen(String areaId, bool open);
+  Future<AppResult<AreaQuestRow>> saveAreaQuest(AreaQuestRow quest);
 
   Future<AppResult<FaqArticle>> saveFaq(FaqArticle article);
   Future<AppResult<LegalDocument>> publishLegal(LegalDocType type, String title, String bodyMd);

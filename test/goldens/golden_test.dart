@@ -15,6 +15,11 @@ import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
 import 'package:elsewhrr/features/discover/city_button.dart';
 import 'package:elsewhrr/features/discover/weekend_deck.dart';
+import 'package:elsewhrr/features/passport/domain/area_progress.dart';
+import 'package:elsewhrr/features/passport/domain/area_quest.dart';
+import 'package:elsewhrr/features/passport/passport_providers.dart';
+import 'package:elsewhrr/features/passport/ui/passport_screen.dart';
+import 'package:elsewhrr/features/passport/ui/tier_up.dart';
 import 'package:elsewhrr/features/states/splash_screen.dart';
 import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
@@ -252,7 +257,7 @@ void main() {
   for (final (name, height, location) in <(String, double, String)>[
     ('home_full', 2560, Routes.explore),
     ('see_all', 1300, Routes.seeAll('forYou')),
-    ('see_all_quest', 700, Routes.seeAll('quest', questId: SeedIds.quest('monsoon-trail'))),
+    ('see_all_quest', 700, Routes.seeAll('quest', area: 'colaba')),
   ]) {
     for (final (width, scale, size) in <(double, double, String)>[(390, 1, '390'), (320, 1.3, '320_x1.3')]) {
       testWidgets(
@@ -297,7 +302,7 @@ void main() {
   // The moving pictures on Welcome, frame by frame: first and last must match.
   testWidgets('welcome_scenes frames', (tester) async {
     tester.view
-      ..physicalSize = const Size(1230, 896)
+      ..physicalSize = const Size(1230, 1120)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -499,6 +504,62 @@ void main() {
       await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_new_$name.png'));
     });
   }
+  // The Passport map: an area, a pin, its quests, the stamp and the list.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(360, 740), 1, '360x740'), (const Size(320, 690), 1.3, '320x690_x1.3')]) {
+    testWidgets('passport map @ $name', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      Future<void> shot(String what) async {
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/passport_${what}_$name.png'));
+      }
+
+      await h.visit(Routes.passport);
+      await shot('city');
+      final pick = ProviderScope.containerOf(tester.element(find.byType(PassportScreen))).read(passportPickProvider.notifier);
+      pick.area('ghatkopar');
+      await shot('area');
+      pick.quest(AreaQuest(id: SeedIds.areaQuest('ghatkopar', 5), areaId: 'ghatkopar', sort: 5, title: '', kind: QuestKind.booked, meta: ''));
+      await shot('pin');
+      await h.visit(Routes.area('ghatkopar'));
+      await shot('quests');
+      for (final (sort, what) in const <(int, String)>[(1, 'quest_done'), (6, 'quest_open')]) {
+        final row = find.bySemanticsLabel(RegExp('^Quest $sort: '));
+        await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+        await tester.pump();
+        await tester.tap(row);
+        await shot(what);
+        Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await h.visit(Routes.goldStamp('colaba'));
+      await shot('gold');
+      await h.visit(Routes.stamps);
+      await shot('stamps');
+    });
+  }
+  testWidgets('passport story card', (tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: StoryCard(
+            stamp: AreaStamp(areaId: 'ghatkopar', areaName: 'Ghatkopar', cityName: 'Mumbai', goldAt: DateTime.utc(2026, 12, 19)),
+            areaName: 'Ghatkopar',
+            quests: 10,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await expectLater(find.byType(StoryCard), matchesGoldenFile('files/passport_story.png'));
+  });
   // Plan my weekend: the form, the wait and the plans.
   for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 1100), 1, '390'), (const Size(320, 1500), 1.3, '320_x1.3')]) {
     testWidgets('plan_flow @ $name', (tester) async {

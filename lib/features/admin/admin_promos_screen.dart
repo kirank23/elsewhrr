@@ -188,7 +188,7 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
       stacksWithDeals: base?.stacksWithDeals ?? false,
       cityId: _cityId,
       categoryId: base?.categoryId,
-      questId: base?.questId,
+      requiresEntitlement: base?.requiresEntitlement ?? false,
       perUserLimit: base?.perUserLimit ?? 1,
       totalLimit: base?.totalLimit,
       usedCount: base?.usedCount ?? 0,

@@ -1,4 +1,5 @@
 import '../../../core/phone_hash.dart';
+import '../../../features/passport/data/mock_passport_engine.dart';
 import '../mock_ai.dart';
 import '../mock_backend.dart';
 import 'admin_functions.dart';
@@ -48,10 +49,10 @@ class MockFunctions {
   late final WaitlistFn waitlist = WaitlistFn(backend);
   late final HostCancelSessionFn hostCancelSession = HostCancelSessionFn(backend, paymentWebhook);
   late final AwardXpFn awardXp = AwardXpFn(backend);
-  late final CheckInGuestFn checkInGuest = CheckInGuestFn(backend, awardXp);
+  late final MockPassportEngine passport = MockPassportEngine(backend, awardXp);
+  late final CheckInGuestFn checkInGuest = CheckInGuestFn(backend, awardXp, passport);
   late final ReleasePayoutsFn releasePayouts = ReleasePayoutsFn(backend);
   late final SubmitTriviaFn submitTrivia = SubmitTriviaFn(backend, awardXp);
-  late final SubmitGuessFn submitGuess = SubmitGuessFn(backend, awardXp);
   late final SubmitListingFn submitListing = SubmitListingFn(backend);
   late final AdminReviewListingFn adminReviewListing = AdminReviewListingFn(backend);
   late final CreateDealFn createDeal = CreateDealFn(backend);

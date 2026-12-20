@@ -4,6 +4,8 @@ import 'package:elsewhrr/core/clock.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/providers.dart';
 import 'package:elsewhrr/features/common/travel.dart';
+import 'package:elsewhrr/features/passport/data/device_check_in.dart';
+import 'package:elsewhrr/features/passport/passport_providers.dart';
 import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +38,7 @@ class AppHarness {
     double textScale = 1,
     EdgeInsets insets = EdgeInsets.zero,
     bool distances = false,
+    CheckInDevice? device,
   }) async {
     late MockBackend b;
     await tester.runAsync(() async {
@@ -65,6 +68,7 @@ class AppHarness {
         overrides: [
           clockProvider.overrideWithValue(b.clock),
           mockBackendProvider.overrideWithValue(b),
+          if (device != null) checkInDeviceProvider.overrideWithValue(device),
           if (distances) distancesEnabledProvider.overrideWithValue(true),
         ],
         child: Consumer(

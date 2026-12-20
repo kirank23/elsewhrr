@@ -14,21 +14,14 @@ _SosAlert _$SosAlertFromJson(Map<String, dynamic> json) => _SosAlert(
   lng: (json['lng'] as num?)?.toDouble(),
   accuracyM: (json['accuracy_m'] as num?)?.toInt(),
   notifyContacts: json['notify_contacts'] as bool? ?? true,
-  contactIds:
-      (json['contact_ids'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList() ??
-      const <String>[],
+  contactIds: (json['contact_ids'] as List<dynamic>?)?.map((e) => e as String).toList() ?? const <String>[],
   notifyTeam: json['notify_team'] as bool? ?? true,
   shareUntil: DateTime.parse(json['share_until'] as String),
-  status:
-      $enumDecodeNullable(_$SosStatusEnumMap, json['status']) ?? SosStatus.open,
+  status: $enumDecodeNullable(_$SosStatusEnumMap, json['status']) ?? SosStatus.open,
   ticketId: json['ticket_id'] as String?,
   createdAt: DateTime.parse(json['created_at'] as String),
   updatedAt: DateTime.parse(json['updated_at'] as String),
-  resolvedAt: json['resolved_at'] == null
-      ? null
-      : DateTime.parse(json['resolved_at'] as String),
+  resolvedAt: json['resolved_at'] == null ? null : DateTime.parse(json['resolved_at'] as String),
   resolvedBy: json['resolved_by'] as String?,
 );
 
@@ -51,8 +44,4 @@ Map<String, dynamic> _$SosAlertToJson(_SosAlert instance) => <String, dynamic>{
   'resolved_by': instance.resolvedBy,
 };
 
-const _$SosStatusEnumMap = {
-  SosStatus.open: 'open',
-  SosStatus.safe: 'safe',
-  SosStatus.closed: 'closed',
-};
+const _$SosStatusEnumMap = {SosStatus.open: 'open', SosStatus.safe: 'safe', SosStatus.closed: 'closed'};

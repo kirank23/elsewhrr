@@ -284,24 +284,23 @@ class _InfoColumn extends ConsumerWidget {
               ),
             ),
           ),
-          if (d.quests.isNotEmpty) ...<Widget>[
+          if (d.area case final a?) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
-            for (final q in d.quests)
-              AppCard(
-                color: AppColors.sunLight,
-                pop: true,
-                onTap: () => context.push(Routes.quest(q.id)),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(Icons.emoji_events_rounded, color: AppColors.ink),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text('Counts toward the ${q.name} quest', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
-                    ),
-                    const Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
+            AppCard(
+              color: AppColors.sunLight,
+              pop: true,
+              onTap: () => context.push(Routes.area(a.slug)),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.map_rounded, color: AppColors.ink),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text('Counts toward your ${a.shortName} stamp', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
               ),
+            ),
           ],
           const SizedBox(height: AppSpacing.xl),
           Text(e.summary, style: AppText.body),

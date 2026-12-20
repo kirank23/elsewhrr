@@ -144,7 +144,7 @@ class DiscoverRequest {
   const DiscoverRequest({
     required this.rail,
     required this.cityId,
-    this.questId,
+    this.areaSlug,
     this.filters = const ExperienceQuery(),
     this.sort = DiscoverSort.recommended,
     this.position,
@@ -153,8 +153,8 @@ class DiscoverRequest {
   final DiscoverRail rail;
   final String cityId;
 
-  /// Only for [DiscoverRail.quest]; null means any active quest.
-  final String? questId;
+  /// Only for [DiscoverRail.quest]; null means every open area.
+  final String? areaSlug;
 
   /// Text, sort and city are ignored here.
   final ExperienceQuery filters;
@@ -168,13 +168,13 @@ class DiscoverRequest {
       other is DiscoverRequest &&
       other.rail == rail &&
       other.cityId == cityId &&
-      other.questId == questId &&
+      other.areaSlug == areaSlug &&
       other.filters == filters &&
       other.sort == sort &&
       other.position == position;
 
   @override
-  int get hashCode => Object.hash(rail, cityId, questId, filters, sort, position);
+  int get hashCode => Object.hash(rail, cityId, areaSlug, filters, sort, position);
 }
 
 /// A listing in a ranked list, and why it's there.
@@ -245,8 +245,7 @@ class HomeFeed {
     required this.picked,
     required this.personalised,
     this.bestDealPercent,
-    this.activeQuest,
-    this.questCount = 0,
+    this.areaNudge,
     this.mystery,
     this.wrapped,
   });
@@ -262,10 +261,9 @@ class HomeFeed {
   /// "Picked for you", or what's popular when [personalised] is false.
   final List<DiscoverItem> picked;
   final bool personalised;
-  final QuestProgressVm? activeQuest;
 
-  /// Listings that still count toward [activeQuest].
-  final int questCount;
+  /// The Passport area to carry on with.
+  final AreaNudgeVm? areaNudge;
 
   /// This city's mystery experience, if it has one.
   final MysteryVm? mystery;
@@ -274,42 +272,29 @@ class HomeFeed {
   final WrappedVm? wrapped;
 }
 
-/// A quest with the user's progress (shared with Passport).
-class QuestProgressVm {
-  const QuestProgressVm({
-    required this.quest,
-    required this.badge,
-    required this.items,
-    required this.completedIds,
-    required this.target,
-    this.completedAt,
-    this.rewardCode,
-    this.cityName,
-    this.covers = const <String, String>{},
+/// A Passport area close to its next stamp, for Home.
+class AreaNudgeVm {
+  const AreaNudgeVm({
+    required this.slug,
+    required this.name,
+    required this.done,
+    required this.goldAt,
+    required this.toNext,
+    required this.next,
+    required this.listings,
   });
 
-  final Quest quest;
-  final AppBadge badge;
-  final List<Experience> items;
-  final List<String> completedIds;
-  final int target;
-  final DateTime? completedAt;
-  final String? rewardCode;
-  final String? cityName;
+  final String slug;
+  final String name;
+  final int done;
+  final int goldAt;
 
-  /// Cover image per experience id.
-  final Map<String, String> covers;
+  /// Quests left to the [next] stamp ("Silver").
+  final int toNext;
+  final String next;
 
-  int get done => completedIds.length > target ? target : completedIds.length;
-  double get fraction => target == 0 ? 0 : done / target;
-  bool get isComplete => completedAt != null;
-
-  Experience? get nextItem {
-    for (final e in items) {
-      if (!completedIds.contains(e.id)) return e;
-    }
-    return null;
-  }
+  /// Listings that still count toward it.
+  final int listings;
 }
 
 /// Mystery experience view.

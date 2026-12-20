@@ -2,6 +2,7 @@
 // These join several table rows into what a screen needs. They are built by
 // repositories (mock today, Supabase views/RPCs later) and never persisted.
 import '../../enums/enums.dart';
+import '../areas.dart';
 import '../booking_guests.dart';
 import '../bookings.dart';
 import '../categories.dart';
@@ -12,7 +13,6 @@ import '../hosts.dart';
 import '../payment_shares.dart';
 import '../payments.dart';
 import '../profiles.dart';
-import '../quests.dart';
 import '../refunds.dart';
 import '../reviews.dart';
 import '../slot_discounts.dart';
@@ -43,7 +43,7 @@ class ExperienceCardVm {
     required this.hostName,
     required this.coverImage,
     this.nextSlot,
-    this.questName,
+    this.areaName,
     this.isWishlisted = false,
     this.isNew = false,
     this.friendsGoing = const <String>[],
@@ -57,7 +57,9 @@ class ExperienceCardVm {
   /// Asset path or file URL of the first photo.
   final String coverImage;
   final SlotVm? nextSlot;
-  final String? questName;
+
+  /// The Passport area it counts toward.
+  final String? areaName;
   final bool isWishlisted;
 
   /// Went live in the last 30 days.
@@ -82,7 +84,7 @@ class ExperienceDetailVm {
     required this.reviewsPreview,
     required this.ratingDistribution,
     this.neighbourhoodName,
-    this.quests = const <Quest>[],
+    this.area,
     this.isWishlisted = false,
   });
 
@@ -98,7 +100,9 @@ class ExperienceDetailVm {
   /// rating (1..5) → count.
   final Map<int, int> ratingDistribution;
   final String? neighbourhoodName;
-  final List<Quest> quests;
+
+  /// The Passport area it counts toward.
+  final Area? area;
   final bool isWishlisted;
 }
 

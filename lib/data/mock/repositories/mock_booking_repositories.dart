@@ -426,8 +426,8 @@ class MockPromoRepository extends MockRepo implements PromoRepository {
     final out = <PromoVm>[];
     for (final p in db.promoCodes.all) {
       if (!p.isActive || p.endsAt.isBefore(now) || p.startsAt.isAfter(now)) continue;
-      // Quest reward codes show only once the quest is unlocked for the user.
-      if (p.questId != null && db.userQuestProgress.get('$me|${p.questId}') == null) continue;
+      // Gold rewards are personal.
+      if (!backend.canUsePromo(p, me)) continue;
       final used = db.promoRedemptions.where((r) => r.promoCodeId == p.id && r.userId == me).length;
       String? reason;
       if (p.totalLimit != null && p.usedCount >= p.totalLimit!) {

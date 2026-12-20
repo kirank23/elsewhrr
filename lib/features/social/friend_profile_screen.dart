@@ -129,12 +129,6 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                           ),
                           const SizedBox(width: AppSpacing.sm),
                         ],
-                        if (gameOn(ref, LaterGame.badges)) ...<Widget>[
-                          Expanded(
-                            child: StatTile(label: 'Badges', value: '${v.badges.length}'),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
                         Expanded(
                           child: StatTile(label: 'Trips together', value: '${v.sharedTrips}'),
                         ),
@@ -179,31 +173,6 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                             ),
                           ),
                         ),
-                      const SizedBox(height: AppSpacing.lg),
-                    ],
-                    if (v.badges.isNotEmpty && gameOn(ref, LaterGame.badges)) ...<Widget>[
-                      const SectionHeader(title: 'Badges', padding: EdgeInsets.zero),
-                      SizedBox(
-                        height: 136 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: v.badges.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
-                          itemBuilder: (context, i) {
-                            final b = v.badges[i];
-                            return SizedBox(
-                              width: 88,
-                              child: Column(
-                                children: <Widget>[
-                                  BadgeMedal(category: b.category, tier: b.tier, label: b.name, size: 72),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(b.name, style: AppText.caption, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
                     const SectionHeader(

@@ -1,18 +1,16 @@
 import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/result.dart';
-import '../../../domain/gamification/badge_rules.dart';
 import '../../../domain/gamification/launch_games.dart';
 import '../../../domain/gamification/level_rules.dart';
-import '../../../domain/gamification/quest_progress.dart';
 import '../../../domain/gamification/streak_rules.dart';
 import '../../../domain/gamification/xp_rules.dart';
+import '../../../features/passport/data/mock_passport_engine.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/gamification_repository.dart';
 import '../../repositories/host_repository.dart';
 import '../mock_database.dart';
-import 'badge_facts.dart';
 import 'function_base.dart';
 
 /// `award-xp`: the only way XP changes. Updates level too.
@@ -44,12 +42,12 @@ class AwardXpFn extends MockFunction {
   String _article(String w) => 'AEIOU'.contains(w[0]) ? 'an' : 'a';
 }
 
-/// `check-in-guest`: QR token → status, XP, quest progress, neighbourhood,
-/// story card, badge award and the celebration flag.
+/// `check-in-guest`: QR token → status, XP, streak and Passport quests.
 class CheckInGuestFn extends MockFunction {
-  CheckInGuestFn(super.backend, this.awardXp);
+  CheckInGuestFn(super.backend, this.awardXp, this.passport);
 
   final AwardXpFn awardXp;
+  final MockPassportEngine passport;
 
   @override
   String get name => 'check-in-guest';
@@ -59,7 +57,6 @@ class CheckInGuestFn extends MockFunction {
     if (guest == null) throw const AppFailure.notFound('That ticket isn’t valid. Ask the guest to open their QR in Trips.');
     final booking = db.bookings.require(guest.bookingId);
     final slot = db.slots.require(booking.slotId);
-    final e = db.experiences.require(booking.experienceId);
     final host = backend.myHost;
     if (host != null && host.id != booking.hostId && !allowEarly) {
       throw const AppFailure.validation('This ticket is for another host’s experience.');
@@ -77,29 +74,25 @@ class CheckInGuestFn extends MockFunction {
     return db.transaction(() async {
       db.bookingGuests.put(guest.copyWith(status: GuestStatus.checkedIn, checkedInAt: now));
       var xp = 0;
-      String? questName;
-      String? questProgressLabel;
-      String? badgeId;
+      ({Area area, AreaMove move})? counted;
       final userId = guest.userId;
       if (userId != null) {
         xp += awardXp(userId, XpSource.checkIn, XpRules.checkIn, refId: booking.id);
         _streak(userId);
-        _neighbourhood(userId, e);
-        _storyCard(userId, e);
-        final q = _quests(userId, e);
-        questName = q.$1;
-        questProgressLabel = q.$2;
-        badgeId = q.$3;
-        xp += q.$4;
-        final activity = _activityBadges(userId);
-        badgeId ??= activity;
+        counted = passport.onHostCheckIn(userId, booking);
       }
       // Booking completes when every active guest is checked in or a no-show.
       final others = db.bookingGuests.where((g) => g.bookingId == booking.id && g.status == GuestStatus.booked);
       if (others.isEmpty) db.bookings.put(booking.copyWith(status: BookingStatus.completed, updatedAt: now));
       final h = db.hosts.require(booking.hostId);
       db.hosts.put(h.copyWith(guestsHosted: h.guestsHosted + 1));
-      return CheckInResult(guestName: guest.name, xpAwarded: xp, questName: questName, questProgress: questProgressLabel, badgeEarnedId: badgeId);
+      return CheckInResult(
+        guestName: guest.name,
+        xpAwarded: xp + (counted?.move.xp ?? 0),
+        areaName: counted?.area.shortName,
+        areaProgress: counted?.move.label,
+        stamp: counted?.move.stamp,
+      );
     });
   }
 
@@ -110,87 +103,6 @@ class CheckInGuestFn extends MockFunction {
     db.streaks.put(
       Streak(userId: userId, currentMonths: next.currentMonths, bestMonths: next.bestMonths, lastMonth: next.lastMonth, freezesLeft: next.freezesLeft),
     );
-  }
-
-  void _neighbourhood(String userId, Experience e) {
-    final nb = e.neighbourhoodId;
-    if (nb == null || db.userNeighbourhoods.contains('$userId|$nb')) return;
-    db.userNeighbourhoods.put(UserNeighbourhood(userId: userId, neighbourhoodId: nb, firstVisitedAt: now));
-  }
-
-  void _storyCard(String userId, Experience e) {
-    for (final c in db.storyCards.where((c) => c.experienceId == e.id)) {
-      if (!db.userStoryCards.contains('$userId|${c.id}')) {
-        db.userStoryCards.put(UserStoryCard(userId: userId, storyCardId: c.id, unlockedAt: now));
-      }
-    }
-  }
-
-  /// Returns (quest name, "3/4", badge id if earned, quest xp).
-  (String?, String?, String?, int) _quests(String userId, Experience e) {
-    String? name;
-    String? label;
-    String? badge;
-    var xp = 0;
-    for (final item in db.questItems.where((i) => i.experienceId == e.id)) {
-      final q = db.quests.get(item.questId);
-      if (q == null || !q.isActive || q.endsAt.isBefore(now) || q.startsAt.isAfter(now)) continue;
-      final items = db.questItems.where((i) => i.questId == q.id).map((i) => i.experienceId).toList();
-      final existing = db.userQuestProgress.get('$userId|${q.id}');
-      final res = QuestProgress.onCheckIn(
-        experienceId: e.id,
-        questExperienceIds: items,
-        completedIds: existing?.completedExperienceIds ?? const <String>[],
-        rule: q.rule,
-        requiredCount: q.requiredCount,
-        alreadyCompleted: existing?.completedAt != null,
-      );
-      if (!res.advanced) continue;
-      db.userQuestProgress.put(
-        UserQuestProgress(
-          userId: userId,
-          questId: q.id,
-          completedExperienceIds: res.completedIds,
-          completedAt: res.justCompleted ? now : existing?.completedAt,
-        ),
-      );
-      final target = QuestProgress.target(rule: q.rule, requiredCount: q.requiredCount, itemCount: items.length);
-      name = q.name;
-      label = '${res.completedIds.length > target ? target : res.completedIds.length}/$target';
-      // A quest badge is awarded on completion; partial progress still
-      // celebrates the quest's badge filling up.
-      if (res.justCompleted) {
-        xp += awardXp(userId, XpSource.quest, q.xpReward, refId: q.id);
-        if (!db.userBadges.contains('$userId|${q.badgeId}')) {
-          db.userBadges.put(UserBadge(userId: userId, badgeId: q.badgeId, earnedAt: now));
-        }
-        badge = q.badgeId;
-        notify(userId, NotificationType.quest, 'Quest complete: ${q.name}', 'You earned the ${db.badges.require(q.badgeId).name} badge.', '/quest/${q.id}');
-      } else {
-        notify(userId, NotificationType.quest, '${q.name}: $label', 'Nice! ${res.completedIds.length} of $target done.', '/quest/${q.id}');
-      }
-    }
-    return (name, label, badge, xp);
-  }
-
-  /// Activity badges from [BadgeRules]; returns the first new badge id.
-  String? _activityBadges(String userId) {
-    final facts = badgeFacts(db, userId);
-    final earned = BadgeRules.qualifies(facts, seasonalFrom: DateTime.utc(2000), seasonalTo: DateTime.utc(2000));
-    String? first;
-    for (final slug in earned) {
-      final badge = db.badges.firstWhere((b) => b.slug == slug);
-      if (badge == null || db.userBadges.contains('$userId|${badge.id}')) continue;
-      if (badge.availableTo != null && now.isAfter(badge.availableTo!)) continue;
-      // Kept while the collection is off, without a fuss, so it's all there
-      // when it's turned on.
-      final shown = flag(LaterGame.badges.key);
-      db.userBadges.put(UserBadge(userId: userId, badgeId: badge.id, earnedAt: now, seenCelebration: !shown));
-      if (!shown) continue;
-      notify(userId, NotificationType.quest, 'New badge: ${badge.name}', badge.description, '/passport');
-      first ??= badge.id;
-    }
-    return first;
   }
 }
 
@@ -266,70 +178,5 @@ class SubmitTriviaFn extends MockFunction {
     db.triviaAttempts.put(TriviaAttempt(id: Ids.uuid(), questionId: questionId, userId: userId, chosenIndex: chosen, isCorrect: correct, createdAt: now));
     if (xp > 0) awardXp(userId, XpSource.trivia, xp, refId: questionId);
     return TriviaAnswer(correct: correct, correctIndex: q.correctIndex, explanation: q.explanation, xp: xp);
-  }
-}
-
-/// `submit-guess`: fuzzy answer match.
-class SubmitGuessFn extends MockFunction {
-  SubmitGuessFn(super.backend, this.awardXp);
-
-  final AwardXpFn awardXp;
-
-  @override
-  String get name => 'submit-guess';
-
-  static String normalise(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
-
-  static int levenshtein(String a, String b) {
-    if (a == b) return 0;
-    if (a.isEmpty) return b.length;
-    if (b.isEmpty) return a.length;
-    var prev = List<int>.generate(b.length + 1, (i) => i);
-    for (int i = 0; i < a.length; i++) {
-      final cur = List<int>.filled(b.length + 1, 0)..[0] = i + 1;
-      for (int j = 0; j < b.length; j++) {
-        final cost = a[i] == b[j] ? 0 : 1;
-        cur[j + 1] = <int>[cur[j] + 1, prev[j + 1] + 1, prev[j] + cost].reduce((x, y) => x < y ? x : y);
-      }
-      prev = cur;
-    }
-    return prev[b.length];
-  }
-
-  static bool matches(String guess, List<String> accepted) {
-    final g = normalise(guess);
-    if (g.isEmpty) return false;
-    for (final a in accepted) {
-      final n = normalise(a);
-      if (g == n || g.contains(n) || (n.contains(g) && g.length >= 5)) return true;
-      if (levenshtein(g, n) <= (n.length <= 6 ? 1 : 2)) return true;
-    }
-    return false;
-  }
-
-  GuessResult call(String userId, String gameId, String guess, int cluesUsed) {
-    final game = db.guessGames.require(gameId);
-    final already = db.guessAttempts.where((a) => a.gameId == gameId && a.userId == userId && a.isCorrect).isNotEmpty;
-    final correct = matches(guess, <String>[game.answer, ...game.acceptedAnswers]);
-    final xp = correct && !already ? awardXp(userId, XpSource.guessPlace, XpRules.guessPlace(cluesUsed), refId: gameId) : 0;
-    db.guessAttempts.put(
-      GuessAttempt(id: Ids.uuid(), gameId: gameId, userId: userId, guess: guess, cluesUsed: cluesUsed, isCorrect: correct, xpAwarded: xp, createdAt: now),
-    );
-    var credit = 0;
-    if (correct && !already && cluesUsed <= 1) {
-      credit = game.prizeCreditPaise;
-      db.creditLedger.put(
-        CreditLedger(
-          id: Ids.uuid(),
-          userId: userId,
-          amountPaise: credit,
-          reason: CreditReason.prize,
-          note: 'Guess the place: solved with one clue',
-          expiresAt: now.add(const Duration(days: 60)),
-          createdAt: now,
-        ),
-      );
-    }
-    return GuessResult(correct: correct, xp: xp, creditPaise: credit, answer: correct ? game.answer : '');
   }
 }

@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/clock.dart';
+import '../features/passport/data/mock_passport_repository.dart';
+import '../features/passport/data/passport_repository.dart';
 import 'mock/functions/mock_functions.dart';
 import 'mock/mock_auth.dart';
 import 'mock/mock_backend.dart';
@@ -107,6 +109,11 @@ final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
 final gamificationRepositoryProvider = Provider<GamificationRepository>((ref) {
   final (b, f) = _mock(ref);
   return MockGamificationRepository(b, f);
+});
+
+final passportRepositoryProvider = Provider<PassportRepository>((ref) {
+  final (b, f) = _mock(ref);
+  return MockPassportRepository(b, f);
 });
 
 final socialRepositoryProvider = Provider<SocialRepository>((ref) {

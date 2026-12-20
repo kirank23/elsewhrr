@@ -107,12 +107,17 @@ void main() {
       }
     });
 
-    test('a quest list leaves out what’s done', () async {
-      final quest = SeedIds.quest('monsoon-trail');
-      final done = b.db.userQuestProgress.get('${SeedIds.rohan}|$quest')!.completedExperienceIds;
-      final page = ok(await repo.discover(DiscoverRequest(rail: DiscoverRail.quest, cityId: mumbai, questId: quest)));
-      expect(page.items.length, 4 - done.length);
-      expect(page.items.map((i) => i.card.experience.id).toSet().intersection(done.toSet()), isEmpty);
+    test('an area’s list has only bookable quests that aren’t done', () async {
+      final nudge = ok(await repo.homeFeed(mumbai)).areaNudge!;
+      final area = b.db.areas.firstWhere((a) => a.slug == nudge.slug)!;
+      final done = <String>{for (final c in b.db.userAreaQuestCompletions.where((c) => c.userId == SeedIds.rohan)) c.questId};
+      final open = <String>{
+        for (final q in b.db.areaQuests.where((q) => q.areaId == area.id && q.experienceId != null && !done.contains(q.id))) q.experienceId!,
+      };
+      final page = ok(await repo.discover(DiscoverRequest(rail: DiscoverRail.quest, cityId: mumbai, areaSlug: nudge.slug)));
+      expect(page.items, isNotEmpty);
+      expect(page.items.length, nudge.listings);
+      expect(open, containsAll(page.items.map((i) => i.card.experience.id)));
     });
 
     test('hosts don’t see their own listings', () async {
@@ -158,18 +163,28 @@ void main() {
       expect(w.trips, greaterThan(0));
     });
 
-    test('a city without a mystery or quest has no cards for them', () async {
+    test('a city without a mystery or areas has no cards for them', () async {
       final feed = ok(await repo.homeFeed(SeedIds.city('jaipur')));
       expect(feed.mystery, isNull);
-      expect(feed.activeQuest, isNull);
+      expect(feed.areaNudge, isNull);
     });
   });
 
   group('screens', () {
-    testWidgets('Home links to the ranked list, the quest, the mystery and the story cards', (tester) async {
+    testWidgets('Home says Mumbai from the first frame', (tester) async {
+      final h = await AppHarness.pump(tester);
+      h.router.go(Routes.explore);
+      await tester.pump();
+      expect(find.text('Mumbai'), findsOneWidget);
+      expect(find.textContaining('Choose'), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Mumbai'), findsOneWidget);
+    });
+
+    testWidgets('Home links to the ranked list, the Passport area and the mystery', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 3200));
       for (final (text, screen) in <(Finder, String)>[
-        (find.textContaining('Mumbai Monsoon Trail ·'), '/see-all/quest'),
+        (find.textContaining(' of 10 done'), '/see-all/quest'),
         (find.text('MYSTERY SATURDAY'), '/mystery'),
         (find.text('LAST-MINUTE DEALS'), Routes.deals),
         (find.text('5 months'), Routes.levels),
@@ -467,7 +482,7 @@ void main() {
       await tester.tap(find.textContaining('WRAPPED'));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
-      expect(h.router.state.uri.path, Routes.storyCards);
+      expect(h.router.state.uri.path, Routes.passport);
     });
 
     testWidgets('a visitor sees what’s popular', (tester) async {

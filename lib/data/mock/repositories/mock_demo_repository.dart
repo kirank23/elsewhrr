@@ -170,7 +170,7 @@ class MockDemoRepository extends MockRepo implements DemoRepository {
         );
     if (guests.isEmpty) throw const AppFailure.notFound('Rohan has no confirmed booking to check in. Pay all shares first.');
     final r = await fns.checkInGuest(guestId: guests.first.id, allowEarly: true);
-    return 'Checked in Rohan: +${r.xpAwarded} XP${r.questName != null ? ', ${r.questName} ${r.questProgress}' : ''}.';
+    return 'Checked in Rohan: +${r.xpAwarded} XP${r.areaName != null ? ', ${r.areaName} ${r.areaProgress}' : ''}.';
   }
 
   Future<String> _hostCancels() async {

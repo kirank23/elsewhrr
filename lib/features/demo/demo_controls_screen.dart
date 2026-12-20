@@ -13,6 +13,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/gamification_providers.dart';
+import '../passport/passport_providers.dart';
 
 /// Hidden demo panel: switch user, time travel, scripted events, fault
 /// injection, reset, and the in-app demo script.
@@ -23,7 +24,7 @@ class DemoControlsScreen extends ConsumerStatefulWidget {
     DemoEvent.friendPays: ('Friend pays their share', 'Next unpaid share on Rohan’s split booking', Icons.person_add_alt_1_rounded),
     DemoEvent.allFriendsPay: ('All friends pay', 'Confirms the split booking', Icons.groups_rounded),
     DemoEvent.splitHoldExpires: ('Split hold expires', 'Unpaid seats are dropped, the rest is confirmed', Icons.timer_off_outlined),
-    DemoEvent.hostChecksInRohan: ('Host checks Rohan in', 'Quest progress and celebration', Icons.qr_code_scanner_rounded),
+    DemoEvent.hostChecksInRohan: ('Host checks Rohan in', 'Passport progress and streak', Icons.qr_code_scanner_rounded),
     DemoEvent.hostCancelsSession: ('Host cancels a session', 'Refund, goodwill credit and a notification', Icons.event_busy_rounded),
     DemoEvent.newDealOnWishlist: ('New deal on a wishlisted experience', 'Sends a deal notification', Icons.local_offer_rounded),
     DemoEvent.listingApproved: ('Listing approved by admin', 'Oldest pending listing goes live', Icons.verified_rounded),
@@ -82,7 +83,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
     final ok = await ConfirmDialog.show(
       context,
       title: 'Reset demo data?',
-      message: 'Every booking, review, badge and change made during the demo is wiped and fresh seed data is built. You stay signed in.',
+      message: 'Every booking, review, stamp and change made during the demo is wiped and fresh seed data is built. You stay signed in.',
       confirmLabel: 'Reset',
       destructive: true,
     );
@@ -186,7 +187,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                 const SizedBox(height: AppSpacing.xl),
                 const SectionHeader(
                   title: 'Games',
-                  subtitle: 'Quests and streaks are always on',
+                  subtitle: 'Area quests, streaks and the squad are always on',
                   padding: EdgeInsets.only(bottom: AppSpacing.sm),
                 ),
                 AppCard(
@@ -197,6 +198,21 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                         ToggleRow(title: g.title, subtitle: g.description, value: gameOn(ref, g), onChanged: (v) => _demo.setFlag(g.key, v)),
                     ],
                   ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                const SectionHeader(
+                  title: 'Passport',
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                ),
+                SettingsGroup(
+                  children: <Widget>[
+                    ToggleRow(
+                      title: 'I’m at the quest',
+                      subtitle: 'Check-in finds you at the spot and uses a sample photo',
+                      value: ref.watch(demoAtSpotProvider),
+                      onChanged: (v) => ref.read(demoAtSpotProvider.notifier).set(v),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 const SectionHeader(
@@ -318,7 +334,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                 AppButton.danger(label: 'Reset demo data', icon: Icons.restart_alt_rounded, loading: _resetting, onPressed: _resetting ? null : _reset),
                 const SizedBox(height: AppSpacing.sm),
                 const Text(
-                  'Demo data is saved on this device, so bookings and badges survive restarts until you reset.',
+                  'Demo data is saved on this device, so bookings and stamps survive restarts until you reset.',
                   style: AppText.caption,
                   textAlign: TextAlign.center,
                 ),

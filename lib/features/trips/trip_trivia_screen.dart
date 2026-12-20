@@ -191,12 +191,8 @@ class _QuizState extends ConsumerState<_Quiz> {
             style: AppText.h3.copyWith(color: AppColors.green),
             textAlign: TextAlign.center,
           ),
-        const SizedBox(height: AppSpacing.md),
-        const Text('Story cards from this trip are in your collection.', style: AppText.bodyMuted, textAlign: TextAlign.center),
         const SizedBox(height: AppSpacing.xl),
-        AppButton(label: 'See story cards', onPressed: () => context.push(Routes.storyCards)),
-        const SizedBox(height: AppSpacing.sm),
-        AppButton.secondary(label: 'Back to trip', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.booking(widget.code))),
+        AppButton(label: 'Back to trip', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.booking(widget.code))),
       ],
     );
   }

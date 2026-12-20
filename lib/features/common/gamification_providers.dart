@@ -17,27 +17,9 @@ final passportProvider = StreamProvider.autoDispose<PassportVm?>((ref) {
 
 final levelsProvider = StreamProvider.autoDispose<LevelsVm?>((ref) => ref.watch(gamificationRepositoryProvider).watchLevels());
 
-final questProvider = FutureProvider.autoDispose.family<QuestProgressVm, String>(
-  (ref, id) => fetchCached(ref, 'quest:$id', () => ref.read(gamificationRepositoryProvider).quest(id)),
-);
-
-final neighbourhoodMapProvider = FutureProvider.autoDispose.family<NeighbourhoodMapVm, String>(
-  (ref, cityId) => fetchCached(ref, 'map:$cityId', () => ref.read(gamificationRepositoryProvider).neighbourhoodMap(cityId)),
-);
-
 final triviaProvider = FutureProvider.autoDispose.family<TriviaVm, String>(
   (ref, code) => fetchCached(ref, 'trivia:$code', () => ref.read(gamificationRepositoryProvider).trivia(code)),
 );
-
-final guessProvider = FutureProvider.autoDispose<GuessVm>((ref) => fetchCached(ref, 'guess', () => ref.read(gamificationRepositoryProvider).guessGame()));
-
-final storyCardsProvider = StreamProvider.autoDispose<List<StoryCardVm>>((ref) => ref.watch(gamificationRepositoryProvider).watchStoryCards());
-
-/// Badges earned but not yet celebrated (shown once, full screen).
-final pendingCelebrationsProvider = StreamProvider<List<CelebrationVm>>((ref) {
-  ref.watch(sessionProvider.select((s) => s.value?.userId));
-  return ref.watch(gamificationRepositoryProvider).watchPendingCelebrations();
-});
 
 /// Feature flags, by key.
 final flagsProvider = StreamProvider<Map<String, bool>>((ref) => ref.watch(configRepositoryProvider).watchFlags());
@@ -65,7 +47,7 @@ class GameGate extends ConsumerWidget {
       body: EmptyState(
         icon: Icons.hourglass_empty_rounded,
         title: 'Coming later',
-        message: 'For now there are quests and monthly streaks in your Passport.',
+        message: 'For now there are area quests and monthly streaks in your Passport.',
         actionLabel: 'Open Passport',
         onAction: () => context.go(Routes.passport),
       ),

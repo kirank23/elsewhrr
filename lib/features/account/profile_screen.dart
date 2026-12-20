@@ -122,9 +122,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: gameOn(ref, LaterGame.badges)
-                              ? StatTile(label: 'Badges', value: '${m.badgeCount}', onTap: () => context.go(Routes.passport))
-                              : StatTile(label: 'Month streak', value: '${m.streakMonths}', onTap: () => context.push(Routes.levels)),
+                          child: StatTile(label: 'Month streak', value: '${m.streakMonths}', onTap: () => context.push(Routes.levels)),
                         ),
                         if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
                           const SizedBox(width: AppSpacing.sm),
@@ -132,6 +130,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             child: StatTile(label: 'XP', value: Money.groupIndian(p.xp), onTap: () => context.push(Routes.levels)),
                           ),
                         ],
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    SettingsGroup(
+                      children: <Widget>[
+                        SettingsRow(
+                          title: 'Stamps',
+                          subtitle: m.goldCount == 0 ? 'Finish an area to earn one' : '${m.goldCount} gold',
+                          icon: Icons.verified_rounded,
+                          onTap: () => context.push(Routes.stamps),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),

@@ -11,6 +11,7 @@ import '../../../domain/discovery/wrapped_window.dart';
 import '../../../domain/gamification/level_rules.dart';
 import '../../../domain/gamification/streak_rules.dart';
 import '../../../domain/travel/travel_time.dart';
+import '../../../features/passport/domain/area_progress.dart' show AreaProgress;
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/city_repository.dart';
@@ -39,7 +40,7 @@ class MockProfileRepository extends MockRepo implements ProfileRepository {
       profile: p,
       level: progress.current,
       nextLevel: progress.next,
-      badgeCount: db.userBadges.where((b) => b.userId == id).length,
+      goldCount: db.userAreaStamps.where((s) => s.userId == id && s.tier == StampTier.gold).length,
       tripsCompleted: db.bookingGuests.where((g) => g.userId == id && g.status == GuestStatus.checkedIn).length,
       cityName: p.homeCityId == null ? 'Mumbai' : (db.cities.get(p.homeCityId!)?.name ?? 'Mumbai'),
       streakMonths: switch (db.streaks.get(id)) {
@@ -53,7 +54,7 @@ class MockProfileRepository extends MockRepo implements ProfileRepository {
   }
 
   @override
-  Stream<MeVm?> watchMe() => watch(<String>{Tables.profiles, Tables.userBadges, Tables.bookingGuests, Tables.levels, Tables.streaks}, _me);
+  Stream<MeVm?> watchMe() => watch(<String>{Tables.profiles, Tables.userAreaStamps, Tables.bookingGuests, Tables.levels, Tables.streaks}, _me);
 
   @override
   Future<AppResult<Profile>> getProfile(String userId) => run(() => db.profiles.get(userId) ?? (throw const AppFailure.notFound()));
@@ -286,7 +287,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       hostName: vm.hostName,
       coverImage: vm.coverImage,
       nextSlot: vm.nextSlot,
-      questName: vm.questName,
+      areaName: vm.areaName,
       isWishlisted: vm.isWishlisted,
       isNew: vm.isNew,
       friendsGoing: going,
@@ -428,17 +429,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     final myHostId = backend.myHost?.id;
     final viewer = _viewer();
     final signals = _signals(r.position);
-    final quests = <QuestProgressVm>[
-      if (r.rail == DiscoverRail.quest)
-        for (final q in _activeQuests(r.cityId))
-          if (r.questId == null || q.id == r.questId) backend.questVm(q, backend.meIdOrNull),
-    ];
-    final questIds = <String>{
-      for (final q in quests)
-        if (!q.isComplete)
-          for (final e in q.items)
-            if (!q.completedIds.contains(e.id)) e.id,
-    };
+    final questIds = r.rail == DiscoverRail.quest ? _bookable(r.cityId, areaSlug: r.areaSlug) : const <String>{};
     final (wkFrom, wkTo) = _nearWeekend();
     final trending = _trending(r.filters, r.cityId, signals);
 
@@ -511,8 +502,32 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
   @override
   Future<AppResult<DiscoverPage>> discover(DiscoverRequest request, {String? cursor}) => run(() => _discover(request, cursor: cursor));
 
-  List<Quest> _activeQuests(String cityId) =>
-      db.quests.where((q) => q.cityId == cityId && q.isActive && q.endsAt.isAfter(now) && !q.startsAt.isAfter(now)).toList();
+  /// Listings whose Passport quest this person hasn't done yet.
+  Set<String> _bookable(String cityId, {String? areaSlug}) {
+    final areas = <String>{
+      for (final a in db.areas.where((a) => a.cityId == cityId && (areaSlug == null || a.slug == areaSlug)))
+        if (backend.areaIsOpen(a)) a.id,
+    };
+    return <String>{
+      for (final q in db.areaQuests.where((q) => q.isLive && areas.contains(q.areaId)))
+        if (!db.userAreaQuestCompletions.contains('${backend.meIdOrNull}|${q.id}')) ?q.experienceId,
+    };
+  }
+
+  /// The area nearest its next stamp that still has something to book.
+  AreaNudgeVm? _areaNudge(String cityId, int Function(String slug) count) {
+    final id = backend.meIdOrNull;
+    final open = <(Area, AreaProgress)>[
+      for (final a in db.areas.where((a) => a.cityId == cityId))
+        if (fns.passport.progress(id, a) case final p when p.isLive && !p.isGold) (a, p),
+    ]..sort((a, b) => a.$2.completed != b.$2.completed ? b.$2.completed.compareTo(a.$2.completed) : a.$1.sortOrder.compareTo(b.$1.sortOrder));
+    for (final (a, p) in open) {
+      final n = count(a.slug);
+      if (n == 0) continue;
+      return AreaNudgeVm(slug: a.slug, name: a.shortName, done: p.completed, goldAt: p.rules.goldAt, toNext: p.toNext, next: p.next!.label, listings: n);
+    }
+    return null;
+  }
 
   WrappedVm? _wrapped() {
     final me = backend.meIdOrNull;
@@ -535,16 +550,12 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
 
   @override
   Future<AppResult<HomeFeed>> homeFeed(String cityId) => run(() {
-    DiscoverPage row(DiscoverRail rail, {int limit = 10, String? questId}) => _discover(
-      DiscoverRequest(rail: rail, cityId: cityId, questId: questId),
+    DiscoverPage row(DiscoverRail rail, {int limit = 10, String? areaSlug}) => _discover(
+      DiscoverRequest(rail: rail, cityId: cityId, areaSlug: areaSlug),
       limit: limit,
     );
     final personalised = !_viewer().isEmpty;
-    final me = backend.meIdOrNull;
-    final quest = (_activeQuests(
-      cityId,
-    ).map((q) => backend.questVm(q, me)).where((q) => !q.isComplete).toList()..sort((a, b) => b.fraction.compareTo(a.fraction))).firstOrNull;
-    final questCount = quest == null ? 0 : row(DiscoverRail.quest, questId: quest.quest.id, limit: RankingRules.pageSizeMax).items.length;
+    final nudge = _areaNudge(cityId, (slug) => row(DiscoverRail.quest, areaSlug: slug, limit: RankingRules.pageSizeMax).items.length);
     final mystery = backend.visibleExperiences(cityId: cityId).where((e) => e.isMystery).firstOrNull;
     final friends = _friendIds();
     return HomeFeed(
@@ -557,8 +568,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       picked: row(personalised ? DiscoverRail.forYou : DiscoverRail.trending).items,
       personalised: personalised,
       bestDealPercent: _deals(cityId, now, now.add(const Duration(hours: 72))).map((c) => c.percentOff).nonNulls.fold<int?>(null, (a, p) => max(a ?? 0, p)),
-      activeQuest: questCount == 0 ? null : quest,
-      questCount: questCount,
+      areaNudge: nudge,
       mystery: mystery == null ? null : _mystery(mystery),
       wrapped: _wrapped(),
     );

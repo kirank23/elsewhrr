@@ -13,10 +13,9 @@ _LevelPerk _$LevelPerkFromJson(Map<String, dynamic> json) => _LevelPerk(
   description: json['description'] as String,
 );
 
-Map<String, dynamic> _$LevelPerkToJson(_LevelPerk instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'level_id': instance.levelId,
-      'title': instance.title,
-      'description': instance.description,
-    };
+Map<String, dynamic> _$LevelPerkToJson(_LevelPerk instance) => <String, dynamic>{
+  'id': instance.id,
+  'level_id': instance.levelId,
+  'title': instance.title,
+  'description': instance.description,
+};

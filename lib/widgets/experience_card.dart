@@ -54,7 +54,7 @@ class ExperienceCard extends StatelessWidget {
       if (vm.isNew) const Sticker('New', color: AppColors.sun),
       if (vm.experience.isMystery) const Sticker('Mystery', color: AppColors.violet, angle: AppTilt.stickerAlt),
       if (left > 0 && left <= 5) Sticker('$left left', color: AppColors.surface, angle: AppTilt.stickerAlt),
-      if (vm.questName != null) Sticker(vm.questName!, angle: -2),
+      if (vm.areaName != null) Sticker('${vm.areaName} quest', angle: -2),
     ].take(2).toList();
   }
 

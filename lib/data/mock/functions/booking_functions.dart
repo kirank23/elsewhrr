@@ -32,7 +32,7 @@ class ValidatePromoFn extends MockFunction {
   PromoCheck call({required String userId, required String code, required Slot slot, required int guests, DateTime? at}) {
     final t = at ?? now;
     final e = db.experiences.require(slot.experienceId);
-    final promo = db.promoCodes.firstWhere((p) => p.code.toUpperCase() == code.trim().toUpperCase());
+    final promo = db.promoCodes.firstWhere((p) => p.code.toUpperCase() == code.trim().toUpperCase() && backend.canUsePromo(p, userId));
     final deal = backend.activeDeal(slot.id, t);
     final seat = PricingEngine.seatPrice(e.pricePaise, deal, t);
     final priorBookings = db.bookings

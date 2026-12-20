@@ -281,7 +281,7 @@ void main() {
       expect(find.textContaining('Approved by Asha Menon and Farah Shaikh'), findsOneWidget);
     });
 
-    testWidgets('Quests: game switches turn a game on in the app', (tester) async {
+    testWidgets('Passport: game switches turn a game on; areas and quests can be edited', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.asha, size: wide);
       await h.visit(Routes.adminQuests);
       await tester.pump(const Duration(seconds: 1));
@@ -289,6 +289,29 @@ void main() {
       await tester.tap(find.text(LaterGame.trivia.title));
       await tester.pump(const Duration(seconds: 1));
       expect(h.backend.db.featureFlags.get(LaterGame.trivia.key)!.enabled, isTrue);
+
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pump();
+        await tester.tap(f);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      final db = h.backend.db;
+      final kurla = db.areas.firstWhere((a) => a.slug == 'kurla')!;
+      await tap(find.text('Kurla'));
+      await tap(find.text('Open to customers'));
+      expect(find.textContaining('needs at least 10 live quests'), findsOneWidget);
+      expect(db.areas.require(kurla.id).status, AreaState.comingSoon);
+
+      await tap(find.text('Add a quest'));
+      await tester.enterText(find.byType(TextField).first, 'Mithi river walk');
+      // Let the earlier message clear: it sits over the button.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+      await tap(find.text('Save quest'));
+      expect(db.areaQuests.where((q) => q.areaId == kurla.id).map((q) => q.title), contains('Mithi river walk'));
     });
   });
 }

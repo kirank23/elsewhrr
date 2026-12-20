@@ -2,11 +2,13 @@ import '../../core/result.dart';
 import '../models/models.dart';
 
 class DeletionImpact {
-  const DeletionImpact({required this.upcomingBookings, required this.creditsPaise, required this.badges, required this.isHost});
+  const DeletionImpact({required this.upcomingBookings, required this.creditsPaise, required this.areaQuests, required this.isHost});
 
   final List<Booking> upcomingBookings;
   final int creditsPaise;
-  final int badges;
+
+  /// Passport quests done.
+  final int areaQuests;
   final bool isHost;
 }
 
