@@ -158,6 +158,23 @@ void main() {
     expect(find.byType(AreaRow), findsNothing);
   });
 
+  testWidgets('Share my print sits on the map, outside the shared picture, and goes with the map', (tester) async {
+    await open(tester);
+    final share = find.byType(MapIconButton);
+    expect(share, findsOneWidget);
+    expect(find.bySemanticsLabel('Share my print'), findsOneWidget);
+    expect(find.descendant(of: map, matching: share), findsNothing);
+    final at = tester.getRect(share);
+    final card = tester.getRect(map);
+    expect(card.contains(at.topLeft) && card.contains(at.bottomRight), isTrue);
+    expect(at.size.shortestSide, greaterThanOrEqualTo(44));
+    expect(share.hitTestable(), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('List'));
+    await settle(tester);
+    expect(share, findsNothing);
+  });
+
   testWidgets('Coming soon: Notify me, no pins. Gold: See stamp', (tester) async {
     final h = await open(tester);
     final soon = h.backend.db.areas.firstWhere((a) => !h.backend.areaIsOpen(a))!;

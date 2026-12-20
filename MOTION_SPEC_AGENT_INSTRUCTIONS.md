@@ -219,7 +219,7 @@ It plays **once per completed quest**. Store the last ink-in shown per area on t
 
 ### 5.4 "My Mumbai print" share
 
-A button on the Passport header menu: **Share my print**.
+A small icon button on the map's bottom-left corner: **Share my print**. It isn't part of the shared picture.
 
 - It renders the map alone as a poster image, 1080 × 1350:
   - paper background, the inked areas, the misprint on gold areas;

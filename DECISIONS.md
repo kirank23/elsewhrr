@@ -32,7 +32,7 @@ This is the implementation log for the current mock app. Code and tests are the 
 - Passport area fills now use a fixed six-map-unit dot grid: live unstarted areas show faint paper dots, progress grows the sky dot radius, and gold areas retain the sun fill with a two-unit misprint outline.
 - Added a shared `printedPercent` calculation that excludes coming-soon areas and a Passport summary chip for the result.
 - The map detects newly completed quests and runs a clipped ink spread from the area label using the shared hero token. The existing backend and check-in providers are unchanged.
-- “Share my print” captures the existing map boundary and shares a PNG through the already-used `share_plus` integration. It is intentionally available only when the map is mounted.
+- “Share my print” captures the existing map boundary and shares a PNG through the already-used `share_plus` integration. It is a small icon in the map's bottom-left corner, so it is available only when the map is shown, and it sits outside the captured boundary so it never appears in the picture.
 
 Milestones 1 to 7 followed the mock build prompt; later entries record flow fixes and current discovery behaviour. Anything here that differs from an older prompt is deliberate.
 

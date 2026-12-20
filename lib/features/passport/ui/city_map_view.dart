@@ -277,7 +277,8 @@ class _CityMapViewState extends State<CityMapView>
               Positioned(
                   right: AppSpacing.sm,
                   bottom: AppSpacing.sm,
-                  left: AppSpacing.sm,
+                  // Clear of the share button in the corner.
+                  left: AppSizes.tapTarget + AppSpacing.sm,
                   child: _Credit(widget.map.attribution)),
               if (widget.selectedArea != null || _zoomed)
                 Positioned(
@@ -354,9 +355,10 @@ class _CityMapViewState extends State<CityMapView>
         fontSize: cityView ? 9 : 11,
         height: 1.1);
     final taken = <Rect>[
-      // "All Mumbai" or the hint, and the credit line.
+      // "All Mumbai" or the hint, the share button and the credit line.
       if (!cityView) const Rect.fromLTWH(0, 0, 140, 56),
       if (cityView) Rect.fromLTWH(view.width - 170, 0, 170, 34),
+      Rect.fromLTWH(0, view.height - 48, 48, 48),
       Rect.fromLTWH(view.width * 0.3, view.height - 26, view.width * 0.7, 26),
     ];
     for (final a in widget.map.areas) {
@@ -592,6 +594,39 @@ class _MapPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small round button for a corner of the map, the size of a pin with a full
+/// tap target.
+class MapIconButton extends StatelessWidget {
+  const MapIconButton(
+      {super.key,
+      required this.icon,
+      required this.label,
+      required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Pressable(
+          onTap: onTap,
+          pop: true,
+          builder: (_, _) => SizedBox.square(
+            dimension: AppSizes.tapTarget,
+            child: Center(
+              child: _PinCircle(
+                  color: AppColors.surface, child: Icon(icon, size: 16)),
+            ),
+          ),
+        ),
+      );
 }
 
 Color questColor(QuestKind k) => switch (k) {

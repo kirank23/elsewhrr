@@ -112,19 +112,33 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
         area == null ? null : ref.watch(areaDetailProvider(area)).value;
     final india = _india && ref.watch(indiaViewProvider);
     final found = _found(map);
-    final mapCard = RepaintBoundary(
-      key: _printKey,
-      child: CityMapView(
-        map: map,
-        passport: passport,
-        selectedArea: area,
-        quests: detail?.quests ?? const <AreaQuest>[],
-        selectedQuest: pick.questId,
-        onArea: (id) => id == null
-            ? ref.read(passportPickProvider.notifier).clear()
-            : ref.read(passportPickProvider.notifier).area(id),
-        onQuest: (q) => ref.read(passportPickProvider.notifier).quest(q),
-      ),
+    final mapCard = Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        RepaintBoundary(
+          key: _printKey,
+          child: CityMapView(
+            map: map,
+            passport: passport,
+            selectedArea: area,
+            quests: detail?.quests ?? const <AreaQuest>[],
+            selectedQuest: pick.questId,
+            onArea: (id) => id == null
+                ? ref.read(passportPickProvider.notifier).clear()
+                : ref.read(passportPickProvider.notifier).area(id),
+            onQuest: (q) => ref.read(passportPickProvider.notifier).quest(q),
+          ),
+        ),
+        // Outside the boundary, so it isn't in the shared picture.
+        Positioned(
+          left: AppSpacing.xs,
+          bottom: AppSpacing.xs,
+          child: MapIconButton(
+              icon: Icons.ios_share_rounded,
+              label: 'Share my print',
+              onTap: _sharePrint),
+        ),
+      ],
     );
     final sheet = AreaSheet(
         map: map, passport: passport, areaId: area, questId: pick.questId);
@@ -243,11 +257,7 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
 
   Future<void> _sharePrint() async {
     final context = _printKey.currentContext;
-    if (context == null) {
-      Toast.show(this.context, 'Switch to the map to share your print.',
-          kind: ToastKind.error);
-      return;
-    }
+    if (context == null) return;
     final boundary = context.findRenderObject()! as RenderRepaintBoundary;
     final image =
         await boundary.toImage(pixelRatio: 1080 / boundary.size.width);
@@ -307,11 +317,6 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
             )
           else
             Text(map.cityName, style: AppText.h3),
-          AppIconButton(
-              icon: Icons.ios_share_rounded,
-              label: 'Share my print',
-              filled: true,
-              onPressed: _sharePrint),
         ],
       );
 
