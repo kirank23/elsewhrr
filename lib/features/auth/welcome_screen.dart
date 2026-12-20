@@ -7,7 +7,6 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import 'legal_line.dart';
 import 'welcome_points.dart';
-import 'welcome_scenes.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -15,7 +14,7 @@ class WelcomeScreen extends StatelessWidget {
   static const List<(PointArt, String)> _points = <(PointArt, String)>[
     (PointArt.verified, 'Every host is verified with a trial visit.'),
     (PointArt.split, 'Split the bill with friends in one tap.'),
-    (PointArt.quest, 'Quests and monthly streaks as you explore.'),
+    (PointArt.quest, 'Quests and stamps as you explore.'),
   ];
 
   @override
@@ -36,7 +35,7 @@ class WelcomeScreen extends StatelessWidget {
                   children: <Widget>[
                     const _Collage(),
                     const SizedBox(height: AppSpacing.xxl),
-                    const Center(child: BrandLogo(BrandMark.horizontal, height: 58)),
+                    const Center(child: BrandLogo(BrandMark.horizontal, height: 54)),
                     const SizedBox(height: AppSpacing.md),
                     Text(l.welcomeTitle, style: AppText.h2, textAlign: TextAlign.center),
                     const SizedBox(height: AppSpacing.md),
@@ -101,7 +100,7 @@ class _Collage extends StatelessWidget {
     (WelcomeScene.trek, -AppTilt.tile, Sticker('Hosted by locals', color: AppColors.sky)),
     (WelcomeScene.chai, AppTilt.tile, Sticker('Split the bill')),
     (WelcomeScene.pottery, AppTilt.tile, Sticker('Quests', color: AppColors.coral, angle: AppTilt.stickerAlt)),
-    (WelcomeScene.streak, -AppTilt.tile, Sticker('Streaks', color: AppColors.greenLight, angle: AppTilt.stickerAlt)),
+    (WelcomeScene.squad, -AppTilt.tile, Sticker('Bring your people', color: AppColors.greenLight, angle: AppTilt.stickerAlt)),
   ];
 
   /// Enough that tilted tiles and their shadows never touch.
@@ -115,7 +114,7 @@ class _Collage extends StatelessWidget {
     return WelcomeSceneLoop(
       builder: (context, picture) => LayoutBuilder(
         builder: (context, c) {
-          final w = (c.maxWidth * 0.39).clamp(104.0, 170.0);
+          final w = (c.maxWidth * 0.36).clamp(100.0, 156.0);
           final h = w * 1.1;
           return Center(
             child: SizedBox(

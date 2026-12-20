@@ -4,6 +4,7 @@ import '../../app/routes.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../passport/domain/area_progress.dart';
 import 'fetch.dart';
 
 final adminOverviewProvider = FutureProvider.autoDispose<AdminOverviewVm>(
@@ -50,6 +51,8 @@ final commissionNoticesProvider = StreamProvider.autoDispose<List<CommissionNoti
 
 final adminPromosProvider = StreamProvider.autoDispose<List<PromoStatsVm>>((ref) => ref.watch(adminRepositoryProvider).watchPromos());
 
+final dealsOnHomeProvider = StreamProvider.autoDispose<bool>((ref) => ref.watch(adminRepositoryProvider).watchDealsOnHome());
+
 final adminAreasProvider = StreamProvider.autoDispose.family<List<AdminAreaVm>, String>((ref, cityId) => ref.watch(adminRepositoryProvider).watchAreas(cityId));
 
 final supportInboxProvider = StreamProvider.autoDispose<List<TicketVm>>((ref) => ref.watch(supportRepositoryProvider).watchInbox());
@@ -66,10 +69,6 @@ final adminFaqsProvider = FutureProvider.autoDispose<HelpCenterVm>(
 
 final adminLegalProvider = FutureProvider.autoDispose<List<LegalDocument>>(
   (ref) => fetchCached(ref, 'admin-legal', () => ref.read(legalRepositoryProvider).latest()),
-);
-
-final cityExperiencesProvider = FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>(
-  (ref, cityId) => fetchCached(ref, 'city-exp:$cityId', () => ref.read(experienceRepositoryProvider).search(ExperienceQuery(cityId: cityId))),
 );
 
 final hostNamesProvider = FutureProvider.autoDispose<Map<String, String>>(
@@ -94,3 +93,5 @@ final adminMenuCountsProvider = Provider.autoDispose<Map<String, int>>((ref) {
       .length;
   return <String, int>{Routes.adminPayments: issues, Routes.adminApplications: waiting};
 });
+
+final adminPassportRulesProvider = StreamProvider.autoDispose<PassportRules>((ref) => ref.watch(adminRepositoryProvider).watchPassportRules());

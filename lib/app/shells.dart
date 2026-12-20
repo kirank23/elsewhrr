@@ -128,7 +128,7 @@ class AdminShell extends StatelessWidget {
 
   /// Pages that already existed, kept under "More".
   static const List<_AdminDestination> _more = <_AdminDestination>[
-    _AdminDestination('Promo codes', Icons.local_offer_outlined, Routes.adminPromos),
+    _AdminDestination('Offers and promo codes', Icons.local_offer_outlined, Routes.adminPromos),
     _AdminDestination('Support inbox', Icons.support_agent, Routes.adminSupport),
     _AdminDestination('FAQs and legal', Icons.article_outlined, Routes.adminContent),
     _AdminDestination('Analytics', Icons.bar_chart, Routes.adminAnalytics),

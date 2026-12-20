@@ -32,22 +32,25 @@ String xpNote(WidgetRef ref, int xp) => gameOn(ref, LaterGame.xpLevels) ? ' · +
 
 /// The page of a game that is off: says it's coming.
 class GameGate extends ConsumerWidget {
-  const GameGate({super.key, required this.game, required this.child});
+  const GameGate({super.key, required this.game, this.or, required this.child});
 
   final LaterGame game;
+
+  /// Another game that shares the page.
+  final LaterGame? or;
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final flags = ref.watch(flagsProvider);
     if (!flags.hasValue) return const AppScaffold(body: SkeletonList(count: 4));
-    if (LaterGame.on(flags.value!, game)) return child;
+    if (LaterGame.on(flags.value!, game) || (or != null && LaterGame.on(flags.value!, or!))) return child;
     return AppScaffold(
       topBar: TopBar(title: game.title, fallbackRoute: Routes.passport),
       body: EmptyState(
         icon: Icons.hourglass_empty_rounded,
         title: 'Coming later',
-        message: 'For now there are area quests and monthly streaks in your Passport.',
+        message: 'For now there are area quests in your Passport.',
         actionLabel: 'Open Passport',
         onAction: () => context.go(Routes.passport),
       ),

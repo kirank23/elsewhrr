@@ -1,5 +1,6 @@
 import '../../core/result.dart';
 import '../../domain/discovery/ranking.dart';
+import '../../features/passport/domain/area_progress.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
 
@@ -112,11 +113,14 @@ class AdminPayoutVm {
 }
 
 class PromoStatsVm {
-  const PromoStatsVm({required this.promo, required this.redemptions, required this.discountGivenPaise});
+  const PromoStatsVm({required this.promo, required this.redemptions, required this.discountGivenPaise, this.onHome = true});
 
   final PromoCode promo;
   final int redemptions;
   final int discountGivenPaise;
+
+  /// Shown under "Offers for you" on Home while it runs.
+  final bool onHome;
 }
 
 class AnalyticsVm {
@@ -320,7 +324,7 @@ class AuditVm {
 }
 
 class AdminAreaVm {
-  const AdminAreaVm({required this.area, required this.quests, required this.listings});
+  const AdminAreaVm({required this.area, required this.quests, required this.listings, required this.isOpen, this.offMap = const <Experience>[]});
 
   final Area area;
   final List<AreaQuestRow> quests;
@@ -328,7 +332,14 @@ class AdminAreaVm {
   /// Titles of the linked listings, by id.
   final Map<String, String> listings;
 
-  bool get isOpen => area.status == AreaState.live;
+  /// What customers see now: open, or "Coming soon".
+  final bool isOpen;
+
+  /// Live listings in the area that aren't a quest yet.
+  final List<Experience> offMap;
+
+  /// Opens by itself with enough quests, unless an admin holds it back.
+  bool get opensItself => area.status == AreaState.live;
 }
 
 abstract interface class AdminRepository {
@@ -361,10 +372,20 @@ abstract interface class AdminRepository {
   Future<AppResult<PromoCode>> savePromo(PromoCode promo);
   Future<AppResult<void>> setPromoActive(String id, bool active);
 
+  /// "Offers for you" on Home: which codes show, and the last-minute deals card.
+  Future<AppResult<void>> setPromoOnHome(String id, bool show);
+  Stream<bool> watchDealsOnHome();
+  Future<AppResult<void>> setDealsOnHome(bool show);
+
   /// Passport areas of a city, with every quest, live or not.
   Stream<List<AdminAreaVm>> watchAreas(String cityId);
 
-  /// Opens an area on the map, or marks it "coming soon".
+  /// How many quests each stamp takes, and how many open an area. People who
+  /// already have enough for a higher stamp get it at once.
+  Stream<PassportRules> watchPassportRules();
+  Future<AppResult<void>> savePassportRules({required int bronzeAt, required int silverAt, required int goldAt, required int questsToOpen});
+
+  /// Lets an area open once it has enough quests, or keeps it "coming soon".
   Future<AppResult<void>> setAreaOpen(String areaId, bool open);
   Future<AppResult<AreaQuestRow>> saveAreaQuest(AreaQuestRow quest);
 

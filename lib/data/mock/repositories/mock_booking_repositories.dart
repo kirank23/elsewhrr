@@ -437,7 +437,7 @@ class MockPromoRepository extends MockRepo implements PromoRepository {
       } else if (p.firstBookingOnly && completedOrPaid > 0) {
         reason = PromoFailure.firstBookingOnly.message;
       }
-      out.add(PromoVm(promo: p, usable: reason == null, reason: reason, usedByMe: used));
+      out.add(PromoVm(promo: p, usable: reason == null, reason: reason, usedByMe: used, onHome: backend.promoOnHome(p.id)));
     }
     out.sort((a, b) {
       if (a.usable != b.usable) return a.usable ? -1 : 1;

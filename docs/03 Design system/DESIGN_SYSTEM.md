@@ -87,24 +87,24 @@ Package: `google_fonts`. Bundle the font files for release builds (do not rely o
 
 | Role | Font | Weight | Size / line height | Letter spacing |
 |------|------|--------|--------------------|----------------|
-| Display (big numbers, hero) | Bricolage Grotesque | 800 | 48–72 / 0.9–1.0 | −2% |
-| H1 (screen title) | Bricolage Grotesque | 800 | 36 / 1.02 (34–40 allowed) | −2% |
-| H2 (card title) | Bricolage Grotesque | 800 | 22–26 / 1.1 | −2% |
-| H3 (section title) | Bricolage Grotesque | 800 | 20 / 1.2 | −2% |
-| List title | DM Sans | 700 | 15 / 1.3 | 0 |
-| Body | DM Sans | 400–500 | 14–15 / 1.45–1.5 | 0 |
-| Caption | DM Sans | 400–600 | 12–13 / 1.4 | 0 |
-| Kicker (overline) | DM Sans | 800 | 12, uppercase | +12% |
-| Sticker text | DM Sans | 800 | 10–13, uppercase | +6% |
-| Button | DM Sans | 700–800 | 14–16 | 0 |
+| Display (big numbers, hero) | Bricolage Grotesque | 800 | 44–58 / 0.95–1.0 | −2% |
+| H1 (screen title) | Bricolage Grotesque | 800 | 26 / 1.1 (up to 35 on Home) | −2% |
+| H2 (card title) | Bricolage Grotesque | 800 | 18 / 1.1 | −2% |
+| H3 (section title) | Bricolage Grotesque | 800 | 18 / 1.2 | −2% |
+| List title | DM Sans | 700 | 14 / 1.3 | 0 |
+| Body | DM Sans | 400–500 | 14 / 1.5 | 0 |
+| Caption | DM Sans | 400–600 | 11–12 / 1.4 | 0 |
+| Kicker (overline) | DM Sans | 800 | 11, uppercase | +12% |
+| Sticker text | DM Sans | 800 | 10, uppercase | +6% |
+| Button | DM Sans | 700–800 | 13–15 | 0 |
 
 Prices and amounts use Bricolage Grotesque 800. Rupee amounts use Indian grouping (`₹1,24,500`) via `NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0)`.
 
 ### 2.4 Shape, spacing and shadow
 
-- Page side padding: 20 (24 on onboarding screens).
-- Vertical rhythm: 8 / 10 / 12 / 14 / 16 / 18 / 22.
-- Radii: chips and pills 999 (fully round), cards 22–26, small cards and inputs 16–18, icon tiles 14–20, stickers 10.
+- Page side padding: 18.
+- Vertical rhythm: 8 / 12 / 14 / 18 / 22 / 28.
+- Radii: chips and pills 999 (fully round), cards 20–22, small cards and inputs 16–18, icon tiles 12–18, stickers 10.
 - Hard shadow ("pop"): `BoxShadow(color: ink, offset: Offset(0, 3), blurRadius: 0)`. Use offset 4 for big cards, 2 for small stickers.
 - Soft shadow (quiet cards): `BoxShadow(color: ink.withOpacity(0.06), offset: Offset(0, 6), blurRadius: 20)`.
 - Outline: 2px `ink` on "pop" elements, 2px `line` on quiet inputs, 2px dashed `ink` for "add" and empty slots.
@@ -124,7 +124,7 @@ Files (SVG only, text already outlined, put them in `assets/brand/` and draw the
 
 | File | Use |
 | --- | --- |
-| elsewhrr-logo-horizontal.svg | Welcome screen (58 px tall), website header, emails |
+| elsewhrr-logo-horizontal.svg | Welcome screen (54 px tall), website header, emails |
 | elsewhrr-logo-stacked.svg | Splash screen, posters |
 | elsewhrr-logo-on-ink.svg | Dark backgrounds, host mode banners |
 | elsewhrr-wordmark.svg | Story cards, places too short for the ticket |
@@ -142,27 +142,31 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 
 | Widget | Spec |
 |--------|------|
-| `Sticker(text, bg, fg, angle)` | Uppercase 10–13px DM Sans 800, padding 5×10, radius 10, hard 2px ink shadow, rotated by `angle`. Default bg `sun`, fg `ink`. |
+| `Sticker(text, bg, fg, angle)` | Uppercase 10px DM Sans 800, padding 5×10, radius 10, hard 2px ink shadow, rotated by `angle`. Default bg `sun`, fg `ink`. |
 | `Highlight(word)` | Inline marigold block behind one word of a headline: padding 0×8, radius 12, rotate −2°, hard 3px shadow. Build with `Text.rich` + `WidgetSpan`. |
 | `SkyHeader(kicker, title, subtitle, leading, trailing)` | Sky header background (2.2), padding 18/20/22, optional icon buttons on the top row, kicker, H1 title (may contain a `Highlight`), subtitle in `inkSoft`. |
-| `AppIconButton(icon, label)` | 44×44 circle, white at 90% opacity, ink icon 20px. Always pass a semantic label. |
-| `AppButton(text, style)` | Height 48–58, fully round. Styles: `primary` (ink bg, white text), `sun` (marigold bg, ink text, 2px ink border, hard 3px shadow), `outline` (white bg, 2px ink or line border), `danger` (2px danger border, danger text). |
-| `AppChip(label, selected)` | Height 40, padding 0×14, fully round. Selected: marigold bg, 2px ink border, hard 3px shadow, DM Sans 800. Unselected: white bg, 2px `line` border, DM Sans 600. Single-select and multi-select variants. |
+| `AppIconButton(icon, label)` | 44×44 circle, white at 90% opacity, ink icon 22px. Always pass a semantic label. |
+| `AppButton(text, style)` | Height 48–58, fully round. Styles: `primary` (ink bg, white text), `sun` (marigold bg, ink text, 2px ink border, hard 3px shadow), `outline` (white bg, 2px ink or line border), `danger` (2px danger border, danger text), `dangerSolid` (danger bg, white text: Log out only). |
+| `AppChip(label, selected)` | Height 36 (44 touch area), padding 0×14, fully round. Selected: marigold bg, 2px ink border, hard 3px shadow, DM Sans 800. Unselected: white bg, 2px `line` border, DM Sans 600. Single-select and multi-select variants. |
 | `SegmentedTabs(tabs)` | White track with 2px ink border and hard 3px shadow, radius 24, padding 4. Active tab: ink pill with white bold text; inactive: transparent, `muted` text. Height 42. |
-| `AppCard(pop: bool)` | White, radius 24, padding 16. `pop: true` adds the 2px ink border and hard 4px shadow; `pop: false` uses the soft shadow. |
-| `SettingsGroup(title, rows)` | Section title (H3) and a white card (radius 22, soft shadow) holding `SettingsRow`s separated by `divider`. |
-| `SettingsRow(icon, title, subtitle, trailing)` | Optional 40×40 icon tile (radius 14, 2px ink border, tinted bg), title 15/700, subtitle 12 `muted`, trailing value 13/700 `muted`, chevron. |
+| `AppCard(pop: bool)` | White, radius 22, padding 14. `pop: true` adds the 2px ink border and hard 4px shadow; `pop: false` uses the soft shadow. |
+| `SettingsGroup(title, rows)` | Section title (H3) and a white card (radius 20, soft shadow) holding `SettingsRow`s separated by `divider`. |
+| `SettingsRow(icon, title, subtitle, trailing)` | Optional 36×36 icon tile (radius 12, 2px ink border, tinted bg), title 14/700, subtitle 11 `muted`, trailing value 12/700 `muted`, chevron. |
 | `AppSwitch(value)` | 56×32 track with 2px ink border; on = `sun`, off = `track`; 24×24 ink knob. Do not use Material's default switch. |
 | `ProgressBar(value)` | Height 10–18, radius = height/2, `track` or white fill, 2px ink border, `sun` fill (green for check-in). |
 | `StepBar(done, total)` | Row of equal segments, height 10, 2px ink border; done = `sun`, to-do = white. |
-| `Avatar(initials or photo, bg, size)` | Circle with 2px ink ring. Initials DM Sans 700 in `ink`. `AvatarStack` overlaps by −8. |
-| `ExperienceCard(image, title, meta, sticker)` | Tall card, radius 22, bottom gradient `ink 0% → 85%` from 45% height, white title (Bricolage 16–18/800) and meta, optional sticker top-left and heart button top-right. |
-| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating white pill (opacity 95%), height 68, 20px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Active tab is an ink pill (height 52) with icon and label; others are 52×52 icons in `muted`. Tabs: Explore → Home, Plan → Plan my weekend, Passport → Quests, Trips → My trips. |
+| `Avatar(initials or photo, bg, size)` | Circle with 2px ink ring, drawn over the photo, which is cut to the circle. Initials DM Sans 700 in `ink`. `AvatarStack` overlaps by −8. |
+| `ExperienceCard(image, title, meta, sticker)` | Tall card, radius 20, bottom gradient `ink 0% → 85%` from 45% height, white title (Bricolage 15/800) and meta, optional sticker top-left and heart button top-right. |
+| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating white pill (opacity 95%), height 62, 18px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Active tab is an ink pill (height 48) with icon and label; others are 48 px high icons in `muted`. Tabs: Explore → Home, Plan → Plan my weekend, Passport → Quests, Trips → My trips. |
 | `FloatingPillNav(mode: host, active)` | Same shape, but bg is `ink`; the active tab is a marigold pill with ink text and a white 2px border; inactive icons `#C9D3E3`. Tabs: Today → Host dashboard, Calendar, Inbox → Host messages, Earnings. This replaces the build prompt's host tabs (Today, Listings, Earnings, Profile): the Listings list opens from a "Listings" quick action on Host dashboard, and Profile (with the host mode switch) opens from the host's avatar on Host dashboard. |
 | `BookBar(price, cta)` | Fixed bar for booking screens: white, 2px ink top border, padding 14/20/24. Price on the left (Bricolage 24/800 plus "per person"), `sun` pill CTA on the right. |
 | `SlideToPay(amount)` | Ink track, height 60, with a marigold round thumb carrying an arrow. Label "Slide to pay ₹X". On release past 85%, fire the payment; otherwise spring back. Provide a "Pay ₹X" tap button for accessibility (screen readers and switch access). |
 | `TicketCard` | Coupon or ticket shape: 2px ink border, dashed vertical divider, two 22px half-circle notches cut at the divider in the page bg colour. Used for promo codes, referral code and the booking ticket. |
 | `GoldStamp(area, city, year, quests, size)` | Round gold stamp with a 2px-style ink outline and hard ink shadow, words on a circle, a coral star and "10/10". Same widget on the gold screen, the stamps grid and the share picture. |
+| `PrizeBadge(tier, earned, size)` | Bronze: a medal swinging on its ribbon. Silver: a winged shield that flips like a coin. Gold: a trophy hopping in a turning sunburst. Not earned: a still grey outline. On the stamp ladder, area sheet, stamps page, admin rules and the `TierUpSheet` celebration. |
+| `SceneCards(scene)` / `SceneCards.forIcon(icon)` | Three fanned cards with a moving picture; used by every `EmptyState`. `SceneCards.small` inside sections. |
+| `MovingIcon(icon)` | An icon that makes one small move when it appears and about every five seconds, staggered so a page never moves all at once. Used in `IconTile`, so in every boxed icon. |
+| `QrCard(tag, color, centre)` | A pass: wordmark and sticker, code on white, tear line, name. Marigold for tickets, lilac for friend passes. The gleam runs under the white panel, never across the code. |
 | `EmptyState(art, title, body, ctas)` | Centred, H1 title with highlight, body in `inkSoft`, one `sun` CTA and one ink CTA. |
 | `Skeleton` | Rounded `track` blocks shaped like the real layout, with a light shimmer band sweeping left to right every 1.2 s (`shimmer` package or a custom `ShaderMask`). |
 | `InfoNote(icon, text)` | Small info panel: white, 2px `line` border, radius 18, 12px `inkSoft` text. Used for privacy, payment-safety and policy notes. |
@@ -183,7 +187,7 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 | M-06 | Welcome uses drawn illustrations (verified seal, splitting bill, quest flag, and the Get started arrow and host shop on their buttons) that play one at a time, then rest. Reduced motion shows them at rest. |
 | M-07 | The city button's map pin hops when Home opens, when the city changes, and every few seconds. Nothing runs between hops; reduced motion keeps it still. |
 | M-08 | Icons move too: hearts beat when saved or removed, the bell rings while something is unread, the streak flame flares, and the open tab's icon has its own motion (compass spins, sparkles twinkle, seal turns, ticket waves). Each is about a second, then rests. This replaces "no bounce" in M-02 for tab icons only. |
-| M-09 | The four tiles at the top of Welcome are drawn, gently looping scenes (trek, chai, pottery, streak calendar), not stock photos. They never overlap, and stickers sit on an outer bottom edge. Reduced motion shows them as still pictures. |
+| M-09 | The four tiles at the top of Welcome are drawn, gently looping scenes (trek, chai, pottery, squad campfire), not stock photos. They never overlap, and stickers sit on an outer bottom edge. Reduced motion shows them as still pictures. |
 | M-10 | Swipe cards follow the finger and tilt, with a SAVE or SKIP stamp. Right saves, left skips, a short drag springs back, and Undo returns the last card. Reduced motion drops the tilt and the flight. |
 | M-11 | Saving from a card also floats one large heart over its photo. Removing a save doesn't. |
 | M-12 | The bell sways gently now and then, and rings harder while something is unread. A tap rings it with sound waves before opening. An unsaved heart gives a soft double beat every few seconds; saving has its own burst. |
@@ -191,6 +195,8 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 | M-14 | The category sheet uses simple drawn pictures: one object on a plain tint, always still. Home's top row (city, streak, bell, profile) is one height, 44. |
 | M-15 | Selected filters move to the front of Home's filter row, and the row slides back to the start. Taken off, they return to their usual place. |
 | M-16 | The wishlist heart has no circle behind it. On photos it is a white outline over a see-through fill, red once saved; the tap area stays 44. A "New" sticker shows for 30 days after an activity goes live. |
+| M-17 | Boxed icons, empty pages and badges move (section 3: `MovingIcon`, `SceneCards`, `PrizeBadge`). Gold stamps turn slowly and gleam; the shared picture is still. Reduced motion stops all of it. |
+| M-18 | The scanner has breathing marigold corners and a coral light sweeping up and down. My QR is dealt onto the screen like a card, then keeps still. |
 
 ---
 

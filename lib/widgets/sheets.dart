@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
 import 'app_button.dart';
+import 'toast_space.dart';
 
 /// Rounded (28) bottom sheet with a drag handle.
 abstract final class BottomSheetX {
@@ -142,7 +143,8 @@ abstract final class Toast {
       ..showSnackBar(
         SnackBar(
           duration: AppDurations.toast,
-          margin: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.navClearance - AppSpacing.xxl),
+          // The scaffold already places it above its own bottom bar.
+          margin: EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.sm + ToastSpace.needed),
           content: Semantics(
             liveRegion: true,
             child: Row(

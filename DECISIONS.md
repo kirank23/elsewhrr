@@ -245,7 +245,7 @@ Where this differs from the design in docs/, the newer feedback wins.
 - The Experience and Reviews buttons say "Check dates" and name no date until one is picked. With one or two sessions, the date is picked on the Experience screen and "Book · ₹899" opens Checkout for one guest, so both screens show the same price.
 - Checkout is price, then pay. Pay with, Split with friends, Promo code, Credits and Note for the host are one-line rows that open on tap, one at a time. Splitting adds a seat for each friend if needed.
 - One cancellation wording: "Free cancellation until Fri 6 am" for a session, "until 24 hours before" when no date is picked (`CancellationPolicy`).
-- `PriceText` always says "incl. taxes"; the booking screens say "includes all taxes".
+- ~~`PriceText` always says "incl. taxes"; the booking screens say "includes all taxes".~~ Removed on 20 December: tax is left to the invoice.
 - Profile setup no longer asks about location. It is asked for when "Nearest" is tapped.
 
 ### Calmer headings (product owner's edit, 17 Dec)
@@ -351,3 +351,30 @@ Where this differs from the design in docs/, the newer feedback wins.
 - **Admin:** the old quest builder is now "Passport and games": open or close an area, and add, edit or retire its quests.
 - **Demo:** Demo controls → Passport → "I'm at the quest" lets check-in work from anywhere with a sample picture.
 - **Top-left city on Home** says Mumbai from the first frame instead of "Choose city".
+
+### My trips: moving pictures on empty tabs
+- **One picture a tab,** drawn in the Welcome style by the same painter: a taxi with luggage (Upcoming), photos on a string (Past), a sailing boat (Cancelled). The cards fan out when a tab opens. Visitors who aren't logged in see the taxi.
+- **Reduced motion:** the cards and pictures stay still.
+- **Past** no longer mentions story cards, which were removed with the Passport area map.
+
+### Everything a little smaller
+- **About 8% smaller across the app,** set in the theme tokens: text, page and card padding, corners, icons, avatars, buttons, chips and the floating nav. Cards and photos that set their own size were reduced to match.
+- **Kept the same:** 44 px touch areas, small map labels, stamps, QR codes, PDFs and phone text scaling. The smallest shared text is 11 px (10 px on stickers).
+
+### Fifteen changes (20 December)
+- **Toasts sit just above the bottom bar.** Bars inside a page (Pick a date, chats) report their height, so a toast never covers their button.
+- **Streaks are off** behind a "Monthly streaks" switch in the admin panel. Months are still counted, so nobody loses one if it comes back.
+- **Home's headline** has five answers and five lines for each weekday (`day_phrases.dart`). A person sees the same pair all day, a different one next week, and not the same as their friends. Visitors get a random pair each launch.
+- **Filters:** "What?", "Where?", "When?"; under ₹5,000; difficulty, beginner friendly, women-only, kid friendly and wheelchair friendly appear only once a listing in the city says so. Areas without a listing are hidden.
+- **Where** stays our own list of neighbourhoods. Hosts pick one, and we work out "near a station" from the meeting point.
+- **Empty pages** use the moving cards from My trips everywhere. New scenes: a post box (messages, notifications), a till (payments) and a stall (hosting). Other icons bob over moving hills.
+- **Passport areas open by themselves** with their first quest that can be done all year, and say "Coming soon" until then. An admin can hold one back. The quests for bronze, silver, gold and opening are set in the admin panel. Making a stamp easier gives it at once to people who already have enough, gold reward included.
+- **Listings not on the map yet** are offered in the admin panel as one-tap quests. Their pin is filled in only when the listing has a real position.
+- **Squads are private.** You start one, add friends (they are told, and can leave), and can be in one at a time, 10 people at most. No nearby or public squads: meeting strangers needs safety rules first.
+- **Badges:** bronze is a swinging medal, silver a flipping shield, gold a trophy in turning light. Winning bronze or silver opens a small celebration; gold keeps its own screen.
+- **Profile photos** are cropped in the app to a 512 px square, without a new plugin.
+- **Friend QR** is a "friend pass" card with your photo in the middle. The code has extra spare data so it still scans.
+- **Profile:** Become a host is royal blue with a moving stall; Log out is solid red.
+- **Offers for you** uses smaller cards. Admin > Offers and promo codes sets each code's first and last day, minimum order, uses per person and in total, whether it works with deals, and whether it shows on Home. A code works until 11:59 pm on its last day. The last-minute deals card has its own switch. Both are kept in `app_config.home_offers`; hosts still set the deals themselves.
+- **Prices don't mention taxes.** Tax wording comes back with the invoice. Fees and GST in host and admin screens stay.
+- **Saved demo data starts fresh** (data version 13).

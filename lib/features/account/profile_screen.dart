@@ -121,9 +121,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           child: StatTile(label: 'Trips', value: '${m.tripsCompleted}', onTap: () => context.go(Routes.trips)),
                         ),
                         const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: StatTile(label: 'Month streak', value: '${m.streakMonths}', onTap: () => context.push(Routes.levels)),
-                        ),
+                        if (gameOn(ref, LaterGame.streaks))
+                          Expanded(
+                            child: StatTile(label: 'Month streak', value: '${m.streakMonths}', onTap: () => context.push(Routes.levels)),
+                          )
+                        else
+                          Expanded(
+                            child: StatTile(label: 'Gold stamps', value: '${m.goldCount}', onTap: () => context.push(Routes.stamps)),
+                          ),
                         if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
@@ -170,27 +175,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       )
                     else
-                      AppCard(
-                        color: AppColors.coral,
-                        pop: true,
-                        onTap: () => context.push(Routes.hostApply),
-                        child: Row(
-                          children: <Widget>[
-                            const Icon(Icons.storefront_rounded, size: AppSizes.iconXl),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(l.becomeAHost, style: AppText.h3),
-                                  const Text('Share your neighbourhood and earn. We help you set up.', style: AppText.small),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.chevron_right_rounded),
-                          ],
-                        ),
-                      ),
+                      _BecomeHostCard(title: l.becomeAHost, onTap: () => context.push(Routes.hostApply)),
                     const SizedBox(height: AppSpacing.lg),
                     if (hostMode) ...<Widget>[
                       SettingsGroup(
@@ -252,7 +237,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    AppButton.danger(label: l.logOut, icon: Icons.logout_rounded, onPressed: _logOut),
+                    AppButton(
+                      label: l.logOut,
+                      variant: AppButtonVariant.dangerSolid,
+                      leading: const MovingIcon(Icons.logout_rounded, color: AppColors.onInk),
+                      onPressed: _logOut,
+                    ),
                     const SizedBox(height: AppSpacing.lg),
                     Center(
                       child: Semantics(
@@ -273,6 +263,54 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// The invitation to host, with a moving street stall.
+class _BecomeHostCard extends StatelessWidget {
+  const _BecomeHostCard({required this.title, required this.onTap});
+
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const line = 'Share your neighbourhood and earn. We help you set up.';
+    return AppCard(
+      color: AppColors.royal,
+      pop: true,
+      onTap: onTap,
+      semanticLabel: '$title. $line',
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 92,
+            height: 101,
+            clipBehavior: Clip.antiAlias,
+            decoration: const BoxDecoration(borderRadius: AppRadii.mdR),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: AppRadii.mdR,
+              border: Border.all(width: AppSizes.outline),
+            ),
+            child: SceneClock(builder: (_, clock) => ScenePicture(WelcomeScene.stall, clock)),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Sticker('Now open'),
+                const SizedBox(height: AppSpacing.sm),
+                Text(title, style: AppText.h3.copyWith(color: AppColors.onInk)),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(line, style: AppText.small.copyWith(color: AppColors.onInk)),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.onInk),
+        ],
       ),
     );
   }

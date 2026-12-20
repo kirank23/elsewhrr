@@ -44,10 +44,10 @@ class DiscoverTile extends ConsumerWidget {
   /// Keeps photo transitions apart when a listing is on a page twice.
   final String scope;
 
-  static const double photo = 184;
+  static const double photo = 168;
 
   /// Roughly one card, for loading states.
-  static const double skeletonHeight = photo + 92;
+  static const double skeletonHeight = photo + 86;
 
   String get _meta {
     final c = item.card;
@@ -211,7 +211,7 @@ class PickedStrip extends ConsumerWidget {
 
   final List<DiscoverItem> items;
 
-  static const double cardWidth = 200;
+  static const double cardWidth = 184;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -260,12 +260,12 @@ class PickedStrip extends ConsumerWidget {
                   categoryId: c.category.id,
                   alt: e.title,
                   width: cardWidth,
-                  height: 130,
+                  height: 120,
                   heroTag: experienceHeroTag(e.id, 'picked'),
                   borderRadius: AppRadii.cardR,
                   cacheWidth: 600,
                 ),
-                Positioned(left: AppSpacing.md, top: 0, height: 130 - AppSpacing.md, child: _PhotoStickers(item)),
+                Positioned(left: AppSpacing.md, top: 0, height: 120 - AppSpacing.md, child: _PhotoStickers(item)),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),

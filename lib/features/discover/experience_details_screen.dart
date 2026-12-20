@@ -315,7 +315,7 @@ class _InfoColumn extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Semantics(header: true, child: const Text('Pick a date', style: AppText.h3)),
-                const Text('Price per person, includes all taxes', style: AppText.caption),
+                const Text('Price per person', style: AppText.caption),
                 const SizedBox(height: AppSpacing.sm),
                 for (final x in sessions)
                   SessionOption(
@@ -672,11 +672,7 @@ class _BookBar extends ConsumerWidget {
           children: <Widget>[
             AppButton(label: label, variant: AppButtonVariant.sun, onPressed: onTap),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              s == null ? 'Per person, includes all taxes' : '${s.slot.startsAt.dayTime} · per person, includes all taxes',
-              style: AppText.caption,
-              textAlign: TextAlign.center,
-            ),
+            Text(s == null ? 'Per person' : '${s.slot.startsAt.dayTime} · per person', style: AppText.caption, textAlign: TextAlign.center),
             Center(
               child: CurrencyEstimate(paise: price, suffix: ' / person'),
             ),

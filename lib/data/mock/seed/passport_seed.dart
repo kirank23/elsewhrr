@@ -8,7 +8,7 @@ const Map<String, dynamic> passportRulesSeed = <String, dynamic>{
   'silver_at': 6,
   'gold_at': 10,
   'quests_per_area_target': 12,
-  'min_non_seasonal_to_go_live': 10,
+  'min_non_seasonal_to_go_live': 1,
   'gold_reward': <String, dynamic>{'type': 'flat_off', 'amount_paise': 20000, 'valid_days': 60},
 };
 

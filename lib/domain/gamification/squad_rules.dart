@@ -1,5 +1,9 @@
 /// The squad's shared goal.
 abstract final class SquadRules {
+  /// Small enough for everyone to know each other.
+  static const int maxMembers = 10;
+  static const int maxName = 24;
+
   static const int tripsTarget = 3;
 
   /// Squad members, you included, who must be on the same booking.

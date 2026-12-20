@@ -159,7 +159,7 @@ void main() {
 
   testWidgets('Coming soon: Notify me, no pins. Gold: See stamp', (tester) async {
     final h = await open(tester);
-    final soon = h.backend.db.areas.firstWhere((a) => a.status == AreaState.comingSoon)!;
+    final soon = h.backend.db.areas.firstWhere((a) => !h.backend.areaIsOpen(a))!;
     of(tester).read(passportPickProvider.notifier).area(soon.slug);
     await settle(tester);
     expect(pins, findsNothing);
@@ -168,6 +168,9 @@ void main() {
     expect(find.text('We’ll tell you'), findsOneWidget);
     expect(h.backend.db.passportReminders.where((r) => r.areaId == soon.id && r.userId == SeedIds.rohan), hasLength(1));
 
+    // The message sits over the sheet for three seconds.
+    await settle(tester);
+    await settle(tester);
     of(tester).read(passportPickProvider.notifier).area('colaba');
     await settle(tester);
     await tester.tap(find.text('See stamp'));

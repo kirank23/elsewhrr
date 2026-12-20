@@ -1,6 +1,10 @@
 @Tags(<String>['golden'])
 library;
 
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:elsewhrr/app/app.dart';
 import 'package:elsewhrr/app/routes.dart';
 import 'package:elsewhrr/data/enums/enums.dart';
@@ -10,7 +14,7 @@ import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
 import 'package:elsewhrr/features/auth/welcome_points.dart';
-import 'package:elsewhrr/features/auth/welcome_scenes.dart';
+import 'package:elsewhrr/features/common/avatar_crop_screen.dart';
 import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
 import 'package:elsewhrr/features/discover/city_button.dart';
@@ -19,6 +23,7 @@ import 'package:elsewhrr/features/passport/domain/area_progress.dart';
 import 'package:elsewhrr/features/passport/domain/area_quest.dart';
 import 'package:elsewhrr/features/passport/passport_providers.dart';
 import 'package:elsewhrr/features/passport/ui/passport_screen.dart';
+import 'package:elsewhrr/features/passport/ui/prize_badge.dart';
 import 'package:elsewhrr/features/passport/ui/tier_up.dart';
 import 'package:elsewhrr/features/states/splash_screen.dart';
 import 'package:elsewhrr/theme/theme.dart';
@@ -302,7 +307,7 @@ void main() {
   // The moving pictures on Welcome, frame by frame: first and last must match.
   testWidgets('welcome_scenes frames', (tester) async {
     tester.view
-      ..physicalSize = const Size(1230, 1120)
+      ..physicalSize = const Size(1230, 2464)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -329,6 +334,143 @@ void main() {
     );
     await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/welcome_scenes.png'));
   });
+  // Bronze, silver and gold, frame by frame, then as they look before they're
+  // earned.
+  testWidgets('prize_badges frames', (tester) async {
+    tester.view
+      ..physicalSize = const Size(960, 480)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ColoredBox(
+        color: AppColors.surface,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: <Widget>[
+              for (final tier in const <Tier>[Tier.bronze, Tier.silver, Tier.gold])
+                Row(
+                  children: <Widget>[
+                    for (final t in <double>[0, 0.09, 0.2, 0.45, 0.7, 1])
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: CustomPaint(size: const Size.square(117), painter: PrizePainter(tier, AlwaysStoppedAnimation<double>(t))),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: CustomPaint(size: const Size.square(117), painter: PrizePainter(tier, kAlwaysDismissedAnimation, earned: false)),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/prize_badges.png'));
+  });
+  // Screens changed on 20 December, as people see them.
+  for (final (name, route, text, height) in const <(String, String, String?, double)>[
+    ('my_qr', Routes.addFriends, 'My QR', 844),
+    ('scan_qr', Routes.addFriends, 'Scan QR', 844),
+    ('squad', Routes.squad, null, 1000),
+    ('stamps', Routes.stamps, null, 844),
+    ('profile_full', Routes.profile, null, 1900),
+    ('notifications_empty', Routes.notifications, null, 844),
+    ('payments_empty', Routes.payments, null, 844),
+  ]) {
+    testWidgets('$name @ 390', (tester) async {
+      final h = await AppHarness.pump(tester, userId: name == 'payments_empty' ? SeedIds.kabir : SeedIds.rohan, size: Size(390, height));
+      if (name == 'notifications_empty') {
+        for (final n in h.backend.db.notifications.all.toList()) {
+          h.backend.db.notifications.remove(n.pk);
+        }
+      }
+      await h.visit(route);
+      if (text != null) await tester.tap(find.text(text));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('files/${name}_390.png'));
+    });
+  }
+  testWidgets('avatar_photo', (tester) async {
+    tester.view
+      ..physicalSize = const Size(200, 200)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // A dark photo on every side, as after cropping.
+    final file = File('${Directory.systemTemp.createTempSync().path}/photo.png');
+    await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      ScenePainter(WelcomeScene.sail, kAlwaysDismissedAnimation).paint(Canvas(recorder), const Size(512, 512));
+      final image = await recorder.endRecording().toImage(512, 512);
+      file.writeAsBytesSync((await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+    });
+    // Reading the file needs real time, from the first frame on.
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: ColoredBox(
+            color: AppColors.surface,
+            child: Center(
+              child: Avatar(name: 'Rohan', url: Uri.file(file.path).toString(), size: 160),
+            ),
+          ),
+        ),
+      );
+      RawImage shown() => tester.widget<RawImage>(find.byType(RawImage));
+      for (var i = 0; i < 100 && shown().image == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+      }
+      expect(shown().image, isNotNull);
+    });
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('files/avatar_photo.png'));
+  });
+  testWidgets('tier_up @ 390', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 844));
+    await h.visit(Routes.passport);
+    unawaited(TierUpSheet.show(tester.element(find.byType(PassportScreen)), Tier.silver, 'Silver in Ghatkopar · 4 more to gold'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('files/tier_up_390.png'));
+  });
+  testWidgets('avatar_crop @ 390', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final recorder = ui.PictureRecorder();
+    ScenePainter(WelcomeScene.sail, kAlwaysDismissedAnimation).paint(Canvas(recorder), const Size(800, 600));
+    final image = (await tester.runAsync(() => recorder.endRecording().toImage(800, 600)))!;
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        home: AvatarCropScreen(image: image),
+      ),
+    );
+    await tester.pump();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('files/avatar_crop_390.png'));
+  });
+  // My trips with nothing in it, tab by tab.
+  for (final tab in <String>['Upcoming', 'Past', 'Cancelled']) {
+    for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390x844'), (const Size(320, 690), 1.3, '320x690_x1.3')]) {
+      testWidgets('trips_empty ${tab.toLowerCase()} @ $name', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: size, textScale: scale);
+        await h.visit(Routes.trips);
+        await tester.tap(find.text(tab));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/trips_empty_${tab.toLowerCase()}_$name.png'));
+      });
+    }
+  }
   // The welcome illustrations, frame by frame: first and last must match.
   testWidgets('welcome_points frames', (tester) async {
     tester.view

@@ -3,7 +3,7 @@ import '../../domain/promos/promo_validator.dart';
 import '../models/models.dart';
 
 class PromoVm {
-  const PromoVm({required this.promo, required this.usable, this.reason, this.usedByMe = 0});
+  const PromoVm({required this.promo, required this.usable, this.reason, this.usedByMe = 0, this.onHome = true});
 
   final PromoCode promo;
 
@@ -11,6 +11,9 @@ class PromoVm {
   final bool usable;
   final String? reason;
   final int usedByMe;
+
+  /// Shown under "Offers for you" on Home; chosen in the admin panel.
+  final bool onHome;
 }
 
 abstract interface class PromoRepository {

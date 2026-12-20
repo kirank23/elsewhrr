@@ -137,6 +137,19 @@ class MockPassportEngine extends MockFunction {
     return CheckInResult(CheckInOutcome.ok, completed: after.completed, tier: after.tier, tierUp: up);
   }
 
+  /// After the numbers change: anyone who now has enough gets the stamp, and
+  /// the gold reward. Gold is never taken back.
+  void restamp() {
+    final pairs = <(String, String)>{for (final c in db.userAreaQuestCompletions.all) (c.userId, db.areaQuests.require(c.questId).areaId)};
+    for (final (user, areaId) in pairs) {
+      final area = db.areas.require(areaId);
+      final had = db.userAreaStamps.get('$user|$areaId')?.tier;
+      final p = progress(user, area);
+      if (p.tier == Tier.none || had == StampTier.gold) continue;
+      if (had?.name != p.tier.name) _stamp(user, area, p.tier);
+    }
+  }
+
   void _stamp(String userId, Area area, Tier tier) {
     final gold = tier == Tier.gold;
     db.userAreaStamps.put(

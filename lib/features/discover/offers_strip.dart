@@ -12,9 +12,11 @@ import '../common/customer_providers.dart';
 /// Offers on Home: last-minute deals, then the codes this person can use.
 /// Nothing shows when there are none.
 class OffersStrip extends ConsumerWidget {
-  const OffersStrip({super.key, required this.bestDealPercent});
+  const OffersStrip({super.key, required this.bestDealPercent, required this.cityId});
 
+  /// Null when there are none, or when the admin panel hides the card.
   final int? bestDealPercent;
+  final String cityId;
 
   static const List<Color> _colors = <Color>[AppColors.skyLight, AppColors.violetLight, AppColors.greenLight];
 
@@ -22,15 +24,19 @@ class OffersStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Codes belong to an account, so a visitor sees only the deals.
     final signedIn = ref.watch(meProvider).value != null;
-    final codes = signedIn ? (ref.watch(myPromosProvider).value ?? const <PromoVm>[]).where((p) => p.usable).toList() : const <PromoVm>[];
+    final codes = signedIn
+        ? (ref.watch(myPromosProvider).value ?? const <PromoVm>[])
+              .where((p) => p.usable && p.onHome && (p.promo.cityId == null || p.promo.cityId == cityId))
+              .toList()
+        : const <PromoVm>[];
     final cards = <Widget>[
       if (bestDealPercent case final p?)
         _OfferCard(
           color: AppColors.sunLight,
           icon: Icons.bolt_rounded,
-          overline: 'LAST-MINUTE DEALS',
+          overline: 'LAST MINUTE',
           title: 'Up to $p% off',
-          line: 'Tonight, tomorrow and this weekend',
+          line: 'Tonight and this weekend',
           onTap: () => context.push(Routes.deals),
         ),
       for (final (i, c) in codes.indexed)
@@ -50,7 +56,7 @@ class OffersStrip extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SectionHeader(title: 'Offers for you', onAction: codes.isEmpty ? null : () => context.push(Routes.promoCodes)),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -59,7 +65,7 @@ class OffersStrip extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  for (final (i, c) in cards.indexed) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.md), SizedBox(width: 230, child: c)],
+                  for (final (i, c) in cards.indexed) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.sm), SizedBox(width: 164, child: c)],
                 ],
               ),
             ),
@@ -83,6 +89,7 @@ class _OfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     color: color,
+    padding: const EdgeInsets.all(AppSpacing.md),
     onTap: onTap,
     semanticLabel: '$overline. $title. $line.',
     child: Column(
@@ -93,15 +100,20 @@ class _OfferCard extends StatelessWidget {
             Icon(icon, size: AppSizes.iconSm, color: AppColors.ink),
             const SizedBox(width: AppSpacing.xs),
             Expanded(
-              child: Text(overline, style: AppText.overline.copyWith(color: AppColors.ink)),
+              child: Text(
+                overline,
+                style: AppText.overline.copyWith(color: AppColors.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(title, style: AppText.h3),
+        const SizedBox(height: AppSpacing.xs),
+        Text(title, style: AppText.title),
         const Spacer(),
         const SizedBox(height: AppSpacing.xs),
-        Text(line, style: AppText.small),
+        Text(line, style: AppText.caption),
       ],
     ),
   );

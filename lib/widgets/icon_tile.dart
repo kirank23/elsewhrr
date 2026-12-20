@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'moving_icon.dart';
 
-/// Tinted square icon tile with an ink outline.
+/// Tinted square icon tile with an ink outline. Its icon moves now and then.
 class IconTile extends StatelessWidget {
-  const IconTile(this.icon, {super.key, this.color, this.size = 40, this.iconColor = AppColors.ink});
+  const IconTile(this.icon, {super.key, this.color, this.size = 36, this.iconColor = AppColors.ink});
 
   final IconData icon;
 
@@ -22,10 +23,11 @@ class IconTile extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: color ?? _tints[icon.codePoint % _tints.length],
-        borderRadius: BorderRadius.circular(size >= 56 ? 20 : 14),
+        borderRadius: BorderRadius.circular(size >= 52 ? 18 : 12),
         border: Border.all(width: AppSizes.outline),
       ),
-      child: Icon(icon, color: iconColor, size: size * 0.5),
+      alignment: Alignment.center,
+      child: MovingIcon(icon, color: iconColor, size: size * 0.5),
     );
   }
 }

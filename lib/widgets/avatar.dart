@@ -44,19 +44,17 @@ class Avatar extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        foregroundDecoration: ring
-            ? BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.sun, width: 4, strokeAlign: BorderSide.strokeAlignOutside),
-              )
-            : null,
-        decoration: BoxDecoration(
-          color: bg,
+        // Over the photo: under it, the ring would show at the four sides only.
+        foregroundDecoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(width: AppSizes.outline),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: inner,
+        decoration: BoxDecoration(
+          color: bg,
+          shape: BoxShape.circle,
+          border: ring ? Border.all(color: AppColors.sun, width: 4, strokeAlign: BorderSide.strokeAlignOutside) : null,
+        ),
+        child: ClipOval(child: inner),
       ),
     );
   }

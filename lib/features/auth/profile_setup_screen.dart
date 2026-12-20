@@ -137,13 +137,16 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   value: cities,
                   onRetry: () => ref.invalidate(citiesProvider),
                   skeleton: const SkeletonText(lines: 2),
-                  builder: (context, list) => Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: <Widget>[
-                      for (final c in list.where((c) => c.isLive))
-                        AppChip(label: c.name, selected: _cityId == c.id, onTap: () => setState(() => _cityId = c.id)),
-                    ],
+                  builder: (context, list) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        for (final c in list.where((c) => c.isLive))
+                          AppChip(label: c.name, selected: _cityId == c.id, onTap: () => setState(() => _cityId = c.id)),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -191,7 +194,7 @@ class _PhotoButton extends StatelessWidget {
   final String? url;
   final VoidCallback onTap;
 
-  static const double _size = 84;
+  static const double _size = 78;
 
   @override
   Widget build(BuildContext context) {

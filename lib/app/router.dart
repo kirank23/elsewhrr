@@ -302,7 +302,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route('/passport/area/:area', (s) => AreaQuestsScreen(areaId: s.pathParameters['area']!)),
       _route('/passport/gold/:area', (s) => GoldStampScreen(areaId: s.pathParameters['area']!)),
       _route(Routes.stamps, (s) => const StampsScreen()),
-      _route(Routes.levels, (s) => const LevelsStreakScreen()),
+      _route(Routes.levels, (s) => const GameGate(game: LaterGame.streaks, or: LaterGame.xpLevels, child: LevelsStreakScreen())),
 
       // ----------------------------------------- profile and account
       _route(Routes.profile, (s) => const ProfileScreen()),

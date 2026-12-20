@@ -9,6 +9,7 @@ import '../domain/area_progress.dart';
 import '../domain/area_quest.dart';
 import '../domain/city_map.dart';
 import '../passport_providers.dart';
+import 'prize_badge.dart';
 import 'quest_actions.dart';
 
 class TierChip extends StatelessWidget {
@@ -179,6 +180,7 @@ class AreaSheet extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             Semantics(header: true, child: Text(area.name, style: AppText.h3)),
+            if (p.isLive && p.tier != Tier.none) PrizeBadge(p.tier, size: 40),
             TierChip(p),
             if (p.isLive) Text('${p.shown} of ${p.rules.goldAt}', style: AppText.caption),
           ],

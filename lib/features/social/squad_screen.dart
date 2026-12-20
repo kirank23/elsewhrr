@@ -11,6 +11,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/gamification_providers.dart';
+import 'squad_sheets.dart';
 
 /// Your squad and its shared goal, and leaderboards while XP is on.
 class SquadScreen extends ConsumerStatefulWidget {
@@ -33,9 +34,9 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
           ? EmptyState(
               icon: Icons.groups_outlined,
               title: 'No squad yet',
-              message: 'Add friends to start one, then explore together.',
-              actionLabel: 'Add friends',
-              onAction: () => context.push(Routes.addFriends),
+              message: 'Start one with your friends, or ask a friend to add you to theirs.',
+              actionLabel: 'Start a squad',
+              onAction: () => SquadFormSheet.show(context),
             )
           : AsyncView<SquadVm>(
               value: squad,
@@ -65,7 +66,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: <Widget>[
                                           Text(v.squad.name, style: AppText.h3),
-                                          Text('${v.members.length} members', style: AppText.caption),
+                                          Text('${v.members.length} ${v.members.length == 1 ? 'member' : 'members'}', style: AppText.caption),
                                         ],
                                       ),
                                     ),
@@ -101,6 +102,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                               ],
                             ),
                           ),
+                          const SizedBox(height: AppSpacing.lg),
+                          SquadMembersCard(squad: v),
                           if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
                             const SizedBox(height: AppSpacing.xl),
                             Semantics(header: true, child: const Text('This week', style: AppText.h3)),

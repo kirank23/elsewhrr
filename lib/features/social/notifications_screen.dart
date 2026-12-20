@@ -127,7 +127,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(color: n.readAt == null ? AppColors.sunLight : AppColors.line, shape: BoxShape.circle),
-                          child: Icon(iconFor(n.type), size: AppSizes.iconMd),
+                          alignment: Alignment.center,
+                          child: MovingIcon(iconFor(n.type)),
                         ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(

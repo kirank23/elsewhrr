@@ -25,6 +25,7 @@ class ExperienceQuery {
     this.beginnerOnly = false,
     this.soloOnly = false,
     this.dealsOnly = false,
+    this.tags = const <String>{},
     this.neighbourhoodIds = const <String>{},
     this.nearStation = false,
     this.sort = ExperienceSort.recommended,
@@ -44,6 +45,9 @@ class ExperienceQuery {
   final bool beginnerOnly;
   final bool soloOnly;
   final bool dealsOnly;
+
+  /// What the host ticked under "Good for"; see `ListingTags`. All must fit.
+  final Set<String> tags;
   final Set<String> neighbourhoodIds;
 
   /// The meeting point is a short walk from a railway station.
@@ -59,6 +63,7 @@ class ExperienceQuery {
       (beginnerOnly ? 1 : 0) +
       (soloOnly ? 1 : 0) +
       (dealsOnly ? 1 : 0) +
+      tags.length +
       (neighbourhoodIds.isNotEmpty ? 1 : 0) +
       (nearStation ? 1 : 0);
 
@@ -75,6 +80,7 @@ class ExperienceQuery {
     bool? beginnerOnly,
     bool? soloOnly,
     bool? dealsOnly,
+    Set<String>? tags,
     Set<String>? neighbourhoodIds,
     bool? nearStation,
     ExperienceSort? sort,
@@ -91,6 +97,7 @@ class ExperienceQuery {
     beginnerOnly: beginnerOnly ?? this.beginnerOnly,
     soloOnly: soloOnly ?? this.soloOnly,
     dealsOnly: dealsOnly ?? this.dealsOnly,
+    tags: tags ?? this.tags,
     neighbourhoodIds: neighbourhoodIds ?? this.neighbourhoodIds,
     nearStation: nearStation ?? this.nearStation,
     sort: sort ?? this.sort,
@@ -113,6 +120,7 @@ class ExperienceQuery {
       other.beginnerOnly == beginnerOnly &&
       other.soloOnly == soloOnly &&
       other.dealsOnly == dealsOnly &&
+      setEquals(other.tags, tags) &&
       setEquals(other.neighbourhoodIds, neighbourhoodIds) &&
       other.nearStation == nearStation &&
       other.sort == sort;
@@ -131,6 +139,7 @@ class ExperienceQuery {
     beginnerOnly,
     soloOnly,
     dealsOnly,
+    Object.hashAllUnordered(tags),
     Object.hashAllUnordered(neighbourhoodIds),
     nearStation,
     sort,

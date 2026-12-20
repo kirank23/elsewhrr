@@ -15,7 +15,8 @@ import '../common/admin_providers.dart';
 import '../common/customer_providers.dart';
 import 'admin_page.dart';
 
-/// Promo codes with usage, budget burn, create/edit and pause/resume.
+/// Promo codes with usage, budget burn, create/edit and pause/resume, and what
+/// "Offers for you" shows on Home.
 class AdminPromosScreen extends ConsumerWidget {
   const AdminPromosScreen({super.key});
 
@@ -32,11 +33,12 @@ class AdminPromosScreen extends ConsumerWidget {
     ].join(' · ');
   }
 
-  Future<void> _edit(BuildContext context, PromoCode? p) async {
+  Future<void> _edit(BuildContext context, PromoCode? p, {bool onHome = true}) async {
     final saved = await BottomSheetX.show<PromoCode>(
       context,
       title: p == null ? 'New promo code' : 'Edit ${p.code}',
-      builder: (_) => _PromoSheet(initial: p),
+      fullHeight: true,
+      builder: (_) => _PromoSheet(initial: p, onHome: onHome),
     );
     if (saved != null && context.mounted) Toast.show(context, '${saved.code} saved', kind: ToastKind.success);
   }
@@ -46,7 +48,7 @@ class AdminPromosScreen extends ConsumerWidget {
     final promos = ref.watch(adminPromosProvider);
     final now = ref.watch(clockProvider).now();
     return AdminPage(
-      title: 'Promo codes',
+      title: 'Offers and promo codes',
       actions: <Widget>[AppIconButton(icon: Icons.add_rounded, label: 'New promo code', onPressed: () => _edit(context, null))],
       body: AsyncView<List<PromoStatsVm>>(
         value: promos,
@@ -62,11 +64,27 @@ class AdminPromosScreen extends ConsumerWidget {
         ),
         builder: (context, list) => AdminBody(
           children: <Widget>[
+            SettingsGroup(
+              children: <Widget>[
+                ToggleRow(
+                  title: 'Last-minute deals on Home',
+                  subtitle: 'The first card under “Offers for you”. It shows only while there are deals.',
+                  icon: Icons.bolt_rounded,
+                  value: ref.watch(dealsOnHomeProvider).value ?? true,
+                  onChanged: (v) => adminAction(
+                    context,
+                    () => ref.read(adminRepositoryProvider).setDealsOnHome(v),
+                    v ? 'The deals card is on Home' : 'The deals card is hidden',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
             for (final s in list)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: AppCard(
-                  onTap: () => _edit(context, s.promo),
+                  onTap: () => _edit(context, s.promo, onHome: s.onHome),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -97,7 +115,11 @@ class AdminPromosScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.xs),
                       Text(describe(s.promo), style: AppText.caption),
                       Text(
-                        '${s.promo.startsAt.longDate} – ${s.promo.endsAt.longDate}${s.promo.endsAt.isBefore(now) ? ' (ended)' : ''}',
+                        '${s.promo.startsAt.longDate} – ${s.promo.endsAt.longDate}${s.promo.endsAt.isBefore(now)
+                            ? ' (ended)'
+                            : s.promo.startsAt.isAfter(now)
+                            ? ' (not started)'
+                            : ''}${s.onHome ? ' · on Home' : ''}',
                         style: AppText.caption,
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -133,9 +155,10 @@ class AdminPromosScreen extends ConsumerWidget {
 }
 
 class _PromoSheet extends ConsumerStatefulWidget {
-  const _PromoSheet({this.initial});
+  const _PromoSheet({this.initial, required this.onHome});
 
   final PromoCode? initial;
+  final bool onHome;
 
   @override
   ConsumerState<_PromoSheet> createState() => _PromoSheetState();
@@ -156,12 +179,18 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
   late bool _first = widget.initial?.firstBookingOnly ?? false;
   late int _minGuests = widget.initial?.minGuests ?? 1;
   late String? _cityId = widget.initial?.cityId;
-  int _weeks = 4;
+  late final _minOrder = TextEditingController(text: (widget.initial?.minOrderPaise ?? 0) == 0 ? '' : '${widget.initial!.minOrderPaise ~/ 100}');
+  late final _perUser = TextEditingController(text: '${widget.initial?.perUserLimit ?? 1}');
+  late final _total = TextEditingController(text: widget.initial?.totalLimit == null ? '' : '${widget.initial!.totalLimit}');
+  late bool _stacks = widget.initial?.stacksWithDeals ?? false;
+  late bool _onHome = widget.onHome;
+  late DateTime _starts = widget.initial?.startsAt ?? ref.read(clockProvider).now();
+  late DateTime _ends = widget.initial?.endsAt ?? _endOfDay(_starts.add(const Duration(days: 28)));
   bool _busy = false;
 
   @override
   void dispose() {
-    for (final c in <TextEditingController>[_code, _title, _value, _cap, _budget]) {
+    for (final c in <TextEditingController>[_code, _title, _value, _cap, _budget, _minOrder, _perUser, _total]) {
       c.dispose();
     }
     super.dispose();
@@ -169,8 +198,32 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
 
   int? _rupees(TextEditingController c) => int.tryParse(c.text.trim()) == null ? null : int.parse(c.text.trim()) * 100;
 
+  /// The last minute of that day in India, so a code works all of its last day.
+  static DateTime _endOfDay(DateTime t) => fromIst(t.ist.year, t.ist.month, t.ist.day, 23, 59);
+
+  Future<void> _pick({required bool end}) async {
+    final now = ref.read(clockProvider).now().ist;
+    final at = (end ? _ends : _starts).ist;
+    final first = DateTime(now.year - 1, now.month, now.day), last = DateTime(now.year + 3, now.month, now.day);
+    final day = DateTime(at.year, at.month, at.day);
+    final d = await showDatePicker(
+      context: context,
+      initialDate: day.isBefore(first) ? first : (day.isAfter(last) ? last : day),
+      firstDate: first,
+      lastDate: last,
+      helpText: end ? 'Last day' : 'First day',
+    );
+    if (d == null || !mounted) return;
+    setState(() {
+      if (end) {
+        _ends = fromIst(d.year, d.month, d.day, 23, 59);
+      } else {
+        _starts = fromIst(d.year, d.month, d.day);
+      }
+    });
+  }
+
   Future<void> _save() async {
-    final now = ref.read(clockProvider).now();
     final v = int.tryParse(_value.text.trim()) ?? 0;
     final base = widget.initial;
     final promo = PromoCode(
@@ -182,24 +235,26 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
       percentOff: _type == PromoType.percent ? v : null,
       maxDiscountPaise: _type == PromoType.percent ? _rupees(_cap) : null,
       amountOffPaise: _type == PromoType.fixed ? v * 100 : null,
-      minOrderPaise: base?.minOrderPaise ?? 0,
+      minOrderPaise: _rupees(_minOrder) ?? 0,
       minGuests: _minGuests,
       firstBookingOnly: _first,
-      stacksWithDeals: base?.stacksWithDeals ?? false,
+      stacksWithDeals: _stacks,
       cityId: _cityId,
       categoryId: base?.categoryId,
       requiresEntitlement: base?.requiresEntitlement ?? false,
-      perUserLimit: base?.perUserLimit ?? 1,
-      totalLimit: base?.totalLimit,
+      perUserLimit: (int.tryParse(_perUser.text) ?? 1).clamp(1, 1000),
+      totalLimit: int.tryParse(_total.text),
       usedCount: base?.usedCount ?? 0,
       fundedBy: _funded,
       budgetPaise: _rupees(_budget),
-      startsAt: base?.startsAt ?? now,
-      endsAt: base?.endsAt ?? now.add(Duration(days: _weeks * 7)),
+      startsAt: _starts,
+      endsAt: _ends,
       isActive: base?.isActive ?? true,
     );
     setState(() => _busy = true);
-    final r = await ref.read(adminRepositoryProvider).savePromo(promo);
+    final repo = ref.read(adminRepositoryProvider);
+    final r = await repo.savePromo(promo);
+    if (r.valueOrNull != null && _onHome != widget.onHome) await repo.setPromoOnHome(promo.id, _onHome);
     if (!mounted) return;
     setState(() => _busy = false);
     r.fold((p) => Navigator.of(context).pop(p), (f) => Toast.show(context, f.message, kind: ToastKind.error));
@@ -289,18 +344,30 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
               ],
             ),
             ToggleRow(title: 'First booking only', value: _first, onChanged: (v) => setState(() => _first = v)),
-            if (widget.initial == null) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              Text('Runs for', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: <Widget>[
-                  for (final w in <int>[1, 2, 4, 8])
-                    AppChip(label: '$w ${w == 1 ? 'week' : 'weeks'}', selected: _weeks == w, onTap: () => setState(() => _weeks = w)),
-                ],
-              ),
-            ],
+            ToggleRow(title: 'Works with last-minute deals', value: _stacks, onChanged: (v) => setState(() => _stacks = v)),
+            ToggleRow(
+              title: 'Show in “Offers for you”',
+              subtitle: 'On Home, to people who can use it. Hidden codes still work.',
+              value: _onHome,
+              onChanged: (v) => setState(() => _onHome = v),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text('Valid', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                AppChip(label: 'From ${_starts.longDate}', icon: Icons.event_rounded, onTap: () => _pick(end: false)),
+                AppChip(label: 'Till ${_ends.longDate}', icon: Icons.event_rounded, onTap: () => _pick(end: true)),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(label: 'Minimum order (₹, optional)', controller: _minOrder, keyboardType: TextInputType.number, inputFormatters: digits),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(label: 'Uses per person', controller: _perUser, keyboardType: TextInputType.number, inputFormatters: digits),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(label: 'Uses in total (optional)', controller: _total, keyboardType: TextInputType.number, inputFormatters: digits),
             const SizedBox(height: AppSpacing.lg),
             AppButton(label: 'Save', loading: _busy, onPressed: _busy ? null : _save),
           ],

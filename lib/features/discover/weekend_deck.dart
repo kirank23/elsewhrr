@@ -201,7 +201,7 @@ class _WeekendDeckState extends ConsumerState<WeekendDeck> with SingleTickerProv
     final cards = _cardsFor(_mood);
     final index = math.min(_index, cards.length);
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final height = 470 + (scale > 1 ? (scale - 1) * 200 : 0.0);
+    final height = 432 + (scale > 1 ? (scale - 1) * 184 : 0.0);
     final current = index < cards.length ? cards[index] : null;
     Widget layer(int i) => i == cards.length
         ? _layer(
@@ -449,7 +449,7 @@ class _DeckCard extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         e.title,
-                        style: AppText.h1.copyWith(color: AppColors.onInk, fontSize: 28),
+                        style: AppText.h1.copyWith(color: AppColors.onInk, fontSize: 26),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -536,7 +536,7 @@ class _Actions extends ConsumerWidget {
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox.square(
-            dimension: 56,
+            dimension: 52,
             child: Center(child: child ?? Icon(icon, color: iconColor)),
           ),
         ),

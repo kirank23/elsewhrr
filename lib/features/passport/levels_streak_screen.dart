@@ -34,10 +34,11 @@ class LevelsStreakScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final levels = ref.watch(levelsProvider);
     final xp = gameOn(ref, LaterGame.xpLevels);
+    final streaks = gameOn(ref, LaterGame.streaks);
     final now = ref.watch(clockProvider).now();
     return AppScaffold(
       nav: const CustomerNav(CustomerTab.passport),
-      topBar: TopBar(title: xp ? 'Levels and streak' : 'Your streak', fallbackRoute: Routes.passport),
+      topBar: TopBar(title: !streaks ? 'Levels' : (xp ? 'Levels and streak' : 'Your streak'), fallbackRoute: Routes.passport),
       body: AsyncView<LevelsVm?>(
         value: levels,
         onRetry: () => ref.invalidate(levelsProvider),
@@ -86,13 +87,14 @@ class LevelsStreakScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
-                    _StreakCard(
-                      streakMonths: v.displayStreak,
-                      best: streak?.bestMonths ?? v.displayStreak,
-                      freezes: streak?.freezesLeft ?? 0,
-                      last: streak?.lastMonth,
-                      now: now,
-                    ),
+                    if (streaks)
+                      _StreakCard(
+                        streakMonths: v.displayStreak,
+                        best: streak?.bestMonths ?? v.displayStreak,
+                        freezes: streak?.freezesLeft ?? 0,
+                        last: streak?.lastMonth,
+                        now: now,
+                      ),
                     if (xp) ...<Widget>[
                       const SizedBox(height: AppSpacing.xl),
                       const SectionHeader(

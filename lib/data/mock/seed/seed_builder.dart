@@ -251,7 +251,8 @@ class SeedBuilder {
           shortName: a.shortName,
           regionLabel: a.region,
           description: a.description,
-          status: a.live ? AreaState.live : AreaState.comingSoon,
+          // Nobody holds an area back; those without a quest are coming soon.
+          status: AreaState.live,
           sortOrder: i,
         ),
       );

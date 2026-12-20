@@ -3,14 +3,11 @@ import 'package:flutter/material.dart';
 import '../core/money.dart';
 import '../theme/theme.dart';
 
-/// Shown beside prices that a guest pays.
-const String inclTaxes = 'incl. taxes';
-
 /// On cards: other dates can cost more.
 const String onwards = 'onwards';
 
-/// Price with an optional crossed-out reference price for deals. Says that
-/// taxes are included, unless a card's [note] replaces that.
+/// Price with an optional crossed-out reference price for deals. Tax is left to
+/// the invoice.
 class PriceText extends StatelessWidget {
   const PriceText({
     super.key,
@@ -20,7 +17,7 @@ class PriceText extends StatelessWidget {
     this.style = AppText.price,
     this.onDark = false,
     this.alignEnd = false,
-    this.note = inclTaxes,
+    this.note,
   });
 
   final int paise;
@@ -32,7 +29,7 @@ class PriceText extends StatelessWidget {
   final bool onDark;
 
   /// Small text after the price.
-  final String note;
+  final String? note;
 
   /// Keeps the note under the right edge when it wraps.
   final bool alignEnd;
@@ -44,7 +41,7 @@ class PriceText extends StatelessWidget {
         ? '${Money.format(paise)}, was ${Money.format(referencePaise!)}${suffix == null ? '' : ' $suffix'}'
         : '${Money.format(paise)}${suffix == null ? '' : ' $suffix'}';
     return Semantics(
-      label: note == inclTaxes ? '$label, includes all taxes' : '$label $note',
+      label: note == null ? label : '$label $note',
       excludeSemantics: true,
       child: Wrap(
         alignment: alignEnd ? WrapAlignment.end : WrapAlignment.start,
@@ -75,7 +72,7 @@ class PriceText extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          Text(note, style: AppText.caption.copyWith(color: onDark ? AppColors.onInk : null)),
+          if (note case final n?) Text(n, style: AppText.caption.copyWith(color: onDark ? AppColors.onInk : null)),
         ],
       ),
     );

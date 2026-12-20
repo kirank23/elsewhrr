@@ -106,7 +106,7 @@ class _ReviewFormState extends State<ReviewForm> {
           const Text('Photos', style: AppText.title),
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
-            height: 84,
+            height: 78,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: <Widget>[
@@ -115,7 +115,7 @@ class _ReviewFormState extends State<ReviewForm> {
                     padding: const EdgeInsets.only(right: AppSpacing.sm),
                     child: Stack(
                       children: <Widget>[
-                        ExperienceImage(url: p, categoryId: '', alt: 'Your photo ${i + 1}', width: 84, height: 84, borderRadius: AppRadii.smR, cacheWidth: 250),
+                        ExperienceImage(url: p, categoryId: '', alt: 'Your photo ${i + 1}', width: 78, height: 78, borderRadius: AppRadii.smR, cacheWidth: 250),
                         Positioned(
                           top: 0,
                           right: 0,
@@ -131,8 +131,8 @@ class _ReviewFormState extends State<ReviewForm> {
                   ),
                 if (_photos.length < 5)
                   SizedBox(
-                    width: 84,
-                    height: 84,
+                    width: 78,
+                    height: 78,
                     child: DashedBox(
                       semanticLabel: 'Add photo',
                       onTap: _addPhoto,

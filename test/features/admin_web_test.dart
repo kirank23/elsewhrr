@@ -188,7 +188,7 @@ void main() {
         'Home and ranking',
         'Weekend drop broadcast',
         'More',
-        'Promo codes',
+        'Offers and promo codes',
       ];
       final ys = <double>[for (final t in order) tester.getTopLeft(find.text(t).first).dy];
       for (int i = 1; i < ys.length; i++) {
@@ -229,6 +229,10 @@ void main() {
       expect(app('Dilli by Night').status, HostApplicationStatus.approved);
       expect(find.text('Dilli by Night'), findsNothing, reason: 'moves to Decided');
 
+      // Let the message clear: it sits over the sheet's buttons.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
       await tester.tap(find.text('Reject').first);
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 500));
@@ -301,9 +305,8 @@ void main() {
       final db = h.backend.db;
       final kurla = db.areas.firstWhere((a) => a.slug == 'kurla')!;
       await tap(find.text('Kurla'));
-      await tap(find.text('Open to customers'));
-      expect(find.textContaining('needs at least 10 live quests'), findsOneWidget);
-      expect(db.areas.require(kurla.id).status, AreaState.comingSoon);
+      expect(find.text('Waiting for its first quest.'), findsOneWidget);
+      expect(h.backend.areaIsOpen(kurla), isFalse);
 
       await tap(find.text('Add a quest'));
       await tester.enterText(find.byType(TextField).first, 'Mithi river walk');
@@ -312,6 +315,77 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tap(find.text('Save quest'));
       expect(db.areaQuests.where((q) => q.areaId == kurla.id).map((q) => q.title), contains('Mithi river walk'));
+      await tester.pump(const Duration(seconds: 6));
+      expect(h.backend.areaIsOpen(kurla), isTrue, reason: 'the first activity opens it');
+
+      await tap(find.text('Open when it has an activity'));
+      expect(h.backend.areaIsOpen(db.areas.require(kurla.id)), isFalse, reason: 'held back');
+    });
+
+    testWidgets('Offers: hide the deals card, set when a code runs and take it off Home', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.asha, size: const Size(1280, 1600));
+      final db = h.backend.db;
+      await h.visit(Routes.adminPromos);
+      await tester.pump(const Duration(seconds: 1));
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pump();
+        await tester.tap(f);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+        expect(tester.takeException(), isNull);
+      }
+
+      expect(h.backend.dealsOnHome, isTrue);
+      await tap(find.text('Last-minute deals on Home'));
+      expect(h.backend.dealsOnHome, isFalse);
+
+      final promo = db.promoCodes.all.firstWhere((p) => find.text(p.code).evaluate().isNotEmpty);
+      await tap(find.text(promo.code));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Uses per person').evaluate().isEmpty ? find.byType(TextField).at(6) : find.widgetWithText(TextField, 'Uses per person'),
+        '3',
+      );
+      await tap(find.text('Show in “Offers for you”'));
+      await tap(find.textContaining('Till ').last);
+      await tap(find.text('OK'));
+      await tap(find.text('Save'));
+      final saved = db.promoCodes.require(promo.id);
+      expect(saved.perUserLimit, 3);
+      expect(saved.startsAt, promo.startsAt, reason: 'untouched');
+      expect((saved.endsAt.ist.day, saved.endsAt.ist.hour, saved.endsAt.ist.minute), (promo.endsAt.ist.day, 23, 59), reason: 'works all of its last day');
+      expect(h.backend.promoOnHome(promo.id), isFalse);
+      expect(h.backend.promoOnHome(db.promoCodes.all.firstWhere((p) => p.id != promo.id).id), isTrue);
+    });
+
+    testWidgets('Passport: easier stamps reach people who already have enough', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.asha, size: wide);
+      final db = h.backend.db;
+      final ghatkopar = db.areas.firstWhere((a) => a.slug == 'ghatkopar')!;
+      StampTier? tier() => db.userAreaStamps.get('${SeedIds.rohan}|${ghatkopar.id}')?.tier;
+      expect(tier(), StampTier.bronze, reason: '4 done');
+      await h.visit(Routes.adminQuests);
+      await tester.pump(const Duration(seconds: 1));
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pump();
+        await tester.tap(f);
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await tap(find.bySemanticsLabel('Silver after, one fewer'));
+      await tap(find.bySemanticsLabel('Silver after, one fewer'));
+      expect(find.text('Silver after 4 quests'), findsOneWidget);
+      await tap(find.text('Save numbers'));
+      await tap(find.text('Change it'));
+      expect((db.appConfig.require('passport_rules').value as Map)['silver_at'], 4);
+      expect(tier(), StampTier.silver);
+
+      await tap(find.bySemanticsLabel('Silver after, one fewer'));
+      await tap(find.text('Save numbers'));
+      await tap(find.text('Change it'));
+      expect((db.appConfig.require('passport_rules').value as Map)['silver_at'], 4, reason: 'silver can’t equal bronze');
     });
   });
 }

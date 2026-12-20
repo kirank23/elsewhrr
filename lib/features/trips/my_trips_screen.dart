@@ -90,7 +90,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
                     child: EmptyState(
-                      icon: Icons.luggage_rounded,
+                      illustration: const SceneCards(WelcomeScene.taxi),
                       title: 'Your trips live here',
                       message: 'Log in to see your bookings, tickets and past trips.',
                       actionLabel: 'Log in',
@@ -100,8 +100,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                 }
                 final empty = switch (_tab) {
                   _TripTab.upcoming => EmptyState(
-                    icon: Icons.luggage_rounded,
-                    sticker: 'Your first one?',
+                    illustration: const SceneCards(WelcomeScene.taxi, sticker: Sticker('Where to next?')),
                     title: 'No trips planned yet',
                     message: 'Find something new to do near you.',
                     actionLabel: 'Explore',
@@ -110,11 +109,15 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                     onSecondary: () => context.go(Routes.plan),
                   ),
                   _TripTab.past => const EmptyState(
-                    icon: Icons.photo_album_rounded,
+                    illustration: SceneCards(WelcomeScene.photos, sticker: Sticker('Memories', color: AppColors.coral)),
                     title: 'Your adventures will show here',
-                    message: 'After each trip you can rate it, play trivia and collect story cards.',
+                    message: 'After each trip you can rate it and play trivia.',
                   ),
-                  _TripTab.cancelled => const EmptyState(icon: Icons.event_available_rounded, title: 'Nothing cancelled', message: 'Good going!'),
+                  _TripTab.cancelled => const EmptyState(
+                    illustration: SceneCards(WelcomeScene.sail, sticker: Sticker('All clear', color: AppColors.greenLight)),
+                    title: 'Nothing cancelled',
+                    message: 'Good going!',
+                  ),
                 };
                 if (list.isEmpty) return empty;
                 return LayoutBuilder(
@@ -191,8 +194,8 @@ class _TripCard extends ConsumerWidget {
                 url: trip.coverImage,
                 categoryId: trip.experience.categoryId,
                 alt: trip.experience.title,
-                width: 72,
-                height: 72,
+                width: 66,
+                height: 66,
                 borderRadius: AppRadii.mdR,
                 cacheWidth: 200,
               ),

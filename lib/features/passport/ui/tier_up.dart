@@ -41,9 +41,10 @@ MapArea? nextDoor(CityMap map, CityPassport passport, String fromId) {
   return open.firstOrNull;
 }
 
-/// A round gold stamp with its words on a circle. Crisp at any size.
+/// A round gold stamp with its words slowly circling it, a beating star and a
+/// gleam. Crisp at any size.
 class GoldStamp extends StatelessWidget {
-  const GoldStamp({super.key, required this.area, required this.city, required this.year, required this.quests, this.size = 240});
+  const GoldStamp({super.key, required this.area, required this.city, required this.year, required this.quests, this.size = 240, this.still = false});
 
   final String area;
   final String city;
@@ -51,19 +52,26 @@ class GoldStamp extends StatelessWidget {
   final int quests;
   final double size;
 
+  /// For pictures that are shared or printed.
+  final bool still;
+
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
     label: 'Gold stamp, $area, $city, $year, $quests of $quests quests',
-    child: CustomPaint(
-      size: Size.square(size),
-      painter: _StampPainter(words: '${area.toUpperCase()} · ${city.toUpperCase()} · GOLD · $year ·', centre: '$quests/$quests'),
-    ),
+    child: RepaintBoundary(child: still ? _paint(kAlwaysDismissedAnimation) : SceneClock(builder: (_, clock) => _paint(clock))),
+  );
+
+  Widget _paint(Animation<double> clock) => CustomPaint(
+    size: Size.square(size),
+    painter: _StampPainter(clock, words: '${area.toUpperCase()} · ${city.toUpperCase()} · GOLD · $year ·', centre: '$quests/$quests'),
   );
 }
 
 class _StampPainter extends CustomPainter {
-  const _StampPainter({required this.words, required this.centre});
+  _StampPainter(this.clock, {required this.words, required this.centre}) : super(repaint: clock);
+
+  final Animation<double> clock;
 
   final String words;
   final String centre;
@@ -71,6 +79,7 @@ class _StampPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / 200;
+    final t = clock.value;
     canvas
       ..save()
       ..scale(s);
@@ -109,7 +118,7 @@ class _StampPainter extends CustomPainter {
       letters = chars.map((ch) => lay(ch, small)).toList();
     }
     final gap = ((round - sum()) / letters.length).clamp(0.0, 8.0);
-    var angle = -math.pi / 2 - (sum() + gap * letters.length) / radius / 2;
+    var angle = t * 2 * math.pi - math.pi / 2 - (sum() + gap * letters.length) / radius / 2;
     for (final p in letters) {
       final step = (p.width + gap) / radius;
       canvas
@@ -125,7 +134,7 @@ class _StampPainter extends CustomPainter {
 
     final star = Path();
     for (int i = 0; i < 10; i++) {
-      final at = const Offset(100, 84) + Offset.fromDirection(-math.pi / 2 + i * math.pi / 5, i.isEven ? 25 : 11);
+      final at = const Offset(100, 84) + Offset.fromDirection(-math.pi / 2 + i * math.pi / 5, (i.isEven ? 25 : 11) * (1 + 0.07 * math.sin(t * 8 * math.pi)));
       i == 0 ? star.moveTo(at.dx, at.dy) : star.lineTo(at.dx, at.dy);
     }
     star.close();
@@ -135,11 +144,22 @@ class _StampPainter extends CustomPainter {
     final n = lay(centre, AppText.h1.copyWith(fontSize: 26, height: 1));
     n.paint(canvas, Offset(100 - n.width / 2, 115));
     n.dispose();
+    // A gleam, twice a turn.
+    final u = (t * 2 + 0.5) % 1 / 0.2;
+    if (t > 0 && u < 1) {
+      final x = -60 + 320 * u;
+      canvas
+        ..clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: 92)))
+        ..drawPath(
+          Path()..addPolygon(<Offset>[Offset(x, 0), Offset(x + 24, 0), Offset(x - 36, 200), Offset(x - 60, 200)], true),
+          Paint()..color = AppColors.surface.withValues(alpha: 0.5),
+        );
+    }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_StampPainter old) => old.words != words || old.centre != centre;
+  bool shouldRepaint(_StampPainter old) => old.words != words || old.centre != centre || old.clock != clock;
 }
 
 /// The gold celebration. Opens by itself once per area, and again from "See
@@ -400,7 +420,7 @@ class StoryCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               const BrandLogo(BrandMark.wordmark, height: 44),
-              GoldStamp(area: stamp.areaName, city: stamp.cityName, year: stamp.goldAt.ist.year, quests: quests, size: 270),
+              GoldStamp(area: stamp.areaName, city: stamp.cityName, year: stamp.goldAt.ist.year, quests: quests, size: 270, still: true),
               Column(
                 children: <Widget>[
                   FittedBox(child: HighlightText('$areaName is gold.', highlight: 'gold.', highlighted: true, header: false)),

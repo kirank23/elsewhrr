@@ -105,13 +105,13 @@ void main() {
       const other = PassportRules(bronzeAt: 1, silverAt: 2, goldAt: 4, minNonSeasonal: 4, rewardPaise: 0, rewardDays: 1);
       expect(other.tierFor(4), Tier.gold);
     });
-    test('an area needs 10 quests that aren’t seasonal', () {
+    test('an area needs one quest that isn’t seasonal', () {
       List<AreaQuest> list(int yearRound, int seasonal) => <AreaQuest>[
         for (int i = 0; i < yearRound + seasonal; i++)
           AreaQuest(id: '$i', areaId: 'x', sort: i, title: '', meta: '', kind: i < yearRound ? QuestKind.booked : QuestKind.seasonal),
       ];
-      expect(rules.canGoLive(list(9, 5)), isFalse);
-      expect(rules.canGoLive(list(10, 0)), isTrue);
+      expect(rules.canGoLive(list(0, 5)), isFalse);
+      expect(rules.canGoLive(list(1, 0)), isTrue);
     });
   });
 
@@ -218,9 +218,12 @@ void main() {
       expect((await repo.stamps()).every((s) => s.seen), isTrue);
     });
 
-    test('too few year-round quests closes an area nobody finished', () async {
+    test('an area with nothing to do all year is coming soon', () async {
       final area = b.db.areas.firstWhere((a) => a.slug == 'ghatkopar')!;
-      b.db.areaQuests.put(b.db.areaQuests.firstWhere((q) => q.areaId == area.id && q.seasonMonths == null)!.copyWith(isLive: false));
+      for (final q in b.db.areaQuests.where((q) => q.areaId == area.id && q.seasonMonths == null).toList()) {
+        expect((await repo.cityPassport('mumbai')).areas['ghatkopar']!.status, AreaStatus.live);
+        b.db.areaQuests.put(q.copyWith(isLive: false));
+      }
       expect((await repo.cityPassport('mumbai')).areas['ghatkopar']!.status, AreaStatus.comingSoon);
     });
 

@@ -81,6 +81,30 @@ void main() {
     expect(find.byType(ErrorState), findsNothing);
   });
 
+  for (final still in <bool>[false, true]) {
+    testWidgets('My trips: each empty tab has its own picture, ${still ? 'still with reduced motion' : 'moving'}', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: still);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: phone);
+      await h.visit(Routes.trips);
+      for (final (tab, scene) in <(String, WelcomeScene)>[('Upcoming', WelcomeScene.taxi), ('Past', WelcomeScene.photos), ('Cancelled', WelcomeScene.sail)]) {
+        await tester.tap(find.text(tab));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        ScenePainter painter() => tester
+            .widgetList<CustomPaint>(find.descendant(of: find.byType(SceneCards), matching: find.byType(CustomPaint)))
+            .map((p) => p.painter)
+            .whereType<ScenePainter>()
+            .single;
+        expect(painter().scene, scene);
+        final before = painter().clock.value;
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(painter().clock.value, still ? before : isNot(before));
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
   testWidgets('Offline: cached screens show the banner; uncached ones an offline message', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: phone);
     await h.visit(Routes.explore);

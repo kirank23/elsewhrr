@@ -109,7 +109,7 @@ class _FriendPayScreenState extends ConsumerState<FriendPayScreen> {
             onTap: () => context.push(Routes.experience(e.slug)),
             child: Row(
               children: <Widget>[
-                ExperienceImage(url: d.coverImage, categoryId: e.categoryId, alt: e.title, width: 68, height: 68, borderRadius: AppRadii.mdR, cacheWidth: 200),
+                ExperienceImage(url: d.coverImage, categoryId: e.categoryId, alt: e.title, width: 62, height: 62, borderRadius: AppRadii.mdR, cacheWidth: 200),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
@@ -199,7 +199,7 @@ class _FriendPayScreenState extends ConsumerState<FriendPayScreen> {
         ],
         const SizedBox(height: AppSpacing.lg),
         Text(
-          'This page opens in a browser too, no app needed. Price includes all taxes. '
+          'This page opens in a browser too, no app needed. '
           '${CancellationPolicy.freeUntil(d.freeUntil, ref.read(clockProvider).now())}.',
           style: AppText.caption,
           textAlign: TextAlign.center,

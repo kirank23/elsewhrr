@@ -13,6 +13,7 @@ import '../domain/area_quest.dart';
 import '../passport_providers.dart';
 import 'area_sheet.dart';
 import 'city_map_view.dart' show questColor;
+import 'prize_badge.dart';
 import 'quest_actions.dart';
 import 'quest_detail_sheet.dart';
 
@@ -215,7 +216,7 @@ class StampLadder extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text('${p.shown} of ${p.rules.goldAt} quests', style: AppText.h3),
-          Text('Any ${p.rules.goldAt} of $questCount earns gold', style: AppText.smallMuted),
+          Text(questCount < p.rules.goldAt ? 'More quests are on the way' : 'Any ${p.rules.goldAt} of $questCount earns gold', style: AppText.smallMuted),
           const SizedBox(height: AppSpacing.lg),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,18 +241,13 @@ class _Step extends StatelessWidget {
   final Tier tier;
   final AreaProgress progress;
 
-  static const double _size = 64;
+  static const double _size = 78;
 
   @override
   Widget build(BuildContext context) {
     final rules = progress.rules;
     final at = rules.thresholdOf(tier);
     final earned = progress.tier.index >= tier.index;
-    final color = switch (tier) {
-      Tier.bronze => AppColors.bronzeLight,
-      Tier.silver => AppColors.track,
-      _ => AppColors.sun,
-    };
     final under = earned
         ? 'Earned'
         : tier == Tier.gold
@@ -260,32 +256,7 @@ class _Step extends StatelessWidget {
     return MergeSemantics(
       child: Column(
         children: <Widget>[
-          if (earned)
-            Transform.rotate(
-              angle: AppTilt.radians(AppTilt.tile * -1),
-              child: Container(
-                width: _size,
-                height: _size,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: Border.all(width: AppSizes.outline),
-                  boxShadow: AppShadows.popSmall,
-                ),
-                child: const Icon(Icons.check_rounded, size: AppSizes.iconXl),
-              ),
-            )
-          else
-            SizedBox.square(
-              dimension: _size,
-              child: DashedBox(
-                radius: _size / 2,
-                padding: EdgeInsets.zero,
-                child: Center(
-                  child: Text('$at', style: AppText.h3, textScaler: TextScaler.noScaling),
-                ),
-              ),
-            ),
+          PrizeBadge(tier, earned: earned, size: _size),
           const SizedBox(height: AppSpacing.sm),
           Text(tier.label, style: AppText.small.copyWith(fontWeight: FontWeight.w800)),
           Text(under, style: AppText.caption, textAlign: TextAlign.center),

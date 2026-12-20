@@ -41,6 +41,9 @@ class PassportRules {
     );
   }
 
+  /// The progress bar has a part for each quest up to gold.
+  static const int maxGold = 20;
+
   final int bronzeAt;
   final int silverAt;
   final int goldAt;
@@ -66,7 +69,7 @@ class PassportRules {
   /// The next stamp to earn, null once gold.
   Tier? nextAfter(Tier t) => t == Tier.gold ? null : Tier.values[t.index + 1];
 
-  /// An area opens only with enough quests that can be done all year.
+  /// An area opens by itself with enough quests that can be done all year.
   bool canGoLive(Iterable<AreaQuest> quests) => quests.where((q) => q.kind != QuestKind.seasonal).length >= minNonSeasonal;
 }
 

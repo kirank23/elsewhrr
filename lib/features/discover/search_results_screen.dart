@@ -15,6 +15,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/experience_tile.dart';
+import '../common/listing_tags.dart';
 
 class SearchResultsScreen extends ConsumerStatefulWidget {
   const SearchResultsScreen({super.key, this.query, this.category});
@@ -192,7 +193,7 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
   late ExperienceQuery _q = widget.initial;
   late _DateRange _range = widget.initial.from == null ? _DateRange.any : _DateRange.week;
 
-  static const List<int> _budgets = <int>[50000, 100000, 150000, 250000];
+  static const List<int> _budgets = <int>[50000, 100000, 150000, 250000, 500000];
 
   void _setRange(_DateRange r) {
     final now = ref.read(clockProvider).now();
@@ -220,6 +221,11 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
     final categories = ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[];
     final city = ref.watch(currentCityProvider).value;
     final hoods = city == null ? const <Neighbourhood>[] : ref.watch(neighbourhoodsProvider(city.id)).value ?? const <Neighbourhood>[];
+    // Only offer what hosts here have said about their listings.
+    final listings = city == null ? null : ref.watch(cityExperiencesProvider(city.id)).value?.map((c) => c.experience).toList();
+    bool offered(bool Function(Experience e) test) => listings == null || listings.any(test);
+    final levels = DifficultyLevel.values.where((d) => _q.difficulties.contains(d) || offered((e) => e.difficulty == d)).toList();
+    final hostTags = ListingTags.goodFor.where((t) => _q.tags.contains(t) || (listings?.any((e) => e.tags.contains(t)) ?? false)).toList();
     final count = widget.showCount ? ref.watch(searchResultsProvider(_q.copyWith(cityId: city?.id))).value?.length : null;
     return Column(
       children: <Widget>[
@@ -227,7 +233,7 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.md, AppSpacing.xxl, AppSpacing.xl),
             children: <Widget>[
-              _label('What'),
+              _label('What?'),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
@@ -246,12 +252,14 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                 ],
               ),
               if (hoods.isNotEmpty) ...<Widget>[
-                _label('Where'),
+                _label('Where?'),
                 Wrap(
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
                   children: <Widget>[
-                    for (final n in hoods)
+                    for (final n in hoods.where(
+                      (n) => listings == null || listings.any((e) => e.neighbourhoodId == n.id) || _q.neighbourhoodIds.contains(n.id),
+                    ))
                       AppChip(
                         label: n.name,
                         selected: _q.neighbourhoodIds.contains(n.id),
@@ -274,7 +282,7 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                   onChanged: (v) => setState(() => _q = _q.copyWith(nearStation: v)),
                 ),
               ],
-              _label('When'),
+              _label('When?'),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
@@ -306,12 +314,12 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                     ),
                 ],
               ),
-              _label('Difficulty'),
+              if (levels.isNotEmpty) _label('Difficulty'),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: <Widget>[
-                  for (final d in DifficultyLevel.values)
+                  for (final d in levels)
                     AppChip(
                       label: d.name.capitalise(),
                       selected: _q.difficulties.contains(d),
@@ -324,12 +332,20 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                 ],
               ),
               _label('Good to know'),
-              ToggleRow(
-                title: 'Beginner friendly',
-                icon: Icons.child_care_rounded,
-                value: _q.beginnerOnly,
-                onChanged: (v) => setState(() => _q = _q.copyWith(beginnerOnly: v)),
-              ),
+              if (_q.beginnerOnly || offered((e) => e.beginnerFriendly))
+                ToggleRow(
+                  title: 'Beginner friendly',
+                  icon: Icons.child_care_rounded,
+                  value: _q.beginnerOnly,
+                  onChanged: (v) => setState(() => _q = _q.copyWith(beginnerOnly: v)),
+                ),
+              for (final t in hostTags)
+                ToggleRow(
+                  title: t.capitalise(),
+                  icon: ListingTags.icon(t),
+                  value: _q.tags.contains(t),
+                  onChanged: (v) => setState(() => _q = _q.copyWith(tags: v ? <String>{..._q.tags, t} : (<String>{..._q.tags}..remove(t)))),
+                ),
               ToggleRow(
                 title: 'Great if you’re going solo',
                 icon: Icons.person_rounded,

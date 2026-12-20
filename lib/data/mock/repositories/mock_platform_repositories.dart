@@ -10,6 +10,7 @@ import '../../../domain/deals/deal_rules.dart';
 import '../../../domain/discovery/ranking.dart';
 import '../../../domain/hosts/onboarding_steps.dart';
 import '../../../domain/payouts/payout_schedule.dart';
+import '../../../features/passport/domain/area_progress.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
 import '../../repositories/admin_repository.dart';
@@ -875,11 +876,16 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
-  Stream<List<PromoStatsVm>> watchPromos() => watch(<String>{Tables.promoCodes, Tables.promoRedemptions}, () {
+  Stream<List<PromoStatsVm>> watchPromos() => watch(<String>{Tables.appConfig, Tables.promoCodes, Tables.promoRedemptions}, () {
     final rows = db.promoCodes.all..sort((a, b) => b.endsAt.compareTo(a.endsAt));
     return rows.map((p) {
       final reds = db.promoRedemptions.where((r) => r.promoCodeId == p.id);
-      return PromoStatsVm(promo: p, redemptions: reds.length, discountGivenPaise: reds.fold<int>(0, (a, r) => a + r.discountPaise));
+      return PromoStatsVm(
+        promo: p,
+        redemptions: reds.length,
+        discountGivenPaise: reds.fold<int>(0, (a, r) => a + r.discountPaise),
+        onHome: backend.promoOnHome(p.id),
+      );
     }).toList();
   });
 
@@ -910,12 +916,40 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
-  Stream<List<AdminAreaVm>> watchAreas(String cityId) => watch(<String>{Tables.areas, Tables.areaQuests, Tables.experiences}, () {
+  Future<AppResult<void>> setPromoOnHome(String id, bool show) => tx(() {
+    _admin();
+    backend.setPromoOnHome(db.promoCodes.require(id).id, show);
+    _audit(show ? 'promo.show_on_home' : 'promo.hide_from_home', 'promo_codes', id);
+  });
+
+  @override
+  Stream<bool> watchDealsOnHome() => watch(<String>{Tables.appConfig}, () => backend.dealsOnHome);
+
+  @override
+  Future<AppResult<void>> setDealsOnHome(bool show) => tx(() {
+    _admin();
+    backend.setDealsOnHome(show);
+    _audit(show ? 'deals.show_on_home' : 'deals.hide_from_home', 'app_config', 'home_offers');
+  });
+
+  @override
+  Stream<List<AdminAreaVm>> watchAreas(String cityId) => watch(<String>{Tables.areas, Tables.areaQuests, Tables.experiences, Tables.appConfig}, () {
     final rows = db.areas.where((a) => a.cityId == cityId).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     return <AdminAreaVm>[
       for (final a in rows)
         AdminAreaVm(
           area: a,
+          isOpen: backend.areaIsOpen(a),
+          offMap: db.experiences
+              .where(
+                (e) =>
+                    e.status == ExperienceStatus.live &&
+                    !e.isMystery &&
+                    e.neighbourhoodId != null &&
+                    db.neighbourhoods.get(e.neighbourhoodId!)?.areaId == a.id &&
+                    db.areaQuests.firstWhere((q) => q.experienceId == e.id) == null,
+              )
+              .toList(),
           quests: db.areaQuests.where((q) => q.areaId == a.id).toList()..sort((x, y) => x.sortOrder.compareTo(y.sortOrder)),
           listings: <String, String>{
             for (final q in db.areaQuests.where((q) => q.areaId == a.id && q.experienceId != null))
@@ -926,14 +960,27 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
+  Stream<PassportRules> watchPassportRules() => watch(<String>{Tables.appConfig}, () => fns.passport.rules);
+
+  @override
+  Future<AppResult<void>> savePassportRules({required int bronzeAt, required int silverAt, required int goldAt, required int questsToOpen}) => tx(() {
+    _admin();
+    if (bronzeAt < 1 || silverAt <= bronzeAt || goldAt <= silverAt) throw const AppFailure.validation('Each stamp needs more quests than the one before.');
+    if (goldAt > PassportRules.maxGold) throw const AppFailure.validation('Gold can take ${PassportRules.maxGold} quests at most.');
+    if (questsToOpen < 1) throw const AppFailure.validation('An area needs at least 1 quest to open.');
+    final row = db.appConfig.require('passport_rules');
+    final before = Map<String, dynamic>.from(row.value as Map);
+    final after = <String, dynamic>{...before, 'bronze_at': bronzeAt, 'silver_at': silverAt, 'gold_at': goldAt, 'min_non_seasonal_to_go_live': questsToOpen};
+    db.appConfig.put(row.copyWith(value: after, updatedAt: now));
+    fns.passport.restamp();
+    _audit('passport.rules', 'app_config', row.key, before: before, after: after);
+  });
+
+  @override
   Future<AppResult<void>> setAreaOpen(String areaId, bool open) => tx(() {
     _admin();
     final a = db.areas.require(areaId);
-    final next = a.copyWith(status: open ? AreaState.live : AreaState.comingSoon);
-    if (open && !backend.areaIsOpen(next)) {
-      throw AppFailure.validation('${a.name} needs at least ${fns.passport.rules.minNonSeasonal} live quests that can be done all year.');
-    }
-    db.areas.put(next);
+    db.areas.put(a.copyWith(status: open ? AreaState.live : AreaState.comingSoon));
     _audit(open ? 'area.open' : 'area.close', 'areas', a.id);
   });
 

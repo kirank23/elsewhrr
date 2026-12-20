@@ -9,15 +9,19 @@ import '../../../theme/theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/area_progress.dart';
 import '../passport_providers.dart';
+import 'prize_badge.dart';
 import 'tier_up.dart';
 
-/// Every gold stamp, opened from the profile.
+/// The three prizes and every gold stamp, opened from the profile.
 class StampsScreen extends ConsumerWidget {
   const StampsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final quests = ref.watch(cityPassportProvider(ref.watch(passportCityProvider))).value?.rules.goldAt ?? 10;
+    final passport = ref.watch(cityPassportProvider(ref.watch(passportCityProvider))).value;
+    final quests = passport?.rules.goldAt ?? 10;
+    int areasAt(Tier t) => passport?.areas.values.where((a) => a.tier == t).length ?? 0;
+    final any = areasAt(Tier.bronze) + areasAt(Tier.silver) > 0;
     return AppScaffold(
       nav: const CustomerNav(CustomerTab.none),
       topBar: const TopBar(title: 'Stamps', fallbackRoute: Routes.profile),
@@ -25,7 +29,7 @@ class StampsScreen extends ConsumerWidget {
         value: ref.watch(stampsProvider),
         onRetry: () => ref.invalidate(stampsProvider),
         skeleton: const SkeletonList(count: 4),
-        isEmpty: (l) => l.isEmpty,
+        isEmpty: (l) => l.isEmpty && !any,
         empty: EmptyState(
           icon: Icons.verified_outlined,
           title: 'No gold stamps yet',
@@ -36,6 +40,31 @@ class StampsScreen extends ConsumerWidget {
         builder: (context, stamps) => ListView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
           children: <Widget>[
+            ContentWidth(
+              child: AppCard(
+                pop: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    for (final t in const <Tier>[Tier.bronze, Tier.silver, Tier.gold])
+                      Expanded(
+                        child: MergeSemantics(
+                          child: Column(
+                            children: <Widget>[
+                              PrizeBadge(t, earned: areasAt(t) > 0, size: 84),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(t.label, style: AppText.title),
+                              Text('${areasAt(t)} ${areasAt(t) == 1 ? 'area' : 'areas'}', style: AppText.caption),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            if (stamps.isEmpty) Text('Do $quests quests in one area to earn its gold stamp.', style: AppText.bodyMuted, textAlign: TextAlign.center),
             ContentWidth(
               child: LayoutBuilder(
                 builder: (context, c) {

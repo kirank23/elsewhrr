@@ -113,9 +113,9 @@ void main() {
     expect(db.paymentShares.where((s) => s.bookingId == nye.id && s.status == ShareStatus.pending).length, 2);
   });
 
-  test('Passport: 24 areas, 17 open; squad 2/3', () {
+  test('Passport: 24 areas, 17 with quests; squad 2/3', () {
     expect(db.areas.all, hasLength(24));
-    expect(db.areas.where((a) => a.status == AreaState.live), hasLength(17));
+    expect(db.areas.where((a) => db.areaQuests.where((q) => q.areaId == a.id && q.isLive).isNotEmpty), hasLength(17));
     expect(db.areaQuests.all, hasLength(204));
     expect(SquadRules.progress(squadTogether(db, rohan)), 2);
   });

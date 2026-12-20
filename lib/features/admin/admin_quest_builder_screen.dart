@@ -11,6 +11,8 @@ import '../../widgets/widgets.dart';
 import '../common/admin_providers.dart';
 import '../common/customer_providers.dart';
 import '../common/gamification_providers.dart';
+import '../passport/domain/area_progress.dart';
+import '../passport/ui/prize_badge.dart';
 import 'admin_page.dart';
 
 const Map<AreaQuestKind, String> _kindNames = <AreaQuestKind, String>{
@@ -31,13 +33,13 @@ class AdminQuestBuilderScreen extends ConsumerStatefulWidget {
 class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScreen> {
   String? _openId;
 
-  Future<void> _edit(AdminAreaVm vm, [AreaQuestRow? quest]) => BottomSheetX.show<void>(
+  Future<void> _edit(AdminAreaVm vm, {AreaQuestRow? quest, Experience? from}) => BottomSheetX.show<void>(
     context,
     title: quest == null ? 'New quest in ${vm.area.name}' : 'Edit quest',
     fullHeight: true,
     builder: (_) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.lg, AppSpacing.xxl, AppSpacing.xxxl),
-      child: _QuestForm(area: vm, quest: quest),
+      child: _QuestForm(area: vm, quest: quest, from: from),
     ),
   );
 
@@ -53,7 +55,7 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
           const AdminSection(title: 'Games at launch', note: 'Turning one on brings it back everywhere in the app.'),
           SettingsGroup(
             children: <Widget>[
-              const ToggleRow(title: 'Area quests and month streaks', subtitle: 'Always on at launch.', value: true, onChanged: null, icon: Icons.map_outlined),
+              const ToggleRow(title: 'Area quests', subtitle: 'Always on at launch.', value: true, onChanged: null, icon: Icons.map_outlined),
               for (final g in LaterGame.values)
                 ToggleRow(
                   title: g.title,
@@ -74,7 +76,12 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
               ),
             ],
           ),
-          const AdminSection(title: 'Areas in Mumbai', note: 'An area opens once it has enough live quests that can be done all year.'),
+          const AdminSection(title: 'Quests and stamps', note: 'How many quests each stamp takes, in every area.'),
+          const _RulesCard(),
+          const AdminSection(
+            title: 'Areas in Mumbai',
+            note: 'Every area says “Coming soon” until you add an activity that can be done all year. Then it opens by itself.',
+          ),
           AsyncView<List<AdminAreaVm>>(
             value: areas,
             onRetry: () => city == null ? ref.invalidate(citiesProvider) : ref.invalidate(adminAreasProvider(city.id)),
@@ -88,7 +95,7 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
                       vm: vm,
                       open: vm.area.id == _openId,
                       onToggle: () => setState(() => _openId = vm.area.id == _openId ? null : vm.area.id),
-                      onEdit: (q) => _edit(vm, q),
+                      onEdit: ({quest, from}) => _edit(vm, quest: quest, from: from),
                     ),
                   ),
               ],
@@ -100,13 +107,86 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
   }
 }
 
+/// The number of quests behind each stamp, and behind opening an area.
+class _RulesCard extends ConsumerStatefulWidget {
+  const _RulesCard();
+
+  @override
+  ConsumerState<_RulesCard> createState() => _RulesCardState();
+}
+
+class _RulesCardState extends ConsumerState<_RulesCard> {
+  /// Bronze, silver, gold, and quests to open an area. Null until changed.
+  List<int>? _edited;
+  bool _busy = false;
+
+  static const List<String> _labels = <String>['Bronze after', 'Silver after', 'Gold after', 'An area opens with'];
+
+  Future<void> _save(List<int> v, PassportRules now) async {
+    if (v[0] < now.bronzeAt || v[1] < now.silverAt || v[2] < now.goldAt) {
+      final ok = await ConfirmDialog.show(
+        context,
+        title: 'Make stamps easier?',
+        message: 'Everyone who already has enough quests gets the stamp at once, and the reward for gold.',
+        confirmLabel: 'Change it',
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() => _busy = true);
+    final ok = await adminAction(
+      context,
+      () => ref.read(adminRepositoryProvider).savePassportRules(bronzeAt: v[0], silverAt: v[1], goldAt: v[2], questsToOpen: v[3]),
+      'Saved for every area',
+    );
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (ok) _edited = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AsyncView<PassportRules>(
+      value: ref.watch(adminPassportRulesProvider),
+      onRetry: () => ref.invalidate(adminPassportRulesProvider),
+      skeleton: const SkeletonList(count: 2, withAvatar: false),
+      builder: (context, rules) {
+        final saved = <int>[rules.bronzeAt, rules.silverAt, rules.goldAt, rules.minNonSeasonal];
+        final v = _edited ?? saved;
+        void change(int i, int by) => setState(() => _edited = <int>[...v]..[i] = v[i] + by);
+        return AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final (i, label) in _labels.indexed)
+                Row(
+                  children: <Widget>[
+                    if (i < 3) ...<Widget>[PrizeBadge(Tier.values[i + 1], size: 34), const SizedBox(width: AppSpacing.sm)],
+                    Expanded(child: Text('$label ${v[i]} ${v[i] == 1 ? 'quest' : 'quests'}', style: AppText.bodyStrong)),
+                    AppIconButton(icon: Icons.remove_rounded, label: '$label, one fewer', onPressed: v[i] <= 1 ? null : () => change(i, -1)),
+                    AppIconButton(icon: Icons.add_rounded, label: '$label, one more', onPressed: v[i] >= PassportRules.maxGold ? null : () => change(i, 1)),
+                  ],
+                ),
+              if (_edited != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                AppButton(label: 'Save numbers', loading: _busy, onPressed: _busy ? null : () => _save(v, rules)),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _AreaCard extends ConsumerWidget {
   const _AreaCard({required this.vm, required this.open, required this.onToggle, required this.onEdit});
 
   final AdminAreaVm vm;
   final bool open;
   final VoidCallback onToggle;
-  final ValueChanged<AreaQuestRow?> onEdit;
+  final void Function({AreaQuestRow? quest, Experience? from}) onEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -127,12 +207,13 @@ class _AreaCard extends ConsumerWidget {
           ),
           if (open) ...<Widget>[
             ToggleRow(
-              title: 'Open to customers',
-              value: vm.isOpen,
+              title: 'Open when it has an activity',
+              subtitle: vm.opensItself ? (vm.isOpen ? 'Open to customers now.' : 'Waiting for its first quest.') : 'Held back: it stays “Coming soon”.',
+              value: vm.opensItself,
               onChanged: (v) => adminAction(
                 context,
                 () => ref.read(adminRepositoryProvider).setAreaOpen(vm.area.id, v),
-                v ? '${vm.area.name} is open' : '${vm.area.name} is closed',
+                v ? '${vm.area.name} opens when it has an activity' : '${vm.area.name} is coming soon',
               ),
             ),
             for (final q in vm.quests)
@@ -140,11 +221,18 @@ class _AreaCard extends ConsumerWidget {
                 title: '${q.sortOrder}. ${q.title}',
                 subtitle: <String>[_kindNames[q.kind]!, if (q.experienceId != null) vm.listings[q.experienceId] ?? '', if (!q.isLive) 'Retired'].join(' · '),
                 trailing: const Icon(Icons.edit_outlined, size: AppSizes.iconMd),
-                onTap: () => onEdit(q),
+                onTap: () => onEdit(quest: q),
+              ),
+            for (final e in vm.offMap)
+              AdminRow(
+                title: e.title,
+                subtitle: 'Live listing here, not on the map yet',
+                trailing: const Icon(Icons.add_location_alt_outlined, size: AppSizes.iconMd),
+                onTap: () => onEdit(from: e),
               ),
             Padding(
               padding: AppSpacing.cardInsets,
-              child: AppButton.secondary(label: 'Add a quest', icon: Icons.add_rounded, onPressed: () => onEdit(null)),
+              child: AppButton.secondary(label: 'Add a quest', icon: Icons.add_rounded, onPressed: onEdit),
             ),
           ],
         ],
@@ -154,24 +242,37 @@ class _AreaCard extends ConsumerWidget {
 }
 
 class _QuestForm extends ConsumerStatefulWidget {
-  const _QuestForm({required this.area, this.quest});
+  const _QuestForm({required this.area, this.quest, this.from});
 
   final AdminAreaVm area;
   final AreaQuestRow? quest;
+
+  /// A listing to fill a new quest in from.
+  final Experience? from;
 
   @override
   ConsumerState<_QuestForm> createState() => _QuestFormState();
 }
 
 class _QuestFormState extends ConsumerState<_QuestForm> {
-  late final _title = TextEditingController(text: widget.quest?.title);
+  late final _title = TextEditingController(text: widget.quest?.title ?? widget.from?.title);
   late final _meta = TextEditingController(text: widget.quest?.meta);
-  late final _lat = TextEditingController(text: widget.quest?.lat?.toString());
-  late final _lng = TextEditingController(text: widget.quest?.lng?.toString());
+  late final _lat = TextEditingController(text: (widget.quest?.lat ?? _from?.lat)?.toString());
+  late final _lng = TextEditingController(text: (widget.quest?.lng ?? _from?.lng)?.toString());
   late final _radius = TextEditingController(text: '${widget.quest?.radiusM ?? 150}');
+
+  /// Where the listing meets. Listings whose host only named the place still
+  /// have the middle of the city, which would put the pin in the wrong spot.
+  ({double lat, double lng})? get _from {
+    final e = widget.from;
+    if (e == null) return null;
+    final city = (ref.read(citiesProvider).value ?? const <City>[]).where((c) => c.id == e.cityId).firstOrNull;
+    return city == null || (e.meetingLat == city.lat && e.meetingLng == city.lng) ? null : (lat: e.meetingLat, lng: e.meetingLng);
+  }
+
   late AreaQuestKind _kind = widget.quest?.kind ?? AreaQuestKind.booked;
   late final Set<int> _months = <int>{...?widget.quest?.seasonMonths};
-  late String? _listing = widget.quest?.experienceId;
+  late String? _listing = widget.quest?.experienceId ?? widget.from?.id;
   late bool _live = widget.quest?.isLive ?? true;
   bool _busy = false;
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/theme.dart';
 import 'chat.dart';
 import 'pay_bars.dart';
+import 'toast_space.dart';
 import 'top_bar.dart';
 
 /// Sky-blue header gradient with a soft sun glow at the bottom.
@@ -53,6 +54,18 @@ class HeaderCollapse extends InheritedWidget {
 
   @override
   bool updateShouldNotify(HeaderCollapse oldWidget) => oldWidget.collapsed != collapsed;
+}
+
+/// Tells a page's content whether the floating nav covers its last stretch.
+class FloatingNavBelow extends InheritedWidget {
+  const FloatingNavBelow({super.key, required this.below, required super.child});
+
+  final bool below;
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FloatingNavBelow>()?.below ?? false;
+
+  @override
+  bool updateShouldNotify(FloatingNavBelow oldWidget) => oldWidget.below != below;
 }
 
 /// Page scaffold: header gradient, safe areas, and bottom padding so the
@@ -108,13 +121,15 @@ class _AppScaffoldState extends State<AppScaffold> {
   @override
   Widget build(BuildContext context) {
     final AppScaffold(:topBar, :gradient, :gradientHeight, :bottomBar, :floatingAction, :hasFloatingNav, :nav, :backgroundColor, :safeTop, :body) = widget;
+    final bar = bottomBar == null
+        ? nav
+        : (bottomBar is StickyBar || bottomBar is BookBar || bottomBar is ChatComposer ? bottomBar : StickyBar(child: bottomBar));
     return Scaffold(
       backgroundColor: backgroundColor,
       extendBody: hasFloatingNav || nav != null,
       floatingActionButton: floatingAction,
-      bottomNavigationBar: bottomBar == null
-          ? nav
-          : (bottomBar is StickyBar || bottomBar is BookBar || bottomBar is ChatComposer ? bottomBar : StickyBar(child: bottomBar)),
+      // A page in a shell isn't the scaffold that shows toasts.
+      bottomNavigationBar: bar == null || Scaffold.maybeOf(context) != null ? bar : ToastLifted(child: bar),
       body: Stack(
         children: <Widget>[
           if (gradient) HeaderGradient(height: gradientHeight),
@@ -124,7 +139,10 @@ class _AppScaffoldState extends State<AppScaffold> {
               Expanded(
                 child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: _onScroll,
-                  child: _SafeBody(floatingNav: hasFloatingNav || nav != null, topDone: topBar != null || safeTop, child: body),
+                  child: FloatingNavBelow(
+                    below: hasFloatingNav || nav != null,
+                    child: _SafeBody(floatingNav: hasFloatingNav || nav != null, topDone: topBar != null || safeTop, child: body),
+                  ),
                 ),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ import '../common/gamification_providers.dart';
 import '../common/travel.dart';
 import 'category_picker.dart';
 import 'city_button.dart';
+import 'day_phrases.dart';
 import 'discover_tile.dart';
 import 'offers_strip.dart';
 import 'see_all_screen.dart';
@@ -62,9 +64,12 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Today's weekday in India, "Thursday". Moves on at midnight, when the app
+/// A visitor has no account to tell them apart, so each launch rolls the dice.
+final visitorSeedProvider = Provider<String>((_) => '${math.Random().nextInt(1 << 30)}');
+
+/// Today in India. Moves on at midnight, when the app
 /// comes back to the front, and with demo time travel.
-final _todayNameProvider = Provider.autoDispose<String>((ref) {
+final _todayProvider = Provider.autoDispose<DateTime>((ref) {
   ref.watch(nowProvider);
   final today = ref.watch(clockProvider).now().ist;
   final sinceMidnight = Duration(hours: today.hour, minutes: today.minute, seconds: today.second);
@@ -74,7 +79,7 @@ final _todayNameProvider = Provider.autoDispose<String>((ref) {
     midnight.cancel();
     resume.dispose();
   });
-  return DateFormat('EEEE', 'en_US').format(today);
+  return DateTime.utc(today.year, today.month, today.day);
 });
 
 class _HomeHeader extends ConsumerWidget {
@@ -87,7 +92,8 @@ class _HomeHeader extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
     final l = AppLocalizations.of(context);
-    final day = ref.watch(_todayNameProvider);
+    final today = ref.watch(_todayProvider);
+    final phrases = DayPhrases.of(today, ref.watch(sessionProvider.select((s) => s.value?.userId)) ?? ref.watch(visitorSeedProvider));
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
       child: Column(
@@ -103,16 +109,19 @@ class _HomeHeader extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              if (me != null && me.streakMonths > 0) ...<Widget>[_StreakPill(months: me.streakMonths), const SizedBox(width: AppSpacing.sm)],
+              if (me != null && me.streakMonths > 0 && gameOn(ref, LaterGame.streaks)) ...<Widget>[
+                _StreakPill(months: me.streakMonths),
+                const SizedBox(width: AppSpacing.sm),
+              ],
               _Bell(label: l.notifications, unread: unread),
               const SizedBox(width: AppSpacing.sm),
               _ProfileButton(name: me?.profile.fullName, url: me?.profile.avatarUrl),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          _Headline(day: day),
+          _Headline(day: DateFormat('EEEE', 'en_US').format(today), answer: phrases.answer),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Your sofa can wait.', style: AppText.body),
+          Text(phrases.line, style: AppText.body),
           const SizedBox(height: AppSpacing.md),
           SearchField(
             hint: l.searchHint,
@@ -129,31 +138,31 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-/// "Thursday? Sorted." Shrinks only when the day's name is wider than
-/// the screen (Wednesday on a small phone with large text), so it never breaks
-/// mid-word.
+/// "Thursday? Sorted." Shrinks only when a line is wider than the screen
+/// (Wednesday on a small phone with large text), so it never breaks mid-word.
 class _Headline extends StatelessWidget {
-  const _Headline({required this.day});
+  const _Headline({required this.day, required this.answer});
 
   final String day;
+  final String answer;
 
   @override
   Widget build(BuildContext context) {
-    final style = AppText.display.copyWith(fontSize: 38, letterSpacing: -0.76);
+    final style = AppText.display.copyWith(fontSize: 35, letterSpacing: -0.7);
     return LayoutBuilder(
       builder: (context, c) {
-        final word = TextPainter(
-          text: TextSpan(text: '$day?', style: DefaultTextStyle.of(context).style.merge(style)),
+        final lines = TextPainter(
+          text: TextSpan(text: '$day?\n$answer', style: DefaultTextStyle.of(context).style.merge(style)),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout();
-        final width = word.width;
-        word.dispose();
+        final width = lines.width;
+        lines.dispose();
         // A pixel to spare for rounding.
         final fit = width < c.maxWidth ? 1.0 : (c.maxWidth - 1) / width;
         return HighlightText(
-          '$day?\nSorted.',
-          style: style.copyWith(fontSize: 38 * fit, letterSpacing: -0.76 * fit),
+          '$day?\n$answer',
+          style: style.copyWith(fontSize: 35 * fit, letterSpacing: -0.7 * fit),
         );
       },
     );
@@ -331,7 +340,7 @@ class _HomeBody extends ConsumerWidget {
       children: <Widget>[
         const SizedBox(height: AppSpacing.lg),
         ThisWeekend(key: ValueKey<String>(feed.city.id), city: feed.city, cards: feed.weekend),
-        OffersStrip(bestDealPercent: feed.bestDealPercent),
+        OffersStrip(bestDealPercent: feed.bestDealPercent, cityId: feed.city.id),
         if (picked.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.xxl),
           SectionHeader(
@@ -460,7 +469,8 @@ class _RowCardBody extends StatelessWidget {
             borderRadius: AppRadii.mdR,
             border: tileBorder ? Border.all(color: AppColors.ink, width: 2) : null,
           ),
-          child: Icon(icon, color: iconColor),
+          alignment: Alignment.center,
+          child: MovingIcon(icon, color: iconColor, size: AppSizes.iconLg),
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
@@ -516,8 +526,8 @@ class _WrappedCard extends StatelessWidget {
               right: -36,
               top: -48,
               child: Container(
-                width: 130,
-                height: 130,
+                width: 120,
+                height: 120,
                 decoration: const BoxDecoration(color: AppColors.sun, shape: BoxShape.circle),
               ),
             ),

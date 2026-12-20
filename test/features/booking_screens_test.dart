@@ -98,7 +98,7 @@ void main() {
     await start(tester);
     await h.visit(Routes.checkout(states.sessions.first.slot.id));
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('Includes all taxes. No booking fee.'), findsOneWidget);
+    expect(find.text('No booking fee.'), findsOneWidget);
     await tapText(tester, 'Promo code');
     expect(find.text('Apply'), findsOneWidget);
     await tapText(tester, 'Note for the host');

@@ -186,8 +186,7 @@ void main() {
       for (final (text, screen) in <(Finder, String)>[
         (find.textContaining(' of 10 done'), '/see-all/quest'),
         (find.text('MYSTERY SATURDAY'), '/mystery'),
-        (find.text('LAST-MINUTE DEALS'), Routes.deals),
-        (find.text('5 months'), Routes.levels),
+        (find.text('LAST MINUTE'), Routes.deals),
       ]) {
         await h.visit(Routes.explore);
         await tester.pump(const Duration(seconds: 2));

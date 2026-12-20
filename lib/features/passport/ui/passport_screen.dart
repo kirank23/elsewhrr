@@ -7,7 +7,6 @@ import '../../../app/sign_in.dart';
 import '../../../core/money.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/widgets.dart';
-import '../../auth/welcome_scenes.dart';
 import '../../common/account_providers.dart';
 import '../../common/customer_providers.dart';
 import '../../common/gamification_providers.dart';
@@ -347,7 +346,8 @@ class _More extends ConsumerWidget {
             children: <Widget>[
               if (xp)
                 AppChip(label: 'Level ${vm.level.current.id} · ${vm.level.current.name}', icon: Icons.bolt_rounded, onTap: () => context.push(Routes.levels)),
-              AppChip(label: '${vm.streakMonths}-month streak', icon: Icons.local_fire_department_rounded, onTap: () => context.push(Routes.levels)),
+              if (gameOn(ref, LaterGame.streaks))
+                AppChip(label: '${vm.streakMonths}-month streak', icon: Icons.local_fire_department_rounded, onTap: () => context.push(Routes.levels)),
               AppChip(
                 label: credits == null ? 'Credits' : '${Money.format(credits)} credits',
                 icon: Icons.savings_rounded,
@@ -362,7 +362,7 @@ class _More extends ConsumerWidget {
             onTap: () => context.push(Routes.invite),
             child: Row(
               children: <Widget>[
-                const Icon(Icons.card_giftcard_rounded, size: 32, color: AppColors.sun),
+                const MovingIcon(Icons.card_giftcard_rounded, size: 32, color: AppColors.sun),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
@@ -405,8 +405,8 @@ class SquadCard extends ConsumerWidget {
       child: Row(
         children: <Widget>[
           Container(
-            width: 110,
-            height: 121,
+            width: 100,
+            height: 110,
             clipBehavior: Clip.antiAlias,
             decoration: const BoxDecoration(borderRadius: AppRadii.mdR),
             foregroundDecoration: BoxDecoration(

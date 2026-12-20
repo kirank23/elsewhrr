@@ -26,7 +26,7 @@ class ToggleRow extends StatelessWidget {
                 onChanged!(!value);
               },
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
             child: Row(
@@ -92,7 +92,7 @@ class SettingsRow extends StatelessWidget {
           child: InkWell(
             onTap: enabled ? onTap : null,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(minHeight: 52),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
                 child: Row(
@@ -152,7 +152,7 @@ class KeyValueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ls = labelStyle ?? (emphasis ? AppText.title : AppText.bodyMuted);
-    final vs = (emphasis ? AppText.price.copyWith(fontSize: 20) : AppText.bodyStrong).copyWith(color: valueColor);
+    final vs = (emphasis ? AppText.price.copyWith(fontSize: 18) : AppText.bodyStrong).copyWith(color: valueColor);
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),

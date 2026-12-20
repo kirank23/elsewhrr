@@ -182,7 +182,7 @@ class _ThisWeekendState extends ConsumerState<ThisWeekend> {
               ),
               const SizedBox(width: AppSpacing.md),
               SizedBox(
-                width: 144,
+                width: 132,
                 child: SegmentedTabs<WeekendView>(
                   tabs: const <(WeekendView, String)>[(WeekendView.list, 'List'), (WeekendView.swipe, 'Swipe')],
                   selected: view,

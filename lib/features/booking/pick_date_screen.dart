@@ -141,7 +141,7 @@ class _PickDateScreenState extends ConsumerState<PickDateScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       const Text('TIMES', style: AppText.overline),
-                      const Text('Price per person, includes all taxes', style: AppText.caption),
+                      const Text('Price per person', style: AppText.caption),
                       const SizedBox(height: AppSpacing.sm),
                       for (final x in days[day]!)
                         SessionOption(
@@ -212,9 +212,8 @@ class _PickDateScreenState extends ConsumerState<PickDateScreen> {
               Text('${s.slot.startsAt.dayTime} · $guests ${guests == 1 ? 'guest' : 'guests'}', style: AppText.caption, maxLines: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(full ? 'Waitlist' : Money.format(price * guests), style: AppText.price.copyWith(fontSize: 24)),
+                child: Text(full ? 'Waitlist' : Money.format(price * guests), style: AppText.price.copyWith(fontSize: 22)),
               ),
-              if (!full) const Text(inclTaxes, style: AppText.caption),
             ],
           ),
           cta: full
@@ -261,7 +260,7 @@ class _DayTile extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state,
-          width: 72 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
+          width: 66 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: selected ? AppColors.sun : AppColors.surface,

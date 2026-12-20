@@ -95,7 +95,7 @@ class _NavButton extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppDurations.state,
           curve: AppDurations.enter,
-          height: 52,
+          height: 48,
           decoration: BoxDecoration(
             color: active ? (host ? AppColors.sun : AppColors.ink) : Colors.transparent,
             borderRadius: AppRadii.pillR,

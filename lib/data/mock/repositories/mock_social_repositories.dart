@@ -304,6 +304,7 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
     final p = db.profiles.require(me);
     final local = db.profiles.where((x) => x.homeCityId == p.homeCityId && x.fullName.isNotEmpty && !backend.blockedBetween(me, x.id));
     return SquadVm(
+      meId: me,
       squad: squad,
       members: members,
       tripsDone: SquadRules.progress(squadTogether(db, me)).clamp(0, SquadRules.tripsTarget),
@@ -311,6 +312,78 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
       friendsBoard: _board(friends.map(db.profiles.get).whereType<Profile>(), me),
       neighbourhoodBoard: _board(local, me).take(20).toList(),
     );
+  });
+
+  Squad _mySquad({bool owned = false}) {
+    final mine = db.squadMembers.firstWhere((m) => m.userId == me);
+    if (mine == null) throw const AppFailure.notFound('You’re not in a squad yet.');
+    final s = db.squads.require(mine.squadId);
+    if (owned && s.ownerId != me) throw const AppFailure.unauthorized('Only the person who started the squad can do that.');
+    return s;
+  }
+
+  String _squadName(String name) {
+    final n = name.trim();
+    if (n.length < 2 || n.length > SquadRules.maxName) throw const AppFailure.validation('Pick a name of 2 to ${SquadRules.maxName} letters.');
+    return n;
+  }
+
+  void _join(Squad s, Set<String> ids) {
+    final size = db.squadMembers.where((m) => m.squadId == s.id).length;
+    if (size + ids.length > SquadRules.maxMembers) throw const AppFailure.validation('A squad holds ${SquadRules.maxMembers} people.');
+    for (final id in ids) {
+      final friends = db.friendships.firstWhere((f) => (f.userA == me && f.userB == id) || (f.userB == me && f.userA == id)) != null;
+      if (!friends || backend.blockedBetween(me, id)) throw const AppFailure.unauthorized('You can only add your friends.');
+      if (db.squadMembers.firstWhere((m) => m.userId == id) != null) {
+        throw AppFailure.conflict('${backend.displayName(id).split(' ').first} is already in a squad.');
+      }
+    }
+    for (final id in ids) {
+      db.squadMembers.put(SquadMember(squadId: s.id, userId: id, joinedAt: now));
+      fns.awardXp.notify(
+        id,
+        NotificationType.friend,
+        '${backend.displayName(me).split(' ').first} added you to ${s.name}',
+        'Take ${SquadRules.tripsTarget} trips together to reach the squad goal.',
+        '/squad',
+      );
+    }
+  }
+
+  @override
+  Future<AppResult<void>> createSquad({required String name, required String emoji, required Set<String> friendIds}) => tx(() {
+    if (db.squadMembers.firstWhere((m) => m.userId == me) != null) throw const AppFailure.conflict('You’re already in a squad. Leave it to start a new one.');
+    final s = db.squads.put(Squad(id: Ids.uuid(), name: _squadName(name), ownerId: me, emoji: emoji, createdAt: now));
+    db.squadMembers.put(SquadMember(squadId: s.id, userId: me, joinedAt: now));
+    _join(s, friendIds);
+  });
+
+  @override
+  Future<AppResult<void>> editSquad({required String name, required String emoji}) => tx(() {
+    db.squads.put(_mySquad(owned: true).copyWith(name: _squadName(name), emoji: emoji));
+  });
+
+  @override
+  Future<AppResult<void>> addToSquad(Set<String> friendIds) => tx(() => _join(_mySquad(owned: true), friendIds));
+
+  @override
+  Future<AppResult<void>> removeFromSquad(String userId) => tx(() {
+    final s = _mySquad(owned: true);
+    if (userId == me) throw const AppFailure.validation('Delete the squad instead.');
+    db.squadMembers.remove('${s.id}|$userId');
+  });
+
+  @override
+  Future<AppResult<void>> leaveSquad() => tx(() {
+    final s = _mySquad();
+    if (s.ownerId != me) {
+      db.squadMembers.remove('${s.id}|$me');
+      return;
+    }
+    for (final m in db.squadMembers.where((m) => m.squadId == s.id).toList()) {
+      db.squadMembers.remove(m.pk);
+    }
+    db.squads.remove(s.id);
   });
 }
 

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../app/routes.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../passport/domain/area_progress.dart';
+import '../passport/ui/prize_badge.dart';
 import '../passport/ui/tier_up.dart';
 
 /// Every shared widget on one page, selected and unselected. Debug only.
@@ -116,6 +118,10 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
                   const ProgressBar(value: 0.6, semanticLabel: '60%'),
                   const StepBar(done: 2, total: 5),
                   RatingStars(rating: _rating.toDouble(), size: AppSizes.iconXl, onChanged: (v) => setState(() => _rating = v)),
+                  const PrizeBadge(Tier.bronze, size: 96),
+                  const PrizeBadge(Tier.silver, size: 96),
+                  const PrizeBadge(Tier.gold, size: 96),
+                  const PrizeBadge(Tier.gold, size: 96, earned: false),
                   const GoldStamp(area: 'Ghatkopar', city: 'Mumbai', year: 2026, quests: 10, size: 140),
                   const Avatar(name: 'Asha Rao', ring: true),
                   const AvatarStack(names: <String>['Asha', 'Dev', 'Meera', 'Kabir', 'Zoya', 'Om']),

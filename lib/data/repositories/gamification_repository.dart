@@ -61,6 +61,7 @@ class LeaderboardEntry {
 
 class SquadVm {
   const SquadVm({
+    required this.meId,
     required this.squad,
     required this.members,
     required this.tripsDone,
@@ -69,6 +70,7 @@ class SquadVm {
     required this.neighbourhoodBoard,
   });
 
+  final String meId;
   final Squad squad;
   final List<Profile> members;
 
@@ -77,6 +79,9 @@ class SquadVm {
   final int tripsTarget;
   final List<LeaderboardEntry> friendsBoard;
   final List<LeaderboardEntry> neighbourhoodBoard;
+
+  bool get isOwner => squad.ownerId == meId;
+  String get ownerName => members.where((m) => m.id == squad.ownerId).firstOrNull?.fullName.split(' ').first ?? 'the owner';
 }
 
 abstract interface class GamificationRepository {
@@ -85,4 +90,16 @@ abstract interface class GamificationRepository {
   Future<AppResult<TriviaVm>> trivia(String bookingCode);
   Future<AppResult<TriviaAnswer>> answerTrivia(String questionId, int chosenIndex);
   Future<AppResult<SquadVm>> squad();
+
+  /// A person is in one squad at a time. Only friends can be added; they are
+  /// told, and can leave whenever they like.
+  Future<AppResult<void>> createSquad({required String name, required String emoji, required Set<String> friendIds});
+
+  /// These three are for the person who started the squad.
+  Future<AppResult<void>> editSquad({required String name, required String emoji});
+  Future<AppResult<void>> addToSquad(Set<String> friendIds);
+  Future<AppResult<void>> removeFromSquad(String userId);
+
+  /// Deletes the squad when you started it.
+  Future<AppResult<void>> leaveSquad();
 }

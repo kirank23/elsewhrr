@@ -167,6 +167,23 @@ class MockBackend {
   // ======================================================================
   // Shared queries (joins used by many repositories)
 
+  Map<String, dynamic> get _homeOffers => Map<String, dynamic>.from((db.appConfig.get('home_offers')?.value as Map?) ?? const <String, dynamic>{});
+
+  /// "Offers for you" on Home, chosen in the admin panel. Everything shows
+  /// until it's hidden.
+  bool promoOnHome(String id) => !((_homeOffers['hidden_promo_ids'] as List?) ?? const <dynamic>[]).contains(id);
+  bool get dealsOnHome => (_homeOffers['show_deals'] as bool?) ?? true;
+
+  void setPromoOnHome(String id, bool on) {
+    final hidden = <String>{...((_homeOffers['hidden_promo_ids'] as List?) ?? const <dynamic>[]).cast<String>()};
+    on ? hidden.remove(id) : hidden.add(id);
+    _saveHomeOffers(<String, dynamic>{..._homeOffers, 'hidden_promo_ids': hidden.toList()});
+  }
+
+  void setDealsOnHome(bool on) => _saveHomeOffers(<String, dynamic>{..._homeOffers, 'show_deals': on});
+
+  void _saveHomeOffers(Map<String, dynamic> v) => db.appConfig.put(AppConfig(key: 'home_offers', value: v, updatedAt: now));
+
   int configInt(String key, int fallback) {
     final v = db.appConfig.get(key)?.value;
     return v is int ? v : (v is num ? v.toInt() : fallback);
@@ -251,8 +268,8 @@ class MockBackend {
   bool canUsePromo(PromoCode p, String userId) =>
       !p.requiresEntitlement || db.userAreaStamps.where((s) => s.userId == userId && s.rewardPromoId == p.id).isNotEmpty;
 
-  /// Open on the map: switched on, with enough quests that can be done all
-  /// year.
+  /// Open on the map: not held back by an admin, and with an activity that can
+  /// be done all year. How many it takes is set in the admin panel.
   bool areaIsOpen(Area a) {
     if (a.status != AreaState.live) return false;
     final rules = db.appConfig.require('passport_rules').value as Map;

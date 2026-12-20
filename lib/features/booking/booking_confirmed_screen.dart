@@ -99,7 +99,7 @@ class _Body extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const Center(child: AppLottie(AppLotties.successTick, width: 128, height: 128, semanticLabel: 'Booking confirmed')),
+              const Center(child: AppLottie(AppLotties.successTick, width: 118, height: 118, semanticLabel: 'Booking confirmed')),
               const SizedBox(height: AppSpacing.lg),
               Semantics(
                 header: true,
@@ -124,8 +124,8 @@ class _Body extends ConsumerWidget {
                           url: vm.coverImage,
                           categoryId: vm.experience.categoryId,
                           alt: vm.experience.title,
-                          width: 72,
-                          height: 96,
+                          width: 66,
+                          height: 88,
                           borderRadius: AppRadii.mdR,
                           cacheWidth: 240,
                         ),
@@ -177,7 +177,7 @@ class _Body extends ConsumerWidget {
                   text: 'We’ll remind you $w${b.whatsappReminder && b.userId == me?.profile.id ? ', here and on WhatsApp' : ''}.',
                 ),
               const _Next(icon: Icons.qr_code_2_rounded, text: 'Your QR ticket is in My trips. Show it to the host to check in.'),
-              const _Next(icon: Icons.emoji_events_rounded, text: 'Checking in moves your Passport and monthly streak forward.'),
+              const _Next(icon: Icons.emoji_events_rounded, text: 'Checking in moves your Passport forward.'),
               const SizedBox(height: AppSpacing.xl),
               AppButton(label: 'View booking', onPressed: () => context.go(Routes.booking(b.code))),
               const SizedBox(height: AppSpacing.sm),

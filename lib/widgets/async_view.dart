@@ -129,7 +129,8 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
       duration: AppDurations.fade,
       switchInCurve: AppDurations.enter,
       switchOutCurve: AppDurations.exit,
-      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: <Widget>[...previous, ?current]),
+      // Passes the page's width on, so left-aligned content stays left.
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, fit: StackFit.passthrough, children: <Widget>[...previous, ?current]),
       child: KeyedSubtree(key: ValueKey<String>(key), child: child),
     );
   }

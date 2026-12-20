@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../core/result.dart';
 import '../theme/theme.dart';
 import 'app_button.dart';
+import 'app_scaffold.dart';
 import 'dashed_box.dart';
-import 'empty_illustration.dart';
-import 'icon_tile.dart';
+import 'scene_cards.dart';
 import 'sticker.dart';
 
-/// Illustration, headline with one highlighted word, message and up to two
+/// Moving picture, headline with one highlighted word, message and up to two
 /// actions. [compact] is the quiet version used inside sections.
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -17,6 +17,7 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.icon = Icons.explore_rounded,
     this.sticker,
+    this.illustration,
     this.actionLabel,
     this.onAction,
     this.secondaryLabel,
@@ -28,6 +29,9 @@ class EmptyState extends StatelessWidget {
   final String message;
   final IconData icon;
   final String? sticker;
+
+  /// Replaces the drawn cards when not [compact]; [icon] and [sticker] are then unused.
+  final Widget? illustration;
   final String? actionLabel;
   final VoidCallback? onAction;
   final String? secondaryLabel;
@@ -39,12 +43,15 @@ class EmptyState extends StatelessWidget {
     final column = Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (compact) IconTile(icon, size: 48) else EmptyIllustration(icon: icon, sticker: sticker),
+        if (compact)
+          SceneCards.forIcon(icon, width: SceneCards.small)
+        else
+          illustration ?? SceneCards.forIcon(icon, sticker: sticker == null ? null : Sticker(sticker!)),
         SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
         if (compact)
           Text(title, style: AppText.h3, textAlign: TextAlign.center)
         else
-          HighlightText(title, style: AppText.h1.copyWith(fontSize: 30), textAlign: TextAlign.center),
+          HighlightText(title, style: AppText.h1.copyWith(fontSize: 28), textAlign: TextAlign.center),
         const SizedBox(height: AppSpacing.sm),
         Text(message, style: compact ? AppText.smallMuted : AppText.bodyMuted, textAlign: TextAlign.center),
         if (actionLabel != null && onAction != null) ...<Widget>[
@@ -71,7 +78,8 @@ class EmptyState extends StatelessWidget {
     }
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
+        // The last button must be able to scroll clear of the floating nav.
+        padding: const EdgeInsets.all(AppSpacing.xxl).copyWith(bottom: FloatingNavBelow.of(context) ? AppSpacing.navClearance : null),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 380), child: column),
       ),
     );

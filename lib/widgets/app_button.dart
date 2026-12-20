@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/theme.dart';
 import 'pressable.dart';
 
-enum AppButtonVariant { primary, secondary, ghost, danger, sun, violet }
+enum AppButtonVariant { primary, secondary, ghost, danger, dangerSolid, sun, violet }
 
 enum AppButtonSize { regular, small }
 
@@ -86,6 +86,7 @@ class AppButton extends StatelessWidget {
     AppButtonVariant.secondary => (AppColors.surface, AppColors.ink, AppColors.ink),
     AppButtonVariant.ghost => (Colors.transparent, AppColors.ink, null),
     AppButtonVariant.danger => (AppColors.surface, AppColors.danger, AppColors.danger),
+    AppButtonVariant.dangerSolid => (AppColors.danger, AppColors.onInk, null),
     AppButtonVariant.sun => (AppColors.sun, AppColors.ink, AppColors.ink),
     AppButtonVariant.violet => (AppColors.violet, AppColors.onInk, AppColors.ink),
   };

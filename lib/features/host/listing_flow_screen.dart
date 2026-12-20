@@ -17,6 +17,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../common/host_providers.dart';
+import '../common/listing_tags.dart';
 
 /// Create or edit a listing in four steps: basics, words (with the AI
 /// writer), photos and details, price and rules.
@@ -302,7 +303,7 @@ class _FlowState extends ConsumerState<_Flow> {
       1 => ('The basics', 'basics', 'Takes about 2 minutes. You can change all of this later.', 'Next · describe it'),
       2 => ('Tell us in your own words', 'own words', 'Rough notes are fine. We’ll turn them into a listing.', 'Looks good · Next'),
       3 => ('Show it off', 'off', 'Use real photos from your own sessions.', 'Next · price and rules'),
-      _ => ('Price and rules', 'rules', 'Guests see one price with taxes included. No hidden fees.', 'Submit for review'),
+      _ => ('Price and rules', 'rules', 'Guests see one price. No hidden fees.', 'Submit for review'),
     };
     final last = _step == ListingDraft.steps;
     return PopScope(
@@ -430,8 +431,8 @@ class _FlowState extends ConsumerState<_Flow> {
       _wrap(<Widget>[
         AppChip(label: 'Great for solo', selected: _solo, onTap: () => _set(() => _solo = !_solo)),
         AppChip(label: 'Beginner friendly', selected: _beginner, onTap: () => _set(() => _beginner = !_beginner)),
-        for (final t in const <String>['Women-only batches', 'Kid friendly', 'Wheelchair friendly'])
-          AppChip(label: t, selected: _tags.contains(t.toLowerCase()), onTap: () => _set(() => _toggle(_tags, t.toLowerCase()))),
+        for (final t in ListingTags.goodFor)
+          AppChip(label: t[0].toUpperCase() + t.substring(1), selected: _tags.contains(t), onTap: () => _set(() => _toggle(_tags, t))),
       ]),
       _gap,
       const _Label('How hard is it?'),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../app/routes.dart';
 import '../../core/phone_hash.dart';
@@ -12,6 +11,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
+import 'friend_qr.dart';
 import 'person_tile.dart';
 
 /// Search by username, match phone contacts (hashed on device) and people
@@ -60,33 +60,23 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
     });
   }
 
-  /// Friend codes are profile links, so any QR app can open them too.
-  static const String _qrPrefix = 'elsewhrr://friend/';
-
   Future<void> _myQr() async {
     final me = ref.read(meProvider).value?.profile;
     if (me == null) return;
-    await BottomSheetX.show<void>(
-      context,
-      title: 'My QR',
-      builder: (_) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: QrCard(data: '$_qrPrefix${me.username}', title: me.fullName, caption: '@${me.username}'),
-        ),
-      ),
-    );
+    final scan = await BottomSheetX.show<bool>(context, overNav: true, builder: (_) => MyQrSheet(me: me));
+    if ((scan ?? false) && mounted) await _scan();
   }
 
   Future<void> _scan() async {
-    final raw = await BottomSheetX.show<String>(context, title: 'Scan a friend’s QR', builder: (_) => const _FriendScanner());
-    if (raw == null || !mounted) return;
-    if (!raw.startsWith(_qrPrefix) || raw.length == _qrPrefix.length) {
+    final r = await BottomSheetX.show<ScanResult>(context, overNav: true, builder: (_) => const FriendScannerSheet());
+    if (r == null || !mounted) return;
+    if (r.showMine) return _myQr();
+    final username = FriendCode.username(r.code!);
+    if (username == null) {
       Toast.show(context, 'That isn’t an Elsewhrr friend code.', kind: ToastKind.error);
       return;
     }
-    await context.push(Routes.friend(raw.substring(_qrPrefix.length)));
+    await context.push(Routes.friend(username));
   }
 
   Future<void> _matchContacts() async {
@@ -156,7 +146,7 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
                     children: <Widget>[
                       const Row(
                         children: <Widget>[
-                          Icon(Icons.contacts_rounded),
+                          MovingIcon(Icons.contacts_rounded, size: AppSizes.iconLg),
                           SizedBox(width: AppSpacing.md),
                           Expanded(child: Text('From your contacts', style: AppText.title)),
                         ],
@@ -204,55 +194,6 @@ class _AddFriendsScreenState extends ConsumerState<AddFriendsScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Camera view that returns the first QR code it sees.
-class _FriendScanner extends StatefulWidget {
-  const _FriendScanner();
-
-  @override
-  State<_FriendScanner> createState() => _FriendScannerState();
-}
-
-class _FriendScannerState extends State<_FriendScanner> {
-  bool _done = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: ClipRRect(
-          borderRadius: AppRadii.cardR,
-          child: SizedBox(
-            height: AppSizes.cardImage,
-            child: MobileScanner(
-              onDetect: (capture) {
-                final code = capture.barcodes.firstOrNull?.rawValue;
-                if (code == null || _done) return;
-                _done = true;
-                Navigator.of(context).pop(code);
-              },
-              errorBuilder: (context, error) => const ColoredBox(
-                color: AppColors.ink,
-                child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(AppSpacing.xl),
-                    child: Text(
-                      'Camera unavailable. Search by username instead.',
-                      style: TextStyle(color: AppColors.onInk),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -567,7 +567,9 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       ],
       picked: row(personalised ? DiscoverRail.forYou : DiscoverRail.trending).items,
       personalised: personalised,
-      bestDealPercent: _deals(cityId, now, now.add(const Duration(hours: 72))).map((c) => c.percentOff).nonNulls.fold<int?>(null, (a, p) => max(a ?? 0, p)),
+      bestDealPercent: !backend.dealsOnHome
+          ? null
+          : _deals(cityId, now, now.add(const Duration(hours: 72))).map((c) => c.percentOff).nonNulls.fold<int?>(null, (a, p) => max(a ?? 0, p)),
       areaNudge: nudge,
       mystery: mystery == null ? null : _mystery(mystery),
       wrapped: _wrapped(),
@@ -593,6 +595,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
     if (q.difficulties.isNotEmpty && !q.difficulties.contains(e.difficulty)) return null;
     if (q.beginnerOnly && !e.beginnerFriendly) return null;
     if (q.soloOnly && !e.goodForSolo) return null;
+    if (!e.tags.toSet().containsAll(q.tags)) return null;
     for (final f in q.quick) {
       final fits = f.matches(
         categoryId: e.categoryId,

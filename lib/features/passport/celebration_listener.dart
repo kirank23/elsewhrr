@@ -11,6 +11,7 @@ import '../../data/providers.dart';
 import '../../widgets/widgets.dart';
 import 'domain/area_progress.dart';
 import 'passport_providers.dart';
+import 'ui/prize_badge.dart';
 import 'ui/tier_up.dart';
 
 /// Opens the gold screen when an area turns gold, also when a host's check-in
@@ -74,6 +75,11 @@ class _CelebrationListenerState extends ConsumerState<CelebrationListener> {
       final text = checkInMessage(note.quest, r, area.name, area.progress.rules);
       if (text == null) return;
       message = text;
+      final context = widget.router.routerDelegate.navigatorKey.currentContext;
+      if (r.tierUp && r.tier != null && context != null && context.mounted) {
+        unawaited(HapticFeedback.mediumImpact());
+        return await TierUpSheet.show(context, r.tier!, text);
+      }
     } on AppFailure {
       // It still counted; only the numbers are missing.
     }

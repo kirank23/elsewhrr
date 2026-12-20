@@ -180,7 +180,7 @@ class ExperienceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   SizedBox(
-                    width: 104,
+                    width: 96,
                     child: AspectRatio(
                       aspectRatio: 1,
                       child: ExperienceImage(

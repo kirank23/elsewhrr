@@ -28,9 +28,7 @@ class StatePage extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Center(
-                    child: EmptyIllustration(icon: icon, sticker: sticker),
-                  ),
+                  Center(child: SceneCards.forIcon(icon, sticker: sticker == null ? null : Sticker(sticker!))),
                   const SizedBox(height: AppSpacing.xl),
                   HighlightText(title, textAlign: TextAlign.center),
                   const SizedBox(height: AppSpacing.sm),

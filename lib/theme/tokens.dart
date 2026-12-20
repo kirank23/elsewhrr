@@ -90,17 +90,17 @@ abstract final class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 20;
-  static const double xxl = 24;
-  static const double xxxl = 32;
-  static const double huge = 48;
+  static const double lg = 14;
+  static const double xl = 18;
+  static const double xxl = 22;
+  static const double xxxl = 28;
+  static const double huge = 44;
 
   /// Horizontal page padding.
-  static const double page = 20;
+  static const double page = 18;
 
   /// Space reserved at the bottom of scrollables for the floating nav.
-  static const double navClearance = 112;
+  static const double navClearance = 104;
 
   static const EdgeInsets pageInsets = EdgeInsets.symmetric(horizontal: page);
   static const EdgeInsets cardInsets = EdgeInsets.all(lg);
@@ -111,11 +111,11 @@ abstract final class AppRadii {
   static const double xs = 8;
   static const double sm = 12;
   static const double md = 16;
-  static const double card = 24;
-  static const double group = 22;
-  static const double panel = 20;
+  static const double card = 22;
+  static const double group = 20;
+  static const double panel = 18;
   static const double sticker = 10;
-  static const double sheet = 28;
+  static const double sheet = 26;
   static const double pill = 999;
 
   static const BorderRadius cardR = BorderRadius.all(Radius.circular(card));
@@ -164,28 +164,28 @@ abstract final class AppDurations {
 
 /// Sizes that are not spacing.
 abstract final class AppSizes {
-  static const double buttonHeight = 52;
+  static const double buttonHeight = 48;
 
   /// Ink outline width on pop elements and line width on quiet inputs.
   static const double outline = 2;
   static const double buttonHeightSmall = 44;
   static const double tapTarget = 44;
-  static const double chipHeight = 40;
-  static const double navHeight = 68;
+  static const double chipHeight = 36;
+  static const double navHeight = 62;
 
   /// Least space under the floating nav.
   static const double navGap = 22;
-  static const double iconSm = 16;
-  static const double iconMd = 20;
-  static const double iconLg = 24;
-  static const double iconXl = 32;
-  static const double avatarSm = 28;
-  static const double avatarMd = 40;
-  static const double avatarLg = 64;
-  static const double avatarXl = 96;
-  static const double cardImage = 280;
-  static const double heroImage = 420;
-  static const double otpBox = 48;
+  static const double iconSm = 15;
+  static const double iconMd = 18;
+  static const double iconLg = 22;
+  static const double iconXl = 28;
+  static const double avatarSm = 26;
+  static const double avatarMd = 36;
+  static const double avatarLg = 58;
+  static const double avatarXl = 88;
+  static const double cardImage = 256;
+  static const double heroImage = 386;
+  static const double otpBox = 44;
   static const double maxContentWidth = 720;
   static const double sidebarWidth = 248;
   static const double dragHandleWidth = 40;

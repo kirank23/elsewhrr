@@ -100,3 +100,7 @@ final rescheduleOptionsProvider = FutureProvider.autoDispose.family<List<Resched
 final refundQuoteProvider = FutureProvider.autoDispose.family<RefundQuote, Booking>(
   (ref, b) async => (await ref.read(bookingRepositoryProvider).refundQuote(b.id)).fold((v) => v, (f) => throw f),
 );
+
+final cityExperiencesProvider = FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>(
+  (ref, cityId) => fetchCached(ref, 'city-exp:$cityId', () => ref.read(experienceRepositoryProvider).search(ExperienceQuery(cityId: cityId))),
+);
