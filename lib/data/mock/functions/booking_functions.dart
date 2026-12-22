@@ -21,7 +21,6 @@ import 'date_change_functions.dart';
 import 'function_base.dart';
 import 'refund_writer.dart';
 import 'split_functions.dart';
-import 'waitlist_functions.dart';
 
 /// `validate-promo`
 class ValidatePromoFn extends MockFunction {
@@ -34,6 +33,9 @@ class ValidatePromoFn extends MockFunction {
     final t = at ?? now;
     final e = db.experiences.require(slot.experienceId);
     final promo = db.promoCodes.firstWhere((p) => p.code.toUpperCase() == code.trim().toUpperCase() && backend.canUsePromo(p, userId));
+    if (promo == null && db.profiles.firstWhere((p) => p.referralCode.toUpperCase() == code.trim().toUpperCase()) != null) {
+      return const PromoCheck.fail(PromoFailure.notFound, 'It’s a friend’s code: add it under Profile, Invite friends.');
+    }
     final deal = backend.activeDeal(slot.id, t);
     final seat = PricingEngine.seatPrice(e.pricePaise, deal, t);
     final priorBookings = db.bookings
@@ -90,7 +92,7 @@ class QuotePriceFn extends MockFunction {
       throw const AppFailure.validation('Choose between 1 and ${CheckoutRequest.maxGuests} guests.');
     }
     if (req.payers > req.guests) throw const AppFailure.validation('Each person paying needs a seat. Add more guests or fewer friends.');
-    final vm = backend.slotVm(slot, forUser: userId);
+    final vm = backend.slotVm(slot);
     final deal = backend.activeDeal(slot.id, t);
     PromoCheck? promo;
     if (req.promoCode != null && req.promoCode!.trim().isNotEmpty) {
@@ -179,8 +181,6 @@ class CreateOrderFn extends MockFunction {
     final me = db.profiles.require(userId);
 
     return db.transaction(() async {
-      // Seats held for them from the waitlist become this booking's hold.
-      WaitlistFn(backend).useOffer(userId, req.slotId);
       final slot = db.slots.require(req.slotId);
       db.slots.put(slot.copyWith(seatsHeld: slot.seatsHeld + req.guests));
       final booking = Booking(
@@ -493,16 +493,14 @@ class ExpireHoldsFn extends MockFunction {
           (b.status == BookingStatus.pendingPayment || b.status == BookingStatus.awaitingFriends) && b.holdExpiresAt != null && !b.holdExpiresAt!.isAfter(now),
     );
     final remind = db.bookings.where((b) => b.status == BookingStatus.awaitingFriends && b.holdExpiresAt != null && _needsReminder(b));
-    final waitlist = WaitlistFn(backend);
     final dates = DateChangeFn(backend, webhook);
-    if (due.isEmpty && remind.isEmpty && !waitlist.hasExpired && !dates.hasExpired) return 0;
+    if (due.isEmpty && remind.isEmpty && !dates.hasExpired) return 0;
     await db.transaction(() async {
       for (final b in due) {
         b.status == BookingStatus.awaitingFriends ? await endSplit(b) : expire(b);
       }
       remind.forEach(_remind);
       dates.expire();
-      waitlist.expire();
     });
     return due.length;
   }
@@ -565,7 +563,6 @@ class ExpireHoldsFn extends MockFunction {
       'The payment didn’t arrive in time, so we released the seats. Anyone who paid gets a full refund.',
       '/booking/${b.code}',
     );
-    WaitlistFn(backend).offer(slot.id);
   }
 }
 
@@ -690,7 +687,6 @@ class CancelBookingFn extends MockFunction {
           '${backend.displayName(b.userId)} cancelled ${b.guests} seat${b.guests == 1 ? '' : 's'} on ${e.title}, ${slot.startsAt.dayTime}.',
           '/host',
         );
-        WaitlistFn(backend).offer(slot.id);
       } else {
         final removed = b.guests - newGuests;
         db.slots.put(
@@ -726,7 +722,6 @@ class CancelBookingFn extends MockFunction {
         final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
         if (payout != null) db.payouts.put(payout.copyWith(amountPaise: PricingEngine.hostShare(kept, commission)));
         if (q.eligible && q.totalPaise > 0) writer.apply(b, q, webhook, reason: 'Removed $removed guest${removed == 1 ? '' : 's'}');
-        WaitlistFn(backend).offer(slot.id);
       }
     });
     return q;
@@ -787,16 +782,6 @@ class HostCancelSessionFn extends MockFunction {
         } else {
           refund(b, reason);
         }
-      }
-      for (final w in db.waitlist.where((w) => w.slotId == slotId && (w.status == WaitlistStatus.waiting || w.status == WaitlistStatus.offered))) {
-        db.waitlist.put(w.copyWith(status: WaitlistStatus.expired, offerExpiresAt: null));
-        notify(
-          w.userId,
-          NotificationType.trip,
-          'Session cancelled',
-          '${e.title} on ${slot.startsAt.dayTime} won’t run. You’re off the waitlist.',
-          '/experience/${e.slug}',
-        );
       }
       final host = db.hosts.require(e.hostId);
       db.hosts.put(host.copyWith(cancellationRateBps: cancellationRateBps(host.id)));

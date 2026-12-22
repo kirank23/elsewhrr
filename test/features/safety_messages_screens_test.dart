@@ -105,7 +105,7 @@ void main() {
     await tap(tester, button('Group'));
     expect(find.textContaining('6:00 pm'), findsOneWidget);
     expect(top(), Routes.tripDay(SafetyStates.code));
-    await tap(tester, button('Ravi'));
+    await tap(tester, button('Host'));
     expect(top(), Routes.thread(states.chatId));
     final group = await tester.runAsync(states.openGroup);
     await settle(tester, 4);

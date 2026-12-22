@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'app_icon.dart';
 
 /// Small uppercase label used for celebratory and promotional moments.
 class Sticker extends StatelessWidget {
-  const Sticker(this.text, {super.key, this.color = AppColors.sun, this.textColor, this.angle = 0, this.icon, this.shadow = true});
+  const Sticker(
+    this.text, {
+    super.key,
+    this.color = AppColors.sun,
+    this.textColor,
+    this.angle = 0,
+    this.icon,
+    this.shadow = true,
+    this.compact = false,
+  });
 
   final String text;
   final Color color;
@@ -16,6 +26,7 @@ class Sticker extends StatelessWidget {
   final double angle;
   final IconData? icon;
   final bool shadow;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -27,16 +38,29 @@ class Sticker extends StatelessWidget {
         angle: AppTilt.radians(angle),
         child: Container(
           margin: const EdgeInsets.only(bottom: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(color: color, borderRadius: AppRadii.stickerR, boxShadow: shadow ? AppShadows.popSmall : AppShadows.none),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 8 : 10,
+            vertical: compact ? 3 : 5,
+          ),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: AppRadii.stickerR,
+            boxShadow: shadow ? AppShadows.popSmall : AppShadows.none,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (icon != null) ...<Widget>[Icon(icon, size: 14, color: fg), const SizedBox(width: AppSpacing.xs)],
+              if (icon != null) ...<Widget>[
+                AppIcon(icon, size: compact ? 12 : 14, color: fg),
+                const SizedBox(width: AppSpacing.xs),
+              ],
               Flexible(
                 child: Text(
                   text.toUpperCase(),
-                  style: AppText.sticker.copyWith(color: fg),
+                  style: AppText.sticker.copyWith(
+                    color: fg,
+                    fontSize: compact ? 10 : null,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -51,7 +75,13 @@ class Sticker extends StatelessWidget {
 
 /// The marigold block behind one highlighted word.
 class Highlight extends StatelessWidget {
-  const Highlight(this.word, {super.key, this.style = AppText.h1, this.color = AppColors.sun, this.textScaler});
+  const Highlight(
+    this.word, {
+    super.key,
+    this.style = AppText.h1,
+    this.color = AppColors.sun,
+    this.textScaler,
+  });
 
   final String word;
   final TextStyle style;
@@ -65,7 +95,11 @@ class Highlight extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(top: 2, bottom: 3),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        decoration: BoxDecoration(color: color, borderRadius: AppRadii.smR, boxShadow: AppShadows.pop),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: AppRadii.smR,
+          boxShadow: AppShadows.pop,
+        ),
         child: Text(
           word,
           style: style.copyWith(color: AppColors.onTag(color)),
@@ -79,7 +113,15 @@ class Highlight extends StatelessWidget {
 /// A headline with one word on a marigold block. By default the last word is
 /// highlighted; pass [highlight] to choose another, or '' for none.
 class HighlightText extends StatelessWidget {
-  const HighlightText(this.text, {super.key, this.highlight, this.style = AppText.h1, this.textAlign, this.header = true, this.highlighted = false});
+  const HighlightText(
+    this.text, {
+    super.key,
+    this.highlight,
+    this.style = AppText.h1,
+    this.textAlign,
+    this.header = true,
+    this.highlighted = false,
+  });
 
   final String text;
   final String? highlight;
@@ -106,9 +148,14 @@ class HighlightText extends StatelessWidget {
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
                     // Text.rich already scales inline widgets.
-                    child: Highlight(word, style: style, textScaler: TextScaler.noScaling),
+                    child: Highlight(
+                      word,
+                      style: style,
+                      textScaler: TextScaler.noScaling,
+                    ),
                   ),
-                  if (at + word.length < text.length) TextSpan(text: text.substring(at + word.length)),
+                  if (at + word.length < text.length)
+                    TextSpan(text: text.substring(at + word.length)),
                 ],
               ),
               textAlign: textAlign,

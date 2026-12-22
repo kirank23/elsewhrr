@@ -190,7 +190,7 @@ class _Banner extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: AppSizes.iconMd),
+        AppIcon(icon, size: AppSizes.iconMd),
         const SizedBox(width: AppSpacing.md),
         Expanded(child: Text(text, style: AppText.small)),
       ],

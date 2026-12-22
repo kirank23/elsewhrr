@@ -195,16 +195,16 @@ class _CalendarSlotsScreenState extends ConsumerState<CalendarSlotsScreen> {
                     if (canEdit) ...<Widget>[const SizedBox(height: AppSpacing.sm), DashedAddButton(label: 'Add a slot', onTap: () => _add(day, options))],
                     const SizedBox(height: AppSpacing.lg),
                     AppCard(
-                      color: AppColors.coral,
+                      color: AppColors.sunLight,
                       pop: true,
                       onTap: () => context.push(Routes.fillSeats),
                       semanticLabel: 'Fill empty seats with a last-minute deal',
                       child: Row(
                         children: <Widget>[
                           Expanded(
-                            child: Text('Empty seats soon? Run a last-minute deal.', style: AppText.title.copyWith(color: AppColors.onInk)),
+                            child: Text('Empty seats soon? Run a last-minute deal.', style: AppText.title),
                           ),
-                          const Icon(Icons.arrow_forward_rounded, color: AppColors.onInk),
+                          const AppIcon(Icons.arrow_forward_rounded),
                         ],
                       ),
                     ),

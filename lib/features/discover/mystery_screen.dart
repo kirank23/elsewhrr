@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/extensions/string_x.dart';
 import '../../app/routes.dart';
 import '../../app/sign_in.dart';
 import '../../core/clock.dart';
@@ -132,7 +133,7 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
                     if (!vm.revealed)
                       Row(
                         children: <Widget>[
-                          const Icon(Icons.lock_clock_rounded),
+                          const AppIcon(Icons.lock_clock_rounded),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Text(
@@ -143,7 +144,7 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
                         ],
                       )
                     else
-                      Text(e.summary, style: AppText.body),
+                      Text(e.summary.sentence, style: AppText.body),
                   ],
                 ),
               ),
@@ -241,7 +242,7 @@ class _Clue extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(color: locked ? AppColors.locked : AppColors.sun, shape: BoxShape.circle),
           child: locked
-              ? const Icon(Icons.lock_rounded, size: 14, color: AppColors.ink)
+              ? const AppIcon(Icons.lock_rounded, size: 14, color: AppColors.ink)
               : Text('$index', style: AppText.small.copyWith(fontWeight: FontWeight.w800)),
         ),
         const SizedBox(width: AppSpacing.md),

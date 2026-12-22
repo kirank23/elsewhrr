@@ -12,6 +12,7 @@ import '../../repositories/gamification_repository.dart';
 import '../../repositories/host_repository.dart';
 import '../mock_database.dart';
 import 'function_base.dart';
+import 'referral_functions.dart';
 
 /// `award-xp`: the only way XP changes. Updates level too.
 class AwardXpFn extends MockFunction {
@@ -44,10 +45,11 @@ class AwardXpFn extends MockFunction {
 
 /// `check-in-guest`: QR token → status, XP, streak and Passport quests.
 class CheckInGuestFn extends MockFunction {
-  CheckInGuestFn(super.backend, this.awardXp, this.passport);
+  CheckInGuestFn(super.backend, this.awardXp, this.passport, this.referrals);
 
   final AwardXpFn awardXp;
   final MockPassportEngine passport;
+  final ReferralFn referrals;
 
   @override
   String get name => 'check-in-guest';
@@ -80,6 +82,7 @@ class CheckInGuestFn extends MockFunction {
         xp += awardXp(userId, XpSource.checkIn, XpRules.checkIn, refId: booking.id);
         _streak(userId);
         counted = passport.onHostCheckIn(userId, booking);
+        referrals.onCheckIn(userId);
       }
       // Booking completes when every active guest is checked in or a no-show.
       final others = db.bookingGuests.where((g) => g.bookingId == booking.id && g.status == GuestStatus.booked);

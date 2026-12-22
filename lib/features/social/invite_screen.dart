@@ -11,10 +11,14 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
+import '../common/friend_code.dart';
 
 /// Referral code, share, and the status of everyone you've invited.
 class InviteScreen extends ConsumerWidget {
-  const InviteScreen({super.key});
+  const InviteScreen({super.key, this.code});
+
+  /// A friend's code from an invite link.
+  final String? code;
 
   static (String, Color) _status(String s) => switch (s) {
     'rewarded' => ('Reward earned', AppColors.green),
@@ -44,7 +48,7 @@ class InviteScreen extends ConsumerWidget {
                   Text('Give ${Money.format(v!.rewardPaise)}, get ${Money.format(v.rewardPaise)}', style: AppText.h2),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Friends get ${Money.format(v.rewardPaise)} off their first experience. You get ${Money.format(v.rewardPaise)} in credits when they finish it.',
+                    'Friends get ${Money.format(v.rewardPaise)} in credits for their first experience. You get ${Money.format(v.rewardPaise)} in credits when they finish it.',
                     style: AppText.body,
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -68,6 +72,8 @@ class InviteScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: AppSpacing.lg),
+                  FriendCodeCard(invite: v, code: code),
                   const SizedBox(height: AppSpacing.xl),
                   const SectionHeader(
                     title: 'Your invites',

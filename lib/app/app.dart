@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/responsive.dart';
 import '../data/providers.dart';
 import '../features/passport/celebration_listener.dart';
 import '../features/safety/sos_sharing.dart';
@@ -12,6 +13,8 @@ import 'router.dart';
 /// Root widget: theme, router, localisation (English + Hindi).
 class ElsewhrrApp extends ConsumerWidget {
   const ElsewhrrApp({super.key});
+
+  static const double _compactTextScale = 0.9;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,7 +27,22 @@ class ElsewhrrApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       routerConfig: router,
-      builder: (context, child) => CelebrationListener(router: router, child: child ?? const SizedBox.shrink()),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final widthScale = AppResponsive.scaleForWidth(media.size.shortestSide);
+        final systemScale = media.textScaler.scale(1);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(
+              systemScale * widthScale * _compactTextScale,
+            ),
+          ),
+          child: CelebrationListener(
+            router: router,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       locale: Locale(languageCode),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<Object>>[
@@ -43,4 +61,9 @@ final _languageProvider = Provider<String>((ref) {
   return me == 'hi' ? 'hi' : 'en';
 });
 
-final _meLanguageProvider = StreamProvider<String?>((ref) => ref.watch(profileRepositoryProvider).watchMe().map((m) => m?.profile.languageCode));
+final _meLanguageProvider = StreamProvider<String?>(
+  (ref) => ref
+      .watch(profileRepositoryProvider)
+      .watchMe()
+      .map((m) => m?.profile.languageCode),
+);

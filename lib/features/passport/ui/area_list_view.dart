@@ -76,7 +76,7 @@ class AreaRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                const AppIcon(Icons.chevron_right_rounded, color: AppColors.muted),
               ],
             ),
           ),

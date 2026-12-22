@@ -1101,21 +1101,10 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   // ------------------------------------------------------------ home and ranking
 
   @override
-  Stream<HomeRankingVm> watchHomeRanking() => watch(<String>{Tables.appConfig, Tables.sponsoredPlacements}, () {
-    final ads = db.sponsoredPlacements.all..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-    return HomeRankingVm(
-      weights: backend.rankingWeights,
-      savedAt: db.appConfig.get('ranking_weights')?.updatedAt,
-      sponsored: <SponsoredVm>[
-        for (final a in ads)
-          SponsoredVm(
-            placement: a,
-            title: db.experiences.get(a.experienceId)?.title ?? '',
-            hostName: db.hosts.get(db.experiences.get(a.experienceId)?.hostId ?? '')?.displayName ?? '',
-          ),
-      ],
-    );
-  });
+  Stream<HomeRankingVm> watchHomeRanking() => watch(
+    <String>{Tables.appConfig},
+    () => HomeRankingVm(weights: backend.rankingWeights, savedAt: db.appConfig.get('ranking_weights')?.updatedAt),
+  );
 
   @override
   Future<AppResult<void>> saveRankingWeights(RankingWeights w) => tx(() {
@@ -1126,14 +1115,6 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     final before = backend.rankingWeights;
     db.appConfig.put(AppConfig(key: 'ranking_weights', value: w.toJson(), updatedAt: now));
     _audit('ranking.weights', 'app_config', 'ranking_weights', before: before.toJson(), after: w.toJson());
-  });
-
-  @override
-  Future<AppResult<void>> setSponsoredActive(String placementId, bool active) => tx(() {
-    _admin();
-    final p = db.sponsoredPlacements.require(placementId);
-    db.sponsoredPlacements.put(p.copyWith(isActive: active));
-    _audit(active ? 'sponsored.resume' : 'sponsored.pause', 'sponsored_placements', p.id);
   });
 
   @override

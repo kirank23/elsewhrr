@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 import 'app_card.dart';
+import 'app_icon.dart';
 
 /// KPI tile: label, big value, optional caption and icon.
 class StatTile extends StatelessWidget {
@@ -28,7 +29,7 @@ class StatTile extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                if (icon != null) ...<Widget>[Icon(icon, size: AppSizes.iconSm, color: AppColors.muted), const SizedBox(width: AppSpacing.xs)],
+                if (icon != null) ...<Widget>[AppIcon(icon, size: AppSizes.iconSm, color: AppColors.muted), const SizedBox(width: AppSpacing.xs)],
                 Expanded(child: Text(label, style: AppText.caption, maxLines: 2)),
               ],
             ),

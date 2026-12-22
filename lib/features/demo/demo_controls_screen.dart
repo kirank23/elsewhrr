@@ -130,10 +130,10 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                   onTap: _script,
                   child: const Row(
                     children: <Widget>[
-                      Icon(Icons.menu_book_rounded),
+                      AppIcon(Icons.menu_book_rounded),
                       SizedBox(width: AppSpacing.md),
                       Expanded(child: Text('Open the 7-minute demo script', style: AppText.bodyStrong)),
-                      Icon(Icons.chevron_right_rounded),
+                      AppIcon(Icons.chevron_right_rounded),
                     ],
                   ),
                 ),
@@ -143,10 +143,10 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                     onTap: () => context.push(Routes.designSystem),
                     child: const Row(
                       children: <Widget>[
-                        Icon(Icons.palette_rounded),
+                        AppIcon(Icons.palette_rounded),
                         SizedBox(width: AppSpacing.md),
                         Expanded(child: Text('Design system', style: AppText.bodyStrong)),
-                        Icon(Icons.chevron_right_rounded),
+                        AppIcon(Icons.chevron_right_rounded),
                       ],
                     ),
                   ),
@@ -177,9 +177,9 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                             ),
                           ),
                           if (_switching == a.userId)
-                            const Icon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Working')
+                            const AppIcon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Working')
                           else if (session?.userId == a.userId)
-                            const Icon(Icons.check_circle_rounded),
+                            const AppIcon(Icons.check_circle_rounded),
                         ],
                       ),
                     ),
@@ -187,7 +187,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                 const SizedBox(height: AppSpacing.xl),
                 const SectionHeader(
                   title: 'Games',
-                  subtitle: 'Area quests and the squad are always on',
+                  subtitle: 'Area quests and the squad are always on.',
                   padding: EdgeInsets.only(bottom: AppSpacing.sm),
                 ),
                 AppCard(
@@ -208,7 +208,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                   children: <Widget>[
                     ToggleRow(
                       title: 'I’m at the quest',
-                      subtitle: 'Check-in finds you at the spot and uses a sample photo',
+                      subtitle: 'Check-in finds you at the spot and uses a sample photo.',
                       value: ref.watch(demoAtSpotProvider),
                       onChanged: (v) => ref.read(demoAtSpotProvider.notifier).set(v),
                     ),
@@ -270,8 +270,8 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                           subtitle: DemoControlsScreen.events[e]!.$2,
                           icon: DemoControlsScreen.events[e]!.$3,
                           trailing: _running == e
-                              ? const Icon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Working')
-                              : const Icon(Icons.play_arrow_rounded, color: AppColors.ink),
+                              ? const AppIcon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Working')
+                              : const AppIcon(Icons.play_arrow_rounded, color: AppColors.ink),
                           onTap: !signedIn || _running != null ? null : () => _trigger(e),
                         ),
                       ],
@@ -307,7 +307,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       ToggleRow(
                         title: 'Fail next request',
-                        subtitle: 'Shows the error state once',
+                        subtitle: 'Shows the error state once.',
                         value: faults.failNext,
                         onChanged: (v) => _faults(faults.copyWith(failNext: v)),
                       ),

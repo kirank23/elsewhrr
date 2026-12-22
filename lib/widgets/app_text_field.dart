@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
+import 'app_icon.dart';
 
 /// Labelled text field with ink text, inline validation and sensible
 /// keyboard defaults.
@@ -90,7 +91,7 @@ class AppTextField extends StatelessWidget {
             errorMaxLines: 2,
             prefixText: prefixText,
             prefixStyle: AppText.body.copyWith(color: AppColors.ink, fontWeight: FontWeight.w600),
-            prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, color: AppColors.muted),
+            prefixIcon: prefixIcon == null ? null : AppIcon(prefixIcon, color: AppColors.muted),
             suffixIcon: suffix,
           ),
         ),

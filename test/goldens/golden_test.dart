@@ -13,13 +13,12 @@ import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/repositories/auth_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
-import 'package:elsewhrr/domain/discovery/mood.dart';
 import 'package:elsewhrr/features/auth/welcome_points.dart';
 import 'package:elsewhrr/features/common/avatar_crop_screen.dart';
 import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
 import 'package:elsewhrr/features/discover/city_button.dart';
-import 'package:elsewhrr/features/discover/weekend_deck.dart';
+import 'package:elsewhrr/features/discover/search_results_screen.dart';
 import 'package:elsewhrr/features/passport/domain/area_progress.dart';
 import 'package:elsewhrr/features/passport/domain/area_quest.dart';
 import 'package:elsewhrr/features/passport/passport_providers.dart';
@@ -636,82 +635,19 @@ void main() {
     );
     await expectLater(find.byType(ColoredBox).first, matchesGoldenFile('files/icon_motion.png'));
   });
-  // The swipe deck: at rest, then mid-drag each way.
-  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 1000), 1, '390'), (const Size(320, 1060), 1.3, '320_x1.3')]) {
-    testWidgets('swipe_deck @ $name', (tester) async {
-      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
-      await h.visit(Routes.explore);
-      await tester.pump(const Duration(seconds: 2));
-      await tester.tap(find.text('Swipe'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_deck_$name.png'));
-      for (final (dx, way) in <(double, String)>[(130, 'save'), (-130, 'skip')]) {
-        final g = await tester.startGesture(Offset(size.width / 2, 600));
-        for (var i = 0; i < 10; i++) {
-          await g.moveBy(Offset(dx / 10, 0));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_deck_${way}_$name.png'));
-        await g.cancel();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pump(const Duration(seconds: 1));
-      }
-      await tester.pump(const Duration(seconds: 5));
-    });
-  }
-  // Swipe with a day and price, then a mood with every card skipped.
-  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 1000), 1, '390'), (const Size(320, 1060), 1.3, '320_x1.3')]) {
-    testWidgets('swipe_filters @ $name', (tester) async {
-      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
-      Future<void> tap(String text) async {
-        await tester.ensureVisible(find.text(text).first);
-        await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text(text).first);
-        for (var i = 0; i < 4; i++) {
-          await tester.pump(const Duration(milliseconds: 500));
-        }
-      }
-
-      await h.visit(Routes.explore);
-      await tester.pump(const Duration(seconds: 2));
-      await tap('Tomorrow');
-      await tap('Under ₹1,000');
-      await tap('Swipe');
-      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_filters_$name.png'));
-      while (find.bySemanticsLabel('Skip').hitTestable().evaluate().isNotEmpty) {
-        await tester.tap(find.bySemanticsLabel('Skip'));
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.pump(const Duration(milliseconds: 500));
-      }
-      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_filters_end_$name.png'));
-      await tap('List');
-      await tap('Swipe');
-      for (final m in Mood.values) {
-        await tap(m.label);
-        if (find.text('You’ve seen them all').evaluate().isNotEmpty) break;
-      }
-      expect(find.text('You’ve seen them all'), findsOneWidget);
-      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_filters_seen_$name.png'));
-    });
-  }
-  // Cards with both a reason and an offer.
+  // Offers and scratch cards on Explore, and cards for listings just gone live.
   for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
     testWidgets('home_offers @ $name', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
       await h.visit(Routes.explore);
       await tester.pump(const Duration(seconds: 2));
-      await tester.ensureVisible(find.text('Offers'));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text('Offers'));
-      for (var i = 0; i < 4; i++) {
+      await tester.ensureVisible(find.text('Offers for you'));
+      // Long enough for every heart to finish fading in.
+      for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
       await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/home_offers_$name.png'));
     });
-  }
-  // A listing that has just gone live, with and without an offer.
-  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
     testWidgets('home_new @ $name', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
       final db = h.backend.db;
@@ -719,32 +655,45 @@ void main() {
         db.experiences.put(e.copyWith(createdAt: h.backend.now.subtract(const Duration(days: 2))));
       }
       await h.visit(Routes.explore);
+      ProviderScope.containerOf(tester.element(find.byType(AppScaffold).last)).invalidate(cityExperiencesProvider);
       await tester.pump(const Duration(seconds: 2));
-      await tester.ensureVisible(find.text('Offers'));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text('Offers'));
-      for (var i = 0; i < 4; i++) {
+      await tester.ensureVisible(find.textContaining('All experiences in'));
+      // Long enough for every heart to finish fading in.
+      for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
-      expect(find.byWidgetPredicate((w) => w is PhotoTag && w.text == 'New'), findsWidgets);
+      // Photos only say when it's next on.
+      expect(find.byWidgetPredicate((w) => w is PhotoTag), findsWidgets);
+      expect(find.byWidgetPredicate((w) => w is PhotoTag && !w.text.contains(' · ')), findsNothing);
       await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/home_new_$name.png'));
     });
-    testWidgets('swipe_new @ $name', (tester) async {
+  }
+  // Where, when and who; the results; the Filters sheet and the Type sheet.
+  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
+    testWidgets('search @ $name', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
-      final db = h.backend.db;
-      for (final e in db.experiences.all) {
-        db.experiences.put(e.copyWith(createdAt: h.backend.now.subtract(const Duration(days: 2))));
+      Future<void> settle() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
       }
-      await h.visit(Routes.explore);
-      // Home loaded before the dates changed.
-      ProviderScope.containerOf(tester.element(find.byType(AppScaffold).last)).invalidate(homeFeedProvider);
-      await tester.pump(const Duration(seconds: 2));
-      await tester.tap(find.text('Swipe'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 500));
-      }
-      expect(find.descendant(of: find.byType(WeekendDeck), matching: find.byWidgetPredicate((w) => w is PhotoTag && w.text == 'New')), findsWidgets);
-      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/swipe_new_$name.png'));
+
+      await h.visit(Routes.search());
+      await settle();
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/search_where_$name.png'));
+      await h.visit(Routes.searchResults(<String, String>{'city': SeedIds.mumbai, 'cityName': 'Mumbai'}));
+      await settle();
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/search_results_$name.png'));
+      await tester.tap(find.bySemanticsLabel('Filters'));
+      await settle();
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/search_filters_$name.png'));
+      Navigator.of(tester.element(find.byType(FiltersSheet))).pop();
+      await settle();
+      await tester.tap(find.text('Type'));
+      await settle();
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/search_type_$name.png'));
     });
   }
   // The Passport map: an area, a pin, its quests, the stamp and the list.
@@ -822,35 +771,6 @@ void main() {
       }
       expect(find.byWidgetPredicate((w) => w is Sticker && w.text == 'Plan 1'), findsOneWidget);
       await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/plan_result_$name.png'));
-    });
-  }
-  // The date and price sheets behind Home's chips.
-  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
-    for (final chip in <String>['Date', 'Price']) {
-      testWidgets('home_filter ${chip.toLowerCase()} @ $name', (tester) async {
-        final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
-        await h.visit(Routes.explore);
-        await tester.pump(const Duration(seconds: 2));
-        await tester.ensureVisible(find.text(chip));
-        await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text(chip));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/home_filter_${chip.toLowerCase()}_$name.png'));
-      });
-    }
-  }
-  for (final (size, scale, name) in <(Size, double, String)>[(const Size(390, 844), 1, '390'), (const Size(320, 690), 1.3, '320_x1.3')]) {
-    testWidgets('category_picker @ $name', (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: size, textScale: scale);
-      await h.visit(Routes.explore);
-      await tester.tap(find.bySemanticsLabel('Categories'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 500));
-      }
-      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/category_picker_$name.png'));
     });
   }
   // Splash with the stacked logo, before the app has loaded.

@@ -213,7 +213,7 @@ class _TripStrip extends StatelessWidget {
           semanticLabel: 'Open booking for ${t.experienceTitle}',
           child: Row(
             children: <Widget>[
-              const Icon(Icons.calendar_today_rounded, size: AppSizes.iconMd),
+              const AppIcon(Icons.calendar_today_rounded, size: AppSizes.iconMd),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text.rich(
@@ -231,7 +231,7 @@ class _TripStrip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded),
+              const AppIcon(Icons.chevron_right_rounded),
             ],
           ),
         ),

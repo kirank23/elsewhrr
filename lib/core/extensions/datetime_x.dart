@@ -46,6 +46,12 @@ extension DateTimeX on DateTime {
   String shortTime(DateTime now) => istDate.difference(now.istDate).inDays < 7 ? weekdayTime : dayTime;
 
   bool isSameIstDay(DateTime other) => istDate == other.istDate;
+
+  /// "10 am" or "10:30 am", in India time.
+  String get hourTime => DateFormat(ist.minute == 0 ? 'h a' : 'h:mm a', 'en_US').format(ist).toLowerCase();
+
+  /// "Fri · 10 am", or "Today · 10 am" when it is on [now]'s day.
+  String nextOn(DateTime now) => '${isSameIstDay(now) ? 'Today' : weekdayName} · $hourTime';
 }
 
 /// Builds a UTC instant from an IST wall-clock time.

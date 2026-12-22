@@ -18,11 +18,10 @@ import 'discover_tile.dart';
 import 'search_results_screen.dart';
 
 class DiscoverList {
-  const DiscoverList({required this.items, this.nextCursor, this.sponsored, this.failed = false});
+  const DiscoverList({required this.items, this.nextCursor, this.failed = false});
 
   final List<DiscoverItem> items;
   final String? nextCursor;
-  final SponsoredItem? sponsored;
 
   /// The last try for more didn't work.
   final bool failed;
@@ -41,7 +40,7 @@ class DiscoverListController extends AsyncNotifier<DiscoverList> {
   Future<DiscoverList> build() async {
     _loading = false;
     final p = await fetchCached(ref, 'discover:${request.hashCode}', () => ref.read(experienceRepositoryProvider).discover(request));
-    return DiscoverList(items: p.items, nextCursor: p.nextCursor, sponsored: p.sponsored);
+    return DiscoverList(items: p.items, nextCursor: p.nextCursor);
   }
 
   Future<void> loadMore() async {
@@ -55,13 +54,12 @@ class DiscoverListController extends AsyncNotifier<DiscoverList> {
     state = AsyncData<DiscoverList>(
       r.fold((p) {
         // Scores can move between pages: never show a card twice.
-        final seen = <String>{for (final i in before.items) i.card.experience.id, ?before.sponsored?.item.card.experience.id};
+        final seen = <String>{for (final i in before.items) i.card.experience.id};
         return DiscoverList(
           items: <DiscoverItem>[...before.items, ...p.items.where((i) => !seen.contains(i.card.experience.id))],
           nextCursor: p.nextCursor,
-          sponsored: before.sponsored,
         );
-      }, (_) => DiscoverList(items: before.items, nextCursor: before.nextCursor, sponsored: before.sponsored, failed: true)),
+      }, (_) => DiscoverList(items: before.items, nextCursor: before.nextCursor, failed: true)),
     );
   }
 }
@@ -91,9 +89,6 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
     DiscoverSort.rating: 'Top rated',
   };
 
-  /// The paid card sits third.
-  static const int _adIndex = 2;
-
   Future<void> _pickSort(DiscoverSort s) async {
     if (_locating) return;
     if (s == DiscoverSort.nearest && ref.read(sharedPositionProvider) == null) {
@@ -110,7 +105,6 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
     final result = await BottomSheetX.show<ExperienceQuery>(
       context,
       title: 'Filters',
-      fullHeight: true,
       builder: (_) => FiltersSheet(initial: _filters, showCount: false),
     );
     if (result != null && mounted) setState(() => _filters = result);
@@ -217,9 +211,7 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
   }
 
   Widget _list(DiscoverList l, DiscoverRequest request) {
-    final ad = l.sponsored;
-    final adAt = ad == null ? -1 : (l.items.length < _adIndex ? l.items.length : _adIndex);
-    final cards = l.items.length + (ad == null ? 0 : 1);
+    final cards = l.items.length;
     return SliverPadding(
       padding: AppSpacing.pageInsets,
       sliver: SliverList.builder(
@@ -228,12 +220,9 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
           if (i == cards) {
             return _Footer(list: l, onMore: () => ref.read(discoverListProvider(request).notifier).loadMore());
           }
-          final tile = i == adAt
-              ? DiscoverTile(key: ValueKey<String>('ad:${ad!.placementId}'), item: ad.item, sponsoredLabel: ad.label)
-              : DiscoverTile(item: l.items[ad != null && i > adAt ? i - 1 : i]);
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: ContentWidth(child: tile),
+            child: ContentWidth(child: DiscoverTile(item: l.items[i])),
           );
         },
       ),

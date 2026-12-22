@@ -191,7 +191,7 @@ class _SosScreenState extends ConsumerState<SosScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        const Icon(Icons.call_rounded, color: AppColors.danger),
+                        const AppIcon(Icons.call_rounded, color: AppColors.danger),
                         const SizedBox(width: AppSpacing.md),
                         Text('Call 112', style: AppText.h3.copyWith(color: AppColors.danger)),
                       ],
@@ -321,7 +321,7 @@ class _Tile extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: AppSizes.iconLg),
+        AppIcon(icon, size: AppSizes.iconLg),
         const SizedBox(height: AppSpacing.sm),
         Text(title, style: AppText.bodyStrong),
         Text(subtitle, style: AppText.caption),

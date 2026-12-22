@@ -1,85 +1,80 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/money.dart';
+import '../../core/extensions/string_x.dart';
+import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../domain/discovery/rain_plan.dart';
 import '../../domain/hosts/onboarding_steps.dart';
 import '../../domain/refunds/cancellation_policy.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
-import '../common/travel.dart';
-import 'meeting_map.dart';
 
-/// Everything a guest checks before paying, in one place near the top.
-class BeforeYouBook extends StatelessWidget {
-  const BeforeYouBook({super.key, required this.experience, required this.city, required this.picked, required this.now});
+/// Who can come, how hard it is, what's included and the rules, as rows of
+/// icon, heading and a sentence.
+class ThingsToKnow extends StatelessWidget {
+  const ThingsToKnow({super.key, required this.experience, required this.picked, required this.now, this.onAccessibility});
 
   final Experience experience;
-  final City city;
 
   /// The session picked on the page: its cancellation deadline is a real date.
   final Slot? picked;
   final DateTime now;
 
+  /// Asks our team: guests can't write to the host before they book.
+  final VoidCallback? onAccessibility;
+
+  static const List<String> _access = <String>[
+    'step-free access',
+    'sign language options',
+    'designated sighted guide',
+    'no extreme sensory stimuli',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final e = experience;
-    final near = nearestStation(e, city);
-    final placed = hasMeetingPosition(e, city);
-    final rain = e.rainPlan == null ? null : RainPlan.explain(e.rainPlan!);
     final cancel = picked == null
         ? CancellationPolicy.sentence(e.cancellationHours, canCancel: e.allowCancellation, canMove: e.allowDateChange)
         : CancellationPolicy.forSession(picked!.startsAt, e.cancellationHours, now, canCancel: e.allowCancellation, canMove: e.allowDateChange);
+    final age = (e.minAge ?? 0) == 0 ? 'Guests of all ages can attend' : 'Guests aged ${e.minAge} and over can attend';
+    final level = switch (e.difficulty) {
+      DifficultyLevel.easy => 'easy',
+      DifficultyLevel.moderate => 'moderate',
+      _ => 'challenging',
+    };
+    final access = <String>[
+      for (final a in _access)
+        if (e.tags.contains(a)) a[0].toUpperCase() + a.substring(1),
+    ];
+    String list(List<String> items) => items.join(', ').sentence;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Semantics(header: true, child: const Text('Before you book', style: AppText.h3)),
-        const SizedBox(height: AppSpacing.md),
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadii.cardR,
-            border: Border.all(color: AppColors.line, width: AppSizes.outline),
+        Semantics(header: true, child: const Text('Things to know', style: AppText.h2)),
+        const SizedBox(height: AppSpacing.lg),
+        _Row(icon: Icons.groups_rounded, label: 'Guest requirements', text: '$age, up to ${e.maxGroupSize} guests in total.'),
+        _Row(icon: Icons.directions_walk_rounded, label: 'Activity level', text: 'The activity level for this experience is $level.'),
+        if (e.inclusions.isNotEmpty) _Row(icon: Icons.check_circle_outline_rounded, label: 'What’s included', text: list(e.inclusions)),
+        if (e.whatToBring.isNotEmpty) _Row(icon: Icons.backpack_outlined, label: 'What to bring', text: list(e.whatToBring)),
+        if (e.rainPlan case final r? when r.trim().isNotEmpty)
+          _Row(
+            icon: Icons.umbrella_rounded,
+            label: 'If it rains',
+            text: switch (RainPlan.explain(r.trim())) {
+              (final plan, null) => plan.sentence,
+              (final plan, final meaning?) => '${plan.sentence} ${meaning.sentence}',
+            },
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (near case (final s, final km)) MeetingMap(lat: e.meetingLat, lng: e.meetingLng, station: s, stationKm: km),
-              _Row(
-                icon: Icons.place_rounded,
-                label: 'Meeting point',
-                text: e.meetingPointName,
-                note: near == null ? null : MeetingMap.caption(near.$1, e.meetingLat, e.meetingLng, near.$2),
-                action: placed
-                    ? InkWell(
-                        onTap: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${e.meetingLat},${e.meetingLng}')),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: AppSizes.tapTarget, minWidth: AppSizes.tapTarget),
-                          child: const Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: 1,
-                            heightFactor: 1,
-                            child: Text('Open maps', style: AppText.link),
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
-              if (e.inclusions.isNotEmpty) _Row(icon: Icons.check_circle_rounded, label: 'What’s included', items: e.inclusions),
-              if (e.whatToBring.isNotEmpty) _Row(icon: Icons.backpack_rounded, label: 'What to bring', items: e.whatToBring),
-              _Row(icon: Icons.cake_rounded, label: 'Age', text: (e.minAge ?? 0) == 0 ? 'All ages' : '${e.minAge} and over'),
-              if (rain case (final plan, final meaning)) _Row(icon: Icons.umbrella_rounded, label: 'If it rains', text: plan, note: meaning),
-              _Row(
-                icon: Icons.event_available_rounded,
-                label: 'Cancellation',
-                text: cancel,
-                note: 'If the host cancels, you get a full refund plus ${Money.format(20000)} in credits.',
-                last: true,
-              ),
-            ],
-          ),
+        _Row(
+          icon: Icons.accessible_rounded,
+          label: 'Accessibility',
+          text: access.isEmpty ? 'Ask our team for details.' : list(access),
+          onTap: access.isEmpty ? onAccessibility : null,
+        ),
+        _Row(
+          icon: Icons.event_busy_outlined,
+          label: 'Cancellation policy',
+          text: e.allowCancellation ? '$cancel If the host cancels, you get a full refund.' : cancel,
         ),
       ],
     );
@@ -87,55 +82,37 @@ class BeforeYouBook extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.label, this.text, this.items = const <String>[], this.note, this.action, this.last = false});
+  const _Row({required this.icon, required this.label, required this.text, this.onTap});
 
   final IconData icon;
   final String label;
-  final String? text;
-  final List<String> items;
-  final String? note;
-  final Widget? action;
-  final bool last;
+  final String text;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: last
-          ? null
-          : const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.line)),
-            ),
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: AppSizes.iconMd, color: AppColors.ink),
-          const SizedBox(width: AppSpacing.md),
+          AppIcon(icon, size: AppSizes.iconMd, color: AppColors.ink),
+          const SizedBox(width: AppSpacing.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(label, style: AppText.caption),
-                if (text != null) Text(text!, style: AppText.bodyStrong),
-                for (final i in items)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const Text('•  ', style: AppText.small),
-                        Expanded(child: Text(i, style: AppText.small)),
-                      ],
-                    ),
-                  ),
-                if (note != null) Text(note!, style: AppText.smallMuted),
-                ?action,
+                Text(label, style: AppText.bodyStrong),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(text, style: AppText.bodyMuted),
               ],
             ),
           ),
+          if (onTap != null) const AppIcon(Icons.chevron_right_rounded, color: AppColors.muted),
         ],
       ),
     );
+    return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
 }
 
@@ -149,23 +126,24 @@ class SafetyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     bool passed(String step) => host.onboardingSteps[step] ?? false;
-    final notes = experience.safetyNotes?.trim() ?? '';
-    final solo = experience.soloSafetyNotes?.trim() ?? '';
+    final notes = experience.safetyNotes?.sentence ?? '';
+    final solo = experience.soloSafetyNotes?.sentence ?? '';
     final checks = <(IconData, String)>[
-      if (passed(OnboardingSteps.id)) (Icons.badge_rounded, 'ID checked by our team'),
-      if (passed(OnboardingSteps.trialVisit)) (Icons.verified_rounded, 'Someone from our team joined a trial visit'),
+      if (passed(OnboardingSteps.id)) (Icons.verified_rounded, 'Verified host'),
+      if (passed(OnboardingSteps.trialVisit)) (Icons.handshake_rounded, 'Someone from our team joined a trial visit.'),
     ];
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           for (final (icon, text) in checks) _line(icon, AppColors.green, text),
-          _line(Icons.sos_rounded, AppColors.danger, 'SOS help in the app on the day'),
+          if (host.onboardingSteps[OnboardingSteps.sosHelp] ?? true)
+            _line(Icons.sos_rounded, AppColors.danger, 'SOS help in the app on the day.'),
           if (solo.isNotEmpty) _note('For women and solo guests', solo, AppColors.violetLight),
           if (notes.isNotEmpty) _note('Good to know', notes, AppColors.bg),
           if (solo.isNotEmpty || notes.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            Text('Notes written by ${host.displayName}', style: AppText.caption),
+            Text('Notes written by ${host.displayName}.', style: AppText.caption),
           ],
         ],
       ),
@@ -177,7 +155,7 @@ class SafetyCard extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(icon, size: AppSizes.iconMd, color: color),
+        AppIcon(icon, size: AppSizes.iconMd, color: color),
         const SizedBox(width: AppSpacing.md),
         Expanded(child: Text(text, style: AppText.small)),
       ],

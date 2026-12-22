@@ -32,7 +32,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Booking',
     'What happens if a session is full?',
-    'Tap **Join waitlist** on the full session. If seats open up, we notify you straight away and hold them for you for 30 minutes.',
+    'A full session can’t be booked. Pick another date or time, or save the experience to your wishlist.',
   ),
   FaqSeed(
     'Booking',

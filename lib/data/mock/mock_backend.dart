@@ -241,17 +241,7 @@ class MockBackend {
     return db.slotDiscounts.firstWhere((d) => d.slotId == slotId && PricingEngine.dealActive(d, t));
   }
 
-  /// [forUser] (the signed-in user by default) also sees the seats we hold
-  /// for them from the waitlist.
-  SlotVm slotVm(Slot s, {String? forUser}) {
-    final user = forUser ?? meIdOrNull;
-    final offer = user == null ? null : waitlistOffer(user, s.id);
-    return SlotVm(slot: s, deal: activeDeal(s.id), heldForYou: offer?.seats ?? 0, heldForYouUntil: offer?.offerExpiresAt);
-  }
-
-  /// A live waitlist offer, if there is one.
-  Waitlist? waitlistOffer(String userId, String slotId) =>
-      db.waitlist.firstWhere((w) => w.slotId == slotId && w.userId == userId && w.status == WaitlistStatus.offered && w.offerExpiresAt!.isAfter(now));
+  SlotVm slotVm(Slot s) => SlotVm(slot: s, deal: activeDeal(s.id));
 
   /// Upcoming bookable sessions (not cancelled, starting after now).
   List<SlotVm> upcomingSlots(String experienceId) {
@@ -353,7 +343,15 @@ class MockBackend {
   ExperienceDetailVm detailVm(Experience raw) {
     final e = visibleExperience(raw) ?? raw;
     final host = db.hosts.require(e.hostId);
+    final popular = db.experiences
+        .where((x) => x.cityId == e.cityId && visibleExperience(x) != null)
+        .fold<Experience?>(null, (best, x) => best == null || x.ratingCount > best.ratingCount ? x : best);
     final reviews = db.reviews.where((r) => r.experienceId == e.id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final hostActivities = db.experiences
+        .where((x) => x.hostId == e.hostId && x.id != e.id && visibleExperience(x) != null)
+        .map((x) => cardVm(x))
+        .toList()
+      ..sort((a, b) => a.experience.title.compareTo(b.experience.title));
     return ExperienceDetailVm(
       experience: e,
       category: db.categories.require(e.categoryId),
@@ -364,9 +362,11 @@ class MockBackend {
       slots: upcomingSlots(e.id),
       reviewsPreview: reviews.take(3).map(reviewVm).toList(),
       ratingDistribution: ratingDistribution(e.id),
+      hostActivities: hostActivities,
       neighbourhoodName: e.neighbourhoodId == null ? null : db.neighbourhoods.get(e.neighbourhoodId!)?.name,
       area: areaFor(e.id),
       isWishlisted: wishlistIds().contains(e.id),
+      isPopular: popular?.id == e.id,
     );
   }
 

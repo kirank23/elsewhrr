@@ -8,7 +8,6 @@ import '../mock_database.dart';
 import 'booking_functions.dart';
 import 'function_base.dart';
 import 'refund_writer.dart';
-import 'waitlist_functions.dart';
 
 /// Why a seat left a split booking.
 enum DropReason { organiser, friend, deadline }
@@ -77,7 +76,6 @@ class DropSplitSeatsFn extends MockFunction {
     );
     _tell(b, dropped, reason);
     await webhook.settle(b.id);
-    WaitlistFn(backend).offer(b.slotId);
   });
 
   void _removeGuests(Booking b, List<PaymentShare> dropped, List<PaymentShare> kept, int removed) {

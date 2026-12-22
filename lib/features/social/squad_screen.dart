@@ -196,7 +196,7 @@ class _BoardRow extends StatelessWidget {
                 width: 32,
                 child: medal == null
                     ? Text('${entry.rank}', style: AppText.bodyStrong, textAlign: TextAlign.center)
-                    : Icon(Icons.emoji_events_rounded, color: medal),
+                    : AppIcon(Icons.emoji_events_rounded, color: medal),
               ),
               const SizedBox(width: AppSpacing.sm),
               Avatar(name: entry.profile.fullName, url: entry.profile.avatarUrl, size: AppSizes.avatarSm),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:elsewhrr/app/app.dart';
 import 'package:elsewhrr/app/router.dart';
 import 'package:elsewhrr/core/clock.dart';
@@ -15,6 +17,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'test_backend.dart';
+
+/// Decodes the 3D emoji up front: in tests, images otherwise stay blank until
+/// real time passes.
+Future<void> precacheEmoji(WidgetTester tester) async {
+  final context = tester.element(find.byType(ElsewhrrApp));
+  await tester.runAsync(() async {
+    final files = Directory('assets/emoji').listSync().whereType<File>().where((f) => f.path.endsWith('.png'));
+    await Future.wait(<Future<void>>[for (final f in files) precacheImage(AssetImage('assets/emoji/${f.uri.pathSegments.last}'), context)]);
+  });
+}
 
 /// Finds a page or celebration title, with or without a highlighted word.
 Finder findHeadline(String text) => find.byElementPredicate((e) {
@@ -82,6 +94,7 @@ class AppHarness {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
+    await precacheEmoji(tester);
     return AppHarness._(tester, b, router);
   }
 

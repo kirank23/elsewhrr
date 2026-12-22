@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'app_icon.dart';
 
 /// Pop-style search input: ink outline and hard shadow. Use [readOnly] + [onTap] for a fake field that
 /// navigates to search.
@@ -42,7 +43,7 @@ class SearchField extends StatelessWidget {
         style: AppText.body,
         decoration: InputDecoration(
           hintText: hint,
-          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.ink, semanticLabel: 'Search'),
+          prefixIcon: const AppIcon(Icons.search_rounded, color: AppColors.ink, semanticLabel: 'Search'),
           suffixIcon: trailing,
           border: const OutlineInputBorder(
             borderRadius: AppRadii.pillR,

@@ -145,7 +145,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 for (final b in upcoming)
                   SettingsRow(
                     title: 'Booking ${b.code}',
-                    subtitle: 'Tap to review before deleting',
+                    subtitle: 'Tap to review before deleting.',
                     icon: Icons.luggage_outlined,
                     onTap: () => context.push(Routes.booking(b.code)),
                   ),
@@ -190,7 +190,7 @@ class _Consequence extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: AppSizes.iconMd, color: AppColors.danger),
+          AppIcon(icon, size: AppSizes.iconMd, color: AppColors.danger),
           const SizedBox(width: AppSpacing.md),
           Expanded(child: Text(text, style: AppText.body)),
         ],

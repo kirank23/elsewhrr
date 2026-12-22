@@ -128,25 +128,6 @@ enum SlotStatus {
   final String dbValue;
 }
 
-/// Postgres enum `waitlist_status`.
-enum WaitlistStatus {
-  @JsonValue('waiting')
-  waiting('waiting'),
-  @JsonValue('offered')
-  offered('offered'),
-  @JsonValue('booked')
-  booked('booked'),
-  @JsonValue('expired')
-  expired('expired'),
-  @JsonValue('left')
-  left('left');
-
-  const WaitlistStatus(this.dbValue);
-
-  /// The exact Postgres value.
-  final String dbValue;
-}
-
 /// Postgres enum `booking_status`.
 enum BookingStatus {
   @JsonValue('pending_payment')

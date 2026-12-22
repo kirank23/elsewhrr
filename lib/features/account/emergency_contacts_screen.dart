@@ -60,7 +60,7 @@ class EmergencyContactsScreen extends ConsumerWidget {
                     pop: true,
                     child: Row(
                       children: <Widget>[
-                        const Icon(Icons.sos_rounded, color: AppColors.onInk, size: AppSizes.iconXl),
+                        const AppIcon(Icons.sos_rounded, color: AppColors.onInk, size: AppSizes.iconXl),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
@@ -75,7 +75,7 @@ class EmergencyContactsScreen extends ConsumerWidget {
                   if (list.isEmpty)
                     const EmptyState(
                       compact: true,
-                      icon: Icons.health_and_safety_outlined,
+                      icon: Icons.contact_emergency_rounded,
                       title: 'No contacts yet',
                       message: 'Add someone you trust. You can add up to 3.',
                     ),

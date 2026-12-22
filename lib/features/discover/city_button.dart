@@ -38,11 +38,16 @@ class CityButton extends StatelessWidget {
                 // A long streak beside it on a small phone leaves room for the name only.
                 final pin = c.maxWidth >= _pinFrom;
                 return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: pin ? AppSpacing.sm : AppSpacing.md),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: pin ? AppSpacing.sm : AppSpacing.md,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      if (pin) ...<Widget>[HoppingPin(key: ValueKey<String>(city)), const SizedBox(width: AppSpacing.xs)],
+                      if (pin) ...<Widget>[
+                        HoppingPin(key: ValueKey<String>(city)),
+                        const SizedBox(width: AppSpacing.xs),
+                      ],
                       Flexible(
                         child: AnimatedSwitcher(
                           duration: still ? Duration.zero : AppDurations.page,
@@ -50,15 +55,28 @@ class CityButton extends StatelessWidget {
                           transitionBuilder: (child, a) => FadeTransition(
                             opacity: a,
                             child: SlideTransition(
-                              position: Tween<Offset>(begin: const Offset(0, 0.6), end: Offset.zero).animate(a),
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.6),
+                                end: Offset.zero,
+                              ).animate(a),
                               child: child,
                             ),
                           ),
-                          child: Text(city, key: ValueKey<String>(city), style: AppText.chip, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Text(
+                            city,
+                            key: ValueKey<String>(city),
+                            style: AppText.chip,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                       if (onTap != null && pin)
-                        const Icon(Icons.keyboard_arrow_down_rounded, size: AppSizes.iconMd, color: AppColors.ink)
+                        const AppIcon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: AppSizes.iconMd,
+                          color: AppColors.ink,
+                        )
                       else if (pin)
                         const SizedBox(width: AppSpacing.xxs),
                     ],
@@ -92,7 +110,8 @@ class PinView extends StatelessWidget {
   final double t;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size(20, 28), painter: _PinPainter(t));
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(20, 28), painter: _PinPainter(t));
 }
 
 class _PinPainter extends CustomPainter {
@@ -113,20 +132,30 @@ class _PinPainter extends CustomPainter {
     final foot = Offset(size.width / 2, size.height - 5);
     final lift = math.sin(_seg(0.16, 0.6) * math.pi);
     // Crouches before the hop and again as it lands.
-    final squash = 0.16 * math.sin(_seg(0, 0.18) * math.pi) + 0.2 * math.sin(_seg(0.58, 0.82) * math.pi);
+    final squash =
+        0.16 * math.sin(_seg(0, 0.18) * math.pi) +
+        0.2 * math.sin(_seg(0.58, 0.82) * math.pi);
 
     final ring = _seg(0.58, 1);
     if (ring > 0 && ring < 1) {
       canvas.drawOval(
-        Rect.fromCenter(center: foot, width: 6 + 13 * ring, height: 2.5 + 5 * ring),
+        Rect.fromCenter(
+          center: foot,
+          width: 6 + 13 * ring,
+          height: 2.5 + 5 * ring,
+        ),
         Paint()
-          ..color = AppColors.coral.withValues(alpha: 1 - ring)
+          ..color = AppColors.accentRed.withValues(alpha: 1 - ring)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6,
       );
     }
     canvas.drawOval(
-      Rect.fromCenter(center: foot, width: 8 - 4 * lift, height: 3 - 1.4 * lift),
+      Rect.fromCenter(
+        center: foot,
+        width: 8 - 4 * lift,
+        height: 3 - 1.4 * lift,
+      ),
       Paint()..color = AppColors.ink.withValues(alpha: 0.3 - 0.15 * lift),
     );
 
@@ -141,9 +170,13 @@ class _PinPainter extends CustomPainter {
       ..cubicTo(6.5, -6.5, 2, -4, 0, 0)
       ..close();
     canvas
-      ..drawPath(pin, Paint()..color = AppColors.coral)
+      ..drawPath(pin, Paint()..color = AppColors.accentRed)
       ..drawPath(pin, _ink)
-      ..drawCircle(const Offset(0, -10.5), 2.3, Paint()..color = AppColors.surface)
+      ..drawCircle(
+        const Offset(0, -10.5),
+        2.3,
+        Paint()..color = AppColors.surface,
+      )
       ..restore();
   }
 

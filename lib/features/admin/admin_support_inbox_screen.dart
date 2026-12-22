@@ -76,7 +76,7 @@ class _AdminSupportInboxScreenState extends ConsumerState<AdminSupportInboxScree
                         children: <Widget>[
                           for (final t in list)
                             AdminRow(
-                              leading: Icon(
+                              leading: AppIcon(
                                 t.ticket.priority == TicketPriority.safety ? Icons.health_and_safety_rounded : Icons.support_agent_rounded,
                                 color: t.ticket.priority == TicketPriority.safety ? AppColors.danger : AppColors.ink,
                               ),

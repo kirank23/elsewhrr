@@ -15,7 +15,7 @@ insert into messages (conversation_id, sender_type, sender_id, body) values
 insert into conversations (id, booking_id, host_id, user_id) values
  ('c0000000-0000-0000-0000-0000000000c4', 'b2000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-0000000000b2', 'b0000000-0000-0000-0000-00000000000b');
 
--- S3: a full session of E1 (for the waitlist); S4: an open session of E1 with a deal (for change date)
+-- S3: a full session of E1; S4: an open session of E1 with a deal (for change date)
 insert into slots (id, experience_id, starts_at, ends_at, capacity, seats_booked) values
  ('53000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000001', now() + interval '4 days', now() + interval '4 days 2 hours', 2, 2),
  ('54000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000001', now() + interval '5 days', now() + interval '5 days 2 hours', 10, 0);

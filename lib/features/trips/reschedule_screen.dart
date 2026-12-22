@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/iterable_x.dart';
 import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/refunds/cancellation_policy.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_widgets.dart';
@@ -28,6 +30,7 @@ class RescheduleScreen extends ConsumerStatefulWidget {
 }
 
 class _RescheduleScreenState extends ConsumerState<RescheduleScreen> {
+  /// Nothing is picked for them: the first date is often too close to cancel.
   String? _slotId;
   bool _busy = false;
 
@@ -95,8 +98,8 @@ class _RescheduleScreenState extends ConsumerState<RescheduleScreen> {
   }
 
   Widget _body(BookingDetailVm vm, List<RescheduleOption> options) {
-    final o = options.where((o) => o.slot.slot.id == _slotId).firstOrNull ?? options.first;
-    final diff = o.priceDiffPaise;
+    final o = options.where((o) => o.slot.slot.id == _slotId).firstOrNull;
+    final diff = o?.priceDiffPaise ?? 0;
     final friends = vm.guests.where((g) => !g.isOrganiser && g.userId != null && g.status == GuestStatus.booked).map((g) => g.name.firstName).toList();
     return Column(
       children: <Widget>[
@@ -136,7 +139,7 @@ class _RescheduleScreenState extends ConsumerState<RescheduleScreen> {
                       SessionOption(
                         title: x.slot.slot.startsAt.dayTime,
                         subtitle: '${x.slot.seatsLeft} seats left${x.slot.hasDeal ? ' · deal' : ''}',
-                        selected: x.slot.slot.id == o.slot.slot.id,
+                        selected: x.slot.slot.id == o?.slot.slot.id,
                         onTap: () => setState(() => _slotId = x.slot.slot.id),
                         trailing: Text(
                           x.priceDiffPaise == 0
@@ -151,15 +154,28 @@ class _RescheduleScreenState extends ConsumerState<RescheduleScreen> {
                         ),
                       ),
                     const SizedBox(height: AppSpacing.xs),
-                    AppCard(
-                      child: KeyValueRow(
-                        label: diff == 0 ? 'No extra cost' : (diff < 0 ? 'Refunded to how you paid' : 'You pay the difference'),
-                        value: diff == 0 ? Money.format(0) : (diff < 0 ? Money.format(-diff) : '+${Money.format(diff)}'),
-                        valueColor: diff < 0 ? AppColors.green : null,
-                        emphasis: true,
+                    if (o != null) ...<Widget>[
+                      AppCard(
+                        child: KeyValueRow(
+                          label: diff == 0 ? 'No extra cost' : (diff < 0 ? 'Refunded to how you paid' : 'You pay the difference'),
+                          value: diff == 0 ? Money.format(0) : (diff < 0 ? Money.format(-diff) : '+${Money.format(diff)}'),
+                          valueColor: diff < 0 ? AppColors.green : null,
+                          emphasis: true,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        CancellationPolicy.forSession(
+                          o.slot.slot.startsAt,
+                          vm.booking.cancellationHours,
+                          ref.read(clockProvider).now(),
+                          canCancel: vm.booking.allowCancellation,
+                          canMove: vm.booking.allowDateChange,
+                        ),
+                        style: AppText.body,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
                     InfoNote(
                       '${friends.isEmpty ? '' : '${joinNames(friends)} ${friends.length == 1 ? 'gets' : 'get'} a notification with the new date. '}'
                       'Your discount and tickets move with the booking. You can change the date twice.',
@@ -174,9 +190,13 @@ class _RescheduleScreenState extends ConsumerState<RescheduleScreen> {
         StickyBar(
           child: ContentWidth(
             child: AppButton(
-              label: diff > 0 ? 'Pay ${Money.format(diff)} and move' : 'Move my booking',
+              label: o == null
+                  ? 'Pick a date'
+                  : diff > 0
+                  ? 'Pay ${Money.format(diff)} and move'
+                  : 'Move my booking',
               loading: _busy,
-              onPressed: _busy ? null : () => _move(vm, o),
+              onPressed: _busy || o == null ? null : () => _move(vm, o),
             ),
           ),
         ),

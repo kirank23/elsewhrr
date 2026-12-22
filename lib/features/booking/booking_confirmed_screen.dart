@@ -14,6 +14,7 @@ import '../../data/models/models.dart';
 import '../../domain/trip_reminder.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
 import '../common/payment_flow.dart';
 import '../common/trip.dart';
@@ -91,6 +92,7 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final b = vm.booking;
     final me = ref.watch(meProvider).value;
+    final invite = ref.watch(inviteProvider).value;
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.huge),
       children: <Widget>[
@@ -167,7 +169,7 @@ class _Body extends ConsumerWidget {
                     text:
                         'I’m going to ${vm.experience.title} on ${vm.slot.startsAt.dayTime}. Join me on Elsewhrr: '
                         'https://elsewhrr.com/experience/${vm.experience.slug}'
-                        '${me == null ? '' : ' (use my code ${me.profile.referralCode} for ₹150 off your first booking)'}',
+                        '${invite == null ? '' : ' (use my code ${invite.code} for ${Money.format(invite.rewardPaise)} off your first booking)'}',
                   ),
                 ),
               ),
@@ -209,7 +211,7 @@ class _Next extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-            child: Icon(icon, size: AppSizes.iconMd, color: AppColors.ink),
+            child: AppIcon(icon, size: AppSizes.iconMd, color: AppColors.ink),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

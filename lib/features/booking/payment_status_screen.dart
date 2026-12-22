@@ -161,7 +161,7 @@ class _PaymentStatusScreenState extends ConsumerState<PaymentStatusScreen> {
                     border: Border.all(width: 3),
                     boxShadow: AppShadows.popLarge,
                   ),
-                  child: Icon(icon, size: AppSizes.iconXl, color: bad ? AppColors.danger : AppColors.ink),
+                  child: AppIcon(icon, size: AppSizes.iconXl, color: bad ? AppColors.danger : AppColors.ink),
                 ),
               ),
               Semantics(liveRegion: true, child: HighlightText(title, highlight: title.endsWith('UPI app') ? 'UPI app' : null)),
@@ -175,7 +175,7 @@ class _PaymentStatusScreenState extends ConsumerState<PaymentStatusScreen> {
                     color: AppColors.ink,
                     child: Row(
                       children: <Widget>[
-                        const Icon(Icons.schedule_rounded, color: AppColors.sun, size: 28),
+                        const AppIcon(Icons.schedule_rounded, color: AppColors.sun, size: 28),
                         const SizedBox(width: AppSpacing.lg),
                         Expanded(
                           child: Column(

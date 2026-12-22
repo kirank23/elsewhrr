@@ -246,7 +246,7 @@ class _AdminWeekendDropScreenState extends ConsumerState<AdminWeekendDropScreen>
                   height: 40,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(color: AppColors.sun, borderRadius: AppRadii.smR),
-                  child: const Icon(Icons.explore_rounded, color: AppColors.ink),
+                  child: const AppIcon(Icons.explore_rounded, color: AppColors.ink),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -271,7 +271,7 @@ class _AdminWeekendDropScreenState extends ConsumerState<AdminWeekendDropScreen>
 
     return AdminPage(
       title: 'Weekend drop',
-      subtitle: 'Send the Friday deals to people who asked for them',
+      subtitle: 'Send the Friday deals to people who asked for them.',
       body: AdminBody(
         children: <Widget>[
           LayoutBuilder(

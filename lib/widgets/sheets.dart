@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/theme.dart';
 import 'app_button.dart';
 import 'toast_space.dart';
+import 'app_icon.dart';
 
 /// Rounded (28) bottom sheet with a drag handle.
 abstract final class BottomSheetX {
@@ -55,7 +56,12 @@ abstract final class BottomSheetX {
             ],
           ),
         );
-        return fullHeight ? FractionallySizedBox(heightFactor: 0.94, child: content) : content;
+        if (fullHeight) return FractionallySizedBox(heightFactor: 0.94, child: content);
+        // As tall as the content, never past where a full sheet would stop.
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.94),
+          child: content,
+        );
       },
     );
   }
@@ -149,7 +155,7 @@ abstract final class Toast {
             liveRegion: true,
             child: Row(
               children: <Widget>[
-                Icon(icon, color: iconColor, size: AppSizes.iconMd),
+                AppIcon(icon, color: iconColor, size: AppSizes.iconMd),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(message, style: AppText.small.copyWith(color: AppColors.onInk)),

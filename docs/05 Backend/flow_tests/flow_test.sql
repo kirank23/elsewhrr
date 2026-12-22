@@ -1,5 +1,5 @@
 -- =====================================================================
--- flow_test.sql  Tests for 0007_flow_fixes.sql (sign-up, blocking, group chats, change date, SOS, waitlist, host and admin flows)
+-- flow_test.sql  Tests for 0007_flow_fixes.sql (sign-up, blocking, group chats, change date, SOS, host and admin flows)
 -- Run after: migrations 0001 to 0007, rls_test_data.sql and flow_test_data.sql.
 -- Each check logs PASS or FAIL into t.log; the last query prints the summary.
 -- On Supabase use `supabase test db` or run it in the SQL editor of a throwaway project.
@@ -219,23 +219,6 @@ do $$ declare n int; begin
   perform t.ok('sos: support sees every alert', n = 3, n::text);
 end $$;
 
--- ---------------------------------------------------------------- waitlist
-do $$ declare n int; begin
-  perform t.as_user('b0000000-0000-0000-0000-00000000000b');
-  perform t.allowed('waitlist: a guest can join the waitlist of a full session', $q$insert into waitlist(slot_id, user_id, seats) values ('53000000-0000-0000-0000-000000000003','b0000000-0000-0000-0000-00000000000b',1)$q$);
-  perform t.denied('waitlist: a guest cannot give themselves an offer', $q$insert into waitlist(slot_id, user_id, seats, status) values ('54000000-0000-0000-0000-000000000004','b0000000-0000-0000-0000-00000000000b',1,'offered')$q$);
-  perform t.denied('waitlist: nobody can add someone else', $q$insert into waitlist(slot_id, user_id, seats) values ('53000000-0000-0000-0000-000000000003','a0000000-0000-0000-0000-00000000000a',1)$q$);
-  perform t.err('waitlist: one entry per session', $q$insert into waitlist(slot_id, user_id, seats) values ('53000000-0000-0000-0000-000000000003','b0000000-0000-0000-0000-00000000000b',1)$q$, '23505');
-end $$;
-update slots set seats_booked = 1 where id = '53000000-0000-0000-0000-000000000003';   -- someone cancelled
-do $$ begin perform t.ok('waitlist: a freed seat is offered to the first person waiting', private.offer_waitlist_seats('53000000-0000-0000-0000-000000000003') = 1); end $$;
-insert into t.log select 'waitlist: the offered seat is held for 30 minutes', w.status = 'offered' and s.seats_held = 1 and w.offer_expires_at > now() + interval '29 minutes', w.status || ' held ' || s.seats_held
- from waitlist w join slots s on s.id = w.slot_id where w.slot_id = '53000000-0000-0000-0000-000000000003';
-update waitlist set offer_expires_at = now() - interval '1 minute' where slot_id = '53000000-0000-0000-0000-000000000003';
-do $$ begin perform private.offer_waitlist_seats('53000000-0000-0000-0000-000000000003'); end $$;
-insert into t.log select 'waitlist: an unanswered offer expires and the seat is released', w.status = 'expired' and s.seats_held = 0, w.status || ' held ' || s.seats_held
- from waitlist w join slots s on s.id = w.slot_id where w.slot_id = '53000000-0000-0000-0000-000000000003';
-
 -- ---------------------------------------------------------------- host side
 do $$ begin
   perform t.as_user('d0000000-0000-0000-0000-0000000000a1');
@@ -295,7 +278,6 @@ insert into t.log select 'structure: every public table has RLS on', count(*) = 
  from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
 insert into t.log select 'structure: server-only functions are not callable from the app',
   not (has_function_privilege('authenticated', 'private.apply_reschedule(uuid, uuid, uuid)', 'execute')
-    or has_function_privilege('authenticated', 'private.offer_waitlist_seats(uuid)', 'execute')
     or has_function_privilege('authenticated', 'private.ensure_trip_group(uuid)', 'execute')
     or has_function_privilege('authenticated', 'private.broadcast_audience(uuid)', 'execute')
     or has_function_privilege('anon', 'public.raise_sos(uuid, numeric, numeric, integer, boolean, boolean)', 'execute')), '';

@@ -274,18 +274,10 @@ class PayoutBatchVm {
 
 // ---------------------------------------------------------------- home and ranking
 
-class SponsoredVm {
-  const SponsoredVm({required this.placement, required this.title, required this.hostName});
-  final SponsoredPlacement placement;
-  final String title;
-  final String hostName;
-}
-
 class HomeRankingVm {
-  const HomeRankingVm({required this.weights, this.savedAt, required this.sponsored});
+  const HomeRankingVm({required this.weights, this.savedAt});
   final RankingWeights weights;
   final DateTime? savedAt;
-  final List<SponsoredVm> sponsored;
 }
 
 // ---------------------------------------------------------------- weekend drop
@@ -410,7 +402,6 @@ abstract interface class AdminRepository {
 
   Stream<HomeRankingVm> watchHomeRanking();
   Future<AppResult<void>> saveRankingWeights(RankingWeights weights);
-  Future<AppResult<void>> setSponsoredActive(String placementId, bool active);
 
   /// Feature flags (the games held back at launch).
   Future<AppResult<void>> setFeatureFlag(String key, bool enabled);

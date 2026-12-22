@@ -37,7 +37,7 @@ class OffersStrip extends ConsumerWidget {
           icon: Icons.bolt_rounded,
           overline: 'LAST MINUTE',
           title: 'Up to $p% off',
-          line: 'Tonight and this weekend',
+          line: 'In the next 3 days',
           onTap: () => context.push(Routes.deals),
         ),
       for (final (i, c) in codes.indexed)
@@ -98,7 +98,7 @@ class _OfferCard extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Icon(icon, size: AppSizes.iconSm, color: AppColors.ink),
+            AppIcon(icon, size: AppSizes.iconSm, color: AppColors.ink),
             const SizedBox(width: AppSpacing.xs),
             Expanded(
               child: Text(

@@ -83,7 +83,7 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
           if (p != null && p.state != FriendState.me)
             PopupMenuButton<_Menu>(
               tooltip: 'More options',
-              icon: const Icon(Icons.more_vert_rounded, color: AppColors.ink),
+              icon: const AppIcon(Icons.more_vert_rounded, color: AppColors.ink),
               onSelected: (m) => _menu(m, p),
               itemBuilder: (_) => <PopupMenuEntry<_Menu>>[
                 if (p.state == FriendState.friends) const PopupMenuItem<_Menu>(value: _Menu.unfriend, child: Text('Remove friend')),

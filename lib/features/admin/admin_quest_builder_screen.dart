@@ -203,7 +203,7 @@ class _AreaCard extends ConsumerWidget {
             pills: <Widget>[
               StatusPill(label: vm.isOpen ? 'Open' : 'Coming soon', color: vm.isOpen ? AppColors.greenLight : AppColors.mapSoon, textColor: AppColors.ink),
             ],
-            trailing: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            trailing: AppIcon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
             onTap: onToggle,
           ),
           if (open) ...<Widget>[
@@ -221,14 +221,14 @@ class _AreaCard extends ConsumerWidget {
               AdminRow(
                 title: '${q.sortOrder}. ${q.title}',
                 subtitle: <String>[_kindNames[q.kind]!, if (q.experienceId != null) vm.listings[q.experienceId] ?? '', if (!q.isLive) 'Retired'].join(' · '),
-                trailing: const Icon(Icons.edit_outlined, size: AppSizes.iconMd),
+                trailing: const AppIcon(Icons.edit_outlined, size: AppSizes.iconMd),
                 onTap: () => onEdit(quest: q),
               ),
             for (final e in vm.offMap)
               AdminRow(
                 title: e.title,
                 subtitle: 'Live listing here, not on the map yet',
-                trailing: const Icon(Icons.add_location_alt_outlined, size: AppSizes.iconMd),
+                trailing: const AppIcon(Icons.add_location_alt_outlined, size: AppSizes.iconMd),
                 onTap: () => onEdit(from: e),
               ),
             Padding(

@@ -12,7 +12,6 @@ import '../mock_database.dart';
 import 'booking_functions.dart';
 import 'function_base.dart';
 import 'refund_writer.dart';
-import 'waitlist_functions.dart';
 
 /// `change-date`, with `reschedule_options()` and `apply_reschedule()`.
 /// A dearer session holds its seats until the difference is paid; the
@@ -86,7 +85,6 @@ class DateChangeFn extends MockFunction {
     _unhold(c);
     db.bookingChanges.put(c.copyWith(holdExpiresAt: null));
     HostCancelSessionFn(backend, webhook).refund(db.bookings.require(bookingId), db.slots.require(c.fromSlotId).cancelReason ?? 'Session cancelled');
-    WaitlistFn(backend).offer(c.toSlotId);
   }
 
   BookingChange? waitingFor(String bookingId) => db.bookingChanges.firstWhere((c) => c.bookingId == bookingId && _waiting(c));
@@ -190,7 +188,6 @@ class DateChangeFn extends MockFunction {
     if (c == null) return;
     _unhold(c);
     db.bookingChanges.put(c.copyWith(holdExpiresAt: null));
-    WaitlistFn(backend).offer(c.toSlotId);
   }
 
   bool _over(BookingChange c) => _waiting(c) && !c.holdExpiresAt!.isAfter(now);
@@ -266,6 +263,5 @@ class DateChangeFn extends MockFunction {
       '${backend.displayName(b.userId)} moved ${b.guests} seat${b.guests == 1 ? '' : 's'} on ${e.title} to ${to.startsAt.dayTime}.',
       '/host',
     );
-    WaitlistFn(backend).offer(from.id);
   }
 }

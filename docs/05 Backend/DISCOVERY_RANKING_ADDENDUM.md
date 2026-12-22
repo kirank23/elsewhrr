@@ -14,7 +14,6 @@ The home page is a set of rows, each ranked for the person looking at it. Every 
 | Listing scores | `experience_scores`, `refresh_experience_scores()` | One score per live listing, refreshed hourly |
 | Behaviour | `user_events`, `user_category_affinity`, `refresh_user_affinity()` | What people view and click, turned into an interest score per category, refreshed nightly |
 | Curated rows | `collections`, `collection_items` | Admin-made rows such as "Monsoon treks" |
-| Ads | `sponsored_placements` | Paid placement, always labelled, never mixed into normal ranking |
 | Quests at scale | new columns on `quests`, `private.quest_matches()`, `quests_for_experience()`, `draft_auto_quests()` | Rule-based quests and auto-drafted quests |
 | Rewards | `reward_rules`, `reward_grants`, `private.reward_allowed()` | Limits and budgets for credits, XP, badges and promos |
 | Lists | `discover()`, `home_feed()` | Ranked, personalised, paginated lists for the app |
@@ -24,17 +23,17 @@ The home page is a set of rows, each ranked for the person looking at it. Every 
 
 `home_feed(city, lat, lng, per_row)` returns the first page of every row, in this order, and drops empty rows.
 
-| Order | Row key | Title in app | What it shows | Personalised | Sponsored card |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `collection` (pinned) | Admin's title | Pinned curated collections | No | No |
-| 2 | `near_weekend` | Near you this weekend | Open seats Fri 6 pm to Sun midnight, within 15 km | Yes | No |
-| 3 | `for_you` | Picked for you | Everything, ranked for this person | Yes | Yes |
-| 4 | `quest` | Continue your quest | Listings that count toward active quests, minus ones already done | Yes | No |
-| 5 | `deals` | Deals ending soon | Listings with a live deal | Yes | No |
-| 6 | `friends` | Your friends went | What friends booked in the last 90 days (only friends who allow it) | Yes | No |
-| 7 | `trending` | Trending in the city | Most booked and viewed, same for everyone | No | No |
-| 8 | `new` | New and rising | Listings from the last 30 days | No | No |
-| 9 | `collection` | Admin's title | Other active collections | No | No |
+| Order | Row key | Title in app | What it shows | Personalised |
+| --- | --- | --- | --- | --- |
+| 1 | `collection` (pinned) | Admin's title | Pinned curated collections | No |
+| 2 | `near_weekend` | Near you this weekend | Open seats Fri 6 pm to Sun midnight, within 15 km | Yes |
+| 3 | `for_you` | Picked for you | Everything, ranked for this person | Yes |
+| 4 | `quest` | Continue your quest | Listings that count toward active quests, minus ones already done | Yes |
+| 5 | `deals` | Deals ending soon | Listings with a live deal | Yes |
+| 6 | `friends` | Your friends went | What friends booked in the last 90 days (only friends who allow it) | Yes |
+| 7 | `trending` | Trending in the city | Most booked and viewed, same for everyone | No |
+| 8 | `new` | New and rising | Listings from the last 30 days | No |
+| 9 | `collection` | Admin's title | Other active collections | No |
 
 New and signed-out users (no interests, no history) see "Popular in the city" in place of "Picked for you", and no friends row. `search` and `category` are also row keys, used by the search and category screens.
 
@@ -109,11 +108,8 @@ Call from Flutter with `supabase.rpc('discover', params: {...})` or `rpc('home_f
                "host_name": "…", "is_star_host": true, "cover_url": "…",
                "quest": { "id": "…", "name": "Worli food trail", "done": 1, "required": 3 },
                "reason": "Matches your interests" } ],
-  "next_cursor": "0.734512|5f…",
-  "sponsored": { "id": "…", "title": "…", "label": "Sponsored", "placement_id": "…", "cover_url": "…" } }
+  "next_cursor": "0.734512|5f…" }
 ```
-
-The app shows the `sponsored` card at position 3 of the page, with its label. It is never one of the normal cards.
 
 **Search**: full-text over title, tags, summary, meeting point and description, plus typo-tolerant title matching ("kalavntin" finds "Kalavantin night trek"). Uses the `simple` dictionary so Hindi, Marathi and place names match as typed.
 
@@ -188,13 +184,12 @@ Deny by default, as in `0004_rls.sql`:
 - `user_events`: insert own only, read by staff only, never edited.
 - `user_category_affinity`: own rows and staff.
 - `collections`: everyone reads active ones; admin writes.
-- `sponsored_placements`: admin writes; finance and the listing's host read.
 - `reward_rules`: admin writes; staff read. `reward_grants`: own read; server writes.
 - Score and interest refresh functions cannot be called from the app. `draft_auto_quests` checks for admin.
 
 ## 10. Decisions to confirm
 
-1. **Sponsored listings**: they must be clearly labelled under consumer-protection rules on advertising and dark patterns; confirm wording with counsel. Price and daily caps live on `sponsored_placements`; billing is not built.
+1. **Sponsored listings**: removed in `0015_remove_sponsored.sql`; nothing on Elsewhrr is paid placement.
 2. **Weights**: the defaults are a sensible start, not tuned. Review after the first month of real data.
 3. **A/B testing**: not built. When needed, add a `ranking_variant` to `app_config` and log it with events.
 4. **Migration numbering**: the sign-up trigger planned earlier moves to `0007`.

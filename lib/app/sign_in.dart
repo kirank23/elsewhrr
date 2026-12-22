@@ -20,15 +20,15 @@ Future<bool> requireSignIn(BuildContext context, WidgetRef ref, SignInReason rea
   return after != null && !after.needsProfileSetup;
 }
 
-/// Opens Checkout. A visitor signs in first and lands back on the page they
-/// were on, with their date still picked.
+/// Opens Checkout. A visitor signs in first and carries straight on to it, with
+/// the page they were on underneath. Backing out of sign-in leaves them there.
 Future<void> openCheckout(BuildContext context, WidgetRef ref, String slotId, {int? guests}) async {
   final s = ref.read(authRepositoryProvider).currentSession;
   if (s == null || s.needsProfileSetup) {
-    await requireSignIn(context, ref, SignInReason.book);
-  } else {
-    await context.push(Routes.checkout(slotId, guests: guests));
+    final ready = await requireSignIn(context, ref, SignInReason.book);
+    if (!ready || !context.mounted) return;
   }
+  await context.push(Routes.checkout(slotId, guests: guests));
 }
 
 /// Leaves a sign-in screen (Login or Profile setup) once its job is done.

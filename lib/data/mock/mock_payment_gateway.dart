@@ -244,7 +244,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
         const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(Icons.lock_outline, size: AppSizes.iconSm, color: AppColors.muted),
+            AppIcon(Icons.lock_outline, size: AppSizes.iconSm, color: AppColors.muted),
             SizedBox(width: AppSpacing.xs),
             Flexible(
               child: Text('Test mode · no real money moves', style: AppText.smallMuted, textAlign: TextAlign.center),
@@ -265,7 +265,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           decoration: const BoxDecoration(color: AppColors.sunLight, borderRadius: AppRadii.mdR),
           child: Row(
             children: <Widget>[
-              const Icon(Icons.science_outlined, color: AppColors.ink),
+              const AppIcon(Icons.science_outlined, color: AppColors.ink),
               const SizedBox(width: AppSpacing.md),
               Expanded(child: Text('Demo mode: choose how this payment ends. Success in $_countdown s.', style: AppText.body)),
             ],
@@ -308,7 +308,7 @@ class _Header extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: const BoxDecoration(color: AppColors.skyLight, borderRadius: AppRadii.smR),
-            child: const Icon(Icons.lock_outline, color: AppColors.ink),
+            child: const AppIcon(Icons.lock_outline, color: AppColors.ink),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -382,7 +382,7 @@ class _Tile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg, horizontal: AppSpacing.xs),
             child: Column(
               children: <Widget>[
-                Icon(icon, color: AppColors.ink),
+                AppIcon(icon, color: AppColors.ink),
                 const SizedBox(height: AppSpacing.xs),
                 Text(label, style: AppText.small, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
@@ -414,13 +414,13 @@ class _Section extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: AppSizes.tapTarget + 8),
             child: Row(
               children: <Widget>[
-                Icon(icon, color: AppColors.ink),
+                AppIcon(icon, color: AppColors.ink),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(child: Text(title, style: AppText.bodyStrong)),
                 AnimatedRotation(
                   turns: expanded ? 0.5 : 0,
                   duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state,
-                  child: const Icon(Icons.expand_more, color: AppColors.muted),
+                  child: const AppIcon(Icons.expand_more, color: AppColors.muted),
                 ),
               ],
             ),
@@ -455,10 +455,10 @@ class _Row extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       minTileHeight: AppSizes.tapTarget,
-      leading: Icon(icon, color: AppColors.muted),
+      leading: AppIcon(icon, color: AppColors.muted),
       title: Text(label, style: AppText.body),
       subtitle: detail == null ? null : Text(detail!, style: AppText.smallMuted),
-      trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+      trailing: const AppIcon(Icons.chevron_right, color: AppColors.muted),
       onTap: onTap,
     );
   }

@@ -9,7 +9,6 @@ create type review_level         as enum ('full','quick','auto','spot_check');
 create type listing_review_status as enum ('pending','approved','changes_requested','rejected');
 create type host_application_status as enum ('submitted','trial_scheduled','approved','rejected');
 create type slot_status          as enum ('open','full','cancelled','completed');
-create type waitlist_status      as enum ('waiting','offered','booked','expired','left');
 create type booking_status       as enum ('pending_payment','awaiting_friends','confirmed','completed','cancelled_by_user','cancelled_by_host','expired');
 create type guest_status         as enum ('booked','checked_in','no_show','cancelled');
 create type share_status         as enum ('pending','paid','expired','refunded');
@@ -158,7 +157,6 @@ create table slots (
 create table slot_discounts (id uuid primary key default gen_random_uuid(), slot_id uuid not null references slots(id) on delete cascade, percent_off integer not null check (percent_off between 5 and 40), reference_price_paise integer not null, deal_price_paise integer not null, starts_at timestamptz not null default now(), ends_at timestamptz not null, created_by uuid not null references profiles(id), is_active boolean not null default true);
 create table price_history (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, price_paise integer not null, effective_from timestamptz not null);
 create table wishlists (user_id uuid references profiles(id) on delete cascade, experience_id uuid references experiences(id) on delete cascade, created_at timestamptz not null default now(), primary key (user_id, experience_id));
-create table waitlist (id uuid primary key default gen_random_uuid(), slot_id uuid not null references slots(id), user_id uuid not null references profiles(id), seats integer not null default 1 check (seats between 1 and 12), status waitlist_status not null default 'waiting', notified_at timestamptz, offer_expires_at timestamptz, created_at timestamptz not null default now(), unique (slot_id, user_id));
 
 -- ===== Money =====
 create table commission_rules (
@@ -253,21 +251,6 @@ create table trivia_attempts (id uuid primary key default gen_random_uuid(), que
 create table great_guest_awards (id uuid primary key default gen_random_uuid(), booking_guest_id uuid unique not null references booking_guests(id), host_id uuid not null references hosts(id), created_at timestamptz not null default now());
 create table star_host_progress (host_id uuid primary key references hosts(id), rating_avg numeric not null, cancellation_rate_bps integer not null, reply_minutes_avg integer not null, guests_hosted integer not null, updated_at timestamptz not null default now());
 create table referrals (id uuid primary key default gen_random_uuid(), referrer_id uuid not null references profiles(id), invitee_phone_hash text, invitee_id uuid references profiles(id), status text not null default 'invited', reward_paise integer not null default 20000, reminded_at timestamptz, created_at timestamptz not null default now()); -- status: invited | joined | completed_first_trip | rewarded
-
--- ===== Discovery =====
--- Paid promotion. Always labelled in the app; never mixed into normal ranking.
-create table sponsored_placements (
-  id uuid primary key default gen_random_uuid(),
-  experience_id uuid not null references experiences(id) on delete cascade,
-  city_id uuid not null references cities(id),
-  rails text[] not null default '{}',           -- for_you, search
-  label text not null default 'Sponsored',
-  starts_at timestamptz not null, ends_at timestamptz not null,
-  daily_cap integer, price_paise integer,
-  is_active boolean not null default true,
-  created_by uuid references profiles(id),
-  created_at timestamptz not null default now()
-);
 
 -- ===== Social =====
 create table friend_requests (id uuid primary key default gen_random_uuid(), from_user_id uuid not null references profiles(id), to_user_id uuid not null references profiles(id), status friend_request_status not null default 'pending', created_at timestamptz not null default now(), unique (from_user_id, to_user_id));

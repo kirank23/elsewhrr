@@ -142,7 +142,7 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 
 | Widget | Spec |
 |--------|------|
-| `PhotoTag(text)` | Any label on a photo except an offer: 70% white pill, ink caption. `outlined` for Sponsored. |
+| `PhotoTag(text)` | Any label on a photo except an offer: 70% white pill, ink caption. |
 | `OfferTag(percentOff)` | A discount: coral price tag with a hole, string, ink outline and hard shadow. |
 | `Sticker(text, bg, fg, angle)` | Uppercase 10px DM Sans 800, padding 5×10, radius 10, hard 2px ink shadow, rotated by `angle`. Default bg `sun`, fg `ink`. |
 | `Highlight(word)` | Inline marigold block behind one word of a headline: padding 0×8, radius 12, rotate −2°, hard 3px shadow. Build with `Text.rich` + `WidgetSpan`. |

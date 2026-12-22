@@ -2,11 +2,12 @@ import '../data/enums/enums.dart';
 
 /// Why we are asking someone to sign in (shown on the Login screen).
 enum SignInReason {
-  book('Sign in to book. We’ll bring you straight back.'),
+  book('Sign in to book. Checkout is next.'),
   save('Sign in to save this. We’ll bring you straight back.'),
   message('Sign in to send a message. We’ll bring you straight back.'),
   squad('Sign in to join a squad. We’ll bring you straight back.'),
   host('Sign in to become a host. Your application is next.'),
+  invite('Sign in to use your friend’s code.'),
   account('Sign in to carry on. We’ll bring you straight back.');
 
   const SignInReason(this.prompt);
@@ -41,10 +42,18 @@ abstract final class Routes {
   static const String trips = '/trips';
 
   // Discover and book
-  static String search([String query = '', String? category]) {
-    final params = <String, String>{if (query.isNotEmpty) 'q': query, 'cat': ?category};
-    return params.isEmpty ? '/search' : Uri(path: '/search', queryParameters: params).toString();
-  }
+
+  /// Where, when and who. [query] starts the "Where?" box typed in.
+  static String search({String query = ''}) =>
+      query.isEmpty ? searchPath : Uri(path: searchPath, queryParameters: <String, String>{'q': query}).toString();
+
+  /// Listings for a search. [params] come from `ExploreSearch.toParams`.
+  static String searchResults(Map<String, String> params) =>
+      Uri(path: searchResultsPath, queryParameters: params.isEmpty ? null : params).toString();
+  static const String searchResultsPath = '/search/results';
+
+  /// A wishlist: "recent", a city id or a category id.
+  static String wishlistGroup(String key) => '/wishlist/$key';
 
   static const String searchPath = '/search';
 
@@ -111,6 +120,18 @@ abstract final class Routes {
   static const String friendsPath = '/social/friends';
   static const String addFriends = '/social/add';
   static const String invite = '/social/invite';
+
+  /// The shared link, `https://elsewhrr.com/invite/CODE`.
+  static const String inviteLink = '/invite/:code';
+
+  /// The Invite page with a friend's code filled in.
+  static String inviteWith(String code) => Uri(path: invite, queryParameters: <String, String>{'code': code}).toString();
+
+  /// The friend's code in an invite link, if [link] is one.
+  static String? inviteCodeIn(String? link) {
+    final parts = Uri.tryParse(link ?? '')?.pathSegments ?? const <String>[];
+    return parts.length == 2 && parts.first == 'invite' && parts.last.isNotEmpty ? parts.last.toUpperCase() : null;
+  }
   static const String squad = '/social/squad';
   static String friend(String username) => '/friend/$username';
   static const String messages = '/messages';
@@ -174,6 +195,7 @@ abstract final class Routes {
       path == passport ||
       path == trips ||
       path == searchPath ||
+      path == searchResultsPath ||
       path == deals ||
       path == mystery ||
       path == help ||

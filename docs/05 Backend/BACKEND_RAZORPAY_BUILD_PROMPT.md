@@ -60,9 +60,12 @@ Finish each phase, with its acceptance checks, before starting the next.
 ### Phase 1: schema, security and seed
 - Apply the migrations in order, exactly as supplied in `Elsewhrr_schema.sql` / the `migrations` files: `0001_init`, `0002_payments_commission`, `0003_financials_drop_payouts`, `0004_rls`, `0005_storage`, `0006_discovery`, `0007_flow_fixes`. Fix only real errors, and record any change in `DECISIONS.md`.
   - `0003` moves the commission and gateway-fee snapshot out of `bookings` into `booking_financials` (guests must never see commission) and drops the old `payouts` table. Edge Functions write one `booking_financials` row in the same transaction as each booking.
-  - `0004_rls` and `0005_storage` are already written and tested. Do not rewrite them. Copy `rls_tests/` into `supabase/tests/`, run it in CI, and keep it green. It must pass 226 of 226 checks (plus 90 discovery and 88 flow checks). Extend it whenever a table, column grant or bucket is added.
+  - `0004_rls` and `0005_storage` are already written and tested. Do not rewrite them. Copy `rls_tests/` into `supabase/tests/`, run it in CI, and keep it green. It must pass 226 of 226 checks (plus 90 discovery and 81 flow checks). Extend it whenever a table, column grant or bucket is added.
   - `0006_discovery` adds search, listing scores, home-page rows, personalisation, cursor pagination, rule-based quests and reward limits. Read `DISCOVERY_RANKING_ADDENDUM.md` first. Its tests (`disc_tests/`) must pass 90 of 90 checks. The app gets every list from `home_feed()` and `discover()`; never build lists with direct table queries or OFFSET pagination.
-  - `0007_flow_fixes` adds sign-up, blocking, trip group chats, change date, SOS, waitlist offers, host review replies, payout batches with two approvals and broadcasts. Read `APP_FLOW_AUDIT.md`. Its tests (`flow_tests/`) must pass 88 of 88 checks.
+  - `0007_flow_fixes` adds sign-up, blocking, trip group chats, change date, SOS, host review replies, payout batches with two approvals and broadcasts. Read `APP_FLOW_AUDIT.md`. Its tests (`flow_tests/`) must pass 81 of 81 checks.
+  - `0013_remove_waitlist` removes the waitlist that earlier migrations create.
+  - `0014_referral_codes` lets a new guest use a friend's code. Its tests (`referral_tests/`) must pass 20 of 20 checks. Award the friend's 100 XP where the other XP is awarded.
+  - `0015_remove_sponsored` removes the paid placements that `0006` creates. The sponsored checks in `disc_tests/` cover `0006` on its own.
   - Enable `pg_cron` before applying `0006` so the hourly score refresh and nightly interest refresh are scheduled.
   - The migrations assume Supabase's built-in `auth` and `storage` schemas.
 - Indexes on all foreign keys and on common filters (listing city and date, booking status, slot start).
@@ -155,14 +158,14 @@ Acceptance (all in test mode): successful payment, failed payment, user closes t
 - Marketing messages only to people who opted in (TRAI and DPDP rules).
 
 ### Phase 6b: discovery, quests and rewards (from DISCOVERY_RANKING_ADDENDUM.md)
-- Wire the Home, Search, Filters, category and "See all" screens to `home_feed()` and `discover()` with infinite scroll on `next_cursor`. Show the card `reason` line and the labelled sponsored card at position 3.
+- Wire the Home, Search, Filters, category and "See all" screens to `home_feed()` and `discover()` with infinite scroll on `next_cursor`. Show the card `reason` line.
 - Build the `log-events` Edge Function (batched impressions, about 500 events per user per hour cap) and log views, clicks, search clicks, shares and skips from the app.
 - On booking completion, update quest progress with `private.quest_matches()` and pay rewards only after `private.reward_allowed()` returns true, in one transaction.
 - Run `refresh_experience_scores()` immediately when a listing goes live.
 - Acceptance: `disc_test.sql` passes; the home page loads in under 1 second on the production database with seed data of 10,000 listings.
 
 ### Phase 6c: flow fixes (from APP_FLOW_AUDIT.md and 0007)
-- Edge Functions: `change-date` (calls `private.apply_reschedule`, then charges or refunds the difference through Razorpay and posts ledger lines), `sos-alert` (sends the SMS with a live-location link to the chosen emergency contacts and pages the safety team; never stores contacts' replies), `waitlist-offers` (runs `private.offer_waitlist_seats` when seats free up and notifies), `trip-groups` (runs `private.ensure_trip_group` for sessions starting tomorrow), `send-payouts` (only for an approved `payout_batches` row), `send-broadcast` (uses `private.broadcast_audience`, one deal alert a day per person, registered templates for WhatsApp).
+- Edge Functions: `change-date` (calls `private.apply_reschedule`, then charges or refunds the difference through Razorpay and posts ledger lines), `sos-alert` (sends the SMS with a live-location link to the chosen emergency contacts and pages the safety team; never stores contacts' replies), `trip-groups` (runs `private.ensure_trip_group` for sessions starting tomorrow), `send-payouts` (only for an approved `payout_batches` row), `send-broadcast` (uses `private.broadcast_audience`, one deal alert a day per person, registered templates for WhatsApp).
 - Friend requests and squad invites must check `private.is_blocked_between` first.
 - Acceptance: `flow_test.sql` passes; changing a date with two people racing for the last seats leaves no session over capacity.
 

@@ -30,8 +30,8 @@ List<String> customerLocations(MockBackend b) {
     Routes.plan,
     Routes.trips,
     Routes.search(),
-    Routes.search('walk'),
-    Routes.search('', 'treks'),
+    Routes.search(query: 'walk'),
+    Routes.searchResults(<String, String>{'city': SeedIds.mumbai, 'cityName': 'Mumbai'}),
     Routes.experience('koli-village-sunrise-walk'),
     Routes.experience('mystery-saturday-south-bombay'),
     Routes.experienceReviews('koli-village-sunrise-walk'),
@@ -75,7 +75,7 @@ void main() {
   testWidgets('Kabir (new user): empty states instead of errors', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.kabir, size: phone, textScale: 1.3);
     await h.visit(Routes.trips);
-    expect(findHeadline('No trips planned yet'), findsOneWidget);
+    expect(findHeadline('No upcoming bookings'), findsOneWidget);
     await h.visit(Routes.wishlist);
     expect(findHeadline('Nothing saved yet'), findsOneWidget);
     await h.visit(Routes.payments);

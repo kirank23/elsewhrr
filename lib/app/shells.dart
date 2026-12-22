@@ -11,7 +11,7 @@ const List<PillNavItem> _customerTabs = <PillNavItem>[
   PillNavItem(label: 'Explore', icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded, motion: TabMotion.spin),
   PillNavItem(label: 'Plan', icon: Icons.auto_awesome_outlined, activeIcon: Icons.auto_awesome, motion: TabMotion.twinkle),
   PillNavItem(label: 'Passport', icon: Icons.workspace_premium_outlined, activeIcon: Icons.workspace_premium, motion: TabMotion.turn),
-  PillNavItem(label: 'Trips', icon: Icons.confirmation_number_outlined, activeIcon: Icons.confirmation_number, motion: TabMotion.wave),
+  PillNavItem(label: 'Bookings', icon: Icons.confirmation_number_outlined, activeIcon: Icons.confirmation_number, motion: TabMotion.wave),
 ];
 
 const List<PillNavItem> _hostTabs = <PillNavItem>[
@@ -21,14 +21,14 @@ const List<PillNavItem> _hostTabs = <PillNavItem>[
   PillNavItem(label: 'Earnings', icon: Icons.account_balance_wallet_outlined, activeIcon: Icons.account_balance_wallet),
 ];
 
-/// Customer tabs: Explore, Plan, Passport, Trips.
+/// Customer tabs: Explore, Plan, Passport, Bookings.
 class CustomerShell extends StatelessWidget {
   const CustomerShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => _PillShell(shell: shell, items: _customerTabs, mode: NavMode.customer);
+  Widget build(BuildContext context) => _PillShell(shell: shell, items: _customerTabs);
 }
 
 /// Host tabs: Today, Calendar, Inbox, Earnings.
@@ -38,7 +38,7 @@ class HostShell extends StatelessWidget {
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => _PillShell(shell: shell, items: _hostTabs, mode: NavMode.host);
+  Widget build(BuildContext context) => _PillShell(shell: shell, items: _hostTabs);
 }
 
 /// Which customer tab a pushed page belongs to; [none] highlights nothing.
@@ -66,17 +66,15 @@ class HostNav extends StatelessWidget {
   Widget build(BuildContext context) => FloatingPillNav(
     items: _hostTabs,
     index: -1,
-    mode: NavMode.host,
     onTap: (i) => context.go(const <String>[Routes.host, Routes.hostCalendar, Routes.hostMessages, Routes.hostEarnings][i]),
   );
 }
 
 class _PillShell extends StatelessWidget {
-  const _PillShell({required this.shell, required this.items, required this.mode});
+  const _PillShell({required this.shell, required this.items});
 
   final StatefulNavigationShell shell;
   final List<PillNavItem> items;
-  final NavMode mode;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +84,6 @@ class _PillShell extends StatelessWidget {
       body: shell,
       bottomNavigationBar: FloatingPillNav(
         items: items,
-        mode: mode,
         index: shell.currentIndex,
         onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
       ),
@@ -175,7 +172,7 @@ class AdminShell extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   child: Row(
                     children: <Widget>[
-                      Icon(d.icon, size: AppSizes.iconMd, color: on ? AppColors.ink : AppColors.mutedOnInk),
+                      AppIcon(d.icon, size: AppSizes.iconMd, color: on ? AppColors.ink : AppColors.mutedOnInk),
                       const SizedBox(width: AppSpacing.md),
                       Flexible(
                         child: Text(
@@ -243,7 +240,7 @@ class AdminShell extends StatelessWidget {
                   for (final d in _more) item(d, 0),
                   const Divider(color: AppColors.inkSoft),
                   ListTile(
-                    leading: const Icon(Icons.logout, color: AppColors.mutedOnInk),
+                    leading: const AppIcon(Icons.logout, color: AppColors.mutedOnInk),
                     title: Text('Leave admin', style: AppText.body.copyWith(color: AppColors.onInk)),
                     onTap: () => context.go(Routes.profile),
                   ),

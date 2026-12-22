@@ -6,40 +6,17 @@ import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
-import '../../domain/discovery/ranking.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/experience_tile.dart';
 import '../common/travel.dart';
 
-/// "Matches your interests", with the sparkle.
-class ReasonLine extends StatelessWidget {
-  const ReasonLine(this.text, {super.key, this.icon = true});
-
-  final String text;
-  final bool icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppText.caption.copyWith(color: AppColors.royal, fontWeight: FontWeight.w700);
-    if (!icon) return Text(text, style: style);
-    return Row(
-      children: <Widget>[
-        const Icon(Icons.auto_awesome_rounded, size: AppSizes.iconSm, color: AppColors.royal),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(child: Text(text, style: style)),
-      ],
-    );
-  }
-}
-
-/// A listing in a list: a wide photo with a heart and why it's here, then the
-/// title, when, stars and price. Set [sponsoredLabel] for a paid card.
+/// A listing in a list: a wide photo with a heart and when it's next on, then
+/// the title, price and stars.
 class DiscoverTile extends ConsumerWidget {
-  const DiscoverTile({super.key, required this.item, this.sponsoredLabel, this.scope = 'all'});
+  const DiscoverTile({super.key, required this.item, this.scope = 'all'});
 
   final DiscoverItem item;
-  final String? sponsoredLabel;
 
   /// Keeps photo transitions apart when a listing is on a page twice.
   final String scope;
@@ -51,12 +28,9 @@ class DiscoverTile extends ConsumerWidget {
 
   String get _meta {
     final c = item.card;
-    final left = c.nextSlot?.seatsLeft ?? 0;
     return <String>[
-      ?item.neighbourhood,
-      // The time is on the Experience screen.
-      if (c.nextSlot case final s?) s.slot.startsAt.dayMonth else 'No open dates',
-      if (left > 0 && left <= 5) '$left left',
+      c.category.name,
+      formatDurationMinutes(c.experience.durationMinutes),
     ].join(' · ');
   }
 
@@ -66,23 +40,23 @@ class DiscoverTile extends ConsumerWidget {
     final e = c.experience;
     final travel = c.travelLineFrom(ref.watch(sharedPositionProvider));
     final rain = c.rainLine(watchNow(ref));
-    final scope = sponsoredLabel == null ? this.scope : 'ad';
     final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(e.id) ?? c.isWishlisted));
-    final photoHeight = MediaQuery.sizeOf(context).width >= Breakpoints.compact ? photo * 1.5 : photo;
+    final photoHeight = MediaQuery.orientationOf(context) == Orientation.portrait ? photo * 1.5 : photo;
+    final slot = c.nextSlot;
+    final next = slot == null || slot.seatsLeft <= 0 ? null : slot.slot.startsAt.nextOn(watchNow(ref));
     final card = AppCard(
       padding: EdgeInsets.zero,
       onTap: () => context.push(Routes.experience(e.slug), extra: scope),
       semanticLabel: <String>[
-        ?sponsoredLabel,
         e.title,
         _meta,
         if (travel != null) spoken(travel),
         ?rain,
-        '${Money.format(c.pricePaise)} $onwards',
+        'From ${Money.format(c.pricePaise)}',
         if (c.percentOff case final p?) '$p% off',
-        if (_tagNew(item)) 'New',
+        if (c.isNew) 'New',
         if (e.ratingCount > 0) 'Rated ${e.ratingAvg.toStringAsFixed(1)}',
-        ?item.reason,
+        ?next,
       ].join('. '),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,15 +74,19 @@ class DiscoverTile extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(e.title, style: AppText.title),
+                Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(_meta, style: AppText.smallMuted),
+                if (item.neighbourhood case final neighbourhood?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: Text(neighbourhood, style: AppText.smallMuted),
+                  ),
                 if (travel != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.travel(travel)],
                 if (rain != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.rain(rain)],
-                // The pill on the photo says it's an ad, so the reason goes here.
-                if (item.reason case final r? when sponsoredLabel != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), ReasonLine(r)],
                 const SizedBox(height: AppSpacing.sm),
-                RatingPriceRow(rating: e.ratingAvg, ratingCount: e.ratingCount, paise: c.pricePaise, referencePaise: c.referencePricePaise, showCount: true),
+                ActivityPrice(c),
+                if (c.percentOff case final p?) ...<Widget>[const SizedBox(height: AppSpacing.xs), OfferTag(p)],
               ],
             ),
           ),
@@ -118,8 +96,6 @@ class DiscoverTile extends ConsumerWidget {
     return Stack(
       children: <Widget>[
         card,
-        // Why it's here sits at the top of the photo, New and the offer at the bottom.
-        Positioned(left: AppSpacing.md, top: 0, height: photoHeight - AppSpacing.md, child: _PhotoStickers(item)),
         Positioned(
           left: 0,
           right: 0,
@@ -127,18 +103,13 @@ class DiscoverTile extends ConsumerWidget {
           height: photoHeight,
           child: HeartPop(key: ValueKey<String>('pop-${e.id}'), saved: wished),
         ),
-        if (sponsoredLabel ?? item.reason case final text?)
+        if (next != null)
           Positioned(
             left: AppSpacing.md,
             top: AppSpacing.md,
-            right: AppSizes.tapTarget + AppSpacing.md,
+            right: AppSizes.tapTarget,
             child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: PhotoTag(text, outlined: sponsoredLabel != null),
-                ),
-              ),
+              child: ExcludeSemantics(child: Align(alignment: Alignment.centerLeft, child: PhotoTag(next))),
             ),
           ),
         Positioned(
@@ -152,109 +123,6 @@ class DiscoverTile extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// New, unless the reason already says so.
-bool _tagNew(DiscoverItem item) => item.card.isNew && item.reason != DiscoveryRanking.newReason;
-
-/// "New" and "20% off" at the foot of a photo, as in search. The card reads
-/// them out.
-class _PhotoStickers extends StatelessWidget {
-  const _PhotoStickers(this.item);
-
-  final DiscoverItem item;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: Align(
-        alignment: Alignment.bottomLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.sm,
-          children: <Widget>[if (_tagNew(item)) const PhotoTag('New'), if (item.card.percentOff case final p?) OfferTag(p)],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Home's "Picked for you" row: photo, title, when, why, stars and price.
-class PickedStrip extends ConsumerWidget {
-  const PickedStrip({super.key, required this.items});
-
-  final List<DiscoverItem> items;
-
-  static const double cardWidth = 184;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: AppSpacing.pageInsets,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (final (i, item) in items.indexed) ...<Widget>[
-            if (i > 0) const SizedBox(width: AppSpacing.md),
-            SizedBox(width: cardWidth, child: _card(context, item, ref.watch(sharedPositionProvider))),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _card(BuildContext context, DiscoverItem item, (double, double)? from) {
-    final c = item.card;
-    final travel = c.travelLineFrom(from);
-    final e = c.experience;
-    final when = c.nextSlot?.slot.startsAt.dayMonth ?? 'No open dates';
-    return Semantics(
-      button: true,
-      label: <String>[
-        e.title,
-        when,
-        if (travel != null) spoken(travel),
-        '${Money.format(c.pricePaise)} $onwards',
-        if (c.percentOff case final p?) '$p% off',
-        if (_tagNew(item)) 'New',
-        ?item.reason,
-      ].join('. '),
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: AppRadii.cardR,
-        onTap: () => context.push(Routes.experience(e.slug), extra: 'picked'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Stack(
-              children: <Widget>[
-                ExperienceImage(
-                  url: c.coverImage,
-                  categoryId: c.category.id,
-                  alt: e.title,
-                  width: cardWidth,
-                  height: 120,
-                  heroTag: experienceHeroTag(e.id, 'picked'),
-                  borderRadius: AppRadii.cardR,
-                  cacheWidth: 600,
-                ),
-                Positioned(left: AppSpacing.md, top: 0, height: 120 - AppSpacing.md, child: _PhotoStickers(item)),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(when, style: AppText.smallMuted),
-            if (travel != null) HintLine.travel(travel),
-            if (item.reason case final r?) ReasonLine(r, icon: false),
-            const SizedBox(height: AppSpacing.xs),
-            RatingPriceRow(rating: e.ratingAvg, ratingCount: e.ratingCount, paise: c.pricePaise, referencePaise: c.referencePricePaise),
-          ],
-        ),
-      ),
     );
   }
 }

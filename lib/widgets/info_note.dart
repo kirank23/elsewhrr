@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'app_icon.dart';
 
 /// Small panel for privacy, payment-safety and policy notes.
 class InfoNote extends StatelessWidget {
@@ -15,12 +16,12 @@ class InfoNote extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(18)),
+        borderRadius: AppRadii.panelR,
         border: Border.all(color: AppColors.line, width: AppSizes.outline),
       ),
       child: Row(
         children: <Widget>[
-          Icon(icon, size: AppSizes.iconMd, color: AppColors.inkSoft),
+          AppIcon(icon, size: AppSizes.iconMd, color: AppColors.inkSoft),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(text, style: AppText.caption.copyWith(color: AppColors.inkSoft)),

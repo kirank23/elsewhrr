@@ -128,11 +128,11 @@ class _FormState extends ConsumerState<_Form> {
     final p = widget.profile;
     Widget? usernameSuffix;
     if (_checking) {
-      usernameSuffix = const Icon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Checking');
+      usernameSuffix = const AppIcon(Icons.hourglass_top_rounded, color: AppColors.muted, semanticLabel: 'Checking');
     } else if (_usernameFree == true) {
-      usernameSuffix = const Icon(Icons.check_circle_rounded, color: AppColors.green, semanticLabel: 'Available');
+      usernameSuffix = const AppIcon(Icons.check_circle_rounded, color: AppColors.green, semanticLabel: 'Available');
     } else if (_usernameFree == false) {
-      usernameSuffix = const Icon(Icons.error_rounded, color: AppColors.danger, semanticLabel: 'Taken');
+      usernameSuffix = const AppIcon(Icons.error_rounded, color: AppColors.danger, semanticLabel: 'Taken');
     }
     return Form(
       key: _form,

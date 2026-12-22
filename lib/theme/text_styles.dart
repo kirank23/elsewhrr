@@ -182,7 +182,7 @@ abstract final class AppText {
   static const TextStyle price = TextStyle(
     fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 16,
+    fontSize: 14,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,
@@ -191,7 +191,7 @@ abstract final class AppText {
   static const TextStyle priceStrike = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 12,
+    fontSize: 11,
     height: 1.3,
     fontWeight: FontWeight.w500,
     color: AppColors.muted,

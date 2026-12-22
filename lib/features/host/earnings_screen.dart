@@ -89,7 +89,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Expanded(
-                          child: StatTile(label: 'On hold', value: Money.format(vm.onHoldPaise), caption: 'Paid on a Friday, 24 h or more after the session'),
+                          child: StatTile(label: 'On hold', value: Money.format(vm.onHoldPaise), caption: 'Paid on a Friday, 24 h or more after the session.'),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
@@ -183,7 +183,7 @@ class _PayoutStatusCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(active ? Icons.verified_user_outlined : Icons.lock_clock_outlined, size: AppSizes.iconMd),
+              AppIcon(active ? Icons.verified_user_outlined : Icons.lock_clock_outlined, size: AppSizes.iconMd),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(switch (status) {

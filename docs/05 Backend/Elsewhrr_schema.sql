@@ -131,7 +131,6 @@ create table slots (
 create table slot_discounts (id uuid primary key default gen_random_uuid(), slot_id uuid not null references slots(id) on delete cascade, percent_off integer not null check (percent_off between 5 and 40), reference_price_paise integer not null, deal_price_paise integer not null, starts_at timestamptz not null default now(), ends_at timestamptz not null, created_by uuid not null references profiles(id), is_active boolean not null default true);
 create table price_history (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, price_paise integer not null, effective_from timestamptz not null);
 create table wishlists (user_id uuid references profiles(id) on delete cascade, experience_id uuid references experiences(id) on delete cascade, created_at timestamptz not null default now(), primary key (user_id, experience_id));
-create table waitlist (id uuid primary key default gen_random_uuid(), slot_id uuid not null references slots(id), user_id uuid not null references profiles(id), seats integer not null default 1, notified_at timestamptz, created_at timestamptz not null default now());
 
 -- ===== Money =====
 create table commission_rules (
@@ -932,12 +931,6 @@ create policy slot_discounts_read on public.slot_discounts for select to anon, a
     or private.is_staff()
   );
 
--- waitlist: your own entries
-grant select, delete on public.waitlist to authenticated;
-grant insert (slot_id, user_id, seats) on public.waitlist to authenticated;
-create policy waitlist_own on public.waitlist for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
 -- wishlists
 grant select, delete on public.wishlists to authenticated;
 grant insert (user_id, experience_id) on public.wishlists to authenticated;
@@ -1370,7 +1363,7 @@ create policy st_exports_read on storage.objects for select to authenticated
 --      freshness, availability) refreshed by refresh_experience_scores()
 --   3. user_events + user_category_affinity: what each user views, saves, books,
 --      turned into a per-category interest score by refresh_user_affinity()
---   4. collections (admin-curated rows) and sponsored_placements (labelled ads)
+--   4. collections (admin-curated rows)
 --   5. Rule-based quests ("any 3 food walks in South Mumbai") and auto-drafted quests
 --   6. reward_rules + reward_grants: reward budgets and per-user limits
 --   7. discover(), home_feed(): ranked, personalised, cursor-paginated lists
@@ -1467,7 +1460,7 @@ create table user_category_affinity (
 );
 
 -- ---------------------------------------------------------------------
--- 5. Curated rows and sponsored placements
+-- 5. Curated rows
 -- ---------------------------------------------------------------------
 create table collections (
   id uuid primary key default gen_random_uuid(),
@@ -1489,24 +1482,6 @@ create table collection_items (
   sort_order integer not null default 0,
   primary key (collection_id, experience_id)
 );
-
--- Paid promotion. Always labelled in the app; never mixed into organic ranking.
-create table sponsored_placements (
-  id uuid primary key default gen_random_uuid(),
-  experience_id uuid not null references experiences(id) on delete cascade,
-  city_id uuid not null references cities(id),
-  rails text[] not null default array['for_you','search'],
-  label text not null default 'Sponsored',
-  starts_at timestamptz not null,
-  ends_at timestamptz not null,
-  daily_cap integer,                          -- max impressions a day (enforced by the Edge Function)
-  price_paise integer,                        -- what the host pays; finance reads it
-  is_active boolean not null default true,
-  created_by uuid references profiles(id),
-  created_at timestamptz not null default now(),
-  constraint sponsored_dates check (ends_at > starts_at)
-);
-create index sponsored_live_idx on sponsored_placements (city_id, starts_at, ends_at) where is_active;
 
 -- ---------------------------------------------------------------------
 -- 6. Rule-based quests
@@ -1798,7 +1773,7 @@ end $$;
 --   "beginner_friendly":true, "max_km":10, "collection_id":"…", "quest_id":"…"}
 -- p_cursor: next_cursor from the previous page (null for page 1). Pages never repeat or skip items
 -- while scores are unchanged; scores refresh hourly, so a long scroll can see small shifts.
--- Returns {"items":[…], "next_cursor": text|null, "sponsored": item|null}
+-- Returns {"items":[…], "next_cursor": text|null}
 create or replace function public.discover(
   p_rail text default 'for_you', p_city uuid default null, p_lat numeric default null, p_lng numeric default null,
   p_query text default null, p_filters jsonb default '{}'::jsonb, p_cursor text default null, p_limit integer default null)
@@ -1810,7 +1785,7 @@ declare
   tsq tsquery; q text := nullif(btrim(lower(coalesce(p_query, ''))), '');
   my_interests text[]; has_signal boolean;
   wk_from timestamptz; wk_to timestamptz;
-  res jsonb; nxt text; spon jsonb;
+  res jsonb; nxt text;
   max_per_host int := private.cfg('max_per_host_per_page')::int;
   w_int double precision := private.cfg('w_interest'); w_aff double precision := private.cfg('w_affinity');
   w_dist double precision := private.cfg('w_distance'); w_txt double precision := private.cfg('w_text');
@@ -1945,22 +1920,7 @@ begin
   into res, nxt
   from (select * from page order by k desc, id desc limit lim) p;
 
-  -- one sponsored card per page, never on curated, friends or quest rows, never a repeat of an organic card
-  if p_rail in ('for_you','search','category') then
-    select jsonb_build_object('id', e.id, 'slug', e.slug, 'title', e.title, 'price_paise', e.price_paise,
-             'rating_avg', e.rating_avg, 'label', sp.label, 'placement_id', sp.id,
-             'cover_url', (select ph.url from public.experience_photos ph where ph.experience_id = e.id order by ph.sort_order limit 1))
-    into spon
-    from public.sponsored_placements sp join public.experiences e on e.id = sp.experience_id and e.status = 'live'
-    where sp.is_active and now() between sp.starts_at and sp.ends_at and p_rail = any (sp.rails)
-      and (p_city is null or sp.city_id = p_city)
-      and (tsq is null or e.search_tsv @@ tsq)
-      and not (coalesce(res, '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('id', e.id)))
-    order by md5(sp.id::text || coalesce(p_cursor, '') || now()::date::text)
-    limit 1;
-  end if;
-
-  return jsonb_build_object('rail', p_rail, 'items', coalesce(res, '[]'::jsonb), 'next_cursor', nxt, 'sponsored', spon);
+  return jsonb_build_object('rail', p_rail, 'items', coalesce(res, '[]'::jsonb), 'next_cursor', nxt);
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -2018,11 +1978,10 @@ alter table user_events enable row level security;
 alter table user_category_affinity enable row level security;
 alter table collections enable row level security;
 alter table collection_items enable row level security;
-alter table sponsored_placements enable row level security;
 alter table reward_rules enable row level security;
 alter table reward_grants enable row level security;
 revoke all on experience_scores, user_events, user_category_affinity, collections, collection_items,
-              sponsored_placements, reward_rules, reward_grants from anon, authenticated;
+              reward_rules, reward_grants from anon, authenticated;
 
 -- scores: staff only (the app reads them through discover())
 grant select on experience_scores to authenticated;
@@ -2050,14 +2009,6 @@ create policy collection_items_read on collection_items for select to anon, auth
   using (exists (select 1 from collections c where c.id = collection_id
          and ((c.is_active and c.starts_at <= now() and (c.ends_at is null or c.ends_at > now())) or private.is_admin())));
 create policy collection_items_admin on collection_items for all to authenticated using (private.is_admin()) with check (private.is_admin());
-
--- sponsored: admin writes, finance reads, the host reads their own (shown through discover() to everyone else)
-grant select, insert, update, delete on sponsored_placements to authenticated;
-create policy sponsored_read on sponsored_placements for select to authenticated
-  using (private.is_admin() or private.is_finance() or private.owns_experience(experience_id));
-create policy sponsored_admin_ins on sponsored_placements for insert to authenticated with check (private.is_admin());
-create policy sponsored_admin_upd on sponsored_placements for update to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy sponsored_admin_del on sponsored_placements for delete to authenticated using (private.is_admin());
 
 -- reward rules: admin writes, finance and support read; grants: own read, written by the server only
 grant select, insert, update, delete on reward_rules to authenticated;
@@ -2119,7 +2070,6 @@ end $$;
 --  3. Trip group chats ("Koli walk group"): members, open and close times.
 --  4. Change date: reschedule_options() for the app, apply_reschedule() for the server.
 --  5. SOS alerts: raise_sos(), update_sos_location(), mark_sos_safe().
---  6. Waitlist offers with a 30-minute seat hold.
 --  7. Host side: session cancellation reasons, listing draft step, payout status,
 --     review replies (editable for 48 hours).
 --  8. Admin side: payout batches that need a second finance approval, and
@@ -2476,42 +2426,6 @@ grant select on sos_alerts to authenticated;
 create policy sos_read on sos_alerts for select to authenticated using (user_id = auth.uid() or private.is_support());
 
 -- ---------------------------------------------------------------------
--- 6. Waitlist offers
--- ---------------------------------------------------------------------
-create type waitlist_status as enum ('waiting','offered','booked','expired','left');
-alter table waitlist
-  add column status waitlist_status not null default 'waiting',
-  add column offer_expires_at timestamptz,
-  add constraint waitlist_one_per_slot unique (slot_id, user_id),
-  add constraint waitlist_seats check (seats between 1 and 12);
-
--- Server job, run when seats free up: offer them in order of joining, holding them for 30 minutes.
-create or replace function private.offer_waitlist_seats(p_slot uuid)
-returns integer language plpgsql security definer set search_path = '' as $$
-declare free int; w record; n int := 0;
-begin
-  -- expire old offers first and give their seats back
-  update public.slots s set seats_held = greatest(s.seats_held - x.seats, 0)
-  from (select slot_id, sum(seats) seats from public.waitlist where slot_id = p_slot and status = 'offered' and offer_expires_at < now() group by slot_id) x
-  where s.id = x.slot_id;
-  update public.waitlist set status = 'expired' where slot_id = p_slot and status = 'offered' and offer_expires_at < now();
-  select capacity - seats_booked - seats_held into free from public.slots where id = p_slot and status in ('open','full') for update;
-  if free is null or free <= 0 then return 0; end if;
-  for w in select * from public.waitlist where slot_id = p_slot and status = 'waiting' order by created_at loop
-    exit when free <= 0;
-    continue when w.seats > free;
-    update public.waitlist set status = 'offered', notified_at = now(), offer_expires_at = now() + interval '30 minutes' where id = w.id;
-    update public.slots set seats_held = seats_held + w.seats where id = p_slot;
-    free := free - w.seats; n := n + 1;
-  end loop;
-  return n;
-end $$;
-
--- the user may only add themselves as 'waiting'; they may leave (delete) their own entry
-revoke insert on waitlist from authenticated;
-grant insert (slot_id, user_id, seats) on waitlist to authenticated;
-
--- ---------------------------------------------------------------------
 -- 7. Host side
 -- ---------------------------------------------------------------------
 create type host_payout_status as enum ('not_started','pending','active','action_needed');
@@ -2631,7 +2545,7 @@ grant execute on function public.complete_onboarding(text, text[], uuid, boolean
   public.host_reply_review(uuid, text), public.approve_payout_batch(uuid) to authenticated;
 grant execute on function public.my_session_state() to anon;
 -- server-only helpers: never callable from the app
-revoke all on function private.apply_reschedule(uuid, uuid, uuid), private.offer_waitlist_seats(uuid),
+revoke all on function private.apply_reschedule(uuid, uuid, uuid),
   private.ensure_trip_group(uuid), private.broadcast_audience(uuid), private.handle_new_user() from public, anon, authenticated;
 grant execute on function private.is_blocked_between(uuid, uuid), private.is_conversation_member(uuid),
   private.direct_chat_blocked(uuid), private.slot_seat_price(uuid) to anon, authenticated;

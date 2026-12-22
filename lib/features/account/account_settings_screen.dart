@@ -64,7 +64,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                     ),
                     ToggleRow(
                       title: 'Reduce motion',
-                      subtitle: 'Use fades instead of movement',
+                      subtitle: 'Use fades instead of movement.',
                       icon: Icons.accessibility_new_rounded,
                       value: ref.watch(motionSettingsProvider).reduceMotion || MediaQuery.disableAnimationsOf(context),
                       onChanged: ref.read(motionSettingsProvider.notifier).setReduceMotion,
@@ -128,7 +128,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                 SettingsGroup(
                   title: 'Safety and privacy',
                   children: <Widget>[
-                    SettingsRow(title: l.emergencyContacts, icon: Icons.health_and_safety_outlined, onTap: () => context.push(Routes.emergencyContacts)),
+                    SettingsRow(title: l.emergencyContacts, icon: Icons.contact_emergency_rounded, onTap: () => context.push(Routes.emergencyContacts)),
                     SettingsRow(
                       title: 'Blocked people',
                       icon: Icons.block_rounded,
@@ -137,6 +137,11 @@ class AccountSettingsScreen extends ConsumerWidget {
                     ),
                     SettingsRow(title: l.dataAndPrivacy, icon: Icons.privacy_tip_outlined, onTap: () => context.push(Routes.privacy)),
                     SettingsRow(title: l.termsAndPolicies, icon: Icons.gavel_rounded, onTap: () => context.push(Routes.legal)),
+                    SettingsRow(
+                      title: 'Open-source licences',
+                      icon: Icons.description_outlined,
+                      onTap: () => showLicensePage(context: context, applicationName: 'Elsewhrr', useRootNavigator: true),
+                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.lg),

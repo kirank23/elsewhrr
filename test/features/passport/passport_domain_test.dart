@@ -139,6 +139,13 @@ void main() {
       expect(other.tierFor(4), Tier.gold);
     });
 
+    test('large areas keep ten quests for gold and continue counting', () {
+      final areaRules = rules.forQuestCount(100);
+      expect(areaRules.goldAt, 10);
+      expect(areaRules.tierFor(10), Tier.gold);
+      expect(areaRules.tierFor(27), Tier.gold);
+    });
+
     group('motion map visuals', () {
       test('halftone radius follows quest progress and gold has no dots', () {
         AreaProgress progress(int completed, Tier tier) => AreaProgress(

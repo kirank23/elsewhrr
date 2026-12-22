@@ -31,7 +31,7 @@ class StampsScreen extends ConsumerWidget {
         skeleton: const SkeletonList(count: 4),
         isEmpty: (l) => l.isEmpty && !any,
         empty: EmptyState(
-          icon: Icons.verified_outlined,
+          icon: Icons.approval_rounded,
           title: 'No gold stamps yet',
           message: 'Do $quests quests in one area to earn its stamp.',
           actionLabel: 'Open the map',

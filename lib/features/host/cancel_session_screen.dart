@@ -223,7 +223,7 @@ class _CancelSessionScreenState extends ConsumerState<CancelSessionScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(_reason == _weather ? Icons.thunderstorm_outlined : Icons.workspace_premium_outlined, size: AppSizes.iconMd),
+            AppIcon(_reason == _weather ? Icons.thunderstorm_outlined : Icons.workspace_premium_outlined, size: AppSizes.iconMd),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(

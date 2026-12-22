@@ -172,7 +172,7 @@ class _SlotRow extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
+              AppIcon(
                 vm.hasDeal ? Icons.local_offer_rounded : (picked ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded),
                 color: vm.hasDeal ? AppColors.green : AppColors.ink,
               ),
@@ -203,7 +203,7 @@ class _SlotRow extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.danger),
+                  const AppIcon(Icons.error_outline_rounded, size: 18, color: AppColors.danger),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(p.check.failure!.message, style: AppText.small.copyWith(color: AppColors.danger)),

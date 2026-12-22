@@ -87,13 +87,19 @@ class CreditsScreen extends ConsumerWidget {
                       children: <Widget>[
                         SettingsRow(
                           title: 'Invite friends',
-                          subtitle: 'You get credits when they finish their first trip',
+                          subtitle: 'You get credits when they finish their first trip.',
                           icon: Icons.card_giftcard_rounded,
                           onTap: () => context.push(Routes.invite),
                         ),
                         SettingsRow(
+                          title: 'Add a friend’s code',
+                          subtitle: 'For new guests, before their first booking.',
+                          icon: Icons.redeem_rounded,
+                          onTap: () => context.push(Routes.invite),
+                        ),
+                        SettingsRow(
                           title: 'Finish a quest',
-                          subtitle: 'Some quests pay out in credits',
+                          subtitle: 'Some quests pay out in credits.',
                           icon: Icons.emoji_events_rounded,
                           onTap: () => context.go(Routes.passport),
                         ),

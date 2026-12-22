@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
+import 'app_icon.dart';
 
 /// Read-only stars (supports halves) or an input when [onChanged] is set.
 class RatingStars extends StatelessWidget {
@@ -41,7 +42,7 @@ class RatingStars extends StatelessWidget {
       icon = Icons.star_outline_rounded;
     }
     final color = rating >= i - 0.5 ? AppColors.gold : AppColors.locked;
-    final iconWidget = Icon(icon, size: size, color: color);
+    final iconWidget = AppIcon(icon, size: size, color: color);
     if (!interactive) return iconWidget;
     return Semantics(
       button: true,

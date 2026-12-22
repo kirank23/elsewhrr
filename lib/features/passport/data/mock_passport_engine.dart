@@ -21,38 +21,65 @@ class MockPassportEngine extends MockFunction {
   @override
   String get name => 'passport-check-in';
 
-  PassportRules get rules => PassportRules.fromJson(Map<String, dynamic>.from(db.appConfig.require('passport_rules').value as Map));
+  PassportRules get rules => PassportRules.fromJson(
+    Map<String, dynamic>.from(
+      db.appConfig.require('passport_rules').value as Map,
+    ),
+  );
 
   Area areaBySlug(String slug) {
     final a = db.areas.firstWhere((a) => a.slug == slug);
-    if (a == null) throw const AppFailure.notFound('We couldn’t find that area.');
+    if (a == null)
+      throw const AppFailure.notFound('We couldn’t find that area.');
     return a;
   }
 
-  List<AreaQuestRow> liveQuests(String areaId) =>
-      db.areaQuests.where((q) => q.areaId == areaId && q.isLive).toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  List<AreaQuestRow> liveQuests(String areaId, [String? userId]) =>
+      db.areaQuests
+          .where(
+            (q) =>
+                q.areaId == areaId &&
+                q.isLive,
+          )
+          .toList()
+        ..sort((a, b) {
+          if (userId == null) return a.sortOrder.compareTo(b.sortOrder);
+          final byUser = _rank(userId, a.id).compareTo(_rank(userId, b.id));
+          return byUser == 0 ? a.sortOrder.compareTo(b.sortOrder) : byUser;
+        });
 
-  AreaStatus statusOf(Area a) => backend.areaIsOpen(a) ? AreaStatus.live : AreaStatus.comingSoon;
+  AreaStatus statusOf(Area a) =>
+      backend.areaIsOpen(a) ? AreaStatus.live : AreaStatus.comingSoon;
 
   /// Everything the person did in an area, retired quests included.
   List<QuestCompletion> completions(String? userId, String areaId) =>
-      db.userAreaQuestCompletions.where((c) => c.userId == userId && db.areaQuests.get(c.questId)?.areaId == areaId);
+      db.userAreaQuestCompletions.where(
+        (c) =>
+            c.userId == userId &&
+            db.areaQuests.get(c.questId)?.areaId == areaId &&
+            db.areaQuests.get(c.questId)?.isLive != false,
+      );
 
   AreaProgress progress(String? userId, Area a) {
     final n = completions(userId, a.id).length;
-    final gold = db.userAreaStamps.get('$userId|${a.id}')?.tier == StampTier.gold;
+    final gold =
+        db.userAreaStamps.get('$userId|${a.id}')?.tier == StampTier.gold;
+    final areaRules = rules.forQuestCount(liveQuests(a.id).length);
     return AreaProgress(
       areaId: a.slug,
       // A finished area never goes back to coming soon.
       status: gold ? AreaStatus.live : statusOf(a),
       completed: n,
-      tier: rules.tierFor(n, wasGold: gold),
-      rules: rules,
+      tier: areaRules.tierFor(n, wasGold: gold),
+      rules: areaRules,
     );
   }
 
   AreaQuest quest(AreaQuestRow q, String? userId) {
     final done = db.userAreaQuestCompletions.get('$userId|${q.id}');
+    final experience = q.experienceId == null
+        ? null
+        : db.experiences.get(q.experienceId!);
     return AreaQuest(
       id: q.id,
       areaId: db.areas.require(q.areaId).slug,
@@ -65,22 +92,44 @@ class MockPassportEngine extends MockFunction {
         AreaQuestKind.social => QuestKind.social,
       },
       meta: q.meta,
-      experienceSlug: q.experienceId == null ? null : db.experiences.get(q.experienceId!)?.slug,
-      place: q.lat == null || q.lng == null ? null : QuestPlace(lat: q.lat!, lng: q.lng!, radiusM: q.radiusM),
+      experienceSlug: experience?.slug,
+      place: (experience?.meetingLat ?? q.lat) == null ||
+              (experience?.meetingLng ?? q.lng) == null
+          ? null
+          : QuestPlace(
+              lat: experience?.meetingLat ?? q.lat!,
+              lng: experience?.meetingLng ?? q.lng!,
+              radiusM: q.radiusM,
+            ),
       season: q.seasonMonths == null ? null : QuestSeason(q.seasonMonths!),
       completedAt: done?.completedAt,
       photoPath: done?.photoPath,
     );
   }
 
+  int _rank(String userId, String questId) {
+    var hash = 2166136261;
+    for (final codeUnit in '$userId:$questId'.codeUnits) {
+      hash ^= codeUnit;
+      hash = (hash * 16777619) & 0x7fffffff;
+    }
+    return hash;
+  }
+
   /// A self-guided check-in. The position is used here and then dropped.
   CheckInResult checkIn(String userId, CheckInRequest r) {
     final row = db.areaQuests.get(r.questId);
-    if (row == null || !row.isLive || statusOf(db.areas.require(row.areaId)) != AreaStatus.live) {
+    if (row == null ||
+        !row.isLive ||
+        statusOf(db.areas.require(row.areaId)) != AreaStatus.live) {
       throw const AppFailure.notFound('This quest isn’t open right now.');
     }
-    if (row.kind == AreaQuestKind.booked || row.kind == AreaQuestKind.social || row.experienceId != null) {
-      throw const AppFailure.validation('This quest counts when your host checks you in.');
+    if (row.kind == AreaQuestKind.booked ||
+        row.kind == AreaQuestKind.social ||
+        row.experienceId != null) {
+      throw const AppFailure.validation(
+        'This quest counts when your host checks you in.',
+      );
     }
     final checked = CheckInRules.evaluate(quest(row, userId), r, now.ist);
     if (!checked.ok) return checked;
@@ -103,8 +152,10 @@ class MockPassportEngine extends MockFunction {
     bool photoPublic = false,
     bool peopleConsent = false,
   }) {
-    if (db.userAreaQuestCompletions.contains('$userId|${q.id}')) return const CheckInResult(CheckInOutcome.alreadyDone);
-    if (q.seasonMonths != null && !q.seasonMonths!.contains(now.ist.month)) return const CheckInResult(CheckInOutcome.outOfSeason);
+    if (db.userAreaQuestCompletions.contains('$userId|${q.id}'))
+      return const CheckInResult(CheckInOutcome.alreadyDone);
+    if (q.seasonMonths != null && !q.seasonMonths!.contains(now.ist.month))
+      return const CheckInResult(CheckInOutcome.outOfSeason);
     final area = db.areas.require(q.areaId);
     final before = progress(userId, area);
     db.userAreaQuestCompletions.put(
@@ -123,24 +174,42 @@ class MockPassportEngine extends MockFunction {
     if (up) _stamp(userId, area, after.tier);
     if (up && after.isGold) {
       awardXp(userId, XpSource.quest, XpRules.areaGold, refId: area.id);
-      notify(userId, NotificationType.quest, '${area.shortName} is gold', 'Your stamp and reward are in your Passport.', '/passport/area/${area.slug}');
+      notify(
+        userId,
+        NotificationType.quest,
+        '${area.shortName} is gold',
+        'Your stamp and reward are in your Passport.',
+        '/passport/area/${area.slug}',
+      );
     } else {
       final next = after.next;
       notify(
         userId,
         NotificationType.quest,
-        up ? '${after.tier.label} in ${area.shortName}' : '${area.shortName}: ${after.completed} of ${rules.goldAt}',
-        next == null ? '${q.title} is done.' : '${q.title} is done. ${after.toNext} more to ${next.label}.',
+        up
+            ? '${after.tier.label} in ${area.shortName}'
+            : '${area.shortName}: ${after.completed} of ${rules.goldAt}',
+        next == null
+            ? '${q.title} is done.'
+            : '${q.title} is done. ${after.toNext} more to ${next.label}.',
         '/passport/area/${area.slug}',
       );
     }
-    return CheckInResult(CheckInOutcome.ok, completed: after.completed, tier: after.tier, tierUp: up);
+    return CheckInResult(
+      CheckInOutcome.ok,
+      completed: after.completed,
+      tier: after.tier,
+      tierUp: up,
+    );
   }
 
   /// After the numbers change: anyone who now has enough gets the stamp, and
   /// the gold reward. Gold is never taken back.
   void restamp() {
-    final pairs = <(String, String)>{for (final c in db.userAreaQuestCompletions.all) (c.userId, db.areaQuests.require(c.questId).areaId)};
+    final pairs = <(String, String)>{
+      for (final c in db.userAreaQuestCompletions.all)
+        (c.userId, db.areaQuests.require(c.questId).areaId),
+    };
     for (final (user, areaId) in pairs) {
       final area = db.areas.require(areaId);
       final had = db.userAreaStamps.get('$user|$areaId')?.tier;
@@ -175,7 +244,8 @@ class MockPassportEngine extends MockFunction {
         id: Ids.uuid(),
         code: 'GOLD${Ids.token(8).toUpperCase()}',
         title: '${area.shortName} gold reward',
-        description: 'For completing ${area.name} in your Passport. Works on any experience.',
+        description:
+            'For completing ${area.name} in your Passport. Works on any experience.',
         type: PromoType.fixed,
         amountOffPaise: r.rewardPaise,
         totalLimit: 1,
@@ -200,24 +270,38 @@ class MockPassportEngine extends MockFunction {
       mine = (
         area: area,
         move: AreaMove(
-          label: '${r.completed! > rules.goldAt ? rules.goldAt : r.completed}/${rules.goldAt}',
+          label:
+              '${r.completed! > rules.goldAt ? rules.goldAt : r.completed}/${rules.goldAt}',
           stamp: r.tierUp ? r.tier!.label : mine?.move.stamp,
           xp: (mine?.move.xp ?? 0) + (gold ? XpRules.areaGold : 0),
         ),
       );
     }
 
-    for (final q in db.areaQuests.where((q) => q.isLive && q.experienceId == booking.experienceId)) {
+    for (final q in db.areaQuests.where(
+      (q) => q.isLive && q.experienceId == booking.experienceId,
+    )) {
       count(userId, q, QuestCompletionSource.booking);
     }
     final hood = db.experiences.require(booking.experienceId).neighbourhoodId;
     final areaId = hood == null ? null : db.neighbourhoods.get(hood)?.areaId;
     if (areaId == null) return mine;
-    final social = db.areaQuests.where((q) => q.isLive && q.areaId == areaId && q.kind == AreaQuestKind.social);
+    final social = db.areaQuests.where(
+      (q) => q.isLive && q.areaId == areaId && q.kind == AreaQuestKind.social,
+    );
     if (social.isEmpty) return mine;
-    final there = <String>{for (final g in db.bookingGuests.where((g) => g.bookingId == booking.id && g.status == GuestStatus.checkedIn)) ?g.userId};
+    final there = <String>{
+      for (final g in db.bookingGuests.where(
+        (g) => g.bookingId == booking.id && g.status == GuestStatus.checkedIn,
+      ))
+        ?g.userId,
+    };
     for (final person in there) {
-      final friends = db.friendships.where((f) => (f.userA == person && there.contains(f.userB)) || (f.userB == person && there.contains(f.userA)));
+      final friends = db.friendships.where(
+        (f) =>
+            (f.userA == person && there.contains(f.userB)) ||
+            (f.userB == person && there.contains(f.userA)),
+      );
       if (friends.length < 3) continue;
       for (final q in social) {
         count(person, q, QuestCompletionSource.social);

@@ -1,5 +1,7 @@
 export 'animated_icons.dart';
+export 'audience_art.dart';
 export 'app_button.dart';
+export 'app_icon.dart';
 export 'app_card.dart';
 export 'app_chip.dart';
 export 'app_lottie.dart';

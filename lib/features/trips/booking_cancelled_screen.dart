@@ -196,7 +196,7 @@ class _Step extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(width: AppSizes.outline),
                 ),
-                child: done ? const Icon(Icons.check_rounded, size: AppSizes.iconSm, color: AppColors.onInk) : null,
+                child: done ? const AppIcon(Icons.check_rounded, size: AppSizes.iconSm, color: AppColors.onInk) : null,
               ),
               if (!last) Expanded(child: Container(width: 2, color: AppColors.line)),
             ],

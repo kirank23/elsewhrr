@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:elsewhrr/app/routes.dart';
+import 'package:elsewhrr/data/enums/enums.dart';
 import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
@@ -46,9 +47,10 @@ void main() {
     await settle(tester, 2);
   }
 
-  Future<void> completeSetup(WidgetTester tester, {bool dealAlerts = false}) async {
+  Future<void> completeSetup(WidgetTester tester, {bool dealAlerts = false, String? friendCode}) async {
     expect(top(), Routes.setup);
-    await tester.enterText(find.byType(TextField).last, 'Meera Shah');
+    await tester.enterText(find.byType(TextField).first, 'Meera Shah');
+    if (friendCode != null) await tester.enterText(find.byType(TextField).last, friendCode);
     await tester.pump();
     if (find.text('Mumbai').evaluate().isNotEmpty) await tapText(tester, 'Mumbai');
     await tapText(tester, 'Treks');
@@ -117,6 +119,47 @@ void main() {
     });
   }
 
+  testWidgets('A friend’s code at sign-up: a wrong one is fixed there, a right one pays', (tester) async {
+    h = await AppHarness.pump(tester, size: phone);
+    await settle(tester);
+    await tapText(tester, 'Get started');
+    await signInWithOtp(tester, _newPhone);
+    await completeSetup(tester, friendCode: 'NOPE');
+    expect(top(), Routes.setup);
+    expect(find.textContaining('We don’t know that code'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'ROHAN200');
+    await tapText(tester, 'Start exploring');
+    await settle(tester, 2);
+    expect(top(), Routes.explore);
+    expect(h.backend.creditBalance(h.backend.meId), 20000);
+  });
+
+  testWidgets('An invite link carries the code through sign-up', (tester) async {
+    h = await AppHarness.pump(tester, size: phone);
+    await h.visit(Routes.fromDeepLink('https://elsewhrr.com/invite/rohan200'));
+    expect(top(), Routes.login);
+    expect(find.text(SignInReason.invite.prompt), findsOneWidget);
+    await signInWithOtp(tester, _newPhone);
+    expect(find.text('ROHAN200'), findsOneWidget);
+    await completeSetup(tester);
+    expect(top(), Routes.invite);
+    expect(find.text('You joined with Rohan’s code'), findsOneWidget);
+  });
+
+  testWidgets('An invite link fills in the code for someone signed in', (tester) async {
+    h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 1800));
+    final db = h.backend.db;
+    final p = db.profiles.require(SeedIds.rohan);
+    db.profiles.put(p.copyWith(id: 'new-guest', fullName: 'Meera Shah', username: 'meera', phoneE164: null, email: null, referralCode: 'MEERA1'));
+    await tester.runAsync(() => h.backend.setSession(const AppSession(userId: 'new-guest', phoneE164: null, roles: <AppRole>{AppRole.customer}, needsProfileSetup: false)));
+    await h.visit('/invite/ROHAN200');
+    await settle(tester);
+    expect(find.text('Have a friend’s code?'), findsOneWidget);
+    await tapText(tester, 'Add');
+    expect(find.text('You joined with Rohan’s code'), findsOneWidget);
+    expect(h.backend.creditBalance('new-guest'), 20000);
+  });
+
   for (final (who, number, landing) in <(String, String, String)>[
     ('a guest', SeedIds.rohanPhone, Routes.hostApply),
     ('an existing host', SeedIds.raviPhone, Routes.host),
@@ -150,7 +193,7 @@ void main() {
     expect(top(), Routes.welcome);
   });
 
-  testWidgets('Booking signed out: returning user comes back to the same page', (tester) async {
+  testWidgets('Booking signed out: returning user goes on to checkout', (tester) async {
     await openKoliAsVisitor(tester);
     await tester.tap(find.textContaining('Check dates').last);
     await settle(tester);
@@ -158,10 +201,8 @@ void main() {
     expect(top(), Routes.login);
     expect(find.text(SignInReason.book.prompt), findsOneWidget);
     await signInWithOtp(tester, SeedIds.rohanPhone.substring(3));
-    expect(top(), Routes.pickDate(_koli));
+    expect(top(), startsWith('/checkout/'), reason: 'no second Continue');
     expect(h.backend.meId, SeedIds.rohan);
-    await tapText(tester, 'Continue');
-    expect(top(), startsWith('/checkout/'));
     h.router.pop();
     await settle(tester);
     h.router.pop();
@@ -171,15 +212,17 @@ void main() {
     expect(top(), Routes.explore, reason: 'the back stack survives sign-in');
   });
 
-  testWidgets('Booking signed out: new user sets up, then comes back', (tester) async {
+  testWidgets('Booking signed out: new user sets up, then goes on to checkout', (tester) async {
     await openKoliAsVisitor(tester);
     await tester.tap(find.textContaining('Check dates').last);
     await settle(tester);
     await tapText(tester, 'Continue');
     await signInWithOtp(tester, _newPhone);
     await completeSetup(tester);
+    expect(top(), startsWith('/checkout/'));
+    h.router.pop();
+    await settle(tester);
     expect(top(), Routes.pickDate(_koli));
-    expect(h.router.canPop(), isTrue);
   });
 
   testWidgets('Saving signed out: the heart is saved after sign-in', (tester) async {
@@ -224,7 +267,7 @@ void main() {
     expect(top(), Routes.pickDate(_koli));
     await tapText(tester, 'Continue');
     await completeSetup(tester);
-    expect(top(), Routes.pickDate(_koli));
+    expect(top(), startsWith('/checkout/'));
   });
 
   testWidgets('Backing out of sign-in returns to browsing', (tester) async {
@@ -260,7 +303,7 @@ void main() {
   testWidgets('Trips and Passport tabs offer Log in to visitors', (tester) async {
     h = await AppHarness.pump(tester, size: phone);
     await h.visit(Routes.trips);
-    expect(findHeadline('Your trips live here'), findsOneWidget);
+    expect(findHeadline('Your bookings live here'), findsOneWidget);
     await h.visit(Routes.passport);
     await settle(tester);
     expect(findHeadline('Your passport is waiting'), findsOneWidget);

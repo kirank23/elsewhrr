@@ -51,6 +51,23 @@ class PassportRules {
   final int rewardPaise;
   final int rewardDays;
 
+  /// New areas start at the number of available activities, then grow as
+  /// hosts add more. Established areas retain the configured thresholds.
+  PassportRules forQuestCount(int count) {
+    if (count <= 0 || count >= goldAt) return this;
+    final target = count.clamp(1, goldAt);
+    final bronze = ((target + 2) ~/ 3).clamp(1, target);
+    final silver = ((target * 2 + 2) ~/ 3).clamp(bronze, target);
+    return PassportRules(
+      bronzeAt: bronze,
+      silverAt: silver,
+      goldAt: target,
+      minNonSeasonal: minNonSeasonal,
+      rewardPaise: rewardPaise,
+      rewardDays: rewardDays,
+    );
+  }
+
   /// [wasGold] keeps gold for good, even if quests are later retired.
   Tier tierFor(int completed, {bool wasGold = false}) {
     if (wasGold || completed >= goldAt) return Tier.gold;
@@ -60,11 +77,11 @@ class PassportRules {
   }
 
   int thresholdOf(Tier t) => switch (t) {
-        Tier.none => 0,
-        Tier.bronze => bronzeAt,
-        Tier.silver => silverAt,
-        Tier.gold => goldAt,
-      };
+    Tier.none => 0,
+    Tier.bronze => bronzeAt,
+    Tier.silver => silverAt,
+    Tier.gold => goldAt,
+  };
 
   /// The next stamp to earn, null once gold.
   Tier? nextAfter(Tier t) => t == Tier.gold ? null : Tier.values[t.index + 1];
@@ -77,12 +94,13 @@ class PassportRules {
 
 @immutable
 class AreaProgress {
-  const AreaProgress(
-      {required this.areaId,
-      required this.status,
-      required this.completed,
-      required this.tier,
-      required this.rules});
+  const AreaProgress({
+    required this.areaId,
+    required this.status,
+    required this.completed,
+    required this.tier,
+    required this.rules,
+  });
 
   final String areaId;
   final AreaStatus status;
@@ -103,11 +121,12 @@ class AreaProgress {
 
 @immutable
 class CityPassport {
-  const CityPassport(
-      {required this.cityId,
-      required this.areas,
-      required this.recentAreaIds,
-      required this.rules});
+  const CityPassport({
+    required this.cityId,
+    required this.areas,
+    required this.recentAreaIds,
+    required this.rules,
+  });
 
   final String cityId;
   final Map<String, AreaProgress> areas;
@@ -131,13 +150,14 @@ class CityPassport {
 /// An area with its quests.
 @immutable
 class AreaDetail {
-  const AreaDetail(
-      {required this.id,
-      required this.name,
-      required this.progress,
-      required this.quests,
-      this.regionLabel,
-      this.description});
+  const AreaDetail({
+    required this.id,
+    required this.name,
+    required this.progress,
+    required this.quests,
+    this.regionLabel,
+    this.description,
+  });
 
   final String id;
   final String name;

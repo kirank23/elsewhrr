@@ -26,7 +26,7 @@ void main() {
 
   test('catalogue sizes', () {
     expect(db.cities.count, 6);
-    expect(db.categories.count, 8);
+    expect(db.categories.count, 9, reason: 'Dance & Fitness is the ninth');
     expect(db.hosts.count, 14);
     expect(db.experiences.count, 57);
     final byStatus = <ExperienceStatus, int>{};
@@ -113,8 +113,10 @@ void main() {
     expect(db.paymentShares.where((s) => s.bookingId == nye.id && s.status == ShareStatus.pending).length, 2);
   });
 
-  test('Passport: 24 areas, 17 with quests; squad 2/3', () {
-    expect(db.areas.all, hasLength(24));
+  test('Passport: 24 Mumbai areas and 7 in Pune, 17 with quests; squad 2/3', () {
+    final mumbai = db.cities.firstWhere((c) => c.slug == 'mumbai')!;
+    expect(db.areas.where((a) => a.cityId == mumbai.id), hasLength(24));
+    expect(db.areas.all, hasLength(31));
     expect(db.areas.where((a) => db.areaQuests.where((q) => q.areaId == a.id && q.isLive).isNotEmpty), hasLength(17));
     expect(db.areaQuests.all, hasLength(204));
     expect(SquadRules.progress(squadTogether(db, rohan)), 2);

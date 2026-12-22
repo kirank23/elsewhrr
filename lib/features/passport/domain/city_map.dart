@@ -65,6 +65,7 @@ class CityMap {
     required this.size,
     required this.projection,
     required this.attribution,
+    this.licenseUrl,
     required this.outline,
     required this.areas,
     required this.waterLabels,
@@ -78,6 +79,7 @@ class CityMap {
       size: Size(box[0], box[1]),
       projection: MapProjection.fromJson(j['projection'] as Map<String, dynamic>),
       attribution: j['attribution'] as String,
+      licenseUrl: (j['license'] as Map<String, dynamic>?)?['url'] as String?,
       outline: parseSvgPath(j['outline'] as String),
       areas: <MapArea>[for (final a in j['areas'] as List<dynamic>) MapArea.fromJson(a as Map<String, dynamic>)],
       waterLabels: <WaterLabel>[
@@ -92,6 +94,9 @@ class CityMap {
   final Size size;
   final MapProjection projection;
   final String attribution;
+
+  /// Where the licence of the shapes can be read.
+  final String? licenseUrl;
   final Path outline;
   final List<MapArea> areas;
   final List<WaterLabel> waterLabels;
@@ -128,7 +133,8 @@ class MapCamera {
   }
 
   static const double maxAreaZoom = 3.2;
-  static const double maxZoom = 4;
+  // Far enough that quests a kilometre apart come apart on a small phone.
+  static const double maxZoom = 6;
 
   final Size viewport;
   final Size map;

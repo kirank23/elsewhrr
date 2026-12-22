@@ -7,6 +7,7 @@ import 'app_scaffold.dart';
 import 'dashed_box.dart';
 import 'scene_cards.dart';
 import 'sticker.dart';
+import 'app_icon.dart';
 
 /// Moving picture, headline with one highlighted word, message and up to two
 /// actions. [compact] is the quiet version used inside sections.
@@ -126,7 +127,7 @@ class OfflineBanner extends StatelessWidget {
         color: AppColors.ink,
         child: Row(
           children: <Widget>[
-            const Icon(Icons.wifi_off_rounded, size: AppSizes.iconSm, color: AppColors.sun),
+            const AppIcon(Icons.wifi_off_rounded, size: AppSizes.iconSm, color: AppColors.sun),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text("You're offline · showing saved info", style: AppText.small.copyWith(color: AppColors.onInk)),

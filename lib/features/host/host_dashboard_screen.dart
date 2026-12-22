@@ -27,11 +27,12 @@ class HostDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dash = ref.watch(hostDashboardProvider);
+    // The day's sessions arrive with the rest of the dashboard.
+    final dash = together(ref.watch(hostDashboardProvider), <AsyncValue<Object?>>[ref.watch(hostSessionsProvider)]);
     final ready = dash.value != null;
     return AppScaffold(
       hasFloatingNav: true,
-      // The ink header runs behind the status bar and clears it itself.
+      // The header clears the status bar itself.
       safeTop: !ready,
       body: AsyncView<HostDashboardVm?>(
         value: dash,
@@ -87,7 +88,7 @@ class _Body extends ConsumerWidget {
                       onTap: () => context.push(Routes.hostNextSteps),
                       child: Row(
                         children: <Widget>[
-                          const Icon(Icons.checklist_rounded),
+                          const AppIcon(Icons.checklist_rounded),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
                             child: Text(
@@ -95,7 +96,7 @@ class _Body extends ConsumerWidget {
                               style: AppText.bodyStrong,
                             ),
                           ),
-                          const Icon(Icons.chevron_right_rounded),
+                          const AppIcon(Icons.chevron_right_rounded),
                         ],
                       ),
                     ),
@@ -161,7 +162,7 @@ class _Body extends ConsumerWidget {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  const Icon(Icons.push_pin_rounded, size: AppSizes.iconSm, color: AppColors.coral),
+                                  const AppIcon(Icons.push_pin_rounded, size: AppSizes.iconSm, color: AppColors.coral),
                                   const SizedBox(width: AppSpacing.sm),
                                   Expanded(child: Text('${g.name.split(' ').first}: ${g.note}', style: AppText.small)),
                                 ],
@@ -192,25 +193,25 @@ class _Body extends ConsumerWidget {
                 if (vm.emptySeatSlots.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.xl),
                   AppCard(
-                    color: AppColors.coral,
+                    color: AppColors.sunLight,
                     pop: true,
                     onTap: () => context.push(Routes.fillSeats),
                     semanticLabel: '$empty empty seats in the next 72 hours. Fill them with a deal',
                     child: Row(
                       children: <Widget>[
-                        Text('$empty', style: AppText.display.copyWith(color: AppColors.onInk)),
+                        Text('$empty', style: AppText.display),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Text('empty ${empty == 1 ? 'seat' : 'seats'} in the next 3 days', style: AppText.title.copyWith(color: AppColors.onInk)),
-                              Text('Fill them with a last-minute deal', style: AppText.small.copyWith(color: AppColors.onInk)),
+                              Text('empty ${empty == 1 ? 'seat' : 'seats'} in the next 3 days', style: AppText.title),
+                              const Text('Fill them with a last-minute deal.', style: AppText.small),
                             ],
                           ),
                         ),
                         const SizedBox(width: AppSpacing.md),
-                        const Icon(Icons.arrow_forward_rounded, color: AppColors.onInk),
+                        const AppIcon(Icons.arrow_forward_rounded),
                       ],
                     ),
                   ),
@@ -270,9 +271,8 @@ class _Header extends ConsumerWidget {
     // Beside the name when it fits, otherwise under the amount.
     final roomy = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 330;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Container(
-        color: AppColors.ink,
         padding: EdgeInsets.fromLTRB(AppSpacing.page, MediaQuery.paddingOf(context).top + AppSpacing.md, AppSpacing.page, AppSpacing.lg),
         child: ContentWidth(
           child: Column(
@@ -303,10 +303,10 @@ class _Header extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(greeting, style: AppText.small.copyWith(color: AppColors.mutedOnInk)),
+                          Text(greeting, style: AppText.smallMuted),
                           Text(
                             h.shortName,
-                            style: AppText.h2.copyWith(color: AppColors.onInk),
+                            style: AppText.h2,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -325,12 +325,16 @@ class _Header extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              Text('You earned in ${DateFormat('MMMM', 'en_US').format(now)}'.toUpperCase(), style: AppText.overline.copyWith(color: AppColors.sky)),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+              Text('You earned in ${DateFormat('MMMM', 'en_US').format(now)}'.toUpperCase(), style: AppText.overline.copyWith(color: AppColors.muted)),
               Align(
                 alignment: Alignment.centerLeft,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(Money.format(vm.earningsThisMonthPaise), style: AppText.display.copyWith(color: AppColors.onInk)),
+                  child: Text(Money.format(vm.earningsThisMonthPaise), style: AppText.display),
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -340,7 +344,7 @@ class _Header extends ConsumerWidget {
                 spacing: AppSpacing.md,
                 runSpacing: AppSpacing.sm,
                 children: <Widget>[
-                  Text('after fees and GST', style: AppText.small.copyWith(color: AppColors.mutedOnInk)),
+                  const Text('after fees and GST', style: AppText.smallMuted),
                   if (!roomy) ?rating,
                   if (!payoutsReady)
                     AppButton(
@@ -355,6 +359,9 @@ class _Header extends ConsumerWidget {
                   else
                     const Sticker('No payout yet'),
                 ],
+              ),
+                  ],
+                ),
               ),
             ],
           ),

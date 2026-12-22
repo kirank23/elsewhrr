@@ -47,6 +47,21 @@ We need counsel's recommendation on the entity before we sign host, vendor or in
 - **Music and media**: if hosts play music at events or we use music in reels, confirm who needs licences (PPL, IPRS, Novex) and who holds them.
 - **Open-source and AI**: our app uses open-source libraries and AI APIs. Confirm licence obligations and AI vendor terms on data use.
 
+## Map data and geospatial rules
+
+The Passport tab shows a map of Mumbai split into areas, and users can share a picture of it. We simplified the ward shapes and renamed the areas. The app has no other map of its own.
+
+- **Source**: [DataMeet's Mumbai ward boundaries](https://github.com/datameet/Municipal_Spatial_Data/tree/master/Mumbai), whose folder states [CC BY-SA 2.5 India](https://creativecommons.org/licenses/by-sa/2.5/in/). DataMeet's project page gives CC BY 4.0 as its general licence; we follow the one stated for Mumbai.
+- **What we do now**: credit DataMeet on the map and in shared pictures, link to the licence, list it under Open-source licences in Account settings, and keep our edited map file under the same licence.
+- **No national map**: the India view, off by default, shows cities as hexagons without any national or state border.
+
+Questions for counsel:
+
+1. **Share-alike**: our edited map file stays under CC BY-SA. Does that also cover the pictures users share, and does it stop short of our separate app code and design?
+2. **App stores**: the licence bars technological measures that restrict use of the map. Is app store copy protection a problem, and does publishing the edited map file openly resolve it?
+3. **Original source**: DataMeet gives no warranty and does not say where its Mumbai ward boundaries came from. Is that acceptable, or should we get them from the BMC or another official source?
+4. **Geospatial rules**: which parts of the [2021 geospatial data guidelines](https://dst.gov.in/sites/default/files/Final%20Approved%20Guidelines%20on%20Geospatial%20Data.pdf) apply to us, including self-certification, restricted attributes and any limits if the company has foreign ownership? Have they changed since?
+
 ## Marketplace status: intermediary and e-commerce rules
 
 We intend to operate as a marketplace, not as the seller of experiences, so that hosts remain the service providers and we keep safe harbour as an intermediary. Two regimes follow from that choice, and we need counsel to confirm we qualify for both.

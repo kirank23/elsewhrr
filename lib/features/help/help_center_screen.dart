@@ -120,7 +120,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
                       onTap: () => _chat(topic: 'Safety concern'),
                       child: const Row(
                         children: <Widget>[
-                          Icon(Icons.health_and_safety_rounded, color: AppColors.danger),
+                          AppIcon(Icons.health_and_safety_rounded, color: AppColors.danger),
                           SizedBox(width: AppSpacing.md),
                           Expanded(child: Text('Feeling unsafe on a trip? Report a safety issue. These go to the front of the queue.', style: AppText.small)),
                         ],

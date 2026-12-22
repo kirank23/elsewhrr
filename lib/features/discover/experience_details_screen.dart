@@ -1,16 +1,24 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
 import '../../app/sign_in.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/extensions/string_x.dart';
 import '../../core/money.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/discovery/listing_languages.dart';
+import '../../domain/hosts/onboarding_steps.dart';
+import '../../domain/refunds/cancellation_policy.dart';
+import '../../domain/travel/stations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/booking_widgets.dart';
@@ -19,9 +27,10 @@ import '../common/customer_providers.dart';
 import '../common/experience_tile.dart';
 import '../common/travel.dart';
 import 'before_you_book.dart';
+import 'meeting_map.dart';
 
-/// Up to this many sessions are picked on the page itself.
-const int _sessionsShownHere = 2;
+/// Sessions shown as cards under "Upcoming availability".
+const int _sessionsShownHere = 8;
 
 class ExperienceDetailsScreen extends ConsumerStatefulWidget {
   const ExperienceDetailsScreen({super.key, required this.slug, this.heroScope = ''});
@@ -36,15 +45,16 @@ class ExperienceDetailsScreen extends ConsumerStatefulWidget {
 class _ExperienceDetailsScreenState extends ConsumerState<ExperienceDetailsScreen> {
   final _dates = GlobalKey();
 
-  /// Picked on this page, when there are only one or two sessions.
+  /// Picked from the availability cards.
   String? _slotId;
+  String? _remembered;
 
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(experienceDetailProvider(widget.slug));
     return AppScaffold(
       gradient: false,
-      safeTop: false,
+      backgroundColor: AppColors.surface,
       body: AsyncView<ExperienceDetailVm?>(
         value: detail,
         onRetry: () => ref.invalidate(experienceDetailProvider(widget.slug)),
@@ -58,166 +68,202 @@ class _ExperienceDetailsScreenState extends ConsumerState<ExperienceDetailsScree
 
   void _showDates() {
     final c = _dates.currentContext;
-    if (c != null) Scrollable.ensureVisible(c, alignment: 0.3, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state).ignore();
+    if (c != null) {
+      Scrollable.ensureVisible(c, alignment: 0.2, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state).ignore();
+    }
   }
 
   Widget _content(ExperienceDetailVm d) {
     final e = d.experience;
+    if (_remembered != e.id) {
+      _remembered = e.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) rememberRecentlyViewed(ref, e.id);
+      });
+    }
     final sessions = d.slots.where((s) => s.slot.status == SlotStatus.open || s.slot.status == SlotStatus.full).toList();
-    final here = sessions.length <= _sessionsShownHere;
-    final picked = here ? sessions.where((s) => s.slot.id == _slotId).firstOrNull : null;
+    final picked = sessions.where((s) => s.slot.id == _slotId).firstOrNull;
     final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(e.id) ?? d.isWishlisted));
-
-    return LayoutBuilder(
-      builder: (context, c) {
-        final wide = c.maxWidth >= 840;
-        final gallery = _Gallery(detail: d, heroScope: widget.heroScope, wished: wished);
-        final info = _InfoColumn(detail: d, sessions: sessions, datesKey: _dates, pickHere: here, picked: picked, onPick: (id) => setState(() => _slotId = id));
-        final bar = _BookBar(experience: e, sessions: sessions, picked: picked, onShowDates: here ? _showDates : null);
-        if (wide) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(child: SingleChildScrollView(child: gallery)),
-              Expanded(
-                child: Column(
-                  children: <Widget>[
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.only(top: AppSpacing.xxl),
-                        child: info,
-                      ),
-                    ),
-                    bar,
-                  ],
+    return Column(
+      children: <Widget>[
+        _Header(detail: d, wished: wished),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              children: <Widget>[
+                ContentWidth(
+                  child: _Info(
+                    detail: d,
+                    heroScope: widget.heroScope,
+                    sessions: sessions,
+                    datesKey: _dates,
+                    picked: picked,
+                    onPick: (id) => setState(() => _slotId = _slotId == id ? null : id),
+                  ),
                 ),
-              ),
-            ],
-          );
-        }
-        return Column(
-          children: <Widget>[
-            Expanded(
-              child: CustomScrollView(
-                slivers: <Widget>[
-                  SliverToBoxAdapter(child: gallery),
-                  SliverToBoxAdapter(child: ContentWidth(child: info)),
-                ],
-              ),
+                _Footer(detail: d),
+              ],
             ),
-            bar,
-          ],
-        );
-      },
+          ),
+        ),
+        _BookBar(
+          experience: e,
+          sessions: sessions,
+          picked: picked,
+          // Too many to show here: the date picker has them all.
+          onShowDates: sessions.length <= _sessionsShownHere ? _showDates : null,
+        ),
+      ],
     );
   }
 }
 
-class _Gallery extends ConsumerStatefulWidget {
-  const _Gallery({required this.detail, required this.heroScope, required this.wished});
+/// Back, "Mumbai · Food", share and save.
+class _Header extends ConsumerWidget {
+  const _Header({required this.detail, required this.wished});
 
   final ExperienceDetailVm detail;
-  final String heroScope;
   final bool wished;
 
   @override
-  ConsumerState<_Gallery> createState() => _GalleryState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final e = detail.experience;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.divider)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
+        child: Row(
+          children: <Widget>[
+            AppIconButton(
+              icon: Icons.arrow_back_rounded,
+              label: 'Back',
+              onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore),
+            ),
+            Expanded(
+              child: Text(
+                '${detail.city.name} · ${detail.category.name}',
+                style: AppText.small.copyWith(color: AppColors.inkSoft),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            AppIconButton(
+              icon: Icons.ios_share_rounded,
+              label: 'Share',
+              onPressed: () => SharePlus.instance.share(
+                ShareParams(text: '${e.title} on Elsewhrr: https://elsewhrr.com/experience/${e.slug}', subject: e.title),
+              ),
+            ),
+            AppIconButton(
+              icon: Icons.favorite_rounded,
+              label: wished ? 'Remove from wishlist' : 'Save to wishlist',
+              onPressed: () => toggleWishlist(context, ref, e.id, wasWished: wished),
+              child: HeartIcon(saved: wished),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _GalleryState extends ConsumerState<_Gallery> {
+/// Rounded photos that swipe, with dots.
+class _Gallery extends StatefulWidget {
+  const _Gallery({required this.detail, required this.heroScope});
+
+  final ExperienceDetailVm detail;
+  final String heroScope;
+
+  @override
+  State<_Gallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends State<_Gallery> {
   int _page = 0;
 
   @override
   Widget build(BuildContext context) {
     final d = widget.detail;
     final e = d.experience;
-    final photos = d.photos.isEmpty
-        ? <ExperiencePhoto>[ExperiencePhoto(id: 'cover', experienceId: e.id, url: 'assets/images/experiences/${e.slug}.jpg', sortOrder: 0, alt: e.title)]
-        : d.photos;
-    final top = MediaQuery.paddingOf(context).top;
-    return SizedBox(
-      height: AppSizes.heroImage + top,
-      child: Stack(
-        children: <Widget>[
-          Positioned.fill(
-            child: PageView.builder(
-              itemCount: photos.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) => ExperienceImage(
-                url: photos[i].url,
-                categoryId: e.categoryId,
-                alt: photos[i].alt ?? e.title,
-                heroTag: i == 0 ? experienceHeroTag(e.id, widget.heroScope) : null,
-                variant: i,
-                cacheWidth: 1200,
-              ),
-            ),
-          ),
-          Positioned(
-            top: top + AppSpacing.sm,
-            left: AppSpacing.sm,
-            right: AppSpacing.sm,
-            child: Row(
-              children: <Widget>[
-                AppIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  label: 'Back',
-                  filled: true,
-                  onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore),
-                ),
-                const Spacer(),
-                AppIconButton(
-                  icon: Icons.ios_share_rounded,
-                  label: 'Share',
-                  filled: true,
-                  onPressed: () =>
-                      SharePlus.instance.share(ShareParams(text: '${e.title} on Elsewhrr: https://elsewhrr.com/experience/${e.slug}', subject: e.title)),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                AppIconButton(
-                  icon: Icons.favorite_rounded,
-                  label: widget.wished ? 'Remove from wishlist' : 'Save to wishlist',
-                  onPressed: () => toggleWishlist(context, ref, e.id, wasWished: widget.wished),
-                  child: HeartIcon(saved: widget.wished, onPhoto: true),
-                ),
-              ],
-            ),
-          ),
-          if (photos.length > 1)
-            Positioned(
-              bottom: AppSpacing.lg,
-              left: 0,
-              right: 0,
-              child: Semantics(
-                label: 'Photo ${_page + 1} of ${photos.length}',
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    for (int i = 0; i < photos.length; i++)
-                      AnimatedContainer(
-                        duration: AppDurations.state,
-                        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
-                        width: i == _page ? AppSpacing.xl : AppSpacing.sm,
-                        height: AppSpacing.sm,
-                        decoration: BoxDecoration(color: i == _page ? AppColors.surface : AppColors.mutedOnInk, borderRadius: AppRadii.pillR),
-                      ),
-                  ],
+    final photos = _photos(d);
+    return LayoutBuilder(
+      builder: (context, c) => SizedBox(
+        height: math.min(c.maxWidth * 0.95, AppSizes.heroImage + 40),
+        child: ClipRRect(
+          borderRadius: AppRadii.cardR,
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: PageView.builder(
+                  itemCount: photos.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (context, i) => ExperienceImage(
+                    url: photos[i].url,
+                    categoryId: e.categoryId,
+                    alt: photos[i].alt ?? e.title,
+                    heroTag: i == 0 ? experienceHeroTag(e.id, widget.heroScope) : null,
+                    variant: i,
+                    cacheWidth: 1200,
+                  ),
                 ),
               ),
-            ),
-        ],
+              if (photos.length > 1)
+                Positioned(
+                  bottom: AppSpacing.md,
+                  left: 0,
+                  right: 0,
+                  child: Semantics(
+                    label: 'Photo ${_page + 1} of ${photos.length}',
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        for (int i = 0; i < photos.length; i++)
+                          AnimatedContainer(
+                            duration: AppDurations.state,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: i == _page ? 8 : 6,
+                            height: i == _page ? 8 : 6,
+                            decoration: BoxDecoration(
+                              color: i == _page ? AppColors.surface : AppColors.mutedOnInk.withValues(alpha: 0.8),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _InfoColumn extends ConsumerWidget {
-  const _InfoColumn({required this.detail, required this.sessions, required this.datesKey, required this.pickHere, required this.picked, required this.onPick});
+List<ExperiencePhoto> _photos(ExperienceDetailVm d) => d.photos.isEmpty
+    ? <ExperiencePhoto>[
+        ExperiencePhoto(id: 'cover', experienceId: d.experience.id, url: 'assets/images/experiences/${d.experience.slug}.jpg', sortOrder: 0, alt: d.experience.title),
+      ]
+    : d.photos;
+
+class _Info extends ConsumerWidget {
+  const _Info({
+    required this.detail,
+    required this.heroScope,
+    required this.sessions,
+    required this.datesKey,
+    required this.picked,
+    required this.onPick,
+  });
 
   final ExperienceDetailVm detail;
+  final String heroScope;
   final List<SlotVm> sessions;
   final Key datesKey;
-  final bool pickHere;
   final SlotVm? picked;
   final ValueChanged<String> onPick;
 
@@ -225,251 +271,141 @@ class _InfoColumn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final d = detail;
     final e = d.experience;
+    final now = ref.read(clockProvider).now();
     final next = sessions.where((s) => !s.isFull).firstOrNull ?? sessions.firstOrNull;
-    final where = <String>[?d.neighbourhoodName, d.city.name].join(', ');
     final from = ref.watch(sharedPositionProvider);
     final travel = travelLine(e, d.city, from: from, startsAt: (picked ?? next)?.slot.startsAt);
+    final review = d.reviewsPreview.where((r) => (r.review.body ?? '').trim().isNotEmpty).firstOrNull;
+    final years = _yearsHosting(d.host, now);
+    final hostLine = <String>[
+      if (d.host.isStarHost) 'Star Host',
+      '${years < 1 ? 1 : years} ${years <= 1 ? 'year' : 'years'} hosting',
+    ].join(' · ');
+    final where = <String>[?d.neighbourhoodName, d.city.name].join(', ');
+    final pills = <String>[
+      'Private groups welcome',
+      ?_cancelPill(e, sessions, now),
+      if (d.isPopular) 'Community favourite',
+      if (d.slots.any((s) => s.hasDeal)) 'Deal on some dates',
+      if (e.beginnerFriendly) 'Beginner friendly',
+    ];
+    const divider = Divider(height: AppSpacing.xxxl * 2, color: AppColors.line);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xl, AppSpacing.page, AppSpacing.xxl),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.xxl),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          _Gallery(detail: d, heroScope: heroScope),
+          const SizedBox(height: AppSpacing.xxl),
+          Text(e.title, style: AppText.h1, textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.md),
+          Text(e.summary.sentence, style: AppText.bodyMuted, textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.lg),
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: <Widget>[
-              Sticker(d.category.name, color: AppColors.sky, icon: AppIcons.of(d.category.icon)),
-              if (d.slots.any((s) => s.hasDeal)) const Sticker('Deal', color: AppColors.coral, angle: AppTilt.stickerAlt),
-              if (e.beginnerFriendly) const Sticker('Beginner friendly', color: AppColors.greenLight, angle: -2),
-              if (e.rainPlan != null) const Sticker('Monsoon plan', color: AppColors.sky, icon: Icons.umbrella_rounded),
+              for (final p in pills) StatusPill(label: p, color: AppColors.bg),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          HighlightText(e.title),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              const Icon(Icons.place_rounded, size: AppSizes.iconSm, color: AppColors.muted),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(child: Text(where, style: AppText.smallMuted)),
-            ],
+          divider,
+          _Fact(
+            leading: Avatar(name: d.host.displayName, url: d.hostProfile.avatarUrl, size: AppSizes.factTile, ring: d.host.isStarHost),
+            title: 'Hosted by ${d.host.displayName}',
+            line: hostLine,
           ),
-          if (travel != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.xs),
-            Semantics(label: spoken(travel), excludeSemantics: true, child: HintLine.travel(travel)),
-          ],
-          if (travel != null && from == null && ref.watch(distancesEnabledProvider))
-            InkWell(
-              onTap: () => shareLocation(context, ref),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-                child: const Align(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: 1,
-                  child: Text('See how far it is from you', style: AppText.link),
-                ),
+          _Fact(
+            icon: Icons.place_rounded,
+            tint: AppColors.greenLight,
+            title: e.isMystery ? 'Meeting point revealed 24 hours before' : e.meetingPointName,
+            line: where,
+            extra: travel == null
+                ? null
+                : Semantics(label: spoken(travel), excludeSemantics: true, child: HintLine.travel(travel)),
+          ),
+          _Fact(
+            icon: Icons.schedule_rounded,
+            tint: AppColors.skyLight,
+            title: 'Around ${_longDuration(e.durationMinutes)}',
+            line: 'Hosted in ${ListingLanguages.say(ListingLanguages.of(e.tags))}',
+          ),
+          if (e.inclusions.isNotEmpty)
+            _Fact(
+              icon: Icons.assignment_outlined,
+              tint: AppColors.sunLight,
+              title: 'What’s included',
+              line: e.inclusions.join(', ').sentence,
+            ),
+          if (review case final r?)
+            _Fact(
+              icon: Icons.rate_review_rounded,
+              tint: AppColors.violetLight,
+              title: 'Recent guest review',
+              line: '“${r.review.body!.trim()}”\n${r.review.createdAt.monthYear}',
+              maxLines: 4,
+            ),
+          if (from == null && !e.isMystery && hasMeetingPosition(e, d.city) && ref.watch(distancesEnabledProvider))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppButton.ghost(
+                label: 'See how far it is from you',
+                size: AppButtonSize.small,
+                expand: false,
+                onPressed: () => shareLocation(context, ref),
               ),
             ),
-          const SizedBox(height: AppSpacing.sm),
-          InkWell(
-            onTap: () => context.push(Routes.experienceReviews(e.slug)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                children: <Widget>[
-                  RatingStars(rating: e.ratingAvg),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text('${e.ratingAvg.toStringAsFixed(1)} · ${e.ratingCount} reviews', style: AppText.link),
-                ],
-              ),
-            ),
-          ),
           if (d.area case final a?) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             AppCard(
               color: AppColors.sunLight,
               pop: true,
               onTap: () => context.push(Routes.area(a.slug)),
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.map_rounded, color: AppColors.ink),
+                  const AppIcon(Icons.approval_rounded, size: AppSizes.iconXl),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text('Counts toward your ${a.shortName} stamp', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      'Counts toward your ${a.shortName} stamp',
+                      style: AppText.bodyStrong.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800),
+                    ),
                   ),
-                  const Icon(Icons.chevron_right_rounded),
+                  const AppIcon(Icons.chevron_right_rounded),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.xl),
-          Text(e.summary, style: AppText.body),
-          const SizedBox(height: AppSpacing.xl),
-          _QuickFacts(experience: e),
-          const SizedBox(height: AppSpacing.xxl),
-          BeforeYouBook(experience: e, city: d.city, picked: picked?.slot, now: ref.read(clockProvider).now()),
-          SizedBox(height: pickHere ? AppSpacing.xxl : AppSpacing.sm),
-          if (pickHere && sessions.isNotEmpty)
-            Column(
-              key: datesKey,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Semantics(header: true, child: const Text('Pick a date', style: AppText.h3)),
-                const Text('Price per person', style: AppText.caption),
-                const SizedBox(height: AppSpacing.sm),
-                for (final x in sessions)
-                  SessionOption(
-                    title: x.slot.startsAt.dayMonth,
-                    subtitle: '${x.slot.startsAt.time} to ${x.slot.endsAt.time}',
-                    selected: x.slot.id == picked?.slot.id,
-                    onTap: () => onPick(x.slot.id),
-                    trailing: SessionPrice(slot: x, basePaise: e.pricePaise),
-                  ),
-              ],
-            )
-          else if (next case final n?)
-            SettingsGroup(
-              title: 'Dates',
-              children: <Widget>[
-                SettingsRow(
-                  title: 'Next: ${n.slot.startsAt.dayTime}',
-                  subtitle: n.isFull ? 'Full. Join the waitlist or pick another date' : '${n.seatsLeft} ${n.seatsLeft == 1 ? 'seat' : 'seats'} left',
-                  icon: Icons.event_rounded,
-                  onTap: () => context.push(Routes.pickDate(e.slug)),
-                ),
-              ],
-            )
-          else
-            const EmptyState(
-              compact: true,
-              icon: Icons.event_busy_rounded,
-              title: 'No dates right now',
-              message: 'Save it to your wishlist and we’ll tell you when new dates open.',
-            ),
-          const SizedBox(height: AppSpacing.xl),
-          _Section(
-            title: 'Your host and safety',
-            child: Column(
-              children: <Widget>[
-                _HostCard(detail: d),
-                const SizedBox(height: AppSpacing.md),
-                SafetyCard(experience: e, host: d.host),
-              ],
+          divider,
+          const _Heading('What you’ll do'),
+          _WhatYoullDo(detail: d),
+          divider,
+          _Ratings(detail: d),
+          divider,
+          KeyedSubtree(
+            key: datesKey,
+            child: _Availability(
+              experience: e,
+              sessions: sessions,
+              picked: picked,
+              onPick: onPick,
             ),
           ),
-          _Section(
-            title: 'What you’ll do',
-            child: Text(e.description, style: AppText.body),
-          ),
-          _ReviewsPreview(detail: d),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickFacts extends StatelessWidget {
-  const _QuickFacts({required this.experience});
-
-  final Experience experience;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = experience;
-    final hours = e.durationMinutes ~/ 60;
-    final mins = e.durationMinutes % 60;
-    final duration = hours == 0 ? '$mins min' : (mins == 0 ? '$hours h' : '$hours h $mins min');
-    final facts = <(IconData, String, String)>[
-      (Icons.schedule_rounded, 'Duration', duration),
-      (Icons.trending_up_rounded, 'Difficulty', e.difficulty.dbValue[0].toUpperCase() + e.difficulty.dbValue.substring(1)),
-      (Icons.groups_rounded, 'Group size', 'Up to ${e.maxGroupSize}'),
-      if (e.goodForSolo) (Icons.person_rounded, 'Solo', 'Great alone'),
-    ];
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: <Widget>[
-        for (final (icon, label, value) in facts)
-          Container(
-            constraints: const BoxConstraints(minWidth: 140),
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: AppRadii.mdR,
-              border: Border.all(color: AppColors.line, width: AppSizes.outline),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(icon, size: AppSizes.iconMd, color: AppColors.ink),
-                const SizedBox(width: AppSpacing.sm),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(label, style: AppText.caption),
-                    Text(value, style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _HostCard extends StatelessWidget {
-  const _HostCard({required this.detail});
-
-  final ExperienceDetailVm detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final h = detail.host;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Avatar(name: h.displayName, url: detail.hostProfile.avatarUrl, size: AppSizes.avatarLg, ring: h.isStarHost),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('Hosted by ${h.displayName}', style: AppText.title),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      '${h.ratingAvg.toStringAsFixed(1)} stars · ${Money.groupIndian(h.ratingCount)} reviews · ${Money.groupIndian(h.guestsHosted)} guests',
-                      style: AppText.caption,
-                    ),
-                    if (h.isStarHost) ...<Widget>[const SizedBox(height: AppSpacing.xs), const Sticker('Star Host', icon: Icons.star_rounded)],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (h.bio != null && h.bio!.isNotEmpty) ...<Widget>[const SizedBox(height: AppSpacing.md), Text(h.bio!, style: AppText.small)],
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.xs,
-            children: <Widget>[
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  const Icon(Icons.bolt_rounded, size: AppSizes.iconSm, color: AppColors.muted),
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(
-                    child: Text(
-                      h.responseMinutesAvg == null ? 'Replies within a day' : 'Usually replies in ${h.responseMinutesAvg} min',
-                      style: AppText.caption,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          divider,
+          const _Heading('Where we’ll meet'),
+          _WhereWeMeet(detail: d),
+          _MoreNearby(detail: d),
+          divider,
+          const _Heading('About me'),
+          _AboutHost(detail: d, now: now),
+          const SizedBox(height: AppSpacing.lg),
+          SafetyCard(experience: e, host: d.host),
+          divider,
+          ThingsToKnow(
+            experience: e,
+            picked: picked?.slot,
+            now: now,
+            onAccessibility: () => context.push(Routes.help),
           ),
         ],
       ),
@@ -477,93 +413,620 @@ class _HostCard extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child});
+int _yearsHosting(Host h, DateTime now) =>
+    now.year - h.createdAt.year - (now.month < h.createdAt.month || (now.month == h.createdAt.month && now.day < h.createdAt.day) ? 1 : 0);
 
+/// "2 hrs 45 mins", "90 mins", "3 hrs".
+String _longDuration(int minutes) {
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  if (h == 0) return '$m mins';
+  final hours = '$h ${h == 1 ? 'hr' : 'hrs'}';
+  return m == 0 ? hours : '$hours $m mins';
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+        child: Semantics(header: true, child: Text(text, style: AppText.h2)),
+      );
+}
+
+/// An icon tile (or a photo), a heading and a line under it.
+class _Fact extends StatelessWidget {
+  const _Fact({
+    required this.title,
+    required this.line,
+    this.icon,
+    this.tint = AppColors.bg,
+    this.leading,
+    this.extra,
+    this.maxLines = 2,
+  });
+
+  final IconData? icon;
+  final Color tint;
+  final Widget? leading;
   final String title;
-  final Widget child;
+  final String line;
+  final Widget? extra;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-      child: Column(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Semantics(header: true, child: Text(title, style: AppText.h3)),
-          const SizedBox(height: AppSpacing.md),
-          child,
+          leading ??
+              Container(
+                width: AppSizes.factTile,
+                height: AppSizes.factTile,
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: AppRadii.smR,
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: AppIcon(icon, color: AppColors.ink, size: AppSizes.iconMd),
+              ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title, style: AppText.bodyStrong),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(line, style: AppText.bodyMuted, maxLines: maxLines, overflow: TextOverflow.ellipsis),
+                ?extra,
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _ReviewsPreview extends StatelessWidget {
-  const _ReviewsPreview({required this.detail});
+/// The meeting point, then the description a sentence at a time, each with a
+/// photo, on a line.
+class _WhatYoullDo extends StatelessWidget {
+  const _WhatYoullDo({required this.detail});
 
   final ExperienceDetailVm detail;
 
   @override
   Widget build(BuildContext context) {
     final e = detail.experience;
-    final total = detail.ratingDistribution.values.fold<int>(0, (a, b) => a + b);
+    final photos = _photos(detail);
+    final sentences = e.description
+        .split(RegExp(r'(?<=[.!?])\s+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .take(5)
+        .toList();
+    final steps = <(String, String?)>[
+      if (e.isMystery)
+        ('Meet your host', 'The meeting point is revealed 24 hours before.')
+      else
+        ('Meet at ${e.meetingPointName}', 'Your host will be waiting here, and you’ll get started together.'),
+      for (final s in sentences) (s.sentence, null),
+    ];
+    return Column(
+      children: <Widget>[
+        for (final (i, (title, body)) in steps.indexed)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                SizedBox(
+                  width: 84,
+                  child: Stack(
+                    children: <Widget>[
+                      if (steps.length > 1)
+                        Positioned(
+                          left: 41,
+                          top: i == 0 ? 40 : 0,
+                          bottom: i == steps.length - 1 ? null : 0,
+                          height: i == steps.length - 1 ? 40 : null,
+                          child: Container(width: 2, color: AppColors.line),
+                        ),
+                      Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(
+                          borderRadius: AppRadii.mdR,
+                          border: Border.all(color: AppColors.surface, width: 2),
+                        ),
+                        child: ExperienceImage(
+                          url: photos[i % photos.length].url,
+                          categoryId: e.categoryId,
+                          alt: '',
+                          variant: i,
+                          borderRadius: AppRadii.mdR,
+                          cacheWidth: 240,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xl, top: AppSpacing.xs),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(title, style: body == null ? AppText.body : AppText.bodyStrong),
+                        if (body != null) ...<Widget>[
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(body, style: AppText.bodyMuted),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// How many ratings, the average once there are three, and the first few.
+class _Ratings extends StatelessWidget {
+  const _Ratings({required this.detail});
+
+  final ExperienceDetailVm detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = detail.experience;
+    final n = e.ratingCount;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Row(
+            children: <Widget>[
+              if (n >= 3) ...<Widget>[
+                const AppIcon(Icons.star_rounded, color: AppColors.sun, size: AppSizes.iconLg),
+                const SizedBox(width: AppSpacing.xs),
+                Text('${e.ratingAvg.toStringAsFixed(2)} · ', style: AppText.h2),
+              ],
+              Text(n == 0 ? 'No ratings yet' : '$n ${n == 1 ? 'rating' : 'ratings'}', style: AppText.h2),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        if (n < 3)
+          Text(
+            n == 0 ? 'Be one of the first guests to rate it.' : 'Average rating will appear after 3 ratings.',
+            style: AppText.bodyMuted,
+          ),
+        const SizedBox(height: AppSpacing.lg),
+        for (final r in detail.reviewsPreview.take(2))
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: ReviewTile(vm: r, compact: true),
+          ),
+        if (n > 0)
+          AppButton.secondary(
+            label: 'Show all ratings',
+            onPressed: () => context.push(Routes.experienceReviews(e.slug)),
+          ),
+        Center(
+          child: AppButton.ghost(
+            label: 'Learn how ratings and reviews work',
+            size: AppButtonSize.small,
+            expand: false,
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('How reviews work'),
+                content: const Text(
+                  'Only guests who checked in can rate an experience, after it ends. The average shows once there are three ratings, and hosts can reply to add context.',
+                ),
+                actions: <Widget>[
+                  AppButton.ghost(label: 'Got it', size: AppButtonSize.small, onPressed: () => Navigator.of(context).pop()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Upcoming sessions as cards. Tap one to book it.
+class _Availability extends StatelessWidget {
+  const _Availability({required this.experience, required this.sessions, required this.picked, required this.onPick});
+
+  final Experience experience;
+  final List<SlotVm> sessions;
+  final SlotVm? picked;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = experience;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const _Heading('Upcoming availability'),
+        if (sessions.isEmpty)
+          const EmptyState(
+            compact: true,
+            icon: Icons.event_busy_rounded,
+            title: 'No dates right now',
+            message: 'Save it to your wishlist and we’ll tell you when new dates open.',
+          )
+        else ...<Widget>[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (final (i, s) in sessions.take(_sessionsShownHere).indexed) ...<Widget>[
+                  if (i > 0) const SizedBox(width: AppSpacing.md),
+                  _SessionCard(
+                    key: ValueKey<String>('session-${s.slot.id}'),
+                    slot: s,
+                    basePaise: e.pricePaise,
+                    selected: s.slot.id == picked?.slot.id,
+                    onTap: s.isFull ? null : () => onPick(s.slot.id),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (sessions.length > _sessionsShownHere) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            AppButton.secondary(label: 'See all dates', onPressed: () => context.push(Routes.pickDate(e.slug))),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _SessionCard extends ConsumerWidget {
+  const _SessionCard({super.key, required this.slot, required this.basePaise, required this.selected, required this.onTap});
+
+  final SlotVm slot;
+  final int basePaise;
+  final bool selected;
+
+  /// Null when it's full.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.read(clockProvider).now();
+    final start = slot.slot.startsAt;
+    final today = now.istDate;
+    final day = start.istDate;
+    final name = day == today
+        ? 'Today, ${start.dayMonth.split(' ').skip(1).join(' ')}'
+        : day == today.add(const Duration(days: 1))
+            ? 'Tomorrow, ${start.dayMonth.split(' ').skip(1).join(' ')}'
+            : start.dayMonth;
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      selected: selected,
+      label: '$name, ${start.time} to ${slot.slot.endsAt.time}'
+          ', ${Money.format(slot.deal?.dealPricePaise ?? basePaise)}, ${SessionPrice.tagFor(slot)}',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        builder: (context, pressed) => AnimatedContainer(
+          duration: AppDurations.tap,
+          width: 200,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.sunLight : AppColors.surface,
+            borderRadius: AppRadii.cardR,
+            border: Border.all(color: selected ? AppColors.ink : AppColors.line, width: AppSizes.outline),
+            boxShadow: selected ? AppShadows.popSmall : AppShadows.none,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(name, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: AppSpacing.xxs),
+              Text('${start.time} – ${slot.slot.endsAt.time}', style: AppText.bodyMuted),
+              const SizedBox(height: AppSpacing.sm),
+              SessionPrice(slot: slot, basePaise: basePaise, alignStart: true),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WhereWeMeet extends StatelessWidget {
+  const _WhereWeMeet({required this.detail});
+
+  final ExperienceDetailVm detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = detail.experience;
+    if (e.isMystery) {
+      return const Text('Revealed 24 hours before', style: AppText.bodyStrong);
+    }
+    final station = _nearestStation(e.meetingLat, e.meetingLng, detail.city.slug);
+    final placed = hasMeetingPosition(e, detail.city);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        Text(e.meetingPointName, style: AppText.bodyStrong),
+        Text(<String>[?detail.neighbourhoodName, detail.city.name].join(', '), style: AppText.bodyMuted),
+        if (station != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          MeetingMap(
+            lat: e.meetingLat,
+            lng: e.meetingLng,
+            station: station,
+            stationKm: _distanceKm(e.meetingLat, e.meetingLng, station.lat, station.lng),
+          ),
+        ],
+        if (placed)
+          AppButton.ghost(
+            label: 'Open maps',
+            icon: Icons.open_in_new_rounded,
+            size: AppButtonSize.small,
+            expand: false,
+            onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${e.meetingLat},${e.meetingLng}')),
+          ),
+      ],
+    );
+  }
+}
+
+Station? _nearestStation(double lat, double lng, String citySlug) {
+  final stations = MumbaiTrains.of(citySlug);
+  if (stations.isEmpty) return null;
+  return stations.reduce(
+    (a, b) => _distanceKm(lat, lng, a.lat, a.lng) < _distanceKm(lat, lng, b.lat, b.lng) ? a : b,
+  );
+}
+
+double _distanceKm(double latA, double lngA, double latB, double lngB) {
+  final lat = (latA - latB) * 111.2;
+  final lng = (lngA - lngB) * 111.2 * math.cos(latA * math.pi / 180);
+  return math.sqrt(lat * lat + lng * lng);
+}
+
+/// More from this host, then more in the city: the same kind first.
+class _MoreNearby extends ConsumerWidget {
+  const _MoreNearby({required this.detail});
+
+  final ExperienceDetailVm detail;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final d = detail;
+    final city = ref.watch(cityExperiencesProvider(d.city.id)).value ?? const <ExperienceCardVm>[];
+    final byHost = <String>{for (final c in d.hostActivities) c.experience.id};
+    final more = <ExperienceCardVm>[
+      for (final c in city)
+        if (c.experience.id != d.experience.id && !byHost.contains(c.experience.id) && c.category.id == d.category.id) c,
+      for (final c in city)
+        if (c.experience.id != d.experience.id && !byHost.contains(c.experience.id) && c.category.id != d.category.id) c,
+    ].take(8).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (d.hostActivities.isNotEmpty) _rail(context, 'More from ${d.host.displayName}', d.hostActivities, 'host-${d.host.id}', null),
+        if (more.isNotEmpty)
+          _rail(
+            context,
+            'More experiences in ${d.city.name}',
+            more,
+            'more-${d.experience.id}',
+            () => context.push(Routes.searchResults(<String, String>{'city': d.city.id, 'cityName': d.city.name})),
+          ),
+      ],
+    );
+  }
+
+  Widget _rail(BuildContext context, String title, List<ExperienceCardVm> items, String scope, VoidCallback? onAll) {
+    final width = activityCardWidth(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Divider(height: AppSpacing.xxxl * 2, color: AppColors.line),
         Row(
           children: <Widget>[
-            Expanded(
-              child: Semantics(header: true, child: const Text('Reviews', style: AppText.h3)),
-            ),
-            if (e.ratingCount > 0) AppButton.ghost(label: 'See all ${e.ratingCount}', onPressed: () => context.push(Routes.experienceReviews(e.slug))),
+            Expanded(child: Semantics(header: true, child: Text(title, style: AppText.h2))),
+            if (onAll != null) AppIconButton(icon: Icons.arrow_forward_rounded, label: 'See all: $title', outlined: true, onPressed: onAll),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        if (e.ratingCount == 0)
-          const Text('No reviews yet. Be one of the first guests.', style: AppText.bodyMuted)
-        else ...<Widget>[
-          Row(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Column(
+              for (final (i, item) in items.indexed) ...<Widget>[
+                if (i > 0) const SizedBox(width: AppSpacing.md),
+                SizedBox(width: width, child: ExperienceTile(vm: item, heroScope: scope)),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The host: photo, name, what they do and their story. Guests can write to
+/// them once they've booked, from the booking.
+class _AboutHost extends StatelessWidget {
+  const _AboutHost({required this.detail, required this.now});
+
+  final ExperienceDetailVm detail;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = detail.host;
+    final years = _yearsHosting(h, now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppCard(
+          child: Column(
+            children: <Widget>[
+              Row(
                 children: <Widget>[
-                  Text(e.ratingAvg.toStringAsFixed(1), style: AppText.display),
-                  RatingStars(rating: e.ratingAvg),
-                ],
-              ),
-              const SizedBox(width: AppSpacing.xl),
-              Expanded(
-                child: Column(
-                  children: <Widget>[
-                    for (int star = 5; star >= 1; star--)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-                        child: Row(
+                  Avatar(name: h.displayName, url: detail.hostProfile.avatarUrl, size: AppSizes.avatarLg, ring: h.isStarHost),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
                           children: <Widget>[
-                            SizedBox(width: 16, child: Text('$star', style: AppText.caption)),
-                            Expanded(
-                              child: ProgressBar(
-                                value: total == 0 ? 0 : (detail.ratingDistribution[star] ?? 0) / total,
-                                semanticLabel: '$star stars: ${detail.ratingDistribution[star] ?? 0}',
-                              ),
-                            ),
+                            Flexible(child: Text(h.displayName, style: AppText.h3)),
+                            if (h.onboardingSteps[OnboardingSteps.id] ?? false) ...<Widget>[
+                              const SizedBox(width: AppSpacing.xs),
+                              const AppIcon(Icons.verified_rounded, size: AppSizes.iconMd, semanticLabel: 'Verified'),
+                            ],
                           ],
                         ),
-                      ),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          h.isStarHost ? 'Star Host in ${detail.city.name}' : 'Host in ${detail.city.name}',
+                          style: AppText.smallMuted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              IntrinsicHeight(
+                child: Row(
+                  children: <Widget>[
+                    _HostStat(value: h.ratingCount == 0 ? 'New' : h.ratingAvg.toStringAsFixed(1), label: h.ratingCount == 0 ? 'Rating' : '${Money.groupIndian(h.ratingCount)} reviews'),
+                    const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
+                    _HostStat(value: Money.groupIndian(h.guestsHosted), label: 'Guests hosted'),
+                    const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
+                    _HostStat(value: '${years < 1 ? 1 : years}', label: years <= 1 ? 'Year hosting' : 'Years hosting'),
                   ],
                 ),
               ),
             ],
           ),
+        ),
+        if (h.bio case final bio? when bio.trim().isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.lg),
-          for (final r in detail.reviewsPreview.take(3))
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: ReviewTile(vm: r, compact: true),
-            ),
+          Text(bio.sentence, style: AppText.body),
         ],
+        if (h.responseMinutesAvg case final m?) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          Text('Usually replies in $m min.', style: AppText.smallMuted),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        const Text(
+          'To keep your payment safe, always pay and message hosts through Elsewhrr.',
+          style: AppText.caption,
+          textAlign: TextAlign.center,
+        ),
       ],
+    );
+  }
+}
+
+class _HostStat extends StatelessWidget {
+  const _HostStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(
+          children: <Widget>[
+            Text(value, style: AppText.h3),
+            Text(label, style: AppText.caption, textAlign: TextAlign.center),
+          ],
+        ),
+      );
+}
+
+/// Our seal, a word on this kind of host, and a way to report the listing.
+class _Footer extends StatelessWidget {
+  const _Footer({required this.detail});
+
+  /// The size of the question before it.
+  static final TextStyle _reportLink = AppText.small.copyWith(color: AppColors.royal, fontWeight: FontWeight.w700);
+
+  final ExperienceDetailVm detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = detail.category.name;
+    return Container(
+      width: double.infinity,
+      color: AppColors.bg,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.huge, AppSpacing.page, AppSpacing.xxl),
+      child: ContentWidth(
+        child: Column(
+          children: <Widget>[
+            Container(
+              width: 96,
+              height: 96,
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.sun,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.ink, width: AppSizes.outline),
+                boxShadow: AppShadows.pop,
+              ),
+              child: const BrandLogo(BrandMark.icon, height: 56),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            // Broken by hand so no word is left alone on the second line.
+            Text('$kind with hosts\nwho know their city', style: AppText.h2, textAlign: TextAlign.center),
+            const SizedBox(height: AppSpacing.md),
+            const Text(
+              'The Elsewhrr promise: hosts we’ve checked ourselves,\nrated only by guests who were really there.',
+              style: AppText.bodyMuted,
+              textAlign: TextAlign.center,
+            ),
+            const Divider(height: AppSpacing.huge * 1.5, color: AppColors.line),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                const Text('See an issue? ', style: AppText.small),
+                InkWell(
+                  onTap: () => context.push(Routes.report(ReportTarget.experience, detail.experience.id)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                    child: Text('Report this listing', style: _reportLink),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -637,7 +1100,20 @@ class ReviewTile extends StatelessWidget {
   }
 }
 
-/// Names a date only once the guest has picked one.
+/// "From ₹1,800 / guest" and the button. Names a date only once one is picked.
+/// Whether [s] can still be cancelled for a full refund.
+bool _refundable(Experience e, SlotVm s, DateTime now) =>
+    CancellationPolicy.isOpen(allowed: e.allowCancellation, startsAt: s.slot.startsAt, hours: e.cancellationHours, now: now);
+
+/// Promises free cancellation only for the sessions that have it. The ones
+/// without it are always the soonest.
+String? _cancelPill(Experience e, List<SlotVm> sessions, DateTime now) {
+  final open = sessions.where((s) => !s.isFull);
+  final refundable = open.where((s) => _refundable(e, s, now)).length;
+  if (refundable == 0) return null;
+  return refundable == open.length ? 'Free cancellation' : 'Free cancellation on later dates';
+}
+
 class _BookBar extends ConsumerWidget {
   const _BookBar({required this.experience, required this.sessions, required this.picked, required this.onShowDates});
 
@@ -645,7 +1121,7 @@ class _BookBar extends ConsumerWidget {
   final List<SlotVm> sessions;
   final SlotVm? picked;
 
-  /// Scrolls to the dates on this page. Null opens Pick a date.
+  /// Scrolls to "Upcoming availability"; null opens the date picker.
   final VoidCallback? onShowDates;
 
   @override
@@ -654,27 +1130,56 @@ class _BookBar extends ConsumerWidget {
     final open = sessions.where((s) => !s.isFull);
     final s = picked;
     final price = s != null ? priceOf(s) : open.fold<int>(experience.pricePaise, (a, x) => priceOf(x) < a ? priceOf(x) : a);
+    // The rule for the price shown, not for the listing as a whole.
+    final now = watchNow(ref);
+    final refundable = s != null
+        ? _refundable(experience, s, now)
+        : open.any((x) => priceOf(x) == price && _refundable(experience, x, now));
     final (label, onTap) = switch (s) {
-      _ when sessions.isEmpty => ('No dates right now', null),
-      SlotVm(isFull: true) => ('Join the waitlist', () => context.push(Routes.pickDate(experience.slug, slotId: s.slot.id))),
+      _ when sessions.isEmpty => ('No dates', null),
+      SlotVm(isFull: true) => ('Full', null),
       // One guest, so the price on the button is the price at checkout.
       SlotVm() => ('Book · ${Money.format(price)}', () => openCheckout(context, ref, s.slot.id, guests: 1)),
       null => (
-        open.isEmpty ? 'Check dates · all full' : 'Check dates · from ${Money.format(price)}',
-        onShowDates ?? () => context.push(Routes.pickDate(experience.slug)),
-      ),
+          open.isEmpty ? 'Check dates · all full' : 'Check dates · from ${Money.format(price)}',
+          onShowDates ?? () => context.push(Routes.pickDate(experience.slug)),
+        ),
     };
     return StickyBar(
       child: ContentWidth(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
           children: <Widget>[
-            AppButton(label: label, variant: AppButtonVariant.sun, onPressed: onTap),
-            const SizedBox(height: AppSpacing.sm),
-            Text(s == null ? 'Per person' : '${s.slot.startsAt.dayTime} · per person', style: AppText.caption, textAlign: TextAlign.center),
-            Center(
-              child: CurrencyEstimate(paise: price, suffix: ' / person'),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text.rich(
+                    TextSpan(
+                      style: AppText.body,
+                      children: <InlineSpan>[
+                        if (s == null) const TextSpan(text: 'From '),
+                        TextSpan(text: Money.format(price), style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w800)),
+                        const TextSpan(text: ' / guest', style: AppText.smallMuted),
+                      ],
+                    ),
+                  ),
+                  if (s != null) Text(s.slot.startsAt.dayTime, style: AppText.caption),
+                  if (refundable)
+                    Text('Free cancellation', style: AppText.caption.copyWith(color: AppColors.green, fontWeight: FontWeight.w700))
+                  else if (open.isNotEmpty)
+                    Text(
+                      s != null ? 'No refund on this date' : 'No refund at this price',
+                      style: AppText.caption.copyWith(color: AppColors.inkSoft, fontWeight: FontWeight.w700),
+                    ),
+                  CurrencyEstimate(paise: price, suffix: ' / guest'),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Flexible(
+              flex: 2,
+              child: AppButton(label: label, variant: AppButtonVariant.sun, onPressed: onTap),
             ),
           ],
         ),

@@ -130,7 +130,7 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
                       valueListenable: _view,
                       builder: (_, _, _) => Row(
                         children: <Widget>[
-                          const Icon(Icons.photo_size_select_small_rounded),
+                          const AppIcon(Icons.photo_size_select_small_rounded),
                           Expanded(
                             child: Slider(
                               value: _zoom.clamp(1, _maxZoom).toDouble(),
@@ -140,7 +140,7 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
                               onChanged: _zoomTo,
                             ),
                           ),
-                          const Icon(Icons.photo_size_select_actual_rounded),
+                          const AppIcon(Icons.photo_size_select_actual_rounded),
                         ],
                       ),
                     ),

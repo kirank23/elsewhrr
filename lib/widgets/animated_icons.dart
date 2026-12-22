@@ -12,7 +12,15 @@ import 'app_button.dart';
 /// motion or when [active] is false. [builder] gets 0 to 1; both ends must look
 /// the same. With a [delay], the first motion waits as well.
 class PeriodicMotion extends StatefulWidget {
-  const PeriodicMotion({super.key, required this.duration, required this.builder, this.rest, this.delay, this.trigger, this.active = true});
+  const PeriodicMotion({
+    super.key,
+    required this.duration,
+    required this.builder,
+    this.rest,
+    this.delay,
+    this.trigger,
+    this.active = true,
+  });
 
   final Duration duration;
   final Duration? rest;
@@ -25,12 +33,14 @@ class PeriodicMotion extends StatefulWidget {
   State<PeriodicMotion> createState() => _PeriodicMotionState();
 }
 
-class _PeriodicMotionState extends State<PeriodicMotion> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: widget.duration)
-    ..addStatusListener((s) {
-      if (s != AnimationStatus.completed) return;
-      if (widget.rest case final rest?) _next = Timer(rest, _play);
-    });
+class _PeriodicMotionState extends State<PeriodicMotion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: widget.duration)
+        ..addStatusListener((s) {
+          if (s != AnimationStatus.completed) return;
+          if (widget.rest case final rest?) _next = Timer(rest, _play);
+        });
   Timer? _next;
 
   void _play() {
@@ -56,7 +66,8 @@ class _PeriodicMotionState extends State<PeriodicMotion> with SingleTickerProvid
       ..value = 0;
   }
 
-  bool get _allowed => widget.active && !MediaQuery.disableAnimationsOf(context);
+  bool get _allowed =>
+      widget.active && !MediaQuery.disableAnimationsOf(context);
 
   @override
   void didChangeDependencies() {
@@ -89,14 +100,23 @@ class _PeriodicMotionState extends State<PeriodicMotion> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: AnimatedBuilder(animation: _c, builder: (context, _) => widget.builder(context, _c.value)),
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => widget.builder(context, _c.value),
+    ),
   );
 }
 
 /// The notifications button. Tapping it rings the bell out loud, then opens
 /// the list.
 class BellButton extends StatefulWidget {
-  const BellButton({super.key, required this.label, required this.unread, required this.onOpen, this.icon = Icons.notifications_none_rounded});
+  const BellButton({
+    super.key,
+    required this.label,
+    required this.unread,
+    required this.onOpen,
+    this.icon = Icons.notifications_none_rounded,
+  });
 
   final String label;
   final int unread;
@@ -139,7 +159,12 @@ class _BellButtonState extends State<BellButton> {
     icon: widget.icon,
     label: widget.label,
     onPressed: _tap,
-    child: RingingBell(unread: widget.unread, taps: _taps, loud: _opening != null, icon: widget.icon),
+    child: RingingBell(
+      unread: widget.unread,
+      taps: _taps,
+      loud: _opening != null,
+      icon: widget.icon,
+    ),
   );
 }
 
@@ -179,9 +204,18 @@ class RingingBell extends StatelessWidget {
   );
 
   /// Swings from its top and dies down.
-  static Widget frame(double t, Widget bell, {double swing = 0.42, bool loud = false}) => CustomPaint(
+  static Widget frame(
+    double t,
+    Widget bell, {
+    double swing = 0.42,
+    bool loud = false,
+  }) => CustomPaint(
     painter: loud && t > 0 && t < 1 ? _BellWaves(t) : null,
-    child: Transform.rotate(alignment: const Alignment(0, -0.8), angle: swing * math.sin(t * math.pi * 6) * (1 - t), child: bell),
+    child: Transform.rotate(
+      alignment: const Alignment(0, -0.8),
+      angle: swing * math.sin(t * math.pi * 6) * (1 - t),
+      child: bell,
+    ),
   );
 }
 
@@ -194,14 +228,20 @@ class _BellWaves extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
-    for (final (i, color) in const <Color>[AppColors.coral, AppColors.royal].indexed) {
+    for (final (i, color) in const <Color>[
+      AppColors.accentRed,
+      AppColors.royal,
+    ].indexed) {
       final p = ((t * 2 - i * 0.25) % 1).clamp(0.0, 1.0);
       final paint = Paint()
         ..color = color.withValues(alpha: (1 - p) * (1 - t))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round;
-      final box = Rect.fromCircle(center: centre, radius: size.width * (0.5 + 0.35 * p));
+      final box = Rect.fromCircle(
+        center: centre,
+        radius: size.width * (0.5 + 0.35 * p),
+      );
       canvas
         ..drawArc(box, -0.5, 1, false, paint)
         ..drawArc(box, math.pi - 0.5, 1, false, paint);
@@ -214,7 +254,11 @@ class _BellWaves extends CustomPainter {
 
 /// The streak flame: flares up and settles.
 class FlickeringFlame extends StatelessWidget {
-  const FlickeringFlame({super.key, this.size = AppSizes.iconSm, this.color = AppColors.sun});
+  const FlickeringFlame({
+    super.key,
+    this.size = AppSizes.iconSm,
+    this.color = AppColors.sun,
+  });
 
   final double size;
   final Color color;
@@ -226,13 +270,24 @@ class FlickeringFlame extends StatelessWidget {
     builder: (context, t) => frame(t, size: size, color: color),
   );
 
-  static Widget frame(double t, {double size = AppSizes.iconSm, Color color = AppColors.sun}) {
+  static Widget frame(
+    double t, {
+    double size = AppSizes.iconSm,
+    Color color = AppColors.sun,
+  }) {
     final flare = math.sin(t * math.pi);
     return Transform(
       alignment: Alignment.bottomCenter,
-      transform: Matrix4.diagonal3Values(1 - 0.08 * flare, 1 + 0.22 * flare * (0.6 + 0.4 * math.sin(t * math.pi * 7).abs()), 1)
-        ..rotateZ(0.1 * math.sin(t * math.pi * 5) * flare),
-      child: Icon(Icons.local_fire_department_rounded, size: size, color: Color.lerp(color, AppColors.coral, 0.55 * flare)),
+      transform: Matrix4.diagonal3Values(
+        1 - 0.08 * flare,
+        1 + 0.22 * flare * (0.6 + 0.4 * math.sin(t * math.pi * 7).abs()),
+        1,
+      )..rotateZ(0.1 * math.sin(t * math.pi * 5) * flare),
+      child: Icon(
+        Icons.local_fire_department_rounded,
+        size: size,
+        color: Color.lerp(color, AppColors.coral, 0.55 * flare),
+      ),
     );
   }
 }
@@ -241,7 +296,14 @@ class FlickeringFlame extends StatelessWidget {
 /// seconds, each at its own pace so a list never beats together. Saving makes
 /// it jump with a little burst, then rest; removing shrinks it back.
 class HeartIcon extends StatefulWidget {
-  const HeartIcon({super.key, required this.saved, this.size = 22, this.idleColor = AppColors.ink, this.savedColor = AppColors.danger, this.onPhoto = false});
+  const HeartIcon({
+    super.key,
+    required this.saved,
+    this.size = 22,
+    this.idleColor = AppColors.ink,
+    this.savedColor = AppColors.accentRed,
+    this.onPhoto = false,
+  });
 
   final bool saved;
   final double size;
@@ -258,13 +320,19 @@ class HeartIcon extends StatefulWidget {
   State<HeartIcon> createState() => _HeartIconState();
 }
 
-class _HeartIconState extends State<HeartIcon> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 600), value: 1);
+class _HeartIconState extends State<HeartIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+    value: 1,
+  );
 
   @override
   void didUpdateWidget(HeartIcon old) {
     super.didUpdateWidget(old);
-    if (old.saved != widget.saved && !MediaQuery.disableAnimationsOf(context)) unawaited(_c.forward(from: 0));
+    if (old.saved != widget.saved && !MediaQuery.disableAnimationsOf(context))
+      unawaited(_c.forward(from: 0));
   }
 
   @override
@@ -306,7 +374,7 @@ class HeartView extends StatelessWidget {
     this.idle = 0,
     this.size = 22,
     this.idleColor = AppColors.ink,
-    this.savedColor = AppColors.danger,
+    this.savedColor = AppColors.accentRed,
     this.onPhoto = false,
   });
 
@@ -320,9 +388,17 @@ class HeartView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const softRed = Color(0xFFEF7B85);
+    final colorPulse = saved && t < 1
+        ? Curves.easeInOut.transform(math.sin(t * math.pi))
+        : 0.0;
+    final heartColor = Color.lerp(savedColor, softRed, 0.32 * colorPulse)!;
     final scale = saved
-        ? (t < 0.2 ? 1 - 0.5 * (t / 0.2) : 0.5 + 0.5 * Curves.elasticOut.transform((t - 0.2) / 0.8))
-        : (1 - 0.25 * math.sin(t * math.pi)) * (1 + 0.2 * math.sin(idle * math.pi * 2).abs() * (1 - 0.5 * idle));
+        ? (t < 0.2
+              ? 1 - 0.5 * (t / 0.2)
+              : 0.5 + 0.5 * Curves.elasticOut.transform((t - 0.2) / 0.8))
+        : (1 - 0.25 * math.sin(t * math.pi)) *
+              (1 + 0.2 * math.sin(idle * math.pi * 2).abs() * (1 - 0.5 * idle));
     return CustomPaint(
       painter: saved && t < 1 ? _HeartBurst(t) : null,
       child: Transform.scale(
@@ -331,11 +407,20 @@ class HeartView extends StatelessWidget {
             ? Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
-                  Icon(Icons.favorite_rounded, size: size, color: saved ? savedColor : AppColors.ink.withValues(alpha: 0.5)),
-                  Icon(Icons.favorite_border_rounded, size: size, color: AppColors.surface),
+                  Icon(
+                    Icons.favorite_rounded,
+                    size: size,
+                    color: saved
+                        ? heartColor
+                        : AppColors.ink.withValues(alpha: 0.5),
+                  ),
                 ],
               )
-            : Icon(saved ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: size, color: saved ? savedColor : idleColor),
+            : Icon(
+                saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                size: size,
+                color: saved ? heartColor : idleColor,
+              ),
       ),
     );
   }
@@ -346,7 +431,14 @@ class _HeartBurst extends CustomPainter {
 
   final double t;
 
-  static const List<Color> _colors = <Color>[AppColors.coral, AppColors.sun, AppColors.royal, AppColors.coral, AppColors.sun, AppColors.violet];
+  static const List<Color> _colors = <Color>[
+    AppColors.accentRed,
+    AppColors.sun,
+    AppColors.royal,
+    AppColors.accentRed,
+    AppColors.sun,
+    AppColors.violet,
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -355,7 +447,9 @@ class _HeartBurst extends CustomPainter {
     final centre = size.center(Offset.zero);
     for (final (i, color) in _colors.indexed) {
       final a = -math.pi / 2 + math.pi * 2 * i / _colors.length;
-      final at = centre + Offset(math.cos(a), math.sin(a)) * size.width * (0.4 + 0.45 * p);
+      final at =
+          centre +
+          Offset(math.cos(a), math.sin(a)) * size.width * (0.4 + 0.45 * p);
       canvas.drawCircle(at, 2 * (1 - p), Paint()..color = color);
     }
   }
@@ -375,8 +469,13 @@ class HeartPop extends StatefulWidget {
   State<HeartPop> createState() => _HeartPopState();
 }
 
-class _HeartPopState extends State<HeartPop> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000), value: 1);
+class _HeartPopState extends State<HeartPop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+    value: 1,
+  );
 
   @override
   void didUpdateWidget(HeartPop old) {
@@ -414,6 +513,7 @@ class HeartPopView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const softRed = Color(0xFFEF7B85);
     if (t <= 0 || t >= 1) return const SizedBox.shrink();
     final grow = Curves.easeOutBack.transform((t / 0.35).clamp(0.0, 1.0));
     final leave = Curves.easeIn.transform(((t - 0.6) / 0.4).clamp(0.0, 1.0));
@@ -428,9 +528,15 @@ class HeartPopView extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: <Widget>[
-                // A white edge keeps it clear on any photo.
-                Icon(Icons.favorite_rounded, size: size * 1.16, color: AppColors.surface),
-                Icon(Icons.favorite_rounded, size: size, color: AppColors.danger),
+                Icon(
+                  Icons.favorite_rounded,
+                  size: size,
+                  color: Color.lerp(
+                    AppColors.accentRed,
+                    softRed,
+                    0.35 * Curves.easeInOut.transform(math.sin(t * math.pi)),
+                  ),
+                ),
               ],
             ),
           ),
@@ -461,7 +567,14 @@ enum TabMotion {
 /// A bottom tab's icon. Moves when its tab is picked, and now and then while
 /// it stays open; the other tabs keep still.
 class TabIcon extends StatelessWidget {
-  const TabIcon(this.icon, {super.key, required this.motion, required this.active, required this.color, this.size = AppSizes.iconMd + 2});
+  const TabIcon(
+    this.icon, {
+    super.key,
+    required this.motion,
+    required this.active,
+    required this.color,
+    this.size = AppSizes.iconMd + 2,
+  });
 
   final IconData icon;
   final TabMotion motion;
@@ -474,16 +587,23 @@ class TabIcon extends StatelessWidget {
     duration: const Duration(milliseconds: 900),
     rest: motion == TabMotion.pop ? null : const Duration(seconds: 11),
     active: active,
-    builder: (context, t) => frame(motion, t, Icon(icon, size: size, color: color)),
+    builder: (context, t) =>
+        frame(motion, t, Icon(icon, size: size, color: color)),
   );
 
   static Widget frame(TabMotion motion, double t, Widget icon) {
     final swell = math.sin(t * math.pi);
     return switch (motion) {
-      TabMotion.spin => Transform.rotate(angle: math.pi * 2 * (t == 1 ? 0 : Curves.easeInOutBack.transform(t)), child: icon),
+      TabMotion.spin => Transform.rotate(
+        angle: math.pi * 2 * (t == 1 ? 0 : Curves.easeInOutBack.transform(t)),
+        child: icon,
+      ),
       TabMotion.twinkle => Transform.rotate(
         angle: 0.35 * math.sin(t * math.pi * 2),
-        child: Transform.scale(scale: 1 + 0.28 * math.sin(t * math.pi * 4) * (1 - t), child: icon),
+        child: Transform.scale(
+          scale: 1 + 0.28 * math.sin(t * math.pi * 4) * (1 - t),
+          child: icon,
+        ),
       ),
       TabMotion.turn => Transform(
         alignment: Alignment.center,
@@ -494,7 +614,10 @@ class TabIcon extends StatelessWidget {
       ),
       TabMotion.wave => Transform.translate(
         offset: Offset(0, -2.5 * swell),
-        child: Transform.rotate(angle: 0.38 * math.sin(t * math.pi * 4) * (1 - t), child: icon),
+        child: Transform.rotate(
+          angle: 0.38 * math.sin(t * math.pi * 4) * (1 - t),
+          child: icon,
+        ),
       ),
       TabMotion.pop => Transform.scale(scale: 1 + 0.25 * swell, child: icon),
     };

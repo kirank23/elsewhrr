@@ -151,7 +151,6 @@ void main() {
       expect(db.adminAuditLog.all.any((a) => a.action == 'ranking.weights'), isTrue);
       final vm = await admin.watchHomeRanking().first;
       expect(vm.weights, w);
-      expect(vm.sponsored, isNotEmpty);
     });
 
     test('game switches and the weather excuse are admin-only and audited', () async {

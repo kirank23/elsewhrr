@@ -43,11 +43,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final r = await ref.read(authRepositoryProvider).setHostMode(on);
     if (!mounted) return;
     setState(() => _switching = false);
-    r.fold((_) => context.go(on ? Routes.host : Routes.explore), (f) => Toast.show(context, f.message, kind: ToastKind.error));
+    r.fold(
+      (_) => context.go(on ? Routes.host : Routes.explore),
+      (f) => Toast.show(context, f.message, kind: ToastKind.error),
+    );
   }
 
   Future<void> _logOut() async {
-    final ok = await ConfirmDialog.show(context, title: 'Log out?', message: 'You can log back in with your phone number.', confirmLabel: 'Log out');
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Log out?',
+      message: 'You can log back in with your phone number.',
+      confirmLabel: 'Log out',
+    );
     if (!ok || !mounted) return;
     // Signing out can close this screen, so hold on to the router.
     final router = GoRouter.of(context);
@@ -67,7 +75,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         title: l.profileTitle,
         fallbackRoute: hostMode ? Routes.host : Routes.explore,
         actions: <Widget>[
-          AppIconButton(icon: Icons.settings_rounded, label: l.accountSettings, filled: true, onPressed: () => context.push(Routes.accountSettings)),
+          AppIconButton(
+            icon: Icons.settings_rounded,
+            label: l.accountSettings,
+            filled: true,
+            onPressed: () => context.push(Routes.accountSettings),
+          ),
         ],
       ),
       body: AsyncView<MeVm?>(
@@ -85,7 +98,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         builder: (context, m) {
           final p = m!.profile;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.navClearance,
+            ),
             children: <Widget>[
               ContentWidth(
                 child: Column(
@@ -94,23 +112,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     AppCard(
                       pop: true,
                       onTap: () => context.push(Routes.editProfile),
-                      semanticLabel: '${p.fullName}, @${p.username}. ${m.level.name}. Edit profile',
+                      semanticLabel:
+                          '${p.fullName}, @${p.username}. ${m.level.name}. Edit profile',
                       child: Row(
                         children: <Widget>[
-                          Avatar(name: p.fullName, url: p.avatarUrl, size: AppSizes.avatarLg, ring: true),
+                          Avatar(
+                            name: p.fullName,
+                            url: p.avatarUrl,
+                            size: AppSizes.avatarLg,
+                            ring: true,
+                          ),
                           const SizedBox(width: AppSpacing.lg),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Text(p.fullName, style: AppText.h3),
-                                Text('@${p.username} · ${m.cityName}', style: AppText.caption),
+                                Text(
+                                  '@${p.username} · ${m.cityName}',
+                                  style: AppText.caption,
+                                ),
                                 const SizedBox(height: AppSpacing.xs),
-                                if (gameOn(ref, LaterGame.xpLevels)) StatusPill(label: m.level.name, icon: Icons.military_tech_rounded),
+                                if (gameOn(ref, LaterGame.xpLevels))
+                                  StatusPill(
+                                    label: m.level.name,
+                                    icon: Icons.military_tech_rounded,
+                                  ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right_rounded),
+                          const AppIcon(Icons.chevron_right_rounded),
                         ],
                       ),
                     ),
@@ -118,21 +149,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     Row(
                       children: <Widget>[
                         Expanded(
-                          child: StatTile(label: 'Trips', value: '${m.tripsCompleted}', onTap: () => context.go(Routes.trips)),
+                          child: StatTile(
+                            label: 'Trips',
+                            value: '${m.tripsCompleted}',
+                            onTap: () => context.go(Routes.trips),
+                          ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         if (gameOn(ref, LaterGame.streaks))
                           Expanded(
-                            child: StatTile(label: 'Month streak', value: '${m.streakMonths}', onTap: () => context.push(Routes.levels)),
+                            child: StatTile(
+                              label: 'Month streak',
+                              value: '${m.streakMonths}',
+                              onTap: () => context.push(Routes.levels),
+                            ),
                           )
                         else
                           Expanded(
-                            child: StatTile(label: 'Gold stamps', value: '${m.goldCount}', onTap: () => context.push(Routes.stamps)),
+                            child: StatTile(
+                              label: 'Gold stamps',
+                              value: '${m.goldCount}',
+                              onTap: () => context.push(Routes.stamps),
+                            ),
                           ),
                         if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
-                            child: StatTile(label: 'XP', value: Money.groupIndian(p.xp), onTap: () => context.push(Routes.levels)),
+                            child: StatTile(
+                              label: 'XP',
+                              value: Money.groupIndian(p.xp),
+                              onTap: () => context.push(Routes.levels),
+                            ),
                           ),
                         ],
                       ],
@@ -142,24 +189,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       children: <Widget>[
                         SettingsRow(
                           title: 'Stamps',
-                          subtitle: m.goldCount == 0 ? 'Finish an area to earn one' : '${m.goldCount} gold',
-                          icon: Icons.verified_rounded,
+                          subtitle: m.goldCount == 0
+                              ? 'Finish an area to earn one.'
+                              : '${m.goldCount} gold',
+                          icon: Icons.approval_rounded,
                           onTap: () => context.push(Routes.stamps),
-                        ),
-                        SettingsRow(
-                          title: 'Stubs',
-                          subtitle: 'People you met on your trips',
-                          icon: Icons.confirmation_number_outlined,
-                          onTap: () => context.push(Routes.stubs),
                         ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     ShortcutGrid(
                       items: <Shortcut>[
-                        Shortcut(label: l.wishlist, icon: Icons.favorite_rounded, onTap: () => context.push(Routes.wishlist), color: AppColors.coral),
-                        Shortcut(label: l.friends, icon: Icons.people_rounded, onTap: () => context.push(Routes.friends()), color: AppColors.sky),
-                        Shortcut(label: l.credits, icon: Icons.savings_rounded, onTap: () => context.push(Routes.credits), color: AppColors.sun),
+                        Shortcut(
+                          label: l.wishlist,
+                          icon: Icons.favorite_rounded,
+                          onTap: () => context.push(Routes.wishlist),
+                          color: AppColors.coral,
+                        ),
+                        Shortcut(
+                          label: l.friends,
+                          icon: Icons.people_rounded,
+                          onTap: () => context.push(Routes.friends()),
+                          color: AppColors.sky,
+                        ),
+                        Shortcut(
+                          label: l.credits,
+                          icon: Icons.savings_rounded,
+                          onTap: () => context.push(Routes.credits),
+                          color: AppColors.sun,
+                        ),
                         Shortcut(
                           label: l.myReviews,
                           icon: Icons.rate_review_rounded,
@@ -171,26 +229,50 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: AppSpacing.lg),
                     if (session?.isHost ?? false)
                       AppCard(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: AppSpacing.xs,
+                        ),
                         child: ToggleRow(
                           title: l.hostingMode,
-                          subtitle: hostMode ? 'You’re managing your listings' : 'Switch to manage your listings',
+                          subtitle: hostMode
+                              ? 'You’re managing your listings.'
+                              : 'Switch to manage your listings.',
                           icon: Icons.storefront_rounded,
                           value: hostMode,
                           onChanged: _switching ? null : _setHostMode,
                         ),
                       )
                     else
-                      _BecomeHostCard(title: l.becomeAHost, onTap: () => context.push(Routes.hostApply)),
+                      _BecomeHostCard(
+                        title: l.becomeAHost,
+                        onTap: () => context.push(Routes.hostApply),
+                      ),
                     const SizedBox(height: AppSpacing.lg),
                     if (hostMode) ...<Widget>[
                       SettingsGroup(
                         title: l.sectionHosting,
                         children: <Widget>[
-                          SettingsRow(title: 'Commission and fees', icon: Icons.percent_rounded, onTap: () => context.push(Routes.hostCommission)),
-                          SettingsRow(title: 'Star Host progress', icon: Icons.star_rounded, onTap: () => context.push(Routes.starHost)),
-                          SettingsRow(title: l.messages, icon: Icons.chat_bubble_outline_rounded, onTap: () => context.go(Routes.hostMessages)),
-                          SettingsRow(title: 'Fill empty seats', icon: Icons.local_offer_rounded, onTap: () => context.push(Routes.fillSeats)),
+                          SettingsRow(
+                            title: 'Commission and fees',
+                            icon: Icons.percent_rounded,
+                            onTap: () => context.push(Routes.hostCommission),
+                          ),
+                          SettingsRow(
+                            title: 'Star Host progress',
+                            icon: Icons.stars_rounded,
+                            onTap: () => context.push(Routes.starHost),
+                          ),
+                          SettingsRow(
+                            title: l.messages,
+                            icon: Icons.chat_bubble_outline_rounded,
+                            onTap: () => context.go(Routes.hostMessages),
+                          ),
+                          SettingsRow(
+                            title: 'Fill empty seats',
+                            icon: Icons.event_seat_rounded,
+                            onTap: () => context.push(Routes.fillSeats),
+                          ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.lg),
@@ -198,38 +280,90 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     SettingsGroup(
                       title: l.sectionAccount,
                       children: <Widget>[
-                        SettingsRow(title: l.editProfile, icon: Icons.person_rounded, onTap: () => context.push(Routes.editProfile)),
-                        SettingsRow(title: l.wishlist, icon: Icons.favorite_border_rounded, onTap: () => context.push(Routes.wishlist)),
-                        SettingsRow(title: l.myReviews, icon: Icons.rate_review_outlined, onTap: () => context.push(Routes.myReviews)),
-                        SettingsRow(title: l.notifications, icon: Icons.notifications_none_rounded, onTap: () => context.push(Routes.notifications)),
-                        SettingsRow(title: l.emergencyContacts, icon: Icons.health_and_safety_outlined, onTap: () => context.push(Routes.emergencyContacts)),
+                        SettingsRow(
+                          title: l.editProfile,
+                          icon: Icons.person_rounded,
+                          onTap: () => context.push(Routes.editProfile),
+                        ),
+                        SettingsRow(
+                          title: l.wishlist,
+                          icon: Icons.favorite_border_rounded,
+                          onTap: () => context.push(Routes.wishlist),
+                        ),
+                        SettingsRow(
+                          title: l.myReviews,
+                          icon: Icons.rate_review_outlined,
+                          onTap: () => context.push(Routes.myReviews),
+                        ),
+                        SettingsRow(
+                          title: l.notifications,
+                          icon: Icons.notifications_none_rounded,
+                          onTap: () => context.push(Routes.notifications),
+                        ),
+                        SettingsRow(
+                          title: l.emergencyContacts,
+                          icon: Icons.contact_emergency_rounded,
+                          onTap: () => context.push(Routes.emergencyContacts),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     SettingsGroup(
                       title: l.sectionMoney,
                       children: <Widget>[
-                        SettingsRow(title: l.paymentMethods, icon: Icons.account_balance_wallet_outlined, onTap: () => context.push(Routes.paymentMethods)),
-                        SettingsRow(title: l.paymentsAndInvoices, icon: Icons.receipt_long_outlined, onTap: () => context.push(Routes.payments)),
-                        SettingsRow(title: l.credits, icon: Icons.savings_outlined, onTap: () => context.push(Routes.credits)),
-                        SettingsRow(title: l.promoCodes, icon: Icons.local_offer_outlined, onTap: () => context.push(Routes.promoCodes)),
+                        SettingsRow(
+                          title: l.paymentMethods,
+                          icon: Icons.account_balance_wallet_outlined,
+                          onTap: () => context.push(Routes.paymentMethods),
+                        ),
+                        SettingsRow(
+                          title: l.paymentsAndInvoices,
+                          icon: Icons.receipt_long_outlined,
+                          onTap: () => context.push(Routes.payments),
+                        ),
+                        SettingsRow(
+                          title: l.credits,
+                          icon: Icons.savings_outlined,
+                          onTap: () => context.push(Routes.credits),
+                        ),
+                        SettingsRow(
+                          title: l.promoCodes,
+                          icon: Icons.local_offer_outlined,
+                          onTap: () => context.push(Routes.promoCodes),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     SettingsGroup(
                       title: l.sectionSocial,
                       children: <Widget>[
-                        SettingsRow(title: l.friends, icon: Icons.people_outline_rounded, onTap: () => context.push(Routes.friends())),
+                        SettingsRow(
+                          title: l.friends,
+                          icon: Icons.people_outline_rounded,
+                          onTap: () => context.push(Routes.friends()),
+                        ),
                         if (gameOn(ref, LaterGame.squads))
-                          SettingsRow(title: l.squad, icon: Icons.leaderboard_outlined, onTap: () => context.push(Routes.squad)),
-                        SettingsRow(title: l.inviteFriends, icon: Icons.card_giftcard_rounded, onTap: () => context.push(Routes.invite)),
+                          SettingsRow(
+                            title: l.squad,
+                            icon: Icons.leaderboard_outlined,
+                            onTap: () => context.push(Routes.squad),
+                          ),
+                        SettingsRow(
+                          title: l.inviteFriends,
+                          icon: Icons.card_giftcard_rounded,
+                          onTap: () => context.push(Routes.invite),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     SettingsGroup(
                       title: l.sectionSupport,
                       children: <Widget>[
-                        SettingsRow(title: l.helpCenter, icon: Icons.support_agent_rounded, onTap: () => context.push(Routes.help)),
+                        SettingsRow(
+                          title: l.helpCenter,
+                          icon: Icons.support_agent_rounded,
+                          onTap: () => context.push(Routes.help),
+                        ),
                         if (!hostMode)
                           SettingsRow(
                             title: l.messages,
@@ -237,28 +371,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             icon: Icons.chat_bubble_outline_rounded,
                             onTap: () => context.push(Routes.messages),
                           ),
-                        SettingsRow(title: l.termsAndPolicies, icon: Icons.gavel_rounded, onTap: () => context.push(Routes.legal)),
+                        SettingsRow(
+                          title: l.termsAndPolicies,
+                          icon: Icons.gavel_rounded,
+                          onTap: () => context.push(Routes.legal),
+                        ),
                         if (session?.isAdmin ?? false)
-                          SettingsRow(title: 'Admin panel', icon: Icons.admin_panel_settings_outlined, onTap: () => context.go(Routes.admin)),
+                          SettingsRow(
+                            title: 'Admin panel',
+                            icon: Icons.admin_panel_settings_outlined,
+                            onTap: () => context.go(Routes.admin),
+                          ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                       label: l.logOut,
                       variant: AppButtonVariant.danger,
-                      leading: const MovingIcon(Icons.logout_rounded, color: AppColors.danger),
+                      leading: const MovingIcon(
+                        Icons.logout_rounded,
+                        color: AppColors.danger,
+                      ),
                       onPressed: _logOut,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Center(
                       child: Semantics(
                         button: true,
-                        label: 'App version ${AppInfo.version}. Long-press three times for demo controls',
+                        label:
+                            'App version ${AppInfo.version}. Long-press three times for demo controls',
                         child: GestureDetector(
                           onLongPress: _onVersionLongPress,
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Text(l.appVersion('${AppInfo.version} (${AppInfo.build})'), style: AppText.caption),
+                            child: Text(
+                              l.appVersion(
+                                '${AppInfo.version} (${AppInfo.build})',
+                              ),
+                              style: AppText.caption,
+                            ),
                           ),
                         ),
                       ),
@@ -300,7 +451,9 @@ class _BecomeHostCard extends StatelessWidget {
               borderRadius: AppRadii.mdR,
               border: Border.all(width: AppSizes.outline),
             ),
-            child: SceneClock(builder: (_, clock) => ScenePicture(WelcomeScene.stall, clock)),
+            child: SceneClock(
+              builder: (_, clock) => ScenePicture(WelcomeScene.stall, clock),
+            ),
           ),
           const SizedBox(width: AppSpacing.lg),
           Expanded(
@@ -311,11 +464,14 @@ class _BecomeHostCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 Text(title, style: AppText.h3.copyWith(color: AppColors.onInk)),
                 const SizedBox(height: AppSpacing.xxs),
-                Text(line, style: AppText.small.copyWith(color: AppColors.onInk)),
+                Text(
+                  line,
+                  style: AppText.small.copyWith(color: AppColors.onInk),
+                ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.onInk),
+          const AppIcon(Icons.chevron_right_rounded, color: AppColors.onInk),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 import 'animated_icons.dart';
+import 'app_icon.dart';
 
 /// How an icon in a box moves.
 enum IconMotion { ring, beat, turn, wave, bob, slide, scan }
@@ -12,7 +13,13 @@ enum IconMotion { ring, beat, turn, wave, bob, slide, scan }
 /// seconds, in a way that suits it. Boxes take turns, so a page of them never
 /// moves all at once. Still with reduced motion.
 class MovingIcon extends StatelessWidget {
-  const MovingIcon(this.icon, {super.key, this.size = AppSizes.iconMd, this.color = AppColors.ink, this.motion});
+  const MovingIcon(
+    this.icon, {
+    super.key,
+    this.size = AppSizes.iconMd,
+    this.color = AppColors.ink,
+    this.motion,
+  });
 
   final IconData icon;
   final double size;
@@ -36,6 +43,9 @@ class MovingIcon extends StatelessWidget {
       Icons.favorite_rounded,
       Icons.favorite_border_rounded,
       Icons.health_and_safety_outlined,
+      Icons.contact_emergency_rounded,
+      Icons.approval_rounded,
+      Icons.stars_rounded,
       Icons.star_rounded,
       Icons.verified_rounded,
       Icons.add_rounded,
@@ -72,10 +82,10 @@ class MovingIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = motion ?? motionOf(icon);
-    final child = Icon(icon, size: size, color: color);
+    final child = AppIcon(icon, size: size, color: color);
     return PeriodicMotion(
       duration: Duration(milliseconds: m == IconMotion.scan ? 1500 : 900),
-      delay: Duration(milliseconds: 250 + icon.codePoint % 9 * 330),
+      delay: const Duration(milliseconds: 250),
       rest: _rest,
       builder: (context, t) => frame(m, t, child, size),
     );
@@ -85,8 +95,15 @@ class MovingIcon extends StatelessWidget {
   static Widget frame(IconMotion motion, double t, Widget icon, double size) {
     final swell = math.sin(t * math.pi);
     return switch (motion) {
-      IconMotion.ring => Transform.rotate(angle: 0.4 * math.sin(t * math.pi * 6) * (1 - t), alignment: Alignment.topCenter, child: icon),
-      IconMotion.beat => Transform.scale(scale: 1 + 0.24 * math.sin(t * math.pi * 2).abs() * (1 - t * 0.4), child: icon),
+      IconMotion.ring => Transform.rotate(
+        angle: 0.4 * math.sin(t * math.pi * 6) * (1 - t),
+        alignment: Alignment.topCenter,
+        child: icon,
+      ),
+      IconMotion.beat => Transform.scale(
+        scale: 1 + 0.24 * math.sin(t * math.pi * 2).abs() * (1 - t * 0.4),
+        child: icon,
+      ),
       IconMotion.turn => Transform(
         alignment: Alignment.center,
         transform: Matrix4.identity()
@@ -96,12 +113,30 @@ class MovingIcon extends StatelessWidget {
       ),
       IconMotion.wave => Transform.translate(
         offset: Offset(0, -size * 0.1 * swell),
-        child: Transform.rotate(angle: 0.32 * math.sin(t * math.pi * 4) * (1 - t), child: icon),
+        child: Transform.rotate(
+          angle: 0.32 * math.sin(t * math.pi * 4) * (1 - t),
+          child: icon,
+        ),
       ),
-      IconMotion.bob => Transform.translate(offset: Offset(0, -size * 0.2 * math.sin(t * math.pi * 2).abs() * (1 - t * 0.5)), child: icon),
+      IconMotion.bob => Transform.translate(
+        offset: Offset(
+          0,
+          -size * 0.2 * math.sin(t * math.pi * 2).abs() * (1 - t * 0.5),
+        ),
+        child: icon,
+      ),
       // Out through the door, and back in from the other side.
-      IconMotion.slide => Transform.translate(offset: Offset(size * 0.28 * math.sin(t * math.pi * 2) * (1 - t * 0.3), 0), child: icon),
-      IconMotion.scan => CustomPaint(foregroundPainter: _ScanLine(t), child: icon),
+      IconMotion.slide => Transform.translate(
+        offset: Offset(
+          size * 0.28 * math.sin(t * math.pi * 2) * (1 - t * 0.3),
+          0,
+        ),
+        child: icon,
+      ),
+      IconMotion.scan => CustomPaint(
+        foregroundPainter: _ScanLine(t),
+        child: icon,
+      ),
     };
   }
 }
@@ -120,7 +155,9 @@ class _ScanLine extends CustomPainter {
       Offset(size.width * 0.04, y),
       Offset(size.width * 0.96, y),
       Paint()
-        ..color = AppColors.coral.withValues(alpha: math.min(1, math.sin(t * math.pi) * 2.5))
+        ..color = AppColors.coral.withValues(
+          alpha: math.min(1, math.sin(t * math.pi) * 2.5),
+        )
         ..strokeWidth = math.max(2, size.height * 0.1)
         ..strokeCap = StrokeCap.round,
     );

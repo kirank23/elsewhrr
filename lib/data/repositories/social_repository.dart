@@ -37,13 +37,27 @@ class FriendProfileVm {
 }
 
 class InviteVm {
-  const InviteVm({required this.code, required this.rewardPaise, required this.referrals, required this.earnedPaise, required this.shareText});
+  const InviteVm({required this.code, required this.rewardPaise, required this.referrals, required this.earnedPaise, required this.shareText, this.canUseCode = false, this.joinedWith});
 
   final String code;
   final int rewardPaise;
   final List<ReferralVm> referrals;
   final int earnedPaise;
   final String shareText;
+
+  /// New here, so a friend's code still works.
+  final bool canUseCode;
+
+  /// The friend's code they used, if any.
+  final FriendCodeVm? joinedWith;
+}
+
+/// A friend's code that was used: their first name and what it gave.
+class FriendCodeVm {
+  const FriendCodeVm({required this.name, required this.rewardPaise});
+
+  final String name;
+  final int rewardPaise;
 }
 
 class ReferralVm {
@@ -101,4 +115,7 @@ abstract interface class SocialRepository {
   Future<AppResult<void>> report(ReportTarget type, String id, String reason, {String? details, bool block});
   Stream<InviteVm?> watchInvite();
   Future<AppResult<void>> remindReferral(String referralId);
+
+  /// Adds a friend's code, once, before the first booking.
+  Future<AppResult<FriendCodeVm>> redeemFriendCode(String code);
 }

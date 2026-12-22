@@ -13,17 +13,25 @@ import 'travel.dart';
 
 /// [ExperienceCard] wired to navigation and the live wishlist.
 class ExperienceTile extends ConsumerWidget {
-  const ExperienceTile({super.key, required this.vm, this.compact = false, this.width, this.heroScope = ''});
+  const ExperienceTile(
+      {super.key,
+      required this.vm,
+      this.compact = false,
+      this.width,
+      this.heroScope = '',
+      this.durationLine = false});
 
   final ExperienceCardVm vm;
   final bool compact;
   final double? width;
   final String heroScope;
+  final bool durationLine;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = vm.experience.id;
-    final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(id) ?? vm.isWishlisted));
+    final wished = ref.watch(wishlistIdsProvider
+        .select((v) => v.value?.contains(id) ?? vm.isWishlisted));
     final card = ExperienceCardVm(
       experience: vm.experience,
       category: vm.category,
@@ -41,8 +49,11 @@ class ExperienceTile extends ConsumerWidget {
       compact: compact,
       width: width,
       heroScope: heroScope,
+      durationLine: durationLine,
+      now: watchNow(ref),
       travel: vm.travelLineFrom(ref.watch(sharedPositionProvider), short: true),
-      onTap: () => context.push(Routes.experience(vm.experience.slug), extra: heroScope),
+      onTap: () =>
+          context.push(Routes.experience(vm.experience.slug), extra: heroScope),
       onWishlist: () => toggleWishlist(context, ref, id, wasWished: wished),
     );
   }
@@ -50,20 +61,26 @@ class ExperienceTile extends ConsumerWidget {
 
 /// Returns whether it is saved now, or null if nothing changed. [quiet] leaves
 /// out the message when the screen already shows the result; errors still show.
-Future<bool?> toggleWishlist(BuildContext context, WidgetRef ref, String experienceId, {required bool wasWished, bool quiet = false}) async {
+Future<bool?> toggleWishlist(
+    BuildContext context, WidgetRef ref, String experienceId,
+    {required bool wasWished, bool quiet = false}) async {
   final repo = ref.read(wishlistRepositoryProvider);
   final s = ref.read(authRepositoryProvider).currentSession;
   final visitor = s == null || s.needsProfileSetup;
-  if (visitor && !await requireSignIn(context, ref, SignInReason.save)) return null;
+  if (visitor && !await requireSignIn(context, ref, SignInReason.save))
+    return null;
   // A visitor can't see what their account already saved, so never remove.
-  final r = visitor ? await repo.add(experienceId) : await repo.toggle(experienceId);
+  final r =
+      visitor ? await repo.add(experienceId) : await repo.toggle(experienceId);
   final now = r.fold<bool?>((saved) => saved, (_) => null);
   if (now ?? false) Sounds.play(Sounds.heart);
   if (!context.mounted || (quiet && now != null)) return now;
   r.fold(
     (saved) => Toast.show(
       context,
-      saved ? 'Saved to your wishlist. We’ll tell you about deals.' : 'Removed from your wishlist',
+      saved
+          ? 'Saved to your wishlist. We’ll tell you about deals.'
+          : 'Removed from your wishlist',
       kind: saved ? ToastKind.success : ToastKind.info,
       actionLabel: saved ? 'View' : null,
       onAction: saved ? () => context.push(Routes.wishlist) : null,
@@ -76,7 +93,12 @@ Future<bool?> toggleWishlist(BuildContext context, WidgetRef ref, String experie
 /// Grid of tall photo cards: two columns on phones, more on wide screens, one
 /// when large text leaves no room for two.
 class ExperienceGrid extends StatelessWidget {
-  const ExperienceGrid({super.key, required this.items, required this.scope, this.header, this.bottomPadding = AppSpacing.huge});
+  const ExperienceGrid(
+      {super.key,
+      required this.items,
+      required this.scope,
+      this.header,
+      this.bottomPadding = AppSpacing.huge});
 
   final List<ExperienceCardVm> items;
   final String scope;
@@ -88,30 +110,45 @@ class ExperienceGrid extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
       builder: (context, c) {
-        final columns = ((c.maxWidth - AppSpacing.page * 2) / (150 * scale)).floor().clamp(
-          1,
-          c.maxWidth >= Breakpoints.expanded ? 4 : (c.maxWidth >= Breakpoints.compact ? 3 : 2),
-        );
+        final columns =
+            ((c.maxWidth - AppSpacing.page * 2) / (150 * scale)).floor().clamp(
+                  1,
+                  c.maxWidth >= Breakpoints.expanded
+                      ? 4
+                      : (c.maxWidth >= Breakpoints.compact ? 3 : 2),
+                );
         return CustomScrollView(
           slivers: <Widget>[
             if (header != null)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, 0),
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page, AppSpacing.sm, AppSpacing.page, 0),
                 sliver: SliverToBoxAdapter(child: header),
               ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, bottomPadding),
-              sliver: SliverGrid.builder(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  mainAxisSpacing: AppSpacing.md,
-                  crossAxisSpacing: AppSpacing.md,
-                  childAspectRatio: columns == 1 ? 1 : 0.66,
-                ),
-                itemCount: items.length,
-                itemBuilder: (context, i) => StaggerIn(
-                  index: i,
-                  child: ExperienceTile(vm: items[i], heroScope: scope),
+              padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md,
+                  AppSpacing.page, bottomPadding),
+              // Rows as tall as their cards, so long titles and large text fit.
+              sliver: SliverList.builder(
+                itemCount: (items.length / columns).ceil(),
+                itemBuilder: (context, row) => Padding(
+                  padding: EdgeInsets.only(top: row == 0 ? 0 : AppSpacing.lg),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      for (var i = row * columns; i < (row + 1) * columns; i++) ...<Widget>[
+                        if (i > row * columns) const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: i < items.length
+                              ? StaggerIn(
+                                  index: i,
+                                  child: ExperienceTile(vm: items[i], heroScope: scope),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),

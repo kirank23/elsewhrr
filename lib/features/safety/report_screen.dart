@@ -198,7 +198,7 @@ class _Reason extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
                 child: Row(
                   children: <Widget>[
-                    Icon(
+                    AppIcon(
                       selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
                       size: AppSizes.iconLg,
                       color: selected ? AppColors.ink : AppColors.muted,

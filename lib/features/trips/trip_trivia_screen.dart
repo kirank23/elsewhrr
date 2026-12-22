@@ -182,7 +182,7 @@ class _QuizState extends ConsumerState<_Quiz> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const SizedBox(height: AppSpacing.lg),
-        Icon(correct == total ? Icons.emoji_events_rounded : Icons.school_rounded, size: 64, color: correct == total ? AppColors.gold : AppColors.royal),
+        AppIcon(correct == total ? Icons.emoji_events_rounded : Icons.school_rounded, size: 64, color: correct == total ? AppColors.gold : AppColors.royal),
         const SizedBox(height: AppSpacing.md),
         Text('$correct of $total correct', style: AppText.h1, textAlign: TextAlign.center),
         if (_xpEarned > 0)
@@ -236,7 +236,7 @@ class _Option extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   Expanded(child: Text(label, style: AppText.bodyStrong)),
-                  if (icon != null) Icon(icon, color: border),
+                  if (icon != null) AppIcon(icon, color: border),
                 ],
               ),
             ),

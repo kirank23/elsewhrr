@@ -128,7 +128,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
                       child: Row(
                         children: <Widget>[
-                          const Icon(Icons.support_agent_rounded),
+                          const AppIcon(Icons.support_agent_rounded),
                           const SizedBox(width: AppSpacing.sm),
                           const Expanded(child: Text('Want a human? We reply in about 5 minutes.', style: AppText.small)),
                           AppButton.ghost(

@@ -138,7 +138,7 @@ class _ReviewFormState extends State<ReviewForm> {
                       onTap: _addPhoto,
                       radius: AppRadii.sm,
                       padding: EdgeInsets.zero,
-                      child: const Center(child: Icon(Icons.add_a_photo_rounded)),
+                      child: const Center(child: AppIcon(Icons.add_a_photo_rounded)),
                     ),
                   ),
               ],

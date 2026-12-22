@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../core/asset_catalog.dart';
 import '../theme/theme.dart';
+import 'app_icon.dart';
 
 /// Shows an experience photo: a bundled asset if present, a user photo
 /// (file/http), else a painted gradient + category-icon placeholder.
@@ -80,7 +81,7 @@ class ImagePlaceholder extends StatelessWidget {
       painter: _PlaceholderPainter(colors, seed),
       child: LayoutBuilder(
         builder: (context, c) => Center(
-          child: Icon(
+          child: AppIcon(
             AppIcons.of(categoryId),
             size: math.min(c.maxWidth, c.maxHeight.isFinite ? c.maxHeight : c.maxWidth) * 0.28,
             color: AppColors.onInk.withValues(alpha: 0.85),

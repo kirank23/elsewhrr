@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('OUT', os.path.join(ROOT, 'lib/data/mock/seed/passport_seed.dart'))
 mock = json.load(open(os.path.join(ROOT, 'assets/passport/mock_passport.json')))
 city = json.load(open(os.path.join(ROOT, 'assets/passport/mumbai_map.json')))
+pune = json.load(open(os.path.join(ROOT, 'assets/passport/pune_map.json')))
 
 REGIONS = {
     'dahisar': 'Western suburbs · North', 'borivali': 'Western suburbs · North', 'kandivali': 'Western suburbs · North',
@@ -47,6 +48,19 @@ for a in mock['areas']:
     n = names[a['area_id']]
     out.append(f"  (slug: {s(n['id'])}, name: {s(n['name'])}, shortName: {s(n['short_name'])}, region: {s(REGIONS[n['id']])}, "
                f"description: {s(DESCRIPTIONS.get(n['id']))}, live: {'true' if a['status'] == 'live' else 'false'}),")
+out += ['];', '', 'const List<AreaSeed> puneAreaSeeds = <AreaSeed>[']
+PUNE_REGIONS = {
+    'baner': 'West Pune',
+    'aundh': 'West Pune',
+    'kothrud': 'West Pune',
+    'shivajinagar': 'Central Pune',
+    'camp': 'Central Pune',
+    'koregaon': 'East Pune',
+    'sinhagad': 'South Pune',
+}
+for a in pune['areas']:
+    out.append(f"  (slug: {s(a['id'])}, name: {s(a['name'])}, shortName: {s(a['short_name'])}, "
+               f"region: {s(PUNE_REGIONS[a['id']])}, description: null, live: true),")
 out += ['];', '', 'typedef AreaQuestSeed = ({String area, int sort, String title, AreaQuestKind kind, String meta, double? lat, double? lng, int radiusM, List<int>? months, bool done});',
         '', 'const List<AreaQuestSeed> areaQuestSeeds = <AreaQuestSeed>[']
 KIND = {'booked': 'booked', 'self_guided': 'selfGuided', 'seasonal': 'seasonal', 'social': 'social'}

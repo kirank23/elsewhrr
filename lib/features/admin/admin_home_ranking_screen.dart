@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
-import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../domain/discovery/ranking.dart';
 import '../../theme/theme.dart';
@@ -11,8 +9,7 @@ import '../../widgets/widgets.dart';
 import '../common/admin_providers.dart';
 import 'admin_page.dart';
 
-/// What people see first: the ranking weights behind Home and See all, and
-/// the paid placements (always labelled, never mixed into the ranking).
+/// What people see first: the ranking weights behind Home and See all.
 class AdminHomeRankingScreen extends ConsumerStatefulWidget {
   const AdminHomeRankingScreen({super.key});
 
@@ -97,59 +94,11 @@ class _AdminHomeRankingScreenState extends ConsumerState<AdminHomeRankingScreen>
                   ],
                 ),
               ),
-              const AdminSection(title: 'Sponsored placements', note: 'Always labelled "Sponsored" and never mixed into the normal ranking'),
-              if (v.sponsored.isEmpty)
-                const Text('No placements yet.', style: AppText.smallMuted)
-              else
-                AdminTable(
-                  columns: const <AdminColumn>[
-                    AdminColumn('Listing', flex: 4),
-                    AdminColumn('Rows', flex: 2),
-                    AdminColumn('Dates', flex: 3),
-                    AdminColumn('Cap'),
-                    AdminColumn('Price', numeric: true),
-                    AdminColumn('Status'),
-                    AdminColumn('', flex: 2),
-                  ],
-                  rows: <List<Widget>>[for (final s in v.sponsored) _sponsoredRow(context, s)],
-                ),
             ],
           );
         },
       ),
     );
-  }
-
-  List<Widget> _sponsoredRow(BuildContext context, SponsoredVm s) {
-    final p = s.placement;
-    final now = ref.read(clockProvider).now();
-    final live = p.isActive && !p.startsAt.isAfter(now) && p.endsAt.isAfter(now);
-    final ended = !p.endsAt.isAfter(now);
-    final rows = p.rails.map((r) => r == 'for_you' ? 'Picked for you' : (r == 'search' ? 'Search' : r)).join(', ');
-    return <Widget>[
-      AdminCell(s.title, strong: true, sub: s.hostName),
-      AdminCell(rows),
-      AdminCell('${p.startsAt.dayMonth} – ${p.endsAt.dayMonth}'),
-      AdminCell(p.dailyCap == null ? '—' : '${Money.groupIndian(p.dailyCap!)} a day'),
-      AdminCell(p.pricePaise == null ? '—' : Money.format(p.pricePaise!)),
-      Align(
-        alignment: Alignment.topLeft,
-        child: StatusPill(
-          label: !p.isActive ? 'Paused' : (ended ? 'Ended' : (live ? 'Live' : 'Scheduled')),
-          color: live ? AppColors.greenLight : AppColors.line,
-        ),
-      ),
-      if (ended)
-        const SizedBox.shrink()
-      else
-        AppButton.secondary(
-          label: p.isActive ? 'Pause' : 'Resume',
-          expand: false,
-          size: AppButtonSize.small,
-          onPressed: () =>
-              adminAction(context, () => ref.read(adminRepositoryProvider).setSponsoredActive(p.id, !p.isActive), p.isActive ? 'Paused' : 'Resumed'),
-        ),
-    ];
   }
 }
 

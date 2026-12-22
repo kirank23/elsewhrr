@@ -70,7 +70,7 @@ class AdminCommissionScreen extends ConsumerWidget {
                     shadow: false,
                     child: Row(
                       children: <Widget>[
-                        Icon(Icons.lock_outline_rounded),
+                        AppIcon(Icons.lock_outline_rounded),
                         SizedBox(width: AppSpacing.md),
                         Expanded(child: Text('Read-only. Changing commission needs the finance admin role.', style: AppText.small)),
                       ],
@@ -104,7 +104,7 @@ class AdminCommissionScreen extends ConsumerWidget {
               else
                 for (final r in scheduled)
                   AdminRow(
-                    leading: const Icon(Icons.schedule_rounded),
+                    leading: const AppIcon(Icons.schedule_rounded),
                     title: '${target(r)} → ${Money.formatBps(r.rateBps)}',
                     subtitle: 'From ${r.effectiveFrom.longDate}${r.reason == null ? '' : ' · ${r.reason}'}',
                     trailing: finance
@@ -134,7 +134,7 @@ class AdminCommissionScreen extends ConsumerWidget {
                 ),
                 for (final r in past.take(12))
                   AdminRow(
-                    leading: const Icon(Icons.history_rounded, color: AppColors.muted),
+                    leading: const AppIcon(Icons.history_rounded, color: AppColors.muted),
                     title: '${target(r)} · ${Money.formatBps(r.rateBps)} (v${r.version})',
                     subtitle: '${r.effectiveFrom.longDate} – ${r.effectiveTo!.longDate}${r.reason == null ? '' : ' · ${r.reason}'}',
                   ),

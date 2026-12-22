@@ -41,7 +41,7 @@ class HostNextStepsScreen extends ConsumerWidget {
           if (h != null)
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: Sticker('$done of $total done', color: AppColors.ink, textColor: AppColors.sun, angle: 3),
+              child: Sticker('$done of $total done', angle: 3),
             ),
         ],
       ),
@@ -181,7 +181,7 @@ class _Checklist extends ConsumerWidget {
                   : null,
             ),
         if (done == total) ...<Widget>[AppButton(label: 'Go to Today', onPressed: () => context.go(Routes.host)), const SizedBox(height: AppSpacing.lg)],
-        const AppCard(color: AppColors.ink, shadow: false, child: _Keep()),
+        const AppCard(color: AppColors.greenLight, shadow: false, child: _Keep()),
       ],
     );
   }
@@ -324,7 +324,7 @@ class _Step extends StatelessWidget {
                     border: Border.all(width: AppSizes.outline),
                   ),
                   child: done
-                      ? const Icon(Icons.check_rounded, size: 18, color: AppColors.onInk)
+                      ? const AppIcon(Icons.check_rounded, size: 18, color: AppColors.onInk)
                       : Text('$index', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
                 ),
                 if (!last) Expanded(child: Container(width: 2, color: AppColors.ink)),
@@ -366,10 +366,10 @@ class _Keep extends ConsumerWidget {
       children: <Widget>[
         Text(
           rate == null ? 'You keep most of every booking' : 'You keep ${Money.formatBps(10000 - rate)} of every booking',
-          style: AppText.h2.copyWith(color: AppColors.sun),
+          style: AppText.h2,
         ),
         const SizedBox(height: AppSpacing.xs),
-        Text('Before GST on our fee. No fees until you get bookings, and we pay every Friday.', style: AppText.small.copyWith(color: AppColors.mutedOnInk)),
+        Text('Before GST on our fee. No fees until you get bookings, and we pay every Friday.', style: AppText.smallMuted),
         const SizedBox(height: AppSpacing.md),
         AppButton(
           label: 'How commission works',

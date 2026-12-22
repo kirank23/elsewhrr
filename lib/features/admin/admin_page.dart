@@ -104,7 +104,7 @@ class AdminRow extends StatelessWidget {
               ),
             ),
             if (trailing != null) ...<Widget>[const SizedBox(width: AppSpacing.sm), trailing!],
-            if (onTap != null && trailing == null) const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            if (onTap != null && trailing == null) const AppIcon(Icons.chevron_right_rounded, color: AppColors.muted),
           ],
         ),
       ),

@@ -52,7 +52,7 @@ class CommissionFeesScreen extends ConsumerWidget {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              const Icon(Icons.campaign_outlined),
+                              const AppIcon(Icons.campaign_outlined),
                               const SizedBox(width: AppSpacing.md),
                               Expanded(
                                 child: Text(
@@ -128,7 +128,7 @@ class CommissionFeesScreen extends ConsumerWidget {
                                     children: <Widget>[
                                       const Padding(
                                         padding: EdgeInsets.only(top: 2),
-                                        child: Icon(Icons.check_rounded, size: 18, color: AppColors.green),
+                                        child: AppIcon(Icons.check_rounded, size: 18, color: AppColors.green),
                                       ),
                                       const SizedBox(width: AppSpacing.sm),
                                       Expanded(child: Text(t, style: AppText.small)),
@@ -148,10 +148,10 @@ class CommissionFeesScreen extends ConsumerWidget {
                         onTap: () => context.push(Routes.starHost),
                         child: Row(
                           children: <Widget>[
-                            const Icon(Icons.star_rounded, color: AppColors.gold),
+                            const AppIcon(Icons.star_rounded, color: AppColors.gold),
                             const SizedBox(width: AppSpacing.md),
                             Expanded(child: Text('Star Hosts pay ${Money.formatBps(c.starRateBps)}. See how close you are.', style: AppText.small)),
-                            const Icon(Icons.chevron_right_rounded),
+                            const AppIcon(Icons.chevron_right_rounded),
                           ],
                         ),
                       ),

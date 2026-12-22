@@ -66,7 +66,7 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
                   HighlightText('Where to this weekend?', highlight: 'weekend?', style: AppText.h2, header: false),
                   Sticker('3 seats left'),
                   OfferTag(20),
-                  PhotoTag('Matches your interests'),
+                  PhotoTag('Sat · 10 am'),
                   Sticker('Free to join', color: AppColors.greenLight, icon: Icons.check_rounded),
                 ]),
                 _Section('Buttons', <Widget>[
@@ -111,7 +111,7 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
                   ShortcutGrid(
                     items: <Shortcut>[
                       Shortcut(label: 'Calendar', icon: Icons.calendar_month_rounded, onTap: () => _tapped('Calendar')),
-                      Shortcut(label: 'Fill seats', icon: Icons.local_offer_rounded, color: AppColors.coral, onTap: () => _tapped('Fill seats')),
+                      Shortcut(label: 'Fill seats', icon: Icons.event_seat_rounded, color: AppColors.coral, onTap: () => _tapped('Fill seats')),
                     ],
                   ),
                 ]),

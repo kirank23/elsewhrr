@@ -251,10 +251,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     const SizedBox(height: AppSpacing.md),
                     _Breakdown(quote: q, promoCode: _promo, updating: _quoting),
                     const SizedBox(height: AppSpacing.md),
-                    _options(q, methods, method, locked: locked, maxGuests: maxGuests, free: payNow == 0),
-                    const SizedBox(height: AppSpacing.md),
-                    _after(q, locked),
-                    const SizedBox(height: AppSpacing.md),
                     Text(
                       CancellationPolicy.forSession(
                         q.slot.slot.startsAt,
@@ -263,9 +259,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         canCancel: q.experience.allowCancellation,
                         canMove: q.experience.allowDateChange,
                       ),
-                      style: AppText.caption,
-                      textAlign: TextAlign.center,
+                      style: AppText.body,
                     ),
+                    const SizedBox(height: AppSpacing.md),
+                    _options(q, methods, method, locked: locked, maxGuests: maxGuests, free: payNow == 0),
+                    const SizedBox(height: AppSpacing.md),
+                    _after(q, locked),
                   ],
                 ),
               ),
@@ -295,7 +294,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
           ToggleRow(
             title: 'Add to my calendar',
-            subtitle: 'Opens after you book, ready to save',
+            subtitle: 'Opens after you book, ready to save.',
             value: _calendar,
             onChanged: locked ? null : (v) => setState(() => _calendar = v),
           ),
@@ -419,7 +418,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (_promo != null && check != null && check.isOk) {
       return Row(
         children: <Widget>[
-          const Icon(Icons.check_circle_rounded, color: AppColors.green),
+          const AppIcon(Icons.check_circle_rounded, color: AppColors.green),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text('$_promo applied · −${Money.format(q.quote.promoDiscountPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green)),
@@ -607,7 +606,7 @@ class _OptionRow extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
                   child: Row(
                     children: <Widget>[
-                      Icon(icon, size: AppSizes.iconMd, color: AppColors.ink),
+                      AppIcon(icon, size: AppSizes.iconMd, color: AppColors.ink),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Wrap(
@@ -621,7 +620,7 @@ class _OptionRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AppColors.muted),
+                      AppIcon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AppColors.muted),
                     ],
                   ),
                 ),
@@ -657,7 +656,7 @@ class _MethodRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
             children: <Widget>[
-              Icon(icon, color: AppColors.ink),
+              AppIcon(icon, color: AppColors.ink),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -668,7 +667,7 @@ class _MethodRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: selected ? AppColors.ink : AppColors.muted),
+              AppIcon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: selected ? AppColors.ink : AppColors.muted),
             ],
           ),
         ),
@@ -862,7 +861,7 @@ class _FriendsPickerState extends ConsumerState<_FriendsPicker> {
                   runSpacing: AppSpacing.xs,
                   children: <Widget>[
                     for (final n in _names)
-                      AppChip(label: n, dense: true, trailing: const Icon(Icons.close_rounded, size: 16), onTap: () => setState(() => _names.remove(n))),
+                      AppChip(label: n, dense: true, trailing: const AppIcon(Icons.close_rounded, size: 16), onTap: () => setState(() => _names.remove(n))),
                   ],
                 ),
               ],

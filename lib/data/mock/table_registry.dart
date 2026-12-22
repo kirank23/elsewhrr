@@ -25,7 +25,6 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<SlotDiscount>(SlotDiscount.table, SlotDiscount.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<PriceHistory>(PriceHistory.table, PriceHistory.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Wishlist>(Wishlist.table, Wishlist.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<Waitlist>(Waitlist.table, Waitlist.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<CommissionRule>(CommissionRule.table, CommissionRule.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<CommissionNotice>(CommissionNotice.table, CommissionNotice.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<PromoCode>(PromoCode.table, PromoCode.fromJson, (r) => r.toJson(), (r) => r.pk),
@@ -60,7 +59,6 @@ final List<TableSpec<dynamic>> allTableSpecs = <TableSpec<dynamic>>[
   TableSpec<GreatGuestAward>(GreatGuestAward.table, GreatGuestAward.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<StarHostProgress>(StarHostProgress.table, StarHostProgress.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Referral>(Referral.table, Referral.fromJson, (r) => r.toJson(), (r) => r.pk),
-  TableSpec<SponsoredPlacement>(SponsoredPlacement.table, SponsoredPlacement.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<FriendRequest>(FriendRequest.table, FriendRequest.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Friendship>(Friendship.table, Friendship.fromJson, (r) => r.toJson(), (r) => r.pk),
   TableSpec<Block>(Block.table, Block.fromJson, (r) => r.toJson(), (r) => r.pk),
@@ -105,7 +103,6 @@ abstract final class Tables {
   static const String slotDiscounts = 'slot_discounts';
   static const String priceHistory = 'price_history';
   static const String wishlists = 'wishlists';
-  static const String waitlist = 'waitlist';
   static const String commissionRules = 'commission_rules';
   static const String commissionNotices = 'commission_notices';
   static const String promoCodes = 'promo_codes';
@@ -140,7 +137,6 @@ abstract final class Tables {
   static const String greatGuestAwards = 'great_guest_awards';
   static const String starHostProgress = 'star_host_progress';
   static const String referrals = 'referrals';
-  static const String sponsoredPlacements = 'sponsored_placements';
   static const String friendRequests = 'friend_requests';
   static const String friendships = 'friendships';
   static const String blocks = 'blocks';
@@ -185,7 +181,6 @@ extension MockTables on MockDatabase {
   MockTable<SlotDiscount> get slotDiscounts => table<SlotDiscount>(Tables.slotDiscounts);
   MockTable<PriceHistory> get priceHistory => table<PriceHistory>(Tables.priceHistory);
   MockTable<Wishlist> get wishlists => table<Wishlist>(Tables.wishlists);
-  MockTable<Waitlist> get waitlist => table<Waitlist>(Tables.waitlist);
   MockTable<CommissionRule> get commissionRules => table<CommissionRule>(Tables.commissionRules);
   MockTable<CommissionNotice> get commissionNotices => table<CommissionNotice>(Tables.commissionNotices);
   MockTable<PromoCode> get promoCodes => table<PromoCode>(Tables.promoCodes);
@@ -220,7 +215,6 @@ extension MockTables on MockDatabase {
   MockTable<GreatGuestAward> get greatGuestAwards => table<GreatGuestAward>(Tables.greatGuestAwards);
   MockTable<StarHostProgress> get starHostProgress => table<StarHostProgress>(Tables.starHostProgress);
   MockTable<Referral> get referrals => table<Referral>(Tables.referrals);
-  MockTable<SponsoredPlacement> get sponsoredPlacements => table<SponsoredPlacement>(Tables.sponsoredPlacements);
   MockTable<FriendRequest> get friendRequests => table<FriendRequest>(Tables.friendRequests);
   MockTable<Friendship> get friendships => table<Friendship>(Tables.friendships);
   MockTable<Block> get blocks => table<Block>(Tables.blocks);

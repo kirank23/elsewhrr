@@ -27,14 +27,20 @@ class MockPassportRepository extends MockRepo implements PassportRepository {
 
   @override
   Future<CityMap> cityMap(String cityId) async {
-    final saved = _maps[cityId];
+    final slug = db.cities.firstWhere((c) => c.id == cityId || c.slug == cityId)?.slug;
+    if (slug == null) {
+      throw const AppFailure.notFound('We don’t have a map for that city yet.');
+    }
+    final saved = _maps[slug];
     if (saved != null) return saved;
-    final raw = await rootBundle.load('assets/passport/${cityId}_map.json');
-    return _maps[cityId] = CityMap.fromJson(jsonDecode(utf8.decode(Uint8List.sublistView(raw))) as Map<String, dynamic>);
+    final raw = await rootBundle.load('assets/passport/${slug}_map.json');
+    return _maps[slug] = CityMap.fromJson(
+      jsonDecode(utf8.decode(Uint8List.sublistView(raw))) as Map<String, dynamic>,
+    );
   }
 
-  City _city(String slug) {
-    final c = db.cities.firstWhere((c) => c.slug == slug);
+  City _city(String idOrSlug) {
+    final c = db.cities.firstWhere((c) => c.id == idOrSlug || c.slug == idOrSlug);
     if (c == null) throw const AppFailure.notFound('We don’t have a map for that city yet.');
     return c;
   }
@@ -63,7 +69,11 @@ class MockPassportRepository extends MockRepo implements PassportRepository {
       regionLabel: a.regionLabel,
       description: a.description,
       progress: progress,
-      quests: progress.isLive ? <AreaQuest>[for (final q in _engine.liveQuests(a.id)) _engine.quest(q, id)] : const <AreaQuest>[],
+      quests: progress.isLive
+          ? <AreaQuest>[
+              for (final q in _engine.liveQuests(a.id, id)) _engine.quest(q, id),
+            ]
+          : const <AreaQuest>[],
     );
   });
 

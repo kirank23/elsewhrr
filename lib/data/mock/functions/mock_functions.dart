@@ -7,23 +7,23 @@ import 'booking_functions.dart';
 import 'date_change_functions.dart';
 import 'gamification_functions.dart';
 import 'platform_functions.dart';
+import 'referral_functions.dart';
 import 'reminder_functions.dart';
 import 'safety_functions.dart';
 import 'session_functions.dart';
 import 'split_functions.dart';
 import 'trip_group_functions.dart';
-import 'waitlist_functions.dart';
 
 export '../../../core/phone_hash.dart' show hashPhone;
 export 'booking_functions.dart';
 export 'date_change_functions.dart';
 export 'gamification_functions.dart';
 export 'platform_functions.dart';
+export 'referral_functions.dart';
 export 'safety_functions.dart';
 export 'session_functions.dart';
 export 'split_functions.dart';
 export 'trip_group_functions.dart';
-export 'waitlist_functions.dart';
 
 /// All mock Edge Functions, wired together.
 class MockFunctions {
@@ -46,11 +46,11 @@ class MockFunctions {
   late final CancelBookingFn cancelBooking = CancelBookingFn(backend, paymentWebhook, validatePromo);
   late final DropSplitSeatsFn dropSplitSeats = DropSplitSeatsFn(backend, paymentWebhook);
   late final DateChangeFn changeDate = DateChangeFn(backend, paymentWebhook);
-  late final WaitlistFn waitlist = WaitlistFn(backend);
   late final HostCancelSessionFn hostCancelSession = HostCancelSessionFn(backend, paymentWebhook);
   late final AwardXpFn awardXp = AwardXpFn(backend);
   late final MockPassportEngine passport = MockPassportEngine(backend, awardXp);
-  late final CheckInGuestFn checkInGuest = CheckInGuestFn(backend, awardXp, passport);
+  late final ReferralFn referrals = ReferralFn(backend, awardXp);
+  late final CheckInGuestFn checkInGuest = CheckInGuestFn(backend, awardXp, passport, referrals);
   late final ReleasePayoutsFn releasePayouts = ReleasePayoutsFn(backend);
   late final SubmitTriviaFn submitTrivia = SubmitTriviaFn(backend, awardXp);
   late final SubmitListingFn submitListing = SubmitListingFn(backend);

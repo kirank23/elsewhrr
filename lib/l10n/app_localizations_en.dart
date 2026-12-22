@@ -41,7 +41,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeSubtitle =>
-      'Every kind of experience across India,\nhosted by locals.';
+      'Explore India, one experience at a time.\nFind memorable things to do wherever you go.';
 
   @override
   String get getStarted => 'Get started';

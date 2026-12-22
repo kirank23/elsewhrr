@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:elsewhrr/app/routes.dart';
@@ -9,17 +10,22 @@ import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/models/models.dart';
 import 'package:elsewhrr/features/passport/data/device_check_in.dart';
+import 'package:elsewhrr/features/passport/data/map_license.dart';
 import 'package:elsewhrr/features/passport/domain/area_quest.dart';
 import 'package:elsewhrr/features/passport/passport_providers.dart';
 import 'package:elsewhrr/features/passport/ui/area_list_view.dart';
+import 'package:elsewhrr/features/passport/ui/area_quests_screen.dart';
 import 'package:elsewhrr/features/passport/ui/area_sheet.dart';
+import 'package:elsewhrr/features/passport/ui/check_in_flow.dart';
 import 'package:elsewhrr/features/passport/ui/city_map_view.dart';
 import 'package:elsewhrr/features/passport/ui/india_map_screen.dart';
+import 'package:elsewhrr/features/passport/ui/map_spots.dart';
 import 'package:elsewhrr/features/passport/ui/passport_screen.dart';
 import 'package:elsewhrr/features/passport/ui/tier_up.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -175,6 +181,35 @@ void main() {
     expect(share, findsNothing);
   });
 
+  testWidgets('The map credit opens its licence', (tester) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final opened = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'launch') opened.add((call.arguments as Map<Object?, Object?>)['url']);
+      return true;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await open(tester);
+    await tester.tap(find.textContaining('DataMeet'));
+    await settle(tester);
+    expect(opened, <String>['https://creativecommons.org/licenses/by-sa/2.5/in/']);
+  });
+
+  testWidgets('Settings opens the licences page, which lists the map', (tester) async {
+    final h = await open(tester);
+    await h.visit(Routes.accountSettings);
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Open-source licences'), 200, scrollable: find.byType(Scrollable).first);
+    await scrollTap(tester, find.text('Open-source licences'));
+    expect(find.byType(LicensePage), findsOneWidget);
+
+    registerMapLicense();
+    final entry = await tester.runAsync(
+      () => LicenseRegistry.licenses.firstWhere((l) => l.packages.contains('Mumbai ward boundaries (DataMeet)')),
+    );
+    expect(entry!.paragraphs.map((p) => p.text).join(' '), contains('creativecommons.org/licenses/by-sa/2.5/in/'));
+  });
+
   testWidgets('Coming soon: Notify me, no pins. Gold: See stamp', (tester) async {
     final h = await open(tester);
     final soon = h.backend.db.areas.firstWhere((a) => !h.backend.areaIsOpen(a))!;
@@ -240,7 +275,7 @@ void main() {
     for (final (sort, button) in const <(int, String)>[
       (1, 'Done'),
       (5, 'Remind me'),
-      (6, 'Check in here'),
+      (6, 'Coming soon'),
       (7, 'See times'),
       (10, 'Invite friends'),
       (11, 'Remind me'),
@@ -275,8 +310,11 @@ void main() {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 1400), device: device);
       await h.visit(Routes.area('ghatkopar'));
       await settle(tester);
-      await scrollTap(tester, find.bySemanticsLabel(RegExp('^Quest 6: ')));
-      await tester.tap(find.text('Check in here'));
+      // Self-guided quests say "Coming soon" until an activity is added
+      // there, so the flow starts here as it will from that activity.
+      final screen = tester.state<ConsumerState>(find.byType(AreaQuestsScreen));
+      final quest = screen.ref.read(areaDetailProvider('ghatkopar')).value!.quests.firstWhere((q) => q.sort == 6);
+      unawaited(startCheckIn(screen.context, screen.ref, quest));
       await settle(tester);
       expect(find.textContaining('We don’t keep your location'), findsOneWidget);
       expect(device.asked, 0, reason: 'explain first');
@@ -302,6 +340,13 @@ void main() {
       expect((c.photoPublic, c.peopleConsent), (false, false));
       expect(find.textContaining('5 of 10 in Ghatkopar'), findsOneWidget);
       expect(find.text('5 of 10 quests'), findsOneWidget);
+      // Back on the area, the quest's sheet offers the photo.
+      while (find.byType(BottomSheet).evaluate().isNotEmpty || find.text('Use photo').evaluate().isNotEmpty) {
+        await tester.tapAt(const Offset(10, 10));
+        await settle(tester);
+        if (find.byType(AreaQuestsScreen).hitTestable().evaluate().isNotEmpty) break;
+      }
+      await scrollTap(tester, find.bySemanticsLabel(RegExp('^Quest 6: ')));
       expect(find.text('Done · see photo'), findsOneWidget);
     });
 
@@ -460,4 +505,36 @@ void main() {
       });
     }
   }
+
+  testWidgets('Near you pins activities on the map, nearest first once shared, and opens them', (tester) async {
+    final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 1200), distances: true);
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+    }
+
+    await h.visit(Routes.passport);
+    await settle();
+    expect(find.byType(SpotPin), findsNothing, reason: 'quests first');
+    final withQuests = tester.getSize(find.byType(CityMapView));
+    await tester.tap(find.text('Near you'));
+    await settle();
+    expect(tester.getSize(find.byType(CityMapView)), withQuests, reason: 'the map keeps its size');
+    expect(find.byType(SpotPin), findsWidgets);
+    expect(find.text('Activities on the map'), findsOneWidget);
+    final mystery = h.backend.db.experiences.firstWhere((e) => e.isMystery);
+    if (mystery != null) expect(find.text(mystery.title), findsNothing, reason: 'the mystery stays off the map');
+    await tester.ensureVisible(find.text('Use my location'));
+    await settle();
+    await tester.tap(find.text('Use my location'));
+    await settle();
+    expect(find.text('Closest to you'), findsOneWidget);
+    expect(find.byType(YouDot), findsOneWidget);
+    final first = tester.widget<NearbySpotList>(find.byType(NearbySpotList)).spots.first;
+    await tester.ensureVisible(find.descendant(of: find.byType(NearbySpotList), matching: find.text(first.title)));
+    await tester.tap(find.descendant(of: find.byType(NearbySpotList), matching: find.text(first.title)));
+    await settle();
+    expect(h.router.routerDelegate.currentConfiguration.last.matchedLocation, Routes.experience(first.slug));
+  });
 }

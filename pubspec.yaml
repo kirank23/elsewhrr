@@ -94,6 +94,8 @@ flutter:
     - assets/images/experiences/
     - assets/lottie/
     - assets/brand/
+    - assets/location/
+    - assets/emoji/
     - assets/sounds/
     - assets/passport/
     - DEMO_SCRIPT.md

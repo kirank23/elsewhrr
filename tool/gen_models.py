@@ -23,7 +23,7 @@ CLASS_NAMES = {
     'hosts': 'Host', 'categories': 'ExperienceCategory', 'experiences': 'Experience',
     'experience_photos': 'ExperiencePhoto', 'experience_versions': 'ExperienceVersion',
     'listing_reviews': 'ListingReview', 'slots': 'Slot', 'slot_discounts': 'SlotDiscount',
-    'price_history': 'PriceHistory', 'wishlists': 'Wishlist', 'waitlist': 'Waitlist',
+    'price_history': 'PriceHistory', 'wishlists': 'Wishlist',
     'commission_rules': 'CommissionRule', 'commission_notices': 'CommissionNotice',
     'promo_codes': 'PromoCode', 'bookings': 'Booking', 'booking_guests': 'BookingGuest',
     'payment_shares': 'PaymentShare', 'payments': 'Payment', 'refunds': 'Refund', 'booking_changes': 'BookingChange',
@@ -50,7 +50,7 @@ CLASS_NAMES = {
     'legal_acceptances': 'LegalAcceptance', 'consents': 'Consent',
     'data_export_requests': 'DataExportRequest', 'deletion_requests': 'DeletionRequest',
     'admin_audit_log': 'AdminAuditLog', 'feature_flags': 'FeatureFlag',
-    'app_config': 'AppConfig', 'sponsored_placements': 'SponsoredPlacement',
+    'app_config': 'AppConfig',
     'payment_issues': 'PaymentIssue', 'weekend_drops': 'WeekendDrop',
 }
 

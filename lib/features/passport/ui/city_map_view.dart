@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/motion/motion.dart';
 import '../../../theme/theme.dart';
@@ -10,6 +11,7 @@ import '../domain/area_progress.dart';
 import '../domain/area_quest.dart';
 import '../domain/city_map.dart';
 import 'city_map_painter.dart';
+import 'map_spots.dart';
 
 /// "Ghatkopar, Bronze, 4 of 10 done".
 String areaSpoken(String name, AreaProgress? p) {
@@ -30,7 +32,18 @@ class CityMapView extends StatefulWidget {
     this.selectedArea,
     this.quests = const <AreaQuest>[],
     this.selectedQuest,
+    this.spots,
+    this.onSpot,
+    this.you,
   });
+
+  /// Activities to pin instead of quests: the "Near you" view. Null shows
+  /// quests.
+  final List<MapSpot>? spots;
+  final ValueChanged<MapSpot>? onSpot;
+
+  /// Where the person is, when they share it.
+  final (double, double)? you;
 
   final CityMap map;
   final CityPassport passport;
@@ -279,7 +292,8 @@ class _CityMapViewState extends State<CityMapView>
                   bottom: AppSpacing.sm,
                   // Clear of the share button in the corner.
                   left: AppSizes.tapTarget + AppSpacing.sm,
-                  child: _Credit(widget.map.attribution)),
+                  child: _Credit(widget.map.attribution,
+                      url: widget.map.licenseUrl)),
               if (widget.selectedArea != null || _zoomed)
                 Positioned(
                   left: AppSpacing.sm,
@@ -404,6 +418,10 @@ class _CityMapViewState extends State<CityMapView>
       );
     }
 
+    if (widget.spots case final spots?) {
+      _spots(out, spots, onScreen, view, taken);
+      return out;
+    }
     if (widget.selectedArea == null) return out;
     AreaQuest? chosen;
     final pins = <(AreaQuest, Offset)>[];
@@ -444,6 +462,39 @@ class _CityMapViewState extends State<CityMapView>
       );
     }
     return out;
+  }
+}
+
+extension on _CityMapViewState {
+  /// Activity pins. Each has its name beside it unless that would run into
+  /// another; crowded ones are just the bubble.
+  void _spots(List<Widget> out, List<MapSpot> spots, Offset Function(Offset) onScreen, Rect view, List<Rect> taken) {
+    if (widget.you case final y?) {
+      final at = onScreen(widget.map.projection.toMap(y.$1, y.$2));
+      if (view.contains(at)) out.add(_At(at, child: const IgnorePointer(child: YouDot())));
+    }
+    // Area names stay readable under the pins, but the pins win.
+    final placed = <Rect>[...taken.take(taken.length.clamp(0, 4))];
+    const r = SpotPin.bubble / 2;
+    for (final s in spots) {
+      final at = onScreen(widget.map.projection.toMap(s.lat, s.lng));
+      if (!view.deflate(r).contains(at)) continue;
+      final dot = Rect.fromCircle(center: at, radius: r);
+      if (placed.any((p) => p.overlaps(dot.deflate(8)))) continue;
+      final label = Rect.fromLTWH(at.dx + r, at.dy - 16, SpotPin.labelWidth + AppSpacing.xs, 32);
+      final roomy = view.contains(label.bottomRight) && !placed.any((p) => p.overlaps(label));
+      placed
+        ..add(dot)
+        ..addAll(<Rect>[if (roomy) label]);
+      out.add(
+        Positioned(
+          key: ValueKey<String>('spot-${s.id}'),
+          left: at.dx - r,
+          top: at.dy - r,
+          child: SpotPin(spot: s, showLabel: roomy, onTap: () => widget.onSpot?.call(s)),
+        ),
+      );
+    }
   }
 }
 
@@ -506,24 +557,48 @@ extension on TextStyle {
 }
 
 class _Credit extends StatelessWidget {
-  const _Credit(this.text);
+  const _Credit(this.text, {this.url});
 
   final String text;
+  final String? url;
+
+  Future<void> _open(BuildContext context) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse(url!),
+          mode: LaunchMode.externalApplication);
+    } on Object {
+      // Said below.
+    }
+    if (!ok && context.mounted) {
+      Toast.show(context, 'Couldn’t open the licence. It’s also in Settings.',
+          kind: ToastKind.error);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: Align(
-          alignment: Alignment.bottomRight,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm - 2, vertical: AppSpacing.xxs),
-            decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.8),
-                borderRadius: AppRadii.pillR),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(text,
-                  style: AppText.caption.copyWith(fontSize: 8, height: 1.2)),
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.bottomRight,
+        // Only the pill takes taps, so the map around it still works.
+        child: Semantics(
+          link: url != null,
+          label: url == null ? text : '$text. Read the licence',
+          excludeSemantics: true,
+          onTap: url == null ? null : () => _open(context),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: url == null ? null : () => _open(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm - 2, vertical: AppSpacing.xxs),
+              decoration: BoxDecoration(
+                  color: AppColors.surface.withValues(alpha: 0.8),
+                  borderRadius: AppRadii.pillR),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(text,
+                    style: AppText.caption.copyWith(fontSize: 8, height: 1.2)),
+              ),
             ),
           ),
         ),
@@ -556,7 +631,7 @@ class _MapPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: AppSizes.iconSm),
+            AppIcon(icon, size: AppSizes.iconSm),
             const SizedBox(width: AppSpacing.xs)
           ],
           Flexible(
@@ -622,7 +697,7 @@ class MapIconButton extends StatelessWidget {
             dimension: AppSizes.tapTarget,
             child: Center(
               child: _PinCircle(
-                  color: AppColors.surface, child: Icon(icon, size: 16)),
+                  color: AppColors.surface, child: AppIcon(icon, size: 16)),
             ),
           ),
         ),
@@ -663,7 +738,7 @@ class QuestPin extends StatelessWidget {
                 ? AppColors.ink
                 : (quest.done ? AppColors.mint : questColor(quest.kind)),
             child: quest.done && !selected
-                ? const Icon(Icons.check_rounded, size: 18)
+                ? const AppIcon(Icons.check_rounded, size: 18)
                 : Text(
                     '${quest.sort}',
                     textScaler: TextScaler.noScaling,

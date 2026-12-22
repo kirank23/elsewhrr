@@ -10,7 +10,6 @@ import '../../app/routes.dart';
 import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
-import '../../domain/discovery/rain_plan.dart';
 import '../../domain/discovery/ranking.dart';
 import '../../domain/hosts/onboarding_steps.dart';
 import '../../domain/pricing/pricing_engine.dart';
@@ -89,7 +88,6 @@ class _FlowState extends ConsumerState<_Flow> {
   late int _cancelHours = widget.initial.cancellationHours;
   late bool _canCancel = widget.initial.allowCancellation;
   late bool _canMove = widget.initial.allowDateChange;
-  late String? _rain = widget.initial.rainPlan;
   late bool _beginner = widget.initial.beginnerFriendly;
   late bool _solo = widget.initial.goodForSolo;
   List<String> _missing = const <String>[];
@@ -150,7 +148,7 @@ class _FlowState extends ConsumerState<_Flow> {
     goodForSolo: _solo,
     safetyNotes: _safety.text.trim(),
     soloSafetyNotes: _soloSafety.text.trim(),
-    rainPlan: _rain,
+    rainPlan: null,
     photoUrls: _photos,
     draftStep: nextStep ?? _step,
     status: _initial.status,
@@ -167,7 +165,6 @@ class _FlowState extends ConsumerState<_Flow> {
     2 when _summary.text.trim().isEmpty => 'Add a one-line summary.',
     2 when _description.text.trim().length < 60 => 'Describe it in a few sentences.',
     3 when !_initial.hasLiveVersion && _photos.length < ListingDraft.minPhotos => 'Add at least ${ListingDraft.minPhotos} photos. You have ${_photos.length}.',
-    3 when !_initial.hasLiveVersion && RainPlan.isMissing(_categoryId, _rain) => 'Say what happens if it rains.',
     4 when _pricePaise < _minPrice() => 'The lowest price here is ${Money.format(_minPrice())}.',
     _ => null,
   };
@@ -579,7 +576,7 @@ class _FlowState extends ConsumerState<_Flow> {
                   child: DashedBox(
                     onTap: _addPhotos,
                     semanticLabel: 'Add photos',
-                    child: const Center(child: Icon(Icons.add_rounded)),
+                    child: const Center(child: AppIcon(Icons.add_rounded)),
                   ),
                 ),
             ],
@@ -618,11 +615,6 @@ class _FlowState extends ConsumerState<_Flow> {
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.newline,
       ),
-      const SizedBox(height: AppSpacing.md),
-      const _Label('If it rains'),
-      _wrap(<Widget>[
-        for (final r in <String>{...RainPlan.choices, ?_rain}) AppChip(label: r, selected: _rain == r, onTap: () => _set(() => _rain = _rain == r ? null : r)),
-      ]),
     ];
   }
 
@@ -764,7 +756,7 @@ class _Result extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Icon(res.liveNow ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, size: 48, color: res.liveNow ? AppColors.green : AppColors.royal),
+          AppIcon(res.liveNow ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, size: 48, color: res.liveNow ? AppColors.green : AppColors.royal),
           const SizedBox(height: AppSpacing.md),
           Text(res.etaLabel, style: AppText.title, textAlign: TextAlign.center),
           const SizedBox(height: AppSpacing.sm),
@@ -786,7 +778,7 @@ class _Result extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Icon(
+                    AppIcon(
                       f['severity'] == 'warn' ? Icons.warning_amber_rounded : Icons.info_outline_rounded,
                       size: 18,
                       color: f['severity'] == 'warn' ? AppColors.danger : AppColors.royal,

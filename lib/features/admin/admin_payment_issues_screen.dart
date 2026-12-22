@@ -102,7 +102,7 @@ class AdminPaymentIssuesScreen extends ConsumerWidget {
                   ],
                 ),
               ],
-              const AdminSection(title: 'Latest webhook events', note: 'Each event is checked for its signature and handled once'),
+              const AdminSection(title: 'Latest webhook events', note: 'Each event is checked for its signature and handled once.'),
               AdminTable(
                 columns: const <AdminColumn>[
                   AdminColumn('Event', flex: 3),

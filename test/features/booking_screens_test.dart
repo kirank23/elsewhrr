@@ -4,7 +4,6 @@ import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/models/models.dart';
 import 'package:elsewhrr/data/repositories/repositories.dart';
-import 'package:elsewhrr/features/common/booking_widgets.dart';
 import 'package:elsewhrr/features/common/payment_flow.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -86,7 +85,7 @@ void main() {
     await h.visit(Routes.experience(koliSlug));
     await tap(tester, button('Check dates · from ₹'));
     expect(top(), Routes.experience(koliSlug), reason: 'it scrolls to the dates');
-    await tap(tester, find.byType(SessionOption));
+    await tap(tester, find.byWidgetPredicate((w) => w.key is ValueKey<String> && '${(w.key! as ValueKey<String>).value}'.startsWith('session-')));
     final price = button('Book · ₹899');
     expect(price, findsOneWidget);
     await tap(tester, price);
@@ -140,15 +139,14 @@ void main() {
     expect(find.textContaining('Seats held for you'), findsOneWidget);
   });
 
-  testWidgets('A full session offers the waitlist', (tester) async {
+  testWidgets('A full session can’t be booked, and has no waitlist', (tester) async {
     await start(tester);
     final s = states.sessions.first.slot;
     h.backend.db.slots.put(s.copyWith(seatsBooked: s.capacity, status: SlotStatus.full));
     await h.visit(Routes.pickDate(koliSlug, slotId: s.id));
-    await tapText(tester, 'Join waitlist');
-    expect(h.backend.db.waitlist.firstWhere((w) => w.slotId == s.id && w.userId == SeedIds.rohan)!.seats, 2);
-    await tapText(tester, 'Leave waitlist');
-    expect(find.text('Join waitlist'), findsOneWidget);
+    expect(find.textContaining('This time is full'), findsOneWidget);
+    expect(find.textContaining(RegExp('waitlist', caseSensitive: false)), findsNothing);
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, 'Continue')).onPressed, isNull);
   });
 
   testWidgets('Guests stop at 12', (tester) async {
@@ -226,7 +224,9 @@ void main() {
     await h.visit(Routes.booking(x.code));
     await tapText(tester, 'Change date');
     expect(top(), Routes.changeDate(x.code));
+    expect(tester.widget<AppButton>(button('Pick a date')).onPressed, isNull, reason: 'no date is picked for them');
     await tap(tester, find.text('+₹400').first);
+    expect(find.textContaining(RegExp('Free cancellation until|no refund for this date')), findsOneWidget);
     await tapText(tester, 'Pay ₹400 and move');
     await gateway(tester, 'gateway_success');
     await settle(tester, 2);
@@ -264,7 +264,7 @@ void main() {
     await settle(tester);
     await tapText(tester, 'Weather');
     await tap(tester, button('Cancel and refund ₹2,877'));
-    await tapText(tester, 'Cancel booking', 2);
+    await tapText(tester, 'Cancel', 2);
     expect(top(), Routes.bookingCancelled(x.code));
     expect(booking(x.id).cancelReason, 'Weather');
     expect(findHeadline('Refund on its way'), findsOneWidget);

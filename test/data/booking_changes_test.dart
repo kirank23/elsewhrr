@@ -5,7 +5,6 @@ import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/repositories/mock_booking_repositories.dart';
-import 'package:elsewhrr/data/mock/repositories/mock_customer_repositories.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/models/models.dart';
 import 'package:elsewhrr/data/repositories/repositories.dart';
@@ -13,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_backend.dart';
 
-/// Split deadlines, date changes, the waitlist and stray payments.
+/// Split deadlines, date changes and stray payments.
 void main() {
   late MockBackend b;
   late MockFunctions fns;
@@ -21,7 +20,6 @@ void main() {
   late FixedClock clock;
   late MockBookingRepository bookings;
   late MockPaymentRepository payments;
-  late MockSlotRepository slots;
 
   setUp(() async {
     final (backend, f, c) = await testBackend();
@@ -31,7 +29,6 @@ void main() {
     db = b.db;
     bookings = MockBookingRepository(b, fns);
     payments = MockPaymentRepository(b, fns);
-    slots = MockSlotRepository(b, fns);
     await signIn(b, SeedIds.rohan);
   });
 
@@ -237,24 +234,5 @@ void main() {
       final x = await book();
       expect((await err(bookings.changeDate(x.id, plain()[1].slot.id, priceDiffPaise: 100))).code, 'options_changed');
     });
-  });
-
-  test('waitlist: a freed seat is held for the person waiting for 30 minutes', () async {
-    final s = plain().first.slot;
-    final x = await book(slotId: s.id);
-    db.slots.put(db.slots.require(s.id).copyWith(seatsBooked: s.capacity, seatsHeld: 0, status: SlotStatus.full));
-    await signIn(b, SeedIds.user('aditi'));
-    await ok(slots.joinWaitlist(s.id, 2));
-    expect((await slots.watchWaitlist().first).keys, contains(s.id));
-    await signIn(b, SeedIds.rohan);
-    await ok(bookings.cancel(x.id));
-    // Not for Rohan, but for Aditi.
-    expect(b.slotVm(db.slots.require(s.id), forUser: SeedIds.rohan).seatsLeft, 0);
-    final hers = b.slotVm(db.slots.require(s.id), forUser: SeedIds.user('aditi'));
-    expect(hers.heldForYou, 2);
-    expect(hers.heldForYouUntil, clock.now().add(const Duration(minutes: 30)));
-    clock.advance(const Duration(minutes: 30, seconds: 1));
-    await fns.expireHolds();
-    expect(b.slotVm(db.slots.require(s.id), forUser: SeedIds.rohan).seatsLeft, 2);
   });
 }

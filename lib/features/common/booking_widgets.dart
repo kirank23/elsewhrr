@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../theme/theme.dart';
+import '../../widgets/app_icon.dart';
 
 /// Minus, number, plus. Used for guests.
 class GuestStepper extends StatelessWidget {
@@ -61,7 +62,7 @@ class _Round extends StatelessWidget {
           onTap: onTap,
           child: SizedBox.square(
             dimension: AppSizes.tapTarget,
-            child: Icon(icon, size: AppSizes.iconMd, color: on ? AppColors.ink : AppColors.muted),
+            child: AppIcon(icon, size: AppSizes.iconMd, color: on ? AppColors.ink : AppColors.muted),
           ),
         ),
       ),
@@ -144,7 +145,7 @@ class SunNote extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(icon, size: AppSizes.iconMd),
+          AppIcon(icon, size: AppSizes.iconMd),
           const SizedBox(width: AppSpacing.md),
           Expanded(child: child),
         ],
@@ -153,29 +154,35 @@ class SunNote extends StatelessWidget {
   }
 }
 
-/// A session's price with the seats left, the deal or the waitlist under it.
+/// A session's price with the seats left or the deal under it. Right-aligned at
+/// the end of a row; [alignStart] lines it up with text above it on a card.
 class SessionPrice extends StatelessWidget {
-  const SessionPrice({super.key, required this.slot, required this.basePaise});
+  const SessionPrice({super.key, required this.slot, required this.basePaise, this.alignStart = false});
 
   final SlotVm slot;
   final int basePaise;
+  final bool alignStart;
+
+  /// "5 seats left", "Deal · 5 seats left", or "Full".
+  static String tagFor(SlotVm slot) {
+    final left = '${slot.seatsLeft} ${slot.seatsLeft == 1 ? 'seat' : 'seats'} left';
+    if (slot.isFull) return 'Full';
+    return slot.hasDeal ? 'Deal · $left' : left;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final left = slot.seatsLeft;
-    final (tag, color) = slot.heldForYou > 0
-        ? ('HELD FOR YOU', AppColors.green)
-        : slot.isFull
-        ? ('FULL · WAITLIST', AppColors.danger)
+    final color = slot.isFull
+        ? AppColors.danger
         : slot.hasDeal
-        ? ('DEAL · $left LEFT', AppColors.green)
-        : ('$left LEFT', AppColors.muted);
+        ? AppColors.green
+        : AppColors.muted;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: alignStart ? CrossAxisAlignment.start : CrossAxisAlignment.end,
       children: <Widget>[
         Text(Money.format(slot.deal?.dealPricePaise ?? basePaise), style: AppText.price),
         Text(
-          tag,
+          tagFor(slot),
           style: AppText.caption.copyWith(color: color, fontWeight: FontWeight.w700),
         ),
       ],

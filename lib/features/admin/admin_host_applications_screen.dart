@@ -147,7 +147,7 @@ class _AdminHostApplicationsScreenState extends ConsumerState<AdminHostApplicati
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: <Widget>[
-                                        Icon(
+                                        AppIcon(
                                           e.value ? Icons.check_circle_rounded : Icons.cancel_outlined,
                                           size: 16,
                                           color: e.value ? AppColors.green : AppColors.muted,

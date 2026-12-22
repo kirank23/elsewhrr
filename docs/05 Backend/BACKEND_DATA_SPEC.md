@@ -1,6 +1,6 @@
 # Elsewhrr backend data specification
 
-For the developer building the backend. Database: **PostgreSQL (Supabase, Mumbai region)**. This file describes **97 tables, 862 columns and 50 enum types**, generated from the real schema after loading it into a clean PostgreSQL 16 database without errors. The runnable SQL is in `Elsewhrr_schema.sql` (run it as one file; it holds `0001_init` followed by `0002_payments_commission`).
+For the developer building the backend. Database: **PostgreSQL (Supabase, Mumbai region)**. This file describes **95 tables, 842 columns and 49 enum types**, generated from the real schema after loading it into a clean PostgreSQL 16 database without errors. The runnable SQL is in `Elsewhrr_schema.sql` (run it as one file; it holds `0001_init` followed by `0002_payments_commission`).
 
 ## Conventions
 
@@ -8,7 +8,7 @@ For the developer building the backend. Database: **PostgreSQL (Supabase, Mumbai
 - Primary keys are `uuid` (`gen_random_uuid()`), timestamps are `timestamptz` in UTC.
 - Postgres enums are listed in the last section; the app mirrors them as Dart enums.
 - **Row level security is written** in `0004_rls.sql` (see the Row level security section). It is switched on for every table, and the app role has no access unless a policy and grant allow it.
-- **Order of migrations:** `0001_init`, `0002_payments_commission`, `0003_financials_drop_payouts`, `0004_rls`, `0005_storage`, `0006_discovery`, `0007_flow_fixes`. The old per-booking `payouts` table is gone. Host money lives in `host_ledger` (every entry) and `settlements` (weekly Friday batches).
+- **Order of migrations:** `0001_init`, `0002_payments_commission`, `0003_financials_drop_payouts`, `0004_rls`, `0005_storage`, `0006_discovery`, `0007_flow_fixes`; later, `0013_remove_waitlist` removes the waitlist and `0014_referral_codes` adds friends' codes, and `0015_remove_sponsored` removes paid placements. The old per-booking `payouts` table is gone. Host money lives in `host_ledger` (every entry) and `settlements` (weekly Friday batches).
 - **Commission is not on `bookings`.** The commission and gateway-fee snapshot of each booking is in `booking_financials` (one row per booking), readable by the host and finance only, never by guests.
 - No card numbers, bank account numbers, PAN or Aadhaar are stored. Payment methods hold a gateway token, brand and last four digits only. `payout_account_ref` holds a Razorpay linked-account id only.
 - Notes such as `G7` or `see G21` refer to gap numbers in `PAYMENTS_COMMISSION_ADDENDUM.md`.
@@ -32,7 +32,7 @@ Use keyset pagination on the large tables and index every foreign key and common
 | Platform, config and legal | `app_config`, `feature_flags`, `cities`, `categories`, `neighbourhoods`, `exchange_rates`, `legal_documents`, `legal_acceptances`, `consents`, `faq_articles`, `faq_votes` |
 | Users, identity and privacy | `profiles`, `user_roles`, `devices`, `emergency_contacts`, `notification_preferences`, `notifications`, `blocks`, `reports`, `data_export_requests`, `deletion_requests` |
 | Friends and squads | `friend_requests`, `friendships`, `squads`, `squad_members` |
-| Hosts and listings | `hosts`, `host_applications`, `experiences`, `experience_versions`, `experience_photos`, `listing_reviews`, `slots`, `slot_discounts`, `phrases`, `price_history`, `star_host_progress`, `waitlist` |
+| Hosts and listings | `hosts`, `host_applications`, `experiences`, `experience_versions`, `experience_photos`, `listing_reviews`, `slots`, `slot_discounts`, `phrases`, `price_history`, `star_host_progress` |
 | Bookings and payments | `bookings`, `booking_guests`, `payments`, `payment_shares`, `payment_methods`, `refunds`, `webhook_events`, `booking_financials` |
 | Commission, ledger and settlement | `commission_rules`, `commission_notices`, `host_commission_agreements`, `agreement_scopes`, `host_ledger`, `settlements`, `disputes`, `reconciliation_runs` |
 | Promos, credits and referrals | `promo_codes`, `promo_scopes`, `promo_host_optins`, `promo_entitlements`, `promo_redemptions`, `credit_ledger`, `referrals` |
@@ -40,7 +40,7 @@ Use keyset pagination on the large tables and index every foreign key and common
 | Reviews, wishlists and messaging | `reviews`, `review_votes`, `wishlists`, `conversations`, `messages` |
 | Support and admin | `support_tickets`, `admin_audit_log`, `payout_batches`, `broadcasts` |
 | Safety, chats and changes | `sos_alerts`, `conversation_members`, `booking_changes` |
-| Discovery, ranking and rewards | `experience_scores`, `user_events`, `user_category_affinity`, `collections`, `collection_items`, `sponsored_placements`, `reward_rules`, `reward_grants` |
+| Discovery, ranking and rewards | `experience_scores`, `user_events`, `user_category_affinity`, `collections`, `collection_items`, `reward_rules`, `reward_grants` |
 
 ## Platform, config and legal
 
@@ -723,28 +723,6 @@ Policies: star_host_progress_read (select)
 | `guests_hosted` | integer | no |  |  |
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 
-### `waitlist`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (slot_id, user_id, seats), delete (the policies below decide who, e.g. admin only).
-
-Policies: waitlist_own (all)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `slot_id` | uuid | no |  | references slots.id |
-| `user_id` | uuid | no |  | references profiles.id |
-| `seats` | integer | no | `1` |  |
-| `notified_at` | timestamp with time zone | yes |  |  |
-| `created_at` | timestamp with time zone | no | `now()` |  |
-| `status` | waitlist_status | no | `'waiting'::waitlist_status` |  |
-| `offer_expires_at` | timestamp with time zone | yes |  |  |
-
-- Unique: (slot_id, user_id)
-
-- Check: `(((seats >= 1) AND (seats <= 12)))`
-
 ## Bookings and payments
 
 ### `bookings`
@@ -1283,6 +1261,7 @@ Policies: referrals_read_staff (select)
 | `created_at` | timestamp with time zone | no | `now()` |  |
 | `invitee_device_hash` | text | yes |  |  |
 | `blocked_reason` | text | yes |  |  |
+- Unique: (invitee_id), so a guest uses one code
 
 ## Gamification and rewards
 
@@ -1935,30 +1914,6 @@ Policies: collection_items_admin (all), collection_items_read (select)
 
 - Composite primary key: collection_id, experience_id
 
-### `sponsored_placements`
-Size tier: Reference.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
-
-Policies: sponsored_admin_del (delete), sponsored_admin_ins (insert), sponsored_admin_upd (update), sponsored_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `experience_id` | uuid | no |  | references experiences.id on delete cascade |
-| `city_id` | uuid | no |  | references cities.id |
-| `rails` | text[] | no | `ARRAY['for_you'::text, 'search'::text]` |  |
-| `label` | text | no | `'Sponsored'::text` |  |
-| `starts_at` | timestamp with time zone | no |  |  |
-| `ends_at` | timestamp with time zone | no |  |  |
-| `daily_cap` | integer | yes |  |  |
-| `price_paise` | integer | yes |  |  |
-| `is_active` | boolean | no | `true` |  |
-| `created_by` | uuid | yes |  | references profiles.id |
-| `created_at` | timestamp with time zone | no | `now()` |  |
-
-- Check: `((ends_at > starts_at))`
-
 ### `reward_rules`
 Size tier: Reference.
 
@@ -2004,7 +1959,7 @@ Policies: reward_grants_read (select)
 
 ## App flow fixes (0007_flow_fixes.sql)
 
-Backend pieces the app-flow review found missing. Tested by `flow_test.sql` (88 checks).
+Backend pieces the app-flow review found missing. Tested by `flow_test.sql` (81 checks).
 
 | Flow | What the database does | Called by |
 | --- | --- | --- |
@@ -2015,8 +1970,8 @@ Backend pieces the app-flow review found missing. Tested by `flow_test.sql` (88 
 | Trip group chat | `conversations.kind = trip_group` with `conversation_members`; opens 6 pm the evening before, closes a day after; `private.ensure_trip_group(slot)` | Server job |
 | Change date | `reschedule_options(booking)` lists sessions with room (free until the listing's cancellation window, max 2 changes); `private.apply_reschedule()` moves seats atomically and returns the price difference | App / Edge Function `change-date` |
 | SOS | `raise_sos()`, `update_sos_location()`, `mark_sos_safe()`; a safety-priority support ticket; max 3 alerts in 10 minutes | App; Edge Function sends the SMS |
-| Waitlist | `waitlist.status`; `private.offer_waitlist_seats(slot)` offers freed seats in order and holds them 30 minutes | Server job |
 | Host session cancel | `slots.cancelled_at`, `cancel_reason`, `cancellation_excused` (weather warning) | Edge Function `host-cancel-session` |
+| Friend's code | `my_referral_state()` says whether to ask; `redeem_referral_code(code)` saves the referral and credits the new guest, once, before their first booking. A trigger on `booking_guests` credits the friend at that guest's first check-in. Amounts: `referral_reward_paise`, `referral_credit_days` in `app_config`. Tested by `referral_test.sql` (20 checks) | App; trigger |
 | Listing drafts | `experiences.draft_step` (1 to 4) | App |
 | Payout setup | `hosts.payout_status` | Razorpay webhook |
 | Review replies | `host_reply_review()`: one reply, editable for 48 hours | App |
@@ -2109,7 +2064,7 @@ Each bucket has a size limit and an allowed file-type list (images up to 2 to 8 
 3. **Storage is covered in `0005_storage.sql`** (see the Storage section). KYC and invoice buckets are readable by support and admin, not finance.
 4. **Sign-up is handled in `0007_flow_fixes.sql`:** a trigger on `auth.users` creates the profile, the customer role and notification settings, with marketing off until the user opts in.
 5. **`FORCE ROW LEVEL SECURITY` is not used**, so migrations and trigger functions owned by the table owner keep working.
-6. **Tests:** `rls_test.sql` (226 checks: roles, storage, structure), `disc_test.sql` (90 checks on 10,000 listings) and `flow_test.sql` (88 checks for 0007). Each was also run against deliberately broken rules to confirm it fails when it should. They do not test Edge Functions or the real Supabase Storage service (a small stand-in is used).
+6. **Tests:** `rls_test.sql` (226 checks: roles, storage, structure), `disc_test.sql` (90 checks on 10,000 listings) and `flow_test.sql` (81 checks for 0007). Each was also run against deliberately broken rules to confirm it fails when it should. They do not test Edge Functions or the real Supabase Storage service (a small stand-in is used).
 
 ## Enum types
 
@@ -2163,7 +2118,6 @@ Each bucket has a size limit and an allowed file-type list (images up to 2 to 8 
 | `ticket_status` | `open`, `waiting_on_user`, `waiting_on_agent`, `resolved` |
 | `user_role` | `customer`, `host`, `admin`, `admin_finance`, `support` |
 | `vendor_type` | `individual`, `small_business`, `agency`, `venue`, `ngo` |
-| `waitlist_status` | `waiting`, `offered`, `booked`, `expired`, `left` |
 | `xp_source` | `check_in`, `review`, `trivia`, `guess_place`, `quest`, `referral`, `great_guest`, `streak` |
 
 ## Runtime configuration keys (`app_config`)

@@ -136,7 +136,7 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
                                         size: AppButtonSize.small,
                                         onPressed: () => copyPromo(context, vm.promo.code),
                                       )
-                                    : const Icon(Icons.block_rounded, color: AppColors.muted, semanticLabel: 'Not available'),
+                                    : const AppIcon(Icons.block_rounded, color: AppColors.muted, semanticLabel: 'Not available'),
                               ),
                             ),
                     ),
@@ -176,7 +176,7 @@ class _Covered extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Icons.chevron_right_rounded),
+        const AppIcon(Icons.chevron_right_rounded),
       ],
     ),
   );

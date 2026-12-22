@@ -17,6 +17,7 @@ abstract final class AppColors {
   static const Color skyLight = Color(0xFFEEF6FF);
   static const Color royal = Color(0xFF2563EB);
   static const Color coral = Color(0xFFFF6B3D);
+  static const Color accentRed = Color(0xFFE05260);
   static const Color green = Color(0xFF15803D);
   static const Color greenLight = Color(0xFFDCFCE7);
   static const Color greenText = Color(0xFF14532D);
@@ -50,6 +51,10 @@ abstract final class AppColors {
   static const Color mapSoon = Color(0xFFE9EDF3);
   static const Color mapHatch = Color(0xFFCDD5E0);
 
+  // Mystery Saturday's sky, from ink.
+  static const Color night = Color(0xFF16295C);
+  static const Color nightGlow = Color(0xFF2B5AA8);
+
   // Passport quests.
   static const Color mint = Color(0xFF9BE0B0);
   static const Color mintLight = Color(0xFFEFFBF3);
@@ -69,16 +74,17 @@ abstract final class AppColors {
   static const Color catSocial = Color(0xFFB667C9);
 
   /// Placeholder image gradients per category id.
-  static const Map<String, List<Color>> categoryGradients = <String, List<Color>>{
-    'walks': <Color>[Color(0xFFF7D9A8), Color(0xFFE59A5B)],
-    'treks': <Color>[Color(0xFFB9E0C4), Color(0xFF3F8F62)],
-    'food': <Color>[Color(0xFFFFD3B0), Color(0xFFD9603B)],
-    'workshops': <Color>[Color(0xFFE8D5C4), Color(0xFFA0694A)],
-    'camping': <Color>[Color(0xFF34406B), Color(0xFF151B33)],
-    'water': <Color>[Color(0xFFBFE3F7), Color(0xFF2F7FBF)],
-    'nightlife': <Color>[Color(0xFF6A4C9C), Color(0xFF241A3D)],
-    'wellness': <Color>[Color(0xFFD8EBD9), Color(0xFF7FB08A)],
-  };
+  static const Map<String, List<Color>> categoryGradients =
+      <String, List<Color>>{
+        'walks': <Color>[Color(0xFFF7D9A8), Color(0xFFE59A5B)],
+        'treks': <Color>[Color(0xFFB9E0C4), Color(0xFF3F8F62)],
+        'food': <Color>[Color(0xFFFFD3B0), Color(0xFFD9603B)],
+        'workshops': <Color>[Color(0xFFE8D5C4), Color(0xFFA0694A)],
+        'camping': <Color>[Color(0xFF34406B), Color(0xFF151B33)],
+        'water': <Color>[Color(0xFFBFE3F7), Color(0xFF2F7FBF)],
+        'nightlife': <Color>[Color(0xFF6A4C9C), Color(0xFF241A3D)],
+        'wellness': <Color>[Color(0xFFD8EBD9), Color(0xFF7FB08A)],
+      };
 
   /// Chart series colours (admin).
   static const List<Color> chart = <Color>[royal, sun, green, violet, coral];
@@ -121,25 +127,45 @@ abstract final class AppRadii {
   static const BorderRadius cardR = BorderRadius.all(Radius.circular(card));
   static const BorderRadius groupR = BorderRadius.all(Radius.circular(group));
   static const BorderRadius panelR = BorderRadius.all(Radius.circular(panel));
-  static const BorderRadius stickerR = BorderRadius.all(Radius.circular(sticker));
+  static const BorderRadius stickerR = BorderRadius.all(
+    Radius.circular(sticker),
+  );
   static const BorderRadius pillR = BorderRadius.all(Radius.circular(pill));
   static const BorderRadius smR = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdR = BorderRadius.all(Radius.circular(md));
   static const BorderRadius xsR = BorderRadius.all(Radius.circular(xs));
-  static const BorderRadius sheetR = BorderRadius.vertical(top: Radius.circular(sheet));
+  static const BorderRadius sheetR = BorderRadius.vertical(
+    top: Radius.circular(sheet),
+  );
 }
 
 /// Shadows.
 abstract final class AppShadows {
   /// Quiet cards: `0 6 20` ink at 6%.
-  static const List<BoxShadow> card = <BoxShadow>[BoxShadow(color: AppColors.shadow, offset: Offset(0, 6), blurRadius: 20)];
-  static const List<BoxShadow> raised = <BoxShadow>[BoxShadow(color: AppColors.shadowStrong, offset: Offset(0, 10), blurRadius: 30)];
+  static const List<BoxShadow> card = <BoxShadow>[
+    BoxShadow(color: AppColors.shadow, offset: Offset(0, 6), blurRadius: 20),
+  ];
+  static const List<BoxShadow> raised = <BoxShadow>[
+    BoxShadow(
+      color: AppColors.shadowStrong,
+      offset: Offset(0, 10),
+      blurRadius: 30,
+    ),
+  ];
 
   /// Hard "pop" shadow: solid ink, no blur. Never combine with [card].
-  static List<BoxShadow> hard(double offset) => <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, offset))];
-  static const List<BoxShadow> pop = <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, 3))];
-  static const List<BoxShadow> popLarge = <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, 4))];
-  static const List<BoxShadow> popSmall = <BoxShadow>[BoxShadow(color: AppColors.ink, offset: Offset(0, 2))];
+  static List<BoxShadow> hard(double offset) => <BoxShadow>[
+    BoxShadow(color: AppColors.ink, offset: Offset(0, offset)),
+  ];
+  static const List<BoxShadow> pop = <BoxShadow>[
+    BoxShadow(color: AppColors.ink, offset: Offset(0, 3)),
+  ];
+  static const List<BoxShadow> popLarge = <BoxShadow>[
+    BoxShadow(color: AppColors.ink, offset: Offset(0, 4)),
+  ];
+  static const List<BoxShadow> popSmall = <BoxShadow>[
+    BoxShadow(color: AppColors.ink, offset: Offset(0, 2)),
+  ];
   static const List<BoxShadow> none = <BoxShadow>[];
 }
 
@@ -178,6 +204,12 @@ abstract final class AppSizes {
   static const double iconSm = 15;
   static const double iconMd = 18;
   static const double iconLg = 22;
+
+  /// An emoji icon with no size of its own.
+  static const double emoji = 20;
+
+  /// The tile behind an icon in a list of facts.
+  static const double factTile = 40;
   static const double iconXl = 28;
   static const double avatarSm = 26;
   static const double avatarMd = 36;
@@ -250,7 +282,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color violet;
   final Color danger;
 
-  static AppTokens of(BuildContext context) => Theme.of(context).extension<AppTokens>() ?? const AppTokens();
+  static AppTokens of(BuildContext context) =>
+      Theme.of(context).extension<AppTokens>() ?? const AppTokens();
 
   @override
   AppTokens copyWith({
@@ -284,5 +317,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
   );
 
   @override
-  AppTokens lerp(AppTokens? other, double t) => other == null || t < 0.5 ? this : other;
+  AppTokens lerp(AppTokens? other, double t) =>
+      other == null || t < 0.5 ? this : other;
 }

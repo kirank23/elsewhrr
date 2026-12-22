@@ -135,3 +135,14 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
     );
   }
 }
+
+/// [main], but still loading until each of [also] has its first value, so a
+/// screen shows one placeholder and then everything at once. An error in
+/// [also] doesn't hold the screen up: that part is just left out.
+AsyncValue<T> together<T>(AsyncValue<T> main, List<AsyncValue<Object?>> also) {
+  if (main.hasError || !main.hasValue) return main;
+  for (final a in also) {
+    if (!a.hasValue && !a.hasError) return AsyncLoading<T>();
+  }
+  return main;
+}

@@ -121,7 +121,7 @@ class _AdminContentScreenState extends ConsumerState<AdminContentScreen> {
             () {
               final d = list.where((d) => d.type == t).firstOrNull;
               return AdminRow(
-                leading: const Icon(Icons.gavel_rounded),
+                leading: const AppIcon(Icons.gavel_rounded),
                 title: legalName(t),
                 subtitle: d == null ? 'Not published' : 'Version ${d.version} · published ${d.publishedAt.longDate}',
                 onTap: () => _editLegal(t, d),

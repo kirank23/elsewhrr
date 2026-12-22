@@ -171,7 +171,7 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                                       ],
                                     ),
                                   ),
-                                  const Icon(Icons.chevron_right_rounded),
+                                  const AppIcon(Icons.chevron_right_rounded),
                                 ],
                               ),
                             ),

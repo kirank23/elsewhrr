@@ -2,15 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/motion/motion.dart';
+import '../../../core/motion/stamp_drop.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/area_progress.dart';
 
-/// Bronze, silver and gold as prizes, each with its own shape and movement: a
-/// medal swinging on its ribbon, a shield that flips like a coin, and a
-/// trophy in turning light. One not earned yet is a grey outline standing
-/// still. With reduced motion none of them move.
+/// A bronze, silver or gold stamp as a sticker with a peeling corner. One not
+/// earned yet is grey and faded.
 class PrizeBadge extends StatelessWidget {
   const PrizeBadge(this.tier, {super.key, this.earned = true, this.size = 72}) : assert(tier != Tier.none, 'There is no badge for no stamp');
 
@@ -18,18 +16,32 @@ class PrizeBadge extends StatelessWidget {
   final bool earned;
   final double size;
 
+  static const ColorFilter _grey = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0, 0, 0, 0.45, 0,
+  ]);
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    image: true,
-    label: '${tier.label} badge${earned ? '' : ', not earned yet'}',
-    child: RepaintBoundary(
-      child: earned
-          ? SceneClock(
-              builder: (_, clock) => CustomPaint(size: Size.square(size), painter: PrizePainter(tier, clock)),
-            )
-          : CustomPaint(size: Size.square(size), painter: PrizePainter(tier, kAlwaysDismissedAnimation, earned: false)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final sticker = Image.asset(
+      switch (tier) {
+        Tier.bronze => AppIcon.bronzeStamp,
+        Tier.silver => AppIcon.silverStamp,
+        Tier.gold || Tier.none => AppIcon.goldStamp,
+      },
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+    );
+    return Semantics(
+      image: true,
+      label: '${tier.label} badge${earned ? '' : ', not earned yet'}',
+      child: earned ? sticker : ColorFiltered(colorFilter: _grey, child: sticker),
+    );
+  }
 }
 
 /// Draws on a 100 × 100 board. [clock] runs 0 to 1 and repeats, so everything

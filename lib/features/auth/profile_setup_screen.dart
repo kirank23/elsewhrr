@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../app/sign_in.dart';
+import '../../core/money.dart';
 import '../../core/validators.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -26,6 +28,11 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
+  late final _friendCode = TextEditingController(text: Routes.inviteCodeIn(widget.from));
+  String? _codeError;
+
+  /// Added already, so trying again after another problem doesn't resend it.
+  FriendCodeVm? _joined;
   final _scroll = ScrollController();
   String? _avatar;
   String? _cityId;
@@ -38,6 +45,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _friendCode.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -56,6 +64,20 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     if (_cityId == null) return Toast.show(context, 'Pick the city you’ll explore first', kind: ToastKind.error);
     if (_interests.isEmpty) return Toast.show(context, 'Pick at least one thing you enjoy', kind: ToastKind.error);
     setState(() => _saving = true);
+    // Before the profile is saved: that can close this screen, and a wrong code
+    // needs fixing here.
+    if (_joined == null && _friendCode.text.trim().isNotEmpty) {
+      final r = await ref.read(socialRepositoryProvider).redeemFriendCode(_friendCode.text);
+      if (!mounted) return;
+      if (r.failureOrNull case final f?) {
+        setState(() {
+          _saving = false;
+          _codeError = f.message;
+        });
+        return;
+      }
+      _joined = r.valueOrNull;
+    }
     final repo = ref.read(profileRepositoryProvider);
     // The photo goes first: finishing setup can close this screen.
     var failure = _avatar == null ? null : (await repo.update(avatarUrl: _avatar)).failureOrNull;
@@ -68,7 +90,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (failure != null) return Toast.show(context, failure.message, kind: ToastKind.error);
-    Toast.show(context, 'Welcome to Elsewhrr, ${_name.text.trim().split(' ').first}!', kind: ToastKind.success);
+    final first = _name.text.trim().split(' ').first;
+    Toast.show(
+      context,
+      _joined == null ? 'Welcome to Elsewhrr, $first!' : 'Welcome, $first! ${Money.format(_joined!.rewardPaise)} is in your credits.',
+      kind: ToastKind.success,
+    );
     finishSignIn(context, from: widget.from);
   }
 
@@ -169,6 +196,18 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField(
+                  label: 'Friend’s code (optional)',
+                  controller: _friendCode,
+                  enabled: _joined == null,
+                  hint: 'Enter code',
+                  helper: 'Get credits for your first booking.',
+                  errorText: _codeError,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => _codeError == null ? null : setState(() => _codeError = null),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 _SwitchRow(
                   title: 'Notifications',
@@ -207,7 +246,7 @@ class _PhotoButton extends StatelessWidget {
         semanticLabel: 'Add a photo',
         child: const SizedBox.square(
           dimension: _size,
-          child: Icon(Icons.add_rounded, size: AppSizes.iconXl),
+          child: AppIcon(Icons.add_rounded, size: AppSizes.iconXl),
         ),
       );
     }

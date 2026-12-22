@@ -370,6 +370,9 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
   Future<AppResult<void>> removeFromSquad(String userId) => tx(() {
     final s = _mySquad(owned: true);
     if (userId == me) throw const AppFailure.validation('Delete the squad instead.');
+    if (db.squadMembers.firstWhere((m) => m.squadId == s.id && m.userId == userId) == null) {
+      throw const AppFailure.notFound('That person is not in your squad.');
+    }
     db.squadMembers.remove('${s.id}|$userId');
   });
 
@@ -666,27 +669,33 @@ class MockSocialRepository extends MockRepo implements SocialRepository {
   });
 
   @override
-  Stream<InviteVm?> watchInvite() => watch(<String>{Tables.referrals, Tables.profiles}, () {
+  Stream<InviteVm?> watchInvite() => watch(<String>{Tables.referrals, Tables.profiles, Tables.bookings}, () {
     final id = backend.meIdOrNull;
     final p = id == null ? null : db.profiles.get(id);
     if (p == null) return null;
-    final reward = backend.configInt('referral_reward_paise', 20000);
+    final reward = fns.referrals.rewardPaise;
+    final joined = fns.referrals.joinedWith(p.id);
     final refs = db.referrals.where((r) => r.referrerId == id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return InviteVm(
       code: p.referralCode,
+      canUseCode: joined == null && fns.referrals.isNew(p.id),
+      joinedWith: joined == null ? null : FriendCodeVm(name: backend.displayName(joined.referrerId).split(' ').first, rewardPaise: joined.rewardPaise),
       rewardPaise: reward,
       referrals: refs.map((r) => ReferralVm(referral: r, name: r.inviteeId == null ? 'Invited friend' : backend.displayName(r.inviteeId!))).toList(),
-      earnedPaise: refs.where((r) => r.status == 'completed').fold<int>(0, (a, r) => a + r.rewardPaise),
+      earnedPaise: refs.where((r) => r.status == 'rewarded').fold<int>(0, (a, r) => a + r.rewardPaise),
       shareText:
           'Join me on Elsewhrr for experiences of every kind, hosted by locals! Use my code ${p.referralCode} and we both get ${Money.format(reward)} off. https://elsewhrr.com/invite/${p.referralCode}',
     );
   });
 
   @override
+  Future<AppResult<FriendCodeVm>> redeemFriendCode(String code) => tx(() => fns.referrals.redeem(me, code));
+
+  @override
   Future<AppResult<void>> remindReferral(String referralId) => run(() {
     final r = db.referrals.require(referralId);
     if (r.referrerId != me) throw const AppFailure.unauthorized();
-    if (r.status == 'completed') throw const AppFailure.conflict('They’ve already booked. Your credit is on its way.');
+    if (r.status == 'completed_first_trip' || r.status == 'rewarded') throw const AppFailure.conflict('They’ve already booked. Your credit is on its way.');
     if (r.remindedAt != null && now.difference(r.remindedAt!) < const Duration(hours: 24)) {
       throw const AppFailure.validation('You can send one reminder a day.');
     }

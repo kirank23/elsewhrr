@@ -79,14 +79,12 @@ const double _farKm = 150;
 String distanceText(double km) => km < 1 ? 'Under 1 km' : '${km.toStringAsFixed(km < 9.95 ? 1 : 0)} km';
 
 /// How far a listing is from [from], where the person is now: "12 km away ·
-/// ~45 min by train". Until they share it, the nearest station. Null for the
-/// mystery, whose place is secret.
+/// ~45 min by train". Null until the guest shares a location or for mystery
+/// listings, whose place is secret.
 String? travelLine(Experience e, City city, {(double, double)? from, DateTime? startsAt, bool short = false}) {
   if (!hasMeetingPosition(e, city)) return null;
+  if (from == null) return null;
   final near = nearestStation(e, city);
-  if (from == null) {
-    return near == null ? null : (near.$2 <= TravelTime.nearStationKm ? 'Near ${near.$1.name} station' : 'Nearest station: ${near.$1.name}');
-  }
   final km = DiscoveryRanking.kmBetween(from.$1, from.$2, e.meetingLat, e.meetingLng);
   final distance = '${distanceText(km)}${short ? '' : ' away'}';
   if (near == null || km > _farKm) return distance;
@@ -99,7 +97,7 @@ String spoken(String line) => line.replaceFirst('~', 'about ');
 
 extension CardTravel on ExperienceCardVm {
   /// Cards only say how far away something is, once the person shares where
-  /// they are. Stations are on the Experience screen.
+  /// they are.
   String? travelLineFrom((double, double)? from, {bool short = false}) =>
       from == null ? null : travelLine(experience, city, from: from, startsAt: nextSlot?.slot.startsAt, short: short);
 
@@ -127,7 +125,7 @@ class HintLine extends StatelessWidget {
     children: <Widget>[
       Padding(
         padding: const EdgeInsets.only(top: 1),
-        child: Icon(icon, size: AppSizes.iconSm, color: color),
+        child: AppIcon(icon, size: AppSizes.iconSm, color: color),
       ),
       const SizedBox(width: AppSpacing.xs),
       Expanded(
@@ -160,7 +158,7 @@ class LocationRow extends ConsumerWidget {
           constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
           child: Row(
             children: <Widget>[
-              const Icon(Icons.my_location_rounded, size: AppSizes.iconMd, color: AppColors.ink),
+              const AppIcon(Icons.my_location_rounded, size: AppSizes.iconMd, color: AppColors.ink),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 // The link drops to its own line when the text is large.

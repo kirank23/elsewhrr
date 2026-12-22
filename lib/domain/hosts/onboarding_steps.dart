@@ -7,6 +7,7 @@ abstract final class OnboardingSteps {
   static const String trialVisit = 'trial_visit';
   static const String payout = 'payout';
   static const String goLive = 'go_live';
+  static const String sosHelp = 'sos_help';
 
   static const List<(String, String, String)> all = <(String, String, String)>[
     (account, 'Account created', 'Welcome to Elsewhrr'),

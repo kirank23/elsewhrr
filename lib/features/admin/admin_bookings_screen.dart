@@ -142,7 +142,7 @@ class _Reports extends ConsumerWidget {
         children: <Widget>[
           for (final r in list)
             AdminRow(
-              leading: const Icon(Icons.flag_outlined),
+              leading: const AppIcon(Icons.flag_outlined),
               title: '${r.targetType.dbValue[0].toUpperCase()}${r.targetType.dbValue.substring(1)} · ${r.reason}',
               subtitle: '${r.details ?? 'No details'} · ${r.createdAt.dayTime}',
               pills: <Widget>[
@@ -179,7 +179,7 @@ class _Deletions extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           for (final d in list)
             AdminRow(
-              leading: const Icon(Icons.person_off_outlined),
+              leading: const AppIcon(Icons.person_off_outlined),
               title: 'User ${d.userId.substring(0, 8)}',
               subtitle: 'Requested ${d.createdAt.longDate} · deletes ${d.scheduledFor.longDate}${d.reason == null ? '' : ' · ${d.reason}'}',
               pills: <Widget>[

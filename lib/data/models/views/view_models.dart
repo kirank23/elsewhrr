@@ -21,17 +21,13 @@ import '../slots.dart';
 
 /// A slot with its live deal (if any). Seats left are always the real number.
 class SlotVm {
-  const SlotVm({required this.slot, this.deal, this.heldForYou = 0, this.heldForYouUntil});
+  const SlotVm({required this.slot, this.deal});
 
   final Slot slot;
   final SlotDiscount? deal;
 
-  /// Seats held for this user from the waitlist, and until when.
-  final int heldForYou;
-  final DateTime? heldForYouUntil;
-
-  int get seatsLeft => (slot.capacity - slot.seatsBooked - slot.seatsHeld + heldForYou).clamp(0, slot.capacity);
-  bool get isFull => seatsLeft == 0 || (slot.status == SlotStatus.full && heldForYou == 0);
+  int get seatsLeft => (slot.capacity - slot.seatsBooked - slot.seatsHeld).clamp(0, slot.capacity);
+  bool get isFull => seatsLeft == 0 || slot.status == SlotStatus.full;
   bool get hasDeal => deal != null;
 }
 
@@ -84,9 +80,11 @@ class ExperienceDetailVm {
     required this.slots,
     required this.reviewsPreview,
     required this.ratingDistribution,
+    this.hostActivities = const <ExperienceCardVm>[],
     this.neighbourhoodName,
     this.area,
     this.isWishlisted = false,
+    this.isPopular = false,
   });
 
   final Experience experience;
@@ -100,11 +98,13 @@ class ExperienceDetailVm {
 
   /// rating (1..5) → count.
   final Map<int, int> ratingDistribution;
+  final List<ExperienceCardVm> hostActivities;
   final String? neighbourhoodName;
 
   /// The Passport area it counts toward.
   final Area? area;
   final bool isWishlisted;
+  final bool isPopular;
 }
 
 /// A review with its author's public name.

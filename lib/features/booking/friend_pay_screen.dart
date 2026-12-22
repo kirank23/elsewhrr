@@ -154,7 +154,7 @@ class _FriendPayScreenState extends ConsumerState<FriendPayScreen> {
             shadow: false,
             child: Row(
               children: <Widget>[
-                const Icon(Icons.check_circle_rounded, color: AppColors.green),
+                const AppIcon(Icons.check_circle_rounded, color: AppColors.green),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(

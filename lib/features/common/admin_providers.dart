@@ -47,8 +47,6 @@ final adminPayoutsProvider = StreamProvider.autoDispose.family<List<AdminPayoutV
 
 final commissionRulesProvider = StreamProvider.autoDispose<List<CommissionRule>>((ref) => ref.watch(commissionRepositoryProvider).watchRules());
 
-final commissionNoticesProvider = StreamProvider.autoDispose<List<CommissionNotice>>((ref) => ref.watch(commissionRepositoryProvider).watchNotices());
-
 final adminPromosProvider = StreamProvider.autoDispose<List<PromoStatsVm>>((ref) => ref.watch(adminRepositoryProvider).watchPromos());
 
 final dealsOnHomeProvider = StreamProvider.autoDispose<bool>((ref) => ref.watch(adminRepositoryProvider).watchDealsOnHome());

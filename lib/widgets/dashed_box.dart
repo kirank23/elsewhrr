@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'app_icon.dart';
 
 /// Rounded box with a dashed ink outline, for "add" actions and empty slots.
 class DashedBox extends StatelessWidget {
@@ -62,7 +63,7 @@ class DashedAddButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Icon(icon, size: AppSizes.iconMd),
+          AppIcon(icon, size: AppSizes.iconMd),
           const SizedBox(width: AppSpacing.sm),
           Flexible(
             child: Text(label, style: AppText.button, textAlign: TextAlign.center),

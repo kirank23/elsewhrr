@@ -33,7 +33,7 @@ class StarHostScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     AppCard(
-                      color: AppColors.ink,
+                      color: AppColors.sunLight,
                       shadow: false,
                       child: Column(
                         children: <Widget>[
@@ -43,16 +43,16 @@ class StarHostScreen extends ConsumerWidget {
                               height: 96,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: star ? AppColors.sun : AppColors.inkSoft,
-                                border: Border.all(color: AppColors.sun, width: 4),
+                                color: star ? AppColors.sun : AppColors.surface,
+                                border: Border.all(width: AppSizes.outline),
                               ),
-                              child: Icon(Icons.star_rounded, size: 56, color: star ? AppColors.ink : AppColors.sun),
+                              child: AppIcon(Icons.star_rounded, size: 56, color: star ? AppColors.ink : AppColors.sun),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
                           Text(
                             star ? 'You’re a Star Host' : '${(s.overall * 100).round()}% of the way there',
-                            style: AppText.h2.copyWith(color: AppColors.onInk),
+                            style: AppText.h2,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: AppSpacing.xs),
@@ -60,7 +60,7 @@ class StarHostScreen extends ConsumerWidget {
                             star
                                 ? 'You pay ${Money.formatBps(s.starRateBps)} commission and get a Star badge on every listing.'
                                 : 'Star Hosts pay ${Money.formatBps(s.starRateBps)} instead of ${Money.formatBps(s.currentRateBps)}, get a badge on every listing and rank higher in Explore.',
-                            style: AppText.body.copyWith(color: AppColors.mutedOnInk),
+                            style: AppText.bodyMuted,
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -91,7 +91,7 @@ class StarHostScreen extends ConsumerWidget {
                                 Row(
                                   children: <Widget>[
                                     Expanded(child: Text(c.label, style: AppText.bodyStrong)),
-                                    Icon(
+                                    AppIcon(
                                       c.met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                                       color: c.met ? AppColors.green : AppColors.muted,
                                     ),

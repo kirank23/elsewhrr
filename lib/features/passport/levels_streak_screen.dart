@@ -203,7 +203,7 @@ class _StreakCard extends StatelessWidget {
                             color: active(m) ? AppColors.sun : AppColors.surface,
                             border: Border.all(width: AppSizes.outline),
                           ),
-                          child: active(m) ? const Icon(Icons.check_rounded, size: 18) : null,
+                          child: active(m) ? const AppIcon(Icons.check_rounded, size: 18) : null,
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
@@ -275,7 +275,7 @@ class _LevelRow extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Icon(reached ? Icons.check_rounded : Icons.lock_outline_rounded, size: 16, color: reached ? AppColors.green : AppColors.muted),
+                        AppIcon(reached ? Icons.check_rounded : Icons.lock_outline_rounded, size: 16, color: reached ? AppColors.green : AppColors.muted),
                         const SizedBox(width: AppSpacing.xs),
                         Expanded(child: Text('${perk.title}: ${perk.description}', style: AppText.small)),
                       ],

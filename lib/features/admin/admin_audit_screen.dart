@@ -103,7 +103,7 @@ class _AdminAuditScreenState extends ConsumerState<AdminAuditScreen> {
                   children: <Widget>[
                     for (final a in list)
                       AdminRow(
-                        leading: Icon(_icon(a.entry.action)),
+                        leading: AppIcon(_icon(a.entry.action)),
                         title: a.entry.action,
                         subtitle: '${a.adminName} · ${a.entry.createdAt.dayTime} · ${a.entry.targetType}',
                         onTap: () => _show(a),

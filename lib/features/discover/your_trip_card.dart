@@ -121,7 +121,7 @@ class _Line extends StatelessWidget {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xxs),
-            child: Icon(icon, size: AppSizes.iconSm, color: AppColors.ink),
+            child: AppIcon(icon, size: AppSizes.iconSm, color: AppColors.ink),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(

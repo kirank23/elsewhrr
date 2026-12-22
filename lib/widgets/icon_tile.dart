@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
+import 'app_icon.dart';
 import 'moving_icon.dart';
 
-/// Tinted square icon tile with an ink outline. Its icon moves now and then.
+/// An emoji in a round white bubble, like a map pin; or, for icons with no
+/// emoji, a tinted square with an ink outline. The icon moves now and then.
 class IconTile extends StatelessWidget {
   const IconTile(this.icon, {super.key, this.color, this.size = 36, this.iconColor = AppColors.ink});
 
@@ -18,6 +20,19 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppIcon.emojiFor(icon) != null) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          shape: BoxShape.circle,
+          boxShadow: <BoxShadow>[BoxShadow(color: AppColors.shadowStrong, blurRadius: 10, offset: Offset(0, 3))],
+        ),
+        alignment: Alignment.center,
+        child: MovingIcon(icon, size: size * 0.62),
+      );
+    }
     return Container(
       width: size,
       height: size,
