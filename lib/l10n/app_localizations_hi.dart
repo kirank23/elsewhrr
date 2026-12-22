@@ -41,7 +41,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get welcomeSubtitle =>
-      'पूरे भारत में हर तरह के अनुभव,\nस्थानीय लोगों के साथ।';
+      'मुंबई के स्थानीय लोगों के साथ छोटे ग्रुप के प्लान,\nजिन्हें हम खुद जाकर परखते हैं।';
 
   @override
   String get getStarted => 'शुरू करें';

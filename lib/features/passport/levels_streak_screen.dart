@@ -169,16 +169,16 @@ class _StreakCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const FlickeringFlame(color: AppColors.onInk, size: 32),
+              const FlickeringFlame(color: AppColors.ink, size: 32),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('$streakMonths-month streak', style: AppText.h2.copyWith(color: AppColors.onInk)),
+                    Text('$streakMonths-month streak', style: AppText.h2.copyWith(color: AppColors.ink)),
                     Text(
                       'Best: $best months · ${freezes == 1 ? '1 freeze' : '$freezes freezes'} left this year',
-                      style: AppText.small.copyWith(color: AppColors.onInk, fontWeight: FontWeight.w700),
+                      style: AppText.small.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -208,7 +208,7 @@ class _StreakCard extends StatelessWidget {
                         const SizedBox(height: AppSpacing.xs),
                         Text(
                           DateFormat('MMM', 'en_US').format(m),
-                          style: AppText.caption.copyWith(color: AppColors.onInk, fontWeight: FontWeight.w700),
+                          style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
@@ -221,7 +221,7 @@ class _StreakCard extends StatelessWidget {
             thisMonthDone
                 ? 'This month is done. See you next month!'
                 : 'Go on one trip before the month ends to keep your streak. A freeze covers one missed month a year.',
-            style: AppText.bodyStrong.copyWith(color: AppColors.onInk),
+            style: AppText.bodyStrong.copyWith(color: AppColors.ink),
           ),
         ],
       ),

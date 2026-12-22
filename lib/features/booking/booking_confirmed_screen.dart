@@ -159,6 +159,8 @@ class _Body extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),
+              AppButton(label: 'Show my ticket', icon: Icons.qr_code_2_rounded, onPressed: () => context.go(Routes.tripDay(b.code))),
+              const SizedBox(height: AppSpacing.md),
               AppButton.secondary(label: 'Add to calendar', icon: Icons.event_rounded, onPressed: () => addToCalendar(context, vm)),
               const SizedBox(height: AppSpacing.md),
               AppButton.secondary(
@@ -184,7 +186,7 @@ class _Body extends ConsumerWidget {
               const _Next(icon: Icons.qr_code_2_rounded, text: 'Your QR ticket is in My trips. Show it to the host to check in.'),
               const _Next(icon: Icons.emoji_events_rounded, text: 'Checking in moves your Passport forward.'),
               const SizedBox(height: AppSpacing.xl),
-              AppButton(label: 'View booking', onPressed: () => context.go(Routes.booking(b.code))),
+              AppButton.secondary(label: 'View booking', onPressed: () => context.go(Routes.booking(b.code))),
               const SizedBox(height: AppSpacing.sm),
               AppButton.ghost(label: 'Keep exploring', expand: true, onPressed: () => context.go(Routes.explore)),
             ],

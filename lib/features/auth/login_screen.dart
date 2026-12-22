@@ -56,7 +56,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final failure = r.failureOrNull;
     if (failure != null) return Toast.show(context, failure.message, kind: ToastKind.error);
     final returning = _returning;
-    final ok = await context.push<bool>(Routes.otp(r.valueOrNull!.phoneE164, returning: returning));
+    final ok = await context.push<bool>(Routes.otp(r.valueOrNull!.phoneE164, returning: returning, reason: widget.reason));
     if (mounted && returning && (ok ?? false)) finishSignIn(context, from: widget.from);
   }
 
@@ -68,7 +68,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final failure = r.failureOrNull;
     if (failure != null) return Toast.show(context, failure.message, kind: ToastKind.error);
     if (!_returning) return; // The router moves on by itself.
-    if (r.valueOrNull!.needsProfileSetup) await context.push<bool>(Routes.setup);
+    if (r.valueOrNull!.needsProfileSetup) await context.push<bool>(Routes.setupFor(widget.reason));
     if (mounted) finishSignIn(context, from: widget.from);
   }
 

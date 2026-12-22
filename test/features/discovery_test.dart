@@ -319,7 +319,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await h.visit(Routes.search());
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Where?'), findsOneWidget);
+      expect(find.text('What or where?'), findsOneWidget);
       expect(find.text('Nearby'), findsOneWidget);
       await tester.tap(find.text('Mumbai').last);
       await tester.pump(const Duration(seconds: 1));

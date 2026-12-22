@@ -412,8 +412,15 @@ class HeartView extends StatelessWidget {
                     size: size,
                     color: saved
                         ? heartColor
-                        : AppColors.ink.withValues(alpha: 0.5),
+                        : AppColors.ink.withValues(alpha: 0.35),
                   ),
+                  if (!saved)
+                    Icon(
+                      Icons.favorite_border_rounded,
+                      size: size,
+                      color: AppColors.onInk,
+                      shadows: <Shadow>[Shadow(color: AppColors.ink.withValues(alpha: 0.6), blurRadius: 3)],
+                    ),
                 ],
               )
             : Icon(

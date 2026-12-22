@@ -41,6 +41,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     final base = s.toQuery(now: ref.read(clockProvider).now());
     return _filters.copyWith(
       cityId: base.cityId,
+      text: base.text,
       neighbourhoodIds: base.neighbourhoodIds,
       from: () => base.from,
       to: () => base.to,
@@ -144,6 +145,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                 title: 'Nothing matches yet',
                 message: _filters.refineCount > 0
                     ? 'Try removing a filter or two.'
+                    : s.text != null
+                    ? 'Try another word, another day or fewer guests.'
                     : 'Try another day, fewer guests, or the whole city.',
                 actionLabel: _filters.refineCount > 0 ? 'Clear filters' : 'Change search',
                 onAction: _filters.refineCount > 0

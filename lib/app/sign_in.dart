@@ -14,7 +14,7 @@ Future<bool> requireSignIn(BuildContext context, WidgetRef ref, SignInReason rea
   if (s == null) {
     await context.push<bool>(Routes.signIn(reason: reason));
   } else if (s.needsProfileSetup) {
-    await context.push<bool>(Routes.setup);
+    await context.push<bool>(Routes.setupFor(reason));
   }
   final after = auth.currentSession;
   return after != null && !after.needsProfileSetup;

@@ -757,10 +757,8 @@ class _ContinueSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final where =
-        search.nearby ? 'Nearby' : (search.areaName ?? search.cityName);
     final line = <String>[
-      where,
+      search.whereLabel,
       if (search.date != null || search.weekend) search.dateLabel,
       if (search.guests > 1) '${search.guests} guests',
     ].join(' · ');

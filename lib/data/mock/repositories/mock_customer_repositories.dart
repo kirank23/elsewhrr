@@ -974,7 +974,7 @@ class MockExperienceRepository extends MockRepo
         .toList();
     if (words.isNotEmpty) {
       final hay =
-          '${e.title} ${e.summary} ${e.tags.join(' ')} ${db.categories.get(e.categoryId)?.name ?? ''} ${e.neighbourhoodId == null ? '' : db.neighbourhoods.get(e.neighbourhoodId!)?.name ?? ''} ${db.hosts.get(e.hostId)?.displayName ?? ''}'
+          '${e.title} ${e.summary} ${e.tags.join(' ')} ${db.categories.get(e.categoryId)?.name ?? ''} ${e.neighbourhoodId == null || e.isMystery ? '' : db.neighbourhoods.get(e.neighbourhoodId!)?.name ?? ''} ${e.isMystery ? '' : db.hosts.get(e.hostId)?.displayName ?? ''}'
               .toLowerCase();
       if (!words.every(hay.contains)) return null;
     }

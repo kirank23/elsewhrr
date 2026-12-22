@@ -300,11 +300,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         (s) => OtpScreen(
           phone: s.uri.queryParameters['phone'],
           returning: s.uri.queryParameters['returning'] == '1',
+          reason: SignInReason.values.asNameMap()[s.uri.queryParameters['why']],
         ),
       ),
       _route(
         Routes.setup,
-        (s) => ProfileSetupScreen(from: s.uri.queryParameters['from']),
+        (s) => ProfileSetupScreen(
+          from: s.uri.queryParameters['from'],
+          booking:
+              s.uri.queryParameters['why'] == SignInReason.book.name ||
+              (s.uri.queryParameters['from'] ?? '').startsWith('/checkout/'),
+        ),
       ),
 
       // ------------------------------------------------ customer tabs

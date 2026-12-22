@@ -80,7 +80,7 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               PriceText(paise: vm.card.nextSlot!.deal?.dealPricePaise ?? vm.card.experience.pricePaise, suffix: ' / person'),
-              Text('${vm.card.nextSlot!.seatsLeft} seats left', style: AppText.caption),
+              Text('${vm.card.nextSlot!.seatsLeft} seats left', style: AppText.caption.copyWith(color: AppColors.ink)),
             ],
           ),
           cta: AppButton(

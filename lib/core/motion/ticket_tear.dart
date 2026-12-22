@@ -85,6 +85,8 @@ class _TicketTearState extends State<TicketTear>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _skip,
+      // Only skips the animation, so screen readers have nothing to press.
+      excludeFromSemantics: true,
       child: AnimatedBuilder(
         animation: _controller,
         child: widget.child,

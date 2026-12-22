@@ -76,6 +76,9 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
               onRetry: () => ref.invalidate(experienceReviewsProvider(key)),
               skeleton: const SkeletonList(count: 4),
               builder: (context, vm) {
+                // Bars that don't add up to the total would contradict it.
+                final counted = vm.distribution.values.fold<int>(0, (a, b) => a + b);
+                final showBars = counted > 0 && counted == vm.totalCount;
                 final maxCount = vm.distribution.values.fold<int>(0, (a, b) => a > b ? a : b);
                 final tags = vm.tagCounts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
                 return ListView(
@@ -99,33 +102,43 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
                                   ],
                                 ),
                                 const SizedBox(width: AppSpacing.xl),
-                                Expanded(
-                                  child: Column(
-                                    children: <Widget>[
-                                      for (var s = 5; s >= 1; s--)
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(vertical: 3),
-                                          child: Row(
-                                            children: <Widget>[
-                                              SizedBox(width: 14, child: Text('$s', style: AppText.caption)),
-                                              const SizedBox(width: AppSpacing.xs),
-                                              Expanded(
-                                                child: ProgressBar(
-                                                  value: maxCount == 0 ? 0 : (vm.distribution[s] ?? 0) / maxCount,
-                                                  semanticLabel: '$s stars: ${vm.distribution[s] ?? 0} reviews',
+                                if (!showBars)
+                                  Expanded(
+                                    child: Text(
+                                      counted == 0
+                                          ? 'No written reviews yet.'
+                                          : 'This covers every guest who rated. The latest ${counted == 1 ? 'review is' : '$counted reviews are'} below.',
+                                      style: AppText.smallMuted,
+                                    ),
+                                  )
+                                else
+                                  Expanded(
+                                    child: Column(
+                                      children: <Widget>[
+                                        for (var s = 5; s >= 1; s--)
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(vertical: 3),
+                                            child: Row(
+                                              children: <Widget>[
+                                                SizedBox(width: 14, child: Text('$s', style: AppText.caption)),
+                                                const SizedBox(width: AppSpacing.xs),
+                                                Expanded(
+                                                  child: ProgressBar(
+                                                    value: maxCount == 0 ? 0 : (vm.distribution[s] ?? 0) / maxCount,
+                                                    semanticLabel: '$s stars: ${vm.distribution[s] ?? 0} reviews',
+                                                  ),
                                                 ),
-                                              ),
-                                              const SizedBox(width: AppSpacing.sm),
-                                              SizedBox(
-                                                width: 28,
-                                                child: Text('${vm.distribution[s] ?? 0}', style: AppText.caption, textAlign: TextAlign.end),
-                                              ),
-                                            ],
+                                                const SizedBox(width: AppSpacing.sm),
+                                                SizedBox(
+                                                  width: 28,
+                                                  child: Text('${vm.distribution[s] ?? 0}', style: AppText.caption, textAlign: TextAlign.end),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),

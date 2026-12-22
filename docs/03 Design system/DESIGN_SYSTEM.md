@@ -68,7 +68,7 @@ Put these in `lib/theme/` (the build prompt's theme folder) and expose them thro
 
 Tag pairs (background / text): green `#DCFCE7 / #14532D`, violet `#EDE9FE / #4C1D95`, danger `#FEE4E2 / #B42318`.
 
-Contrast rule: text on `sun`, `sky`, `sunLight` or `greenLight` is always `ink`. Text on `ink`, `coral`, `green`, `violet` or `danger` is white (or `sun` on `ink`).
+Contrast rule: text on `sun`, `sky`, `coral`, `sunLight` or `greenLight` is always `ink`. Text on `ink`, `green`, `violet` or `danger` is white (or `sun` on `ink`).
 
 ### 2.2 Sky header background
 

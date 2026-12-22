@@ -14,6 +14,7 @@ class ExploreSearch {
     required this.cityName,
     this.areaId,
     this.areaName,
+    this.text,
     this.date,
     this.weekend = false,
     this.guests = 1,
@@ -27,6 +28,9 @@ class ExploreSearch {
   final String? areaId;
   final String? areaName;
 
+  /// An activity, type or host, when one was typed instead of a place.
+  final String? text;
+
   /// The day, in IST, at midnight UTC. Null with [weekend] false is any date.
   final DateTime? date;
 
@@ -38,8 +42,15 @@ class ExploreSearch {
   final bool nearby;
 
   /// "Experiences in Bandra", "Experiences near you".
-  String get title =>
-      nearby ? 'Experiences near you' : 'Experiences in ${areaName ?? cityName}';
+  String get title => text != null
+      ? '“$text” in ${areaName ?? cityName}'
+      : nearby
+          ? 'Experiences near you'
+          : 'Experiences in ${areaName ?? cityName}';
+
+  /// "“pottery”", "Nearby", "Bandra" or "Mumbai".
+  String get whereLabel =>
+      text != null ? '“$text”' : (nearby ? 'Nearby' : (areaName ?? cityName));
 
   /// "Sat 27 Dec", "This weekend" or "Any date".
   String get dateLabel => weekend
@@ -59,6 +70,7 @@ class ExploreSearch {
     final (from, to) = _window(now);
     return ExperienceQuery(
       cityId: cityId,
+      text: text ?? '',
       neighbourhoodIds: areaId == null ? const <String>{} : <String>{areaId!},
       from: from,
       to: to,
@@ -89,6 +101,7 @@ class ExploreSearch {
         cityName: cityName,
         areaId: areaId,
         areaName: areaName,
+        text: text,
         date: date != null ? date() : this.date,
         weekend: weekend ?? this.weekend,
         guests: guests ?? this.guests,
@@ -101,6 +114,7 @@ class ExploreSearch {
         'cityName': cityName,
         'area': ?areaId,
         'areaName': ?areaName,
+        'q': ?text,
         if (date case final d?) 'date': DateFormat('yyyy-MM-dd').format(d),
         if (weekend) 'weekend': '1',
         if (guests > 1) 'guests': '$guests',
@@ -116,6 +130,7 @@ class ExploreSearch {
       cityName: p['cityName'] ?? '',
       areaId: p['area'],
       areaName: p['areaName'],
+      text: (p['q'] ?? '').trim().isEmpty ? null : p['q']!.trim(),
       date: date == null ? null : DateTime.utc(date.year, date.month, date.day),
       weekend: p['weekend'] == '1',
       guests: int.tryParse(p['guests'] ?? '')?.clamp(1, 20) ?? 1,
@@ -124,7 +139,7 @@ class ExploreSearch {
   }
 
   bool sameWhere(ExploreSearch o) =>
-      o.cityId == cityId && o.areaId == areaId && o.nearby == nearby;
+      o.cityId == cityId && o.areaId == areaId && o.nearby == nearby && o.text == text;
 }
 
 /// Searches made this session, newest first. Feeds "Recent searches" and

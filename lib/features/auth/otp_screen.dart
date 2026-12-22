@@ -12,13 +12,16 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
-  const OtpScreen({super.key, this.phone, this.returning = false});
+  const OtpScreen({super.key, this.phone, this.returning = false, this.reason});
 
   final String? phone;
 
   /// Sign-in was asked for mid-browse: hand the result back to Login, which
   /// returns the user to where they were.
   final bool returning;
+
+  /// What the visitor was doing. Passed on to Profile setup.
+  final SignInReason? reason;
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -85,7 +88,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     // The router moves on by itself: Profile setup (new), or Home / the deep
     // linked page (returning).
     if (!widget.returning) return;
-    if (r.valueOrNull!.needsProfileSetup) await context.push<bool>(Routes.setup);
+    if (r.valueOrNull!.needsProfileSetup) await context.push<bool>(Routes.setupFor(widget.reason));
     if (mounted) context.pop(true);
   }
 

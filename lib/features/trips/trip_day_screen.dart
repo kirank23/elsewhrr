@@ -58,7 +58,7 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
           message: 'Check My trips.',
         ),
         builder: (context, vm) => vm!.offer == null
-            ? _body(vm)
+            ? (_hasTicket(vm.booking.status) ? _body(vm) : _noTicket(vm))
             : EmptyState(
                 icon: Icons.event_busy_rounded,
                 title: 'Your host cancelled this date',
@@ -68,6 +68,25 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
                 onAction: () => context.push(Routes.booking(vm.booking.code)),
               ),
       ),
+    );
+  }
+
+  static bool _hasTicket(BookingStatus s) => s == BookingStatus.confirmed || s == BookingStatus.completed;
+
+  /// No QR until the place is really booked, so nobody turns up without one.
+  Widget _noTicket(BookingDetailVm vm) {
+    final waiting = vm.booking.status == BookingStatus.awaitingFriends || vm.booking.status == BookingStatus.pendingPayment;
+    return EmptyState(
+      icon: waiting ? Icons.hourglass_top_rounded : Icons.event_busy_rounded,
+      title: waiting ? 'Not confirmed yet' : 'No ticket for this booking',
+      message: switch (vm.booking.status) {
+        BookingStatus.awaitingFriends => 'Your ticket appears here once all your friends have paid.',
+        BookingStatus.pendingPayment => 'Your ticket appears here once the payment goes through.',
+        BookingStatus.expired => 'It ran out before it was paid for.',
+        _ => 'It was cancelled.',
+      },
+      actionLabel: 'View booking',
+      onAction: () => context.push(Routes.booking(vm.booking.code)),
     );
   }
 

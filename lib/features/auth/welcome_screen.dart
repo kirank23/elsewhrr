@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -33,7 +35,7 @@ class WelcomeScreen extends StatelessWidget {
                 builder: (context, art) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const _Collage(),
+                    _Collage(maxHeight: c.maxHeight * 0.28),
                     const SizedBox(height: AppSpacing.xxl),
                     const Center(child: BrandLogo(BrandMark.horizontal, height: 54)),
                     const SizedBox(height: AppSpacing.md),
@@ -60,17 +62,13 @@ class WelcomeScreen extends StatelessWidget {
                       onPressed: () => context.go(Routes.explore),
                     ),
                     const SizedBox(height: AppSpacing.md),
+                    AppButton.secondary(label: l.getStarted, onPressed: () => context.push(Routes.login)),
+                    const SizedBox(height: AppSpacing.xs),
                     // Asks for sign-in first, then opens the application.
-                    AppButton.secondary(label: l.becomeAHost, leading: art(PointArt.host), onPressed: () => context.go(Routes.hostApply)),
-                    const SizedBox(height: AppSpacing.sm),
-                    TextButton(
-                      onPressed: () => context.push(Routes.login),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-                        foregroundColor: AppColors.ink,
-                        textStyle: AppText.h2,
-                      ),
-                      child: Text(l.getStarted),
+                    AppButton.ghost(
+                      label: l.becomeAHost,
+                      expand: true,
+                      onPressed: () => context.go(Routes.hostApply),
                     ),
                     AppButton.ghost(
                       label: 'Try a demo account',
@@ -93,7 +91,10 @@ class WelcomeScreen extends StatelessWidget {
 
 /// Four tilted moving pictures with stickers.
 class _Collage extends StatelessWidget {
-  const _Collage();
+  const _Collage({required this.maxHeight});
+
+  /// Kept short, so the buttons under it show without scrolling.
+  final double maxHeight;
 
   /// Picture, tilt, and the sticker on its outer edge.
   static const List<(WelcomeScene, double, Sticker)> _tiles = <(WelcomeScene, double, Sticker)>[
@@ -114,7 +115,7 @@ class _Collage extends StatelessWidget {
     return WelcomeSceneLoop(
       builder: (context, picture) => LayoutBuilder(
         builder: (context, c) {
-          final w = (c.maxWidth * 0.36).clamp(100.0, 156.0);
+          final w = math.min(c.maxWidth * 0.36, (maxHeight - _gap) / 2.2).clamp(76.0, 156.0);
           final h = w * 1.1;
           return Center(
             child: SizedBox(

@@ -16,10 +16,13 @@ import '../common/pick_avatar.dart';
 /// One page: optional photo, first name, city, interests, then the
 /// the notification choice.
 class ProfileSetupScreen extends ConsumerStatefulWidget {
-  const ProfileSetupScreen({super.key, this.from});
+  const ProfileSetupScreen({super.key, this.from, this.booking = false});
 
   /// The page to open afterwards; null returns to the screen below, or Home.
   final String? from;
+
+  /// On the way to checkout: interests and notifications can wait.
+  final bool booking;
 
   @override
   ConsumerState<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -62,7 +65,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       return;
     }
     if (_cityId == null) return Toast.show(context, 'Pick the city you’ll explore first', kind: ToastKind.error);
-    if (_interests.isEmpty) return Toast.show(context, 'Pick at least one thing you enjoy', kind: ToastKind.error);
+    if (!widget.booking && _interests.isEmpty) return Toast.show(context, 'Pick at least one thing you enjoy', kind: ToastKind.error);
     setState(() => _saving = true);
     // Before the profile is saved: that can close this screen, and a wrong code
     // needs fixing here.
@@ -118,7 +121,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       ),
       bottomBar: ContentWidth(
         maxWidth: 480,
-        child: AppButton(label: 'Start exploring', variant: AppButtonVariant.sun, loading: _saving, onPressed: _saving ? null : _finish),
+        child: AppButton(label: widget.booking ? 'Continue to payment' : 'Start exploring', variant: AppButtonVariant.sun, loading: _saving, onPressed: _saving ? null : _finish),
       ),
       body: SingleChildScrollView(
         controller: _scroll,
@@ -177,26 +180,28 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                Text('What do you enjoy? Pick a few', style: label),
-                const SizedBox(height: AppSpacing.sm),
-                AsyncView<List<ExperienceCategory>>(
-                  value: categories,
-                  onRetry: () => ref.invalidate(categoriesProvider),
-                  skeleton: const SkeletonText(lines: 3),
-                  builder: (context, list) => Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: <Widget>[
-                      for (final c in list)
-                        AppChip(
-                          label: c.name,
-                          selected: _interests.contains(c.id),
-                          onTap: () => setState(() => _interests.contains(c.id) ? _interests.remove(c.id) : _interests.add(c.id)),
-                        ),
-                    ],
+                if (!widget.booking) ...<Widget>[
+                  Text('What do you enjoy? Pick a few', style: label),
+                  const SizedBox(height: AppSpacing.sm),
+                  AsyncView<List<ExperienceCategory>>(
+                    value: categories,
+                    onRetry: () => ref.invalidate(categoriesProvider),
+                    skeleton: const SkeletonText(lines: 3),
+                    builder: (context, list) => Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        for (final c in list)
+                          AppChip(
+                            label: c.name,
+                            selected: _interests.contains(c.id),
+                            onTap: () => setState(() => _interests.contains(c.id) ? _interests.remove(c.id) : _interests.add(c.id)),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
                 AppTextField(
                   label: 'Friend’s code (optional)',
                   controller: _friendCode,
@@ -208,14 +213,19 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   textInputAction: TextInputAction.done,
                   onChanged: (_) => _codeError == null ? null : setState(() => _codeError = null),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                _SwitchRow(
-                  title: 'Notifications',
-                  body: 'Trip reminders and deals. Updates about trips you’ve booked always come through.',
-                  value: _dealAlerts,
-                  onChanged: (v) => setState(() => _dealAlerts = v),
-                ),
-                const Divider(height: 1, color: AppColors.divider),
+                if (widget.booking) ...<Widget>[
+                  const SizedBox(height: AppSpacing.lg),
+                  const Text('You can add your interests later, in your profile.', style: AppText.smallMuted),
+                ] else ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  _SwitchRow(
+                    title: 'Notifications',
+                    body: 'Trip reminders and deals. Updates about trips you’ve booked always come through.',
+                    value: _dealAlerts,
+                    onChanged: (v) => setState(() => _dealAlerts = v),
+                  ),
+                  const Divider(height: 1, color: AppColors.divider),
+                ],
               ],
             ),
           ),

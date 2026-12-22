@@ -8,7 +8,7 @@ import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../data/models/models.dart';
-import '../../data/repositories/experience_repository.dart' show PlanWho;
+import '../../data/repositories/experience_repository.dart' show ExperienceQuery, PlanWho;
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
@@ -23,7 +23,7 @@ enum _Step { where, when, who }
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.query = '', this.initial, this.onDone});
 
-  /// Typed into "Where?" to start with.
+  /// Typed into "What or where?" to start with.
   final String query;
   final ExploreSearch? initial;
 
@@ -145,6 +145,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _pickWhere(ExploreSearch(cityId: city.id, cityName: city.name, nearby: true));
   }
 
+  /// Looks for an activity, type or host by name, in the whole city.
+  Future<void> _pickText(String text) async {
+    final c = await ref.read(currentCityProvider.future);
+    if (mounted) _pickWhere(ExploreSearch(cityId: c.id, cityName: c.name, text: text));
+  }
+
   void _clear() => setState(() {
         _where = null;
         _date = null;
@@ -157,11 +163,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _search() async {
     final ExploreSearch where;
-    if (_where case final w?) {
+    // Words still in the box count, even if no suggestion was tapped.
+    final typed = _text.text.trim();
+    if (_where case final w? when typed.isEmpty) {
       where = w;
     } else {
       final c = await ref.read(currentCityProvider.future);
-      where = ExploreSearch(cityId: c.id, cityName: c.name);
+      final wholeCity = typed.isEmpty || typed.toLowerCase() == c.name.toLowerCase();
+      where = ExploreSearch(cityId: c.id, cityName: c.name, text: wholeCity ? null : typed);
     }
     if (!mounted) return;
     final s = ExploreSearch(
@@ -169,6 +178,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       cityName: where.cityName,
       areaId: where.areaId,
       areaName: where.areaName,
+      text: where.text,
       nearby: where.nearby,
       date: _weekend ? null : _date,
       weekend: _weekend,
@@ -215,14 +225,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     children: <Widget>[
                       _Panel(
                         open: _step == _Step.where,
-                        label: 'Where',
-                        value:
-                            _where?.nearby ?? false ? 'Nearby' : (_where?.areaName ?? _where?.cityName ?? 'Anywhere'),
+                        label: 'What or where',
+                        value: _text.text.trim().isNotEmpty ? '“${_text.text.trim()}”' : (_where?.whereLabel ?? 'Anywhere'),
                         onOpen: () => setState(() => _step = _Step.where),
                         child: _WherePanel(
                           text: _text,
                           locating: _locating,
                           onPick: _pickWhere,
+                          onText: _pickText,
                           onNearby: _nearby,
                           onType: () => setState(() {}),
                         ),
@@ -354,6 +364,7 @@ class _WherePanel extends ConsumerWidget {
     required this.text,
     required this.locating,
     required this.onPick,
+    required this.onText,
     required this.onNearby,
     required this.onType,
   });
@@ -361,6 +372,9 @@ class _WherePanel extends ConsumerWidget {
   final TextEditingController text;
   final bool locating;
   final ValueChanged<ExploreSearch> onPick;
+
+  /// Searches for an activity, type or host by name.
+  final ValueChanged<String> onText;
   final ValueChanged<City> onNearby;
   final VoidCallback onType;
 
@@ -403,13 +417,67 @@ class _WherePanel extends ConsumerWidget {
           ),
     ];
 
+    // From the second letter on, so one letter doesn't match everything.
+    final found = city == null || typed.length < 2
+        ? const AsyncData<List<ExperienceCardVm>>(<ExperienceCardVm>[])
+        : ref.watch(searchResultsProvider(ExperienceQuery(cityId: city.id, text: typed)));
+    final cards = found.value ?? const <ExperienceCardVm>[];
+    final types = typed.length < 2
+        ? const <ExperienceCategory>[]
+        : <ExperienceCategory>[
+            for (final c in ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[])
+              if (c.name.toLowerCase().contains(typed)) c,
+          ];
+    // The mystery's host stays a surprise.
+    final hosts = <String>{
+      for (final c in cards)
+        if (!c.experience.isMystery && c.hostName.toLowerCase().contains(typed)) c.hostName,
+    };
+    final activities = <Widget>[
+      if (cards.isNotEmpty)
+        _PlaceRow(
+          icon: Icons.search_rounded,
+          tint: AppColors.skyLight,
+          title: '“${text.text.trim()}”',
+          subtitle: 'See ${cards.length == 1 ? 'the 1 match' : 'all ${cards.length} matches'} in ${city!.name}',
+          onTap: () => onText(text.text.trim()),
+        ),
+      for (final c in cards.take(4))
+        _PlaceRow(
+          icon: Icons.local_activity_outlined,
+          tint: AppColors.sunLight,
+          title: c.experience.title,
+          subtitle: c.experience.isMystery ? c.category.name : '${c.category.name} · hosted by ${c.hostName}',
+          onTap: () => context.push(Routes.experience(c.experience.slug)),
+        ),
+    ];
+    final kinds = <Widget>[
+      for (final c in types)
+        _PlaceRow(
+          icon: Icons.category_rounded,
+          tint: AppColors.greenLight,
+          title: c.name,
+          subtitle: 'Type of activity',
+          onTap: () => onText(c.name),
+        ),
+      for (final h in hosts.take(3))
+        _PlaceRow(
+          icon: Icons.person_rounded,
+          tint: AppColors.violetLight,
+          title: h,
+          subtitle: 'Host',
+          onTap: () => onText(h),
+        ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SearchField(
           controller: text,
-          hint: 'Search by city or landmark',
+          hint: 'Activity, host or place',
           onChanged: (_) => onType(),
+          onSubmitted: (v) => v.trim().isEmpty ? null : onText(v.trim()),
           trailing: text.text.isEmpty
               ? null
               : AppIconButton(
@@ -438,18 +506,23 @@ class _WherePanel extends ConsumerWidget {
               _PlaceRow(
                 icon: s.nearby ? Icons.near_me_rounded : Icons.history_rounded,
                 tint: AppColors.bg,
-                title: s.nearby ? 'Nearby' : (s.areaName ?? s.cityName),
-                subtitle: s.date == null && !s.weekend ? (s.areaName == null ? null : s.cityName) : s.dateLabel,
+                title: s.whereLabel,
+                subtitle: s.date == null && !s.weekend ? (s.areaName == null && s.text == null ? null : s.cityName) : s.dateLabel,
                 onTap: () => onPick(s),
               ),
           ],
           const _Label('Suggested destinations'),
         ],
-        if (places.isEmpty)
+        if (activities.isNotEmpty) ...<Widget>[const _Label('Activities'), ...activities],
+        if (kinds.isNotEmpty) ...<Widget>[const _Label('Types and hosts'), ...kinds],
+        if (typed.isNotEmpty && places.isNotEmpty) const _Label('Places'),
+        if (places.isEmpty && activities.isEmpty && kinds.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             child: Text(
-              'No places match “${text.text.trim()}”. Try a city or neighbourhood.',
+              found.isLoading
+                  ? 'Searching…'
+                  : 'Nothing matches “${text.text.trim()}”. Try an activity, a host or a neighbourhood.',
               style: AppText.bodyMuted,
             ),
           )

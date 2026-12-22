@@ -33,7 +33,7 @@ abstract final class AppColors {
     greenLight => greenText,
     violetLight => violetText,
     dangerLight => danger,
-    ink || coral || green || violet || danger || royal => onInk,
+    ink || green || violet || danger || royal => onInk,
     _ => ink,
   };
 

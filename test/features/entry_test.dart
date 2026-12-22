@@ -218,7 +218,12 @@ void main() {
     await settle(tester);
     await tapText(tester, 'Continue');
     await signInWithOtp(tester, _newPhone);
-    await completeSetup(tester);
+    expect(top(), Routes.setup);
+    expect(find.text('Treks'), findsNothing, reason: 'interests can wait');
+    expect(find.byType(AppSwitch), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'Meera Shah');
+    await tapText(tester, 'Continue to payment');
+    await settle(tester, 2);
     expect(top(), startsWith('/checkout/'));
     h.router.pop();
     await settle(tester);
@@ -266,7 +271,9 @@ void main() {
     await settle(tester);
     expect(top(), Routes.pickDate(_koli));
     await tapText(tester, 'Continue');
-    await completeSetup(tester);
+    await tester.enterText(find.byType(TextField).first, 'Meera Shah');
+    await tapText(tester, 'Continue to payment');
+    await settle(tester, 2);
     expect(top(), startsWith('/checkout/'));
   });
 
