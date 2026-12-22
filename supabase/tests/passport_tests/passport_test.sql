@@ -121,7 +121,7 @@ insert into passport_reminders (user_id, area_id) values (auth.uid(), 'aa000000-
 update user_area_stamps set seen_celebration = true;
 select t.ok('own reminder, own seen flag', (select count(*) = 1 from passport_reminders) and (select bool_and(seen_celebration) from user_area_stamps));
 select set_config('request.jwt.claim.sub', 'b0000000-0000-0000-0000-00000000000b', false);
-select t.ok('others'' progress is hidden', (select count(*) = 1 and bool_and(user_id = auth.uid()) from user_area_quest_completions) and (select count(*) = 0 from user_area_stamps) and (select count(*) = 0 from passport_reminders));
+select t.ok('others'' progress is hidden', (select count(*) = 1 and bool_and(user_id = auth.uid()) from user_area_quest_completions) and (select count(*) = 1 and bool_and(user_id = auth.uid()) from user_area_stamps) and (select count(*) = 0 from passport_reminders));
 reset role;
 set role anon;
 select t.ok('visitors can look at the map', (select count(*) = 2 from areas) and (select jsonb_array_length(passport_city('mumbai') -> 'areas') = 2));

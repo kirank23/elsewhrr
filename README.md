@@ -56,4 +56,5 @@ flutter build web --release --no-web-resources-cdn
 - `test/goldens/files/`: screenshots of the key screens
 - `lib/domain/`: business rules in pure Dart
 - `lib/data/providers.dart`: the only place that binds repositories to their mock implementations
-- `supabase/migrations/`: the Postgres schema the models are generated from (`python3 tool/gen_models.py`)
+- `supabase/`: the real database files and their checks (see `supabase/README.md`). The app isn't connected to it yet
+- `docs/05 Backend/app_model_schema.sql`: the schema the models were generated from (`tool/gen_models.py`)

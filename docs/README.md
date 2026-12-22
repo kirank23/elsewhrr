@@ -30,7 +30,7 @@ For the future backend, use `05 Backend/BACKEND_DATA_SPEC.md`, the numbered migr
 | `02 Screens` | Design-canvas source and previews. Visual reference only. |
 | `03 Design system` | Current tokens, widgets, navigation and interaction rules. |
 | `04 Build prompts` | Main mock-app prompt, completed flow-fix reference, and payment addendum. |
-| `05 Backend` | Future Supabase/Razorpay plan, schema, migrations and SQL tests. |
+| `05 Backend` | Future Supabase/Razorpay plan and data spec. The migrations and SQL tests are in `../supabase`. |
 | `06 Docs` | Product summary, flow audit, legal brief and Mumbai seed research. |
 | `07 Whiteboard` | Architecture source data. |
 | `08 Logo` | Approved SVG brand assets. |
