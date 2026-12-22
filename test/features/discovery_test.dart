@@ -18,8 +18,9 @@ import 'package:elsewhrr/features/common/customer_providers.dart';
 import 'package:elsewhrr/features/discover/before_you_book.dart';
 import 'package:elsewhrr/features/discover/discover_tile.dart';
 import 'package:elsewhrr/features/discover/meeting_map.dart';
-import 'package:elsewhrr/features/discover/see_all_screen.dart';
+import 'package:elsewhrr/features/discover/night_sky.dart';
 import 'package:elsewhrr/features/discover/search_results_screen.dart';
+import 'package:elsewhrr/features/discover/see_all_screen.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -191,6 +192,16 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(h.router.state.uri.path, screen);
       }
+    });
+
+    testWidgets('the mystery page is called Mystery Saturday and shares the night sky of its Home card', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(320, 690), textScale: 1.3);
+      await h.visit(Routes.mystery);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.bySemanticsLabel('Mystery Saturday'), findsOneWidget);
+      expect(find.textContaining('Mystery trip'), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is NightSky && w.page), findsOneWidget);
+      expect(find.text('Book blind'), findsOneWidget);
     });
 
     testWidgets('the Experience screen gives the distance and the rain plan; the mystery gives nothing away', (tester) async {

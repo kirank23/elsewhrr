@@ -15,6 +15,7 @@ import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import 'night_sky.dart';
 
 /// Book blind. Clues unlock through the week; the experience is revealed 24 h
 /// before. Free swap until the reveal.
@@ -69,30 +70,32 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
   @override
   Widget build(BuildContext context) {
     final mystery = ref.watch(mysteryProvider);
-    return AppScaffold(
-      gradient: false,
-      backgroundColor: AppColors.ink,
-      topBar: const _DarkBar(),
-      bottomBar: switch (mystery.value) {
-        final MysteryVm vm when vm.bookingCode == null && vm.card.nextSlot != null => BookBar(
-          price: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              PriceText(paise: vm.card.nextSlot!.deal?.dealPricePaise ?? vm.card.experience.pricePaise, suffix: ' / person'),
-              Text('${vm.card.nextSlot!.seatsLeft} seats left', style: AppText.caption.copyWith(color: AppColors.ink)),
-            ],
-          ),
-          cta: AppButton(
-            label: 'Book blind',
-            variant: AppButtonVariant.sun,
-            expand: false,
-            onPressed: () => openCheckout(context, ref, vm.card.nextSlot!.slot.id),
-          ),
-        ),
-        _ => null,
-      },
-      body: AsyncView<MysteryVm>(value: mystery, onRetry: () => ref.invalidate(mysteryProvider), builder: (context, vm) => _body(vm)),
+    return NightSky.page(
+      child: AppScaffold(
+        gradient: false,
+        backgroundColor: Colors.transparent,
+        topBar: const _DarkBar(),
+        bottomBar: switch (mystery.value) {
+          final MysteryVm vm when vm.bookingCode == null && vm.card.nextSlot != null => BookBar(
+              price: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  PriceText(paise: vm.card.nextSlot!.deal?.dealPricePaise ?? vm.card.experience.pricePaise, suffix: ' / person'),
+                  Text('${vm.card.nextSlot!.seatsLeft} seats left', style: AppText.caption.copyWith(color: AppColors.ink)),
+                ],
+              ),
+              cta: AppButton(
+                label: 'Book blind',
+                variant: AppButtonVariant.sun,
+                expand: false,
+                onPressed: () => openCheckout(context, ref, vm.card.nextSlot!.slot.id),
+              ),
+            ),
+          _ => null,
+        },
+        body: AsyncView<MysteryVm>(value: mystery, onRetry: () => ref.invalidate(mysteryProvider), builder: (context, vm) => _body(vm)),
+      ),
     );
   }
 
@@ -119,32 +122,33 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               AppCard(
-                color: AppColors.sun,
+                color: AppColors.night,
+                border: _edge,
                 shadow: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(vm.revealed ? 'REVEALED' : 'MYSTERY · ${vm.card.city.name.toUpperCase()}', style: AppText.overline),
+                    Text(vm.revealed ? 'REVEALED' : 'MYSTERY · ${vm.card.city.name.toUpperCase()}', style: AppText.overline.copyWith(color: AppColors.sky)),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(vm.revealed ? e.title : 'Something special, somewhere in ${vm.card.city.name}', style: AppText.h2),
+                    Text(vm.revealed ? e.title : 'Something special, somewhere in ${vm.card.city.name}', style: AppText.h2.copyWith(color: AppColors.sun)),
                     const SizedBox(height: AppSpacing.sm),
-                    if (slot != null) Text(slot.slot.startsAt.dayTime, style: AppText.bodyStrong),
+                    if (slot != null) Text(slot.slot.startsAt.dayTime, style: AppText.bodyStrong.copyWith(color: AppColors.onInk)),
                     const SizedBox(height: AppSpacing.md),
                     if (!vm.revealed)
                       Row(
                         children: <Widget>[
-                          const AppIcon(Icons.lock_clock_rounded),
+                          const AppIcon(Icons.lock_clock_rounded, color: AppColors.onInk),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Text(
                               untilReveal.isNegative ? 'Revealing now…' : 'Revealed in ${formatCountdown(untilReveal)} · ${vm.revealAt.dayTime}',
-                              style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+                              style: AppText.small.copyWith(color: AppColors.onInk, fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
                       )
                     else
-                      Text(e.summary.sentence, style: AppText.body),
+                      Text(e.summary.sentence, style: AppText.body.copyWith(color: AppColors.onInk)),
                   ],
                 ),
               ),
@@ -188,7 +192,10 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
   }
 }
 
-/// Back button and highlighted title on the ink page.
+/// A faint edge, so the cards stand out from the sky.
+final Border _edge = Border.all(color: AppColors.mutedOnInk.withValues(alpha: 0.3));
+
+/// Back button and highlighted title on the night sky, clear of its moon.
 class _DarkBar extends StatelessWidget implements PreferredSizeWidget {
   const _DarkBar();
 
@@ -200,7 +207,7 @@ class _DarkBar extends StatelessWidget implements PreferredSizeWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.page, AppSpacing.xs),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, 72, AppSpacing.xs),
         child: Row(
           children: <Widget>[
             AppIconButton(
@@ -212,7 +219,7 @@ class _DarkBar extends StatelessWidget implements PreferredSizeWidget {
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: HighlightText(
-                'Mystery trip',
+                'Mystery Saturday',
                 highlight: 'Mystery',
                 style: AppText.h2.copyWith(color: AppColors.onInk),
               ),
@@ -250,15 +257,15 @@ class _Clue extends StatelessWidget {
           child: locked
               ? ImageFiltered(
                   imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                  child: ExcludeSemantics(child: Text(text, style: AppText.body)),
+                  child: ExcludeSemantics(child: Text(text, style: AppText.body.copyWith(color: AppColors.mutedOnInk))),
                 )
-              : Text(text, style: AppText.body),
+              : Text(text, style: AppText.body.copyWith(color: AppColors.onInk)),
         ),
       ],
     );
     return Semantics(
       label: locked ? 'Clue $index, locked' : 'Clue $index: $text',
-      child: AppCard(shadow: false, child: ExcludeSemantics(child: content)),
+      child: AppCard(color: AppColors.night, border: _edge, shadow: false, child: ExcludeSemantics(child: content)),
     );
   }
 }

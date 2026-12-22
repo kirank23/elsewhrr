@@ -61,6 +61,7 @@ String koliDealSlot(MockBackend b) {
 final List<GoldenScreen> screens = <GoldenScreen>[
   GoldenScreen('home', SeedIds.rohan, (_) => Routes.explore),
   GoldenScreen('experience_details', SeedIds.rohan, (_) => Routes.experience('koli-village-sunrise-walk')),
+  GoldenScreen('mystery', SeedIds.rohan, (_) => Routes.mystery),
   GoldenScreen('checkout', SeedIds.rohan, (b) => Routes.checkout(koliDealSlot(b))),
   GoldenScreen('passport', SeedIds.rohan, (_) => Routes.passport),
   GoldenScreen('host_dashboard', SeedIds.ravi, (_) => Routes.host, hostMode: true),
@@ -70,7 +71,7 @@ final List<GoldenScreen> screens = <GoldenScreen>[
 const Map<String, Size> sizes = <String, Size>{'360x800': Size(360, 800), '430x932': Size(430, 932), '820x1180': Size(820, 1180)};
 
 /// DESIGN_SYSTEM §8: these screens also at phone widths and large text.
-const Set<String> scaledScreens = <String>{'home', 'checkout', 'passport', 'host_dashboard'};
+const Set<String> scaledScreens = <String>{'home', 'checkout', 'passport', 'host_dashboard', 'mystery'};
 const Map<String, Size> scaledSizes = <String, Size>{'320x690': Size(320, 690), '390x844': Size(390, 844)};
 
 void main() {
