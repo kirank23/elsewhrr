@@ -138,7 +138,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             child: AsyncView<List<ExperienceCardVm>>(
               value: results,
               onRetry: () => ref.invalidate(searchResultsProvider(q)),
-              skeleton: const SkeletonList(count: 4),
+              skeleton: SkeletonPhotoRows(photo: ExperienceRow.photoOf(context)),
               isEmpty: (l) => l.isEmpty,
               empty: EmptyState(
                 icon: Icons.search_off_rounded,
@@ -231,6 +231,8 @@ class ExperienceRow extends ConsumerWidget {
   final ExperienceCardVm vm;
   final String heroScope;
 
+  static double photoOf(BuildContext context) => MediaQuery.sizeOf(context).width < 360 ? 120 : 148;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final e = vm.experience;
@@ -240,7 +242,7 @@ class ExperienceRow extends ConsumerWidget {
     final rating = e.ratingCount == 0
         ? 'New'
         : '${e.ratingAvg.toStringAsFixed(2)} · ${e.ratingCount} ${e.ratingCount == 1 ? 'rating' : 'ratings'}';
-    final photo = MediaQuery.sizeOf(context).width < 360 ? 120.0 : 148.0;
+    final photo = photoOf(context);
     final open = (vm.nextSlot?.seatsLeft ?? 0) > 0 ? when?.nextOn(watchNow(ref)) : null;
     return Semantics(
       button: true,

@@ -7,6 +7,7 @@ import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/providers.dart';
 import 'package:elsewhrr/features/common/travel.dart';
 import 'package:elsewhrr/features/discover/home_screen.dart';
+import 'package:elsewhrr/features/host/maps_link.dart';
 import 'package:elsewhrr/features/passport/data/device_check_in.dart';
 import 'package:elsewhrr/features/passport/passport_providers.dart';
 import 'package:elsewhrr/theme/theme.dart';
@@ -52,6 +53,7 @@ class AppHarness {
     EdgeInsets insets = EdgeInsets.zero,
     bool distances = false,
     CheckInDevice? device,
+    OpenShortLink? openShortLink,
   }) async {
     late MockBackend b;
     await tester.runAsync(() async {
@@ -83,6 +85,7 @@ class AppHarness {
           visitorSeedProvider.overrideWithValue('visitor'),
           mockBackendProvider.overrideWithValue(b),
           if (device != null) checkInDeviceProvider.overrideWithValue(device),
+          if (openShortLink != null) openShortLinkProvider.overrideWithValue(openShortLink),
           if (distances) distancesEnabledProvider.overrideWithValue(true),
         ],
         child: Consumer(

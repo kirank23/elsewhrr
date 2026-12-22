@@ -311,7 +311,7 @@ class _CityMapViewState extends State<CityMapView>
                   child: IgnorePointer(
                     child: Align(
                       alignment: Alignment.topRight,
-                      child: _MapPill(label: 'Tap an area · pinch to zoom'),
+                      child: _MapPill(label: 'Pinch to zoom'),
                     ),
                   ),
                 ),
@@ -597,7 +597,7 @@ class _Credit extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(text,
-                    style: AppText.caption.copyWith(fontSize: 8, height: 1.2)),
+                    style: AppText.caption.copyWith(fontSize: 10, height: 1.2)),
               ),
             ),
           ),
@@ -643,7 +643,7 @@ class _MapPill extends StatelessWidget {
                   MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4)),
               style: button
                   ? AppText.chip.copyWith(fontWeight: FontWeight.w800)
-                  : AppText.caption.copyWith(fontSize: 11),
+                  : AppText.caption,
             ),
           ),
         ],

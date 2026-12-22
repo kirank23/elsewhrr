@@ -194,7 +194,7 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
               child: AsyncView<DiscoverList>(
                 value: list,
                 onRetry: () => request == null ? ref.invalidate(currentCityProvider) : ref.invalidate(discoverListProvider(request)),
-                skeleton: const SkeletonList(count: 4),
+                skeleton: SkeletonCards(imageHeight: DiscoverTile.photoOf(context)),
                 builder: (context, _) => EmptyState(
                   icon: Icons.search_off_rounded,
                   title: filters > 0 ? 'No matches' : 'Nothing open right now',

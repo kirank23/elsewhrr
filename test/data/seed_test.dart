@@ -66,12 +66,12 @@ void main() {
     expect(active.length, 6);
   });
 
-  test('Rohan: level 3, 2 gold stamps, 7 completed, credits, referral code', () {
+  test('Rohan: level 3, 3 gold stamps, 7 completed, credits, referral code', () {
     final p = db.profiles.require(rohan);
     expect(p.levelId, 3);
     expect(db.levels.get('3')!.name, 'Explorer');
     expect(p.referralCode, 'ROHAN200');
-    expect(db.userAreaStamps.where((u) => u.userId == rohan && u.tier == StampTier.gold).length, 2);
+    expect(db.userAreaStamps.where((u) => u.userId == rohan && u.tier == StampTier.gold).length, 3);
     expect(b.completedBookingsOf(rohan).length, 7);
     final ledger = b.ledgerOf(rohan);
     expect(CreditAllocator.balance(ledger, b.now), 60000);
@@ -113,12 +113,12 @@ void main() {
     expect(db.paymentShares.where((s) => s.bookingId == nye.id && s.status == ShareStatus.pending).length, 2);
   });
 
-  test('Passport: 24 Mumbai areas and 7 in Pune, 17 with quests; squad 2/3', () {
+  test('Passport: 24 Mumbai areas and 7 in Pune, 8 with real quests; squad 2/3', () {
     final mumbai = db.cities.firstWhere((c) => c.slug == 'mumbai')!;
     expect(db.areas.where((a) => a.cityId == mumbai.id), hasLength(24));
     expect(db.areas.all, hasLength(31));
-    expect(db.areas.where((a) => db.areaQuests.where((q) => q.areaId == a.id && q.isLive).isNotEmpty), hasLength(17));
-    expect(db.areaQuests.all, hasLength(204));
+    expect(db.areas.where((a) => db.areaQuests.where((q) => q.areaId == a.id && q.isLive).isNotEmpty), hasLength(8));
+    expect(db.areaQuests.where((q) => q.isLive), hasLength(27));
     expect(SquadRules.progress(squadTogether(db, rohan)), 2);
   });
 

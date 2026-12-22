@@ -133,6 +133,9 @@ class CityPassport {
   final List<String> recentAreaIds;
   final PassportRules rules;
 
+  /// The quests that earn gold in this area: fewer where there are fewer.
+  int goldAtFor(String areaId) => areas[areaId]?.rules.goldAt ?? rules.goldAt;
+
   int get goldCount => areas.values.where((a) => a.isGold).length;
   int get inProgressCount => areas.values.where((a) => a.inProgress).length;
   int get areaCount => areas.length;
@@ -140,9 +143,9 @@ class CityPassport {
   /// Completed quests divided by the live-area capacity, excluding coming-soon areas.
   int get printedPercent {
     final live = areas.values.where((a) => a.isLive).toList();
-    final total = live.length * rules.goldAt;
+    final total = live.fold<int>(0, (sum, area) => sum + area.rules.goldAt);
     if (total == 0) return 0;
-    final done = live.fold<int>(0, (sum, area) => sum + area.completed);
+    final done = live.fold<int>(0, (sum, area) => sum + area.shown);
     return (done * 100 / total).round().clamp(0, 100);
   }
 }

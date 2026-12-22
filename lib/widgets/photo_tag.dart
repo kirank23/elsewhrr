@@ -20,15 +20,18 @@ class PhotoTag extends StatelessWidget {
           color: AppColors.surface.withValues(alpha: opacity),
           borderRadius: AppRadii.pillR,
         ),
-        child: Text(
-          text,
-          style: AppText.caption.copyWith(
-              fontSize: 11,
-              height: 1.2,
-              color: AppColors.ink,
-              fontWeight: FontWeight.w800),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        // On a small photo with large text it shrinks, so the time is never cut.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            style: AppText.caption.copyWith(
+                fontSize: 12,
+                height: 1.2,
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800),
+            maxLines: 1,
+          ),
         ),
       );
 }
@@ -55,7 +58,7 @@ class OfferTag extends StatelessWidget {
           child: Text(
             '$percentOff% off',
             style: AppText.caption.copyWith(
-              fontSize: 11,
+              fontSize: 12,
               height: 1.2,
               color: AppColors.onInk,
               fontWeight: FontWeight.w800,

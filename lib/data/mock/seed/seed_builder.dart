@@ -412,7 +412,9 @@ class SeedBuilder {
   }
 
   /// Quests per area. Booked ones take a real listing of that area where there
-  /// is one; the others are waiting for a host.
+  /// is one. A placeholder without a listing is never offered: if Rohan did it,
+  /// it's kept as retired, so stamps already earned stay; otherwise it's left
+  /// out, and an area with nothing real says "Coming soon".
   void _passport() {
     final rohan = SeedIds.rohan;
     final been = <String>{for (final (b, _) in _rohanCompleted) b.experienceId};
@@ -448,14 +450,17 @@ class SeedBuilder {
               .firstOrNull
           : null;
       listings[areaId]?.remove(fitting);
+      final sample = q.title.startsWith('Sample quest');
+      if (sample && fitting == null && !q.done) continue;
       final row = db.areaQuests.put(
         AreaQuestRow(
           id: SeedIds.areaQuest(q.area, q.sort),
           areaId: areaId,
           kind: q.kind,
           title: fitting?.title ?? q.title,
-          meta: q.meta,
+          meta: sample && fitting != null ? 'Host-led · ${formatDurationMinutes(fitting.durationMinutes)}' : q.meta,
           experienceId: fitting?.id,
+          isLive: !sample || fitting != null,
           lat: q.lat,
           lng: q.lng,
           radiusM: q.radiusM,
@@ -480,7 +485,13 @@ class SeedBuilder {
       final done = db.userAreaQuestCompletions.where(
         (c) => db.areaQuests.require(c.questId).areaId == a.id,
       );
-      final tier = rules.tierFor(done.length);
+      // What the app works out from the quests on offer, or more if earned before.
+      bool live(String questId) => db.areaQuests.require(questId).isLive;
+      final now = rules
+          .forQuestCount(db.areaQuests.where((q) => q.areaId == a.id && q.isLive).length)
+          .tierFor(done.where((c) => live(c.questId)).length);
+      final before = rules.tierFor(done.length);
+      final tier = now.index > before.index ? now : before;
       if (tier == Tier.none) continue;
       final last =
           done.map((c) => c.completedAt).reduce((x, y) => x.isAfter(y) ? x : y);

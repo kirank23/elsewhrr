@@ -44,7 +44,7 @@ class _LastMinuteDealsScreenState extends ConsumerState<LastMinuteDealsScreen> {
             child: AsyncView<List<ExperienceCardVm>>(
               value: deals,
               onRetry: () => ref.invalidate(dealsProvider(_window)),
-              skeleton: const SkeletonList(count: 4),
+              skeleton: ExperienceGrid.skeleton(context),
               isEmpty: (l) => l.isEmpty,
               empty: EmptyState(
                 icon: Icons.local_offer_outlined,

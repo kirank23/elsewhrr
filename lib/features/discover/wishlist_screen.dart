@@ -71,7 +71,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       body: AsyncView<List<ExperienceCardVm>>(
         value: saved,
         onRetry: () => ref.invalidate(wishlistCardsProvider),
-        skeleton: const SkeletonList(count: 4),
+        skeleton: SkeletonGrid(columnsFor: _columns, gap: AppSpacing.lg),
         builder: (context, list) {
           final lists = <_List>[
             if (recent.isNotEmpty)
@@ -90,7 +90,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           return LayoutBuilder(
             builder: (context, c) {
               const gap = AppSpacing.lg;
-              final columns = c.maxWidth >= Breakpoints.compact ? 3 : 2;
+              final columns = _columns(c.maxWidth);
               final width = (c.maxWidth - AppSpacing.page * 2 - gap * (columns - 1)) / columns;
               return SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.navClearance),
@@ -118,6 +118,8 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
     );
   }
 }
+
+int _columns(double width) => width >= Breakpoints.compact ? 3 : 2;
 
 /// Everything saved, then one list per kind of experience.
 List<_List> _grouped(List<ExperienceCardVm> saved) {
@@ -253,7 +255,7 @@ class WishlistGroupScreen extends ConsumerWidget {
       body: AsyncView<List<ExperienceCardVm>>(
         value: cards,
         onRetry: () => ref.invalidate(wishlistCardsProvider),
-        skeleton: const SkeletonList(count: 4),
+        skeleton: ExperienceGrid.skeleton(context),
         isEmpty: (l) => l.isEmpty,
         empty: EmptyState(
           icon: Icons.favorite_border_rounded,

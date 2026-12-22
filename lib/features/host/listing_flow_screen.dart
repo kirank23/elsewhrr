@@ -25,6 +25,7 @@ import '../discover/meeting_map.dart';
 import '../passport/data/device_check_in.dart';
 import '../passport/domain/area_quest.dart';
 import '../passport/passport_providers.dart';
+import 'maps_link.dart';
 
 /// Create or edit a listing in four steps: basics, words (with the AI
 /// writer), photos and details, price and rules.
@@ -856,14 +857,35 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
     });
   }
 
-  void _pasted() => setState(() {
-    final (s, problem) = MeetingSpot.parse(_paste.text, cityLat: _city.lat, cityLng: _city.lng, cityName: _city.name);
-    _problem = problem;
-    if (s != null) {
-      _spot = s;
-      _paste.clear();
+  (Spot?, String?) _read(String text) => MeetingSpot.parse(text, cityLat: _city.lat, cityLng: _city.lng, cityName: _city.name);
+
+  Future<void> _pasted() async {
+    if (_finding) return;
+    final text = _paste.text;
+    var (s, problem) = _read(text);
+    if (s == null && MapsLink.shortIn(text) != null) {
+      setState(() {
+        _finding = true;
+        _problem = null;
+      });
+      final links = await ref.read(openShortLinkProvider)(text);
+      if (!mounted) return;
+      problem = 'This link doesn’t say where the pin is. Copy the two numbers instead.';
+      for (final link in links) {
+        final (found, why) = _read(link);
+        if (found != null) s = found;
+        if (why != null && found == null && links.last == link) problem = why;
+      }
     }
-  });
+    setState(() {
+      _finding = false;
+      _problem = s == null ? problem : null;
+      if (s != null) {
+        _spot = s;
+        _paste.clear();
+      }
+    });
+  }
 
   Future<void> _maps(String query) async {
     var ok = false;
@@ -931,18 +953,18 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
       onPressed: () => _maps(_c.text.trim().isEmpty ? _city.name : '${_c.text.trim()}, ${_city.name}'),
     ),
     const SizedBox(height: AppSpacing.md),
-    const Text('In Google Maps, press and hold the spot, copy the two numbers it shows, and paste them here.', style: AppText.small),
+    const Text('In Google Maps, tap Share on the place and copy the link. Or press and hold the spot and copy the two numbers.', style: AppText.small),
     const SizedBox(height: AppSpacing.sm),
     AppTextField(
-      label: 'Paste the numbers',
+      label: 'Paste the link or numbers',
       controller: _paste,
-      hint: '19.02371, 72.81654',
+      hint: 'maps.app.goo.gl/… or 19.02371, 72.81654',
       textInputAction: TextInputAction.done,
       onChanged: (_) => setState(() => _problem = null),
       onSubmitted: (_) => _pasted(),
     ),
     const SizedBox(height: AppSpacing.sm),
-    AppButton.secondary(label: 'Use this spot', size: AppButtonSize.small, onPressed: _paste.text.trim().isEmpty ? null : _pasted),
+    AppButton.secondary(label: 'Use this spot', size: AppButtonSize.small, loading: _finding && _paste.text.trim().isNotEmpty, onPressed: _finding || _paste.text.trim().isEmpty ? null : _pasted),
   ];
 
   @override

@@ -121,10 +121,11 @@ class SkeletonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
-      child: Skeleton(
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.cardR),
-          clipBehavior: Clip.antiAlias,
+      // The sweep stays inside the card, or it would paint over its shape.
+      child: Container(
+        decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.cardR),
+        clipBehavior: Clip.antiAlias,
+        child: Skeleton(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -146,6 +147,126 @@ class SkeletonCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where a list of big photo cards will be ("See all").
+class SkeletonCards extends StatelessWidget {
+  const SkeletonCards({super.key, required this.imageHeight, this.count = 3});
+
+  final double imageHeight;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: AppSpacing.pageInsets,
+    child: Column(
+      children: <Widget>[
+        for (var i = 0; i < count; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: SkeletonCard(imageHeight: imageHeight, width: double.infinity),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Where search results will be: a square photo with lines beside it.
+class SkeletonPhotoRows extends StatelessWidget {
+  const SkeletonPhotoRows({super.key, required this.photo, this.count = 5});
+
+  final double photo;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Skeleton(
+    child: SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const SkeletonBox(width: 96, height: 16),
+          const SizedBox(height: AppSpacing.md),
+          for (var i = 0; i < count; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SkeletonBox(width: photo, height: photo, radius: AppRadii.card),
+                  const SizedBox(width: AppSpacing.md),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        SkeletonBox(height: 16),
+                        SizedBox(height: AppSpacing.sm),
+                        FractionallySizedBox(widthFactor: 0.8, child: SkeletonBox(height: 12)),
+                        SizedBox(height: AppSpacing.sm),
+                        FractionallySizedBox(widthFactor: 0.6, child: SkeletonBox(height: 12)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Where a grid of photos with a title under each will be.
+class SkeletonGrid extends StatelessWidget {
+  const SkeletonGrid({super.key, required this.columnsFor, this.gap = AppSpacing.md, this.aspectRatio = 1, this.rows = 3});
+
+  /// How many fit in this width; the same sum as the real grid.
+  final int Function(double width) columnsFor;
+  final double gap;
+  final double aspectRatio;
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) => Skeleton(
+    child: LayoutBuilder(
+      builder: (context, c) {
+        final columns = columnsFor(c.maxWidth);
+        return SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
+          child: Column(
+            children: <Widget>[
+              for (var r = 0; r < rows; r++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+                  child: Row(
+                    children: <Widget>[
+                      for (var i = 0; i < columns; i++) ...<Widget>[
+                        if (i > 0) SizedBox(width: gap),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              AspectRatio(aspectRatio: aspectRatio, child: const SkeletonBox(radius: AppRadii.card)),
+                              const SizedBox(height: AppSpacing.sm),
+                              const SkeletonBox(height: 14),
+                              const SizedBox(height: AppSpacing.xs),
+                              const FractionallySizedBox(widthFactor: 0.6, child: SkeletonBox(height: 12)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// Vertical list of row placeholders.

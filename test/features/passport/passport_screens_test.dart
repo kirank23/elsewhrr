@@ -112,7 +112,7 @@ void main() {
   for (final size in const <Size>[Size(360, 740), Size(390, 844)]) {
     testWidgets('Tapping Ghatkopar selects it; pin 5; back; All Mumbai @ $size', (tester) async {
       await open(tester, size: size);
-      expect(find.text('Tap an area · pinch to zoom'), findsOneWidget);
+      expect(find.text('Pinch to zoom'), findsOneWidget);
       expect(find.textContaining('DataMeet'), findsOneWidget);
       expect(pins, findsNothing);
 
@@ -122,7 +122,7 @@ void main() {
       expect(find.descendant(of: find.byType(AreaSheet), matching: find.text('Ghatkopar')), findsOneWidget);
       expect(find.descendant(of: find.byType(AreaSheet), matching: find.text('Bronze')), findsOneWidget);
       expect(pinnedQuests(tester), 11, reason: 'the friends quest has no single place');
-      expect(find.text('Tap an area · pinch to zoom'), findsNothing);
+      expect(find.text('Pinch to zoom'), findsNothing);
       expect(find.textContaining('DataMeet'), findsOneWidget);
 
       final five = find.bySemanticsLabel(RegExp('^Quest 5: .*not done'));
@@ -141,7 +141,7 @@ void main() {
       await settle(tester);
       expect(picked(tester).areaId, isNull);
       expect(pins, findsNothing);
-      expect(find.text('Tap an area · pinch to zoom'), findsOneWidget);
+      expect(find.text('Pinch to zoom'), findsOneWidget);
     });
   }
 
@@ -425,7 +425,7 @@ void main() {
     }
     await settle(tester);
     expect(find.byType(GoldStampScreen), findsOneWidget);
-    expect(find.textContaining('3 of 24 Mumbai areas done'), findsOneWidget);
+    expect(find.textContaining('4 of 24 Mumbai areas done'), findsOneWidget);
     expect(find.text('₹200 off your next experience'), findsOneWidget);
     expect(db.userAreaStamps.require('${SeedIds.rohan}|${area.id}').seenCelebration, isTrue);
 
@@ -451,13 +451,13 @@ void main() {
     await settle(tester);
     expect(find.byType(IndiaMapView), findsOneWidget);
     expect(find.bySemanticsLabel('Pune: coming later'), findsOneWidget);
-    expect(find.text('Mumbai · 2 of 24 areas gold'), findsOneWidget);
+    expect(find.text('Mumbai · 3 of 24 areas gold'), findsOneWidget);
     await tester.tap(find.text('Vote'));
     await settle(tester);
     await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Pune')));
     await settle(tester);
     expect(find.text('You voted for Pune.'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel(RegExp('^Mumbai, 2 gold')));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Mumbai, 3 gold')));
     await settle(tester);
     expect(map, findsOneWidget);
   });

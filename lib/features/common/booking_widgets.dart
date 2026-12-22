@@ -101,21 +101,27 @@ class SessionOption extends StatelessWidget {
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(title, style: AppText.title),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(subtitle, style: AppText.caption),
-                          ],
+                  child: LayoutBuilder(
+                    builder: (context, c) => Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(title, style: AppText.title),
+                              const SizedBox(height: AppSpacing.xxs),
+                              Text(subtitle, style: AppText.caption),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      trailing,
-                    ],
+                        const SizedBox(width: AppSpacing.md),
+                        // With large text the price side wraps, so the time keeps its room.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: c.maxWidth * 0.55),
+                          child: trailing,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -183,6 +189,7 @@ class SessionPrice extends StatelessWidget {
         Text(Money.format(slot.deal?.dealPricePaise ?? basePaise), style: AppText.price),
         Text(
           tagFor(slot),
+          textAlign: alignStart ? TextAlign.start : TextAlign.end,
           style: AppText.caption.copyWith(color: color, fontWeight: FontWeight.w700),
         ),
       ],

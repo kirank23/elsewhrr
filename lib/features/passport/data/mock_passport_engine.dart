@@ -188,7 +188,7 @@ class MockPassportEngine extends MockFunction {
         NotificationType.quest,
         up
             ? '${after.tier.label} in ${area.shortName}'
-            : '${area.shortName}: ${after.completed} of ${rules.goldAt}',
+            : '${area.shortName}: ${after.completed} of ${after.rules.goldAt}',
         next == null
             ? '${q.title} is done.'
             : '${q.title} is done. ${after.toNext} more to ${next.label}.',
@@ -267,11 +267,12 @@ class MockPassportEngine extends MockFunction {
       final r = complete(user, q, source);
       if (!r.ok || user != userId) return;
       final gold = r.tierUp && r.tier == Tier.gold;
+      final now = progress(user, area);
       mine = (
         area: area,
         move: AreaMove(
           label:
-              '${r.completed! > rules.goldAt ? rules.goldAt : r.completed}/${rules.goldAt}',
+              '${now.shown}/${now.rules.goldAt}',
           stamp: r.tierUp ? r.tier!.label : mine?.move.stamp,
           xp: (mine?.move.xp ?? 0) + (gold ? XpRules.areaGold : 0),
         ),

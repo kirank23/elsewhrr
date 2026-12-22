@@ -60,12 +60,12 @@ void main() {
     await tester.enterText(field('Meeting point'), 'Worli Sea Face gate');
     await tester.pump();
     await tap(tester, find.text('Save'));
-    expect(find.text('Paste the numbers'), findsOneWidget, reason: 'the exact spot is needed too');
-    await tester.enterText(field('Paste the numbers'), 'https://maps.app.goo.gl/abc123');
+    expect(find.text('Paste the link or numbers'), findsOneWidget, reason: 'the exact spot is needed too');
+    await tester.enterText(field('Paste the link or numbers'), 'https://maps.app.goo.gl/abc123');
     await tester.pump();
     await tap(tester, find.text('Use this spot'));
     expect(find.textContaining('doesn’t say where the pin is'), findsOneWidget);
-    await tester.enterText(field('Paste the numbers'), '19.00921, 72.81542');
+    await tester.enterText(field('Paste the link or numbers'), '19.00921, 72.81542');
     await tester.pump();
     await tap(tester, find.text('Use this spot'));
     expect(find.text('Check on Google Maps'), findsOneWidget);

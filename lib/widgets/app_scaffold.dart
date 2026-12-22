@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
 import 'chat.dart';
+import 'floating_pill_nav.dart';
 import 'pay_bars.dart';
 import 'toast_space.dart';
 import 'top_bar.dart';
@@ -108,6 +109,13 @@ class AppScaffold extends StatefulWidget {
 
 class _AppScaffoldState extends State<AppScaffold> {
   bool _collapsed = false;
+  final NavScroll _navScroll = NavScroll();
+
+  @override
+  void dispose() {
+    _navScroll.dispose();
+    super.dispose();
+  }
 
   /// Collapses the large title once the page scrolls; it comes back at the
   /// top. Short pages never collapse, so the layout can't oscillate.
@@ -122,7 +130,7 @@ class _AppScaffoldState extends State<AppScaffold> {
   Widget build(BuildContext context) {
     final AppScaffold(:topBar, :gradient, :gradientHeight, :bottomBar, :floatingAction, :hasFloatingNav, :nav, :backgroundColor, :safeTop, :body) = widget;
     final bar = bottomBar == null
-        ? nav
+        ? (nav == null ? null : HideOnScroll(scroll: _navScroll, child: nav))
         : (bottomBar is StickyBar || bottomBar is BookBar || bottomBar is ChatComposer ? bottomBar : StickyBar(child: bottomBar));
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -139,9 +147,12 @@ class _AppScaffoldState extends State<AppScaffold> {
               Expanded(
                 child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: _onScroll,
-                  child: FloatingNavBelow(
-                    below: hasFloatingNav || nav != null,
-                    child: _SafeBody(floatingNav: hasFloatingNav || nav != null, topDone: topBar != null || safeTop, child: body),
+                  child: NotificationListener<Notification>(
+                    onNotification: _navScroll.onNotification,
+                    child: FloatingNavBelow(
+                      below: hasFloatingNav || nav != null,
+                      child: _SafeBody(floatingNav: hasFloatingNav || nav != null, topDone: topBar != null || safeTop, child: body),
+                    ),
                   ),
                 ),
               ),

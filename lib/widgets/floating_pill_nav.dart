@@ -1,8 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
 import 'animated_icons.dart';
+
+/// Hides the floating nav while someone scrolls down, and brings it back when
+/// they scroll up or reach either end. True means hidden.
+class NavScroll extends ValueNotifier<bool> {
+  NavScroll() : super(false);
+
+  void show() => value = false;
+
+  bool onNotification(Notification n) {
+    if (n is ScrollMetricsNotification) {
+      if (n.metrics.axis == Axis.vertical && n.metrics.maxScrollExtent <= 0) _later();
+    } else if (n is UserScrollNotification && n.metrics.axis == Axis.vertical) {
+      if (n.direction == ScrollDirection.reverse && n.metrics.extentAfter > AppSpacing.navClearance) value = true;
+      if (n.direction == ScrollDirection.forward) show();
+    } else if (n is ScrollUpdateNotification && n.metrics.axis == Axis.vertical) {
+      if (n.metrics.extentBefore <= 0 || n.metrics.extentAfter <= 0) _later();
+    }
+    return false;
+  }
+
+  bool _gone = false;
+
+  /// These can arrive during layout, when nothing may rebuild.
+  void _later() {
+    if (!value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_gone) show();
+    });
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    super.dispose();
+  }
+}
+
+/// Slides [child] off the bottom while [scroll] says so. It stays put for
+/// screen readers and switch control.
+class HideOnScroll extends StatelessWidget {
+  const HideOnScroll({super.key, required this.scroll, required this.child});
+
+  final NavScroll scroll;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final stay = MediaQuery.accessibleNavigationOf(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: scroll,
+      child: child,
+      builder: (context, hidden, child) => IgnorePointer(
+        ignoring: hidden && !stay,
+        child: AnimatedSlide(
+          offset: Offset(0, hidden && !stay ? 1.2 : 0),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state,
+          curve: AppDurations.enter,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
 
 class PillNavItem {
   const PillNavItem({required this.label, required this.icon, required this.activeIcon, this.motion = TabMotion.pop});
@@ -30,7 +94,7 @@ class FloatingPillNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Padding(
+    final bar = Padding(
       padding: EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, bottom > AppSizes.navGap ? bottom : AppSizes.navGap),
       child: Center(
         heightFactor: 1,
@@ -40,7 +104,7 @@ class FloatingPillNav extends StatelessWidget {
             height: AppSizes.navHeight,
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: host ? AppColors.ink : AppColors.surface.withValues(alpha: 0.95),
+              color: host ? AppColors.ink : AppColors.surface,
               borderRadius: AppRadii.pillR,
               boxShadow: AppShadows.raised,
             ),
@@ -68,6 +132,26 @@ class FloatingPillNav extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return Stack(
+      children: <Widget>[
+        // The page fades out behind the bar, so nothing is cut off under it.
+        const Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[Color(0x00F3F6FB), AppColors.bg],
+                  stops: <double>[0, 0.7],
+                ),
+              ),
+            ),
+          ),
+        ),
+        bar,
+      ],
     );
   }
 }

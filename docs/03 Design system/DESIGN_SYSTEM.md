@@ -93,7 +93,7 @@ Package: `google_fonts`. Bundle the font files for release builds (do not rely o
 | H3 (section title) | Bricolage Grotesque | 800 | 18 / 1.2 | −2% |
 | List title | DM Sans | 700 | 14 / 1.3 | 0 |
 | Body | DM Sans | 400–500 | 14 / 1.5 | 0 |
-| Caption | DM Sans | 400–600 | 11–12 / 1.4 | 0 |
+| Caption | DM Sans | 400–600 | 12 / 1.4 (map credit 10) | 0 |
 | Kicker (overline) | DM Sans | 800 | 11, uppercase | +12% |
 | Sticker text | DM Sans | 800 | 10, uppercase | +6% |
 | Button | DM Sans | 700–800 | 13–15 | 0 |
@@ -153,13 +153,13 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 | `SegmentedTabs(tabs)` | White track with 2px ink border and hard 3px shadow, radius 24, padding 4. Active tab: ink pill with white bold text; inactive: transparent, `muted` text. Height 42. |
 | `AppCard(pop: bool)` | White, radius 22, padding 14. `pop: true` adds the 2px ink border and hard 4px shadow; `pop: false` uses the soft shadow. |
 | `SettingsGroup(title, rows)` | Section title (H3) and a white card (radius 20, soft shadow) holding `SettingsRow`s separated by `divider`. |
-| `SettingsRow(icon, title, subtitle, trailing)` | Optional 36×36 icon tile (radius 12, 2px ink border, tinted bg), title 14/700, subtitle 11 `muted`, trailing value 12/700 `muted`, chevron. |
+| `SettingsRow(icon, title, subtitle, trailing)` | Optional 36×36 icon tile (radius 12, 2px ink border, tinted bg), title 14/700, subtitle 12 `muted`, trailing value 12/700 `muted`, chevron. |
 | `AppSwitch(value)` | 56×32 track with 2px ink border; on = `sun`, off = `track`; 24×24 ink knob. Do not use Material's default switch. |
 | `ProgressBar(value)` | Height 10–18, radius = height/2, `track` or white fill, 2px ink border, `sun` fill (green for check-in). |
 | `StepBar(done, total)` | Row of equal segments, height 10, 2px ink border; done = `sun`, to-do = white. |
 | `Avatar(initials or photo, bg, size)` | Circle with 2px ink ring, drawn over the photo, which is cut to the circle. Initials DM Sans 700 in `ink`. `AvatarStack` overlaps by −8. |
 | `ExperienceCard(image, title, meta, sticker)` | Tall card, radius 20, bottom gradient `ink 0% → 85%` from 45% height, white title (Bricolage 15/800) and meta, optional sticker top-left and heart button top-right. |
-| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating white pill (opacity 95%), height 62, 18px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Active tab is an ink pill (height 48) with icon and label; others are 48 px high icons in `muted`. Tabs: Explore → Home, Plan → Plan my weekend, Passport → Quests, Trips → My trips. |
+| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating solid white pill (the page fades out behind it; it slides away while scrolling down), height 62, 18px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Active tab is an ink pill (height 48) with icon and label; others are 48 px high icons in `muted`. Tabs: Explore → Home, Plan → Plan my weekend, Passport → Quests, Trips → My trips. |
 | `FloatingPillNav(mode: host, active)` | Same shape, but bg is `ink`; the active tab is a marigold pill with ink text and a white 2px border; inactive icons `#C9D3E3`. Tabs: Today → Host dashboard, Calendar, Inbox → Host messages, Earnings. This replaces the build prompt's host tabs (Today, Listings, Earnings, Profile): the Listings list opens from a "Listings" quick action on Host dashboard, and Profile (with the host mode switch) opens from the host's avatar on Host dashboard. |
 | `BookBar(price, cta)` | Fixed bar for booking screens: white, 2px ink top border, padding 14/20/24. Price on the left (Bricolage 24/800 plus "per person"), `sun` pill CTA on the right. |
 | `SlideToPay(amount)` | Ink track, height 60, with a marigold round thumb carrying an arrow. Label "Slide to pay ₹X". On release past 85%, fire the payment; otherwise spring back. Provide a "Pay ₹X" tap button for accessibility (screen readers and switch access). |

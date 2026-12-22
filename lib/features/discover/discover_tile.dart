@@ -23,6 +23,8 @@ class DiscoverTile extends ConsumerWidget {
 
   static const double photo = 168;
 
+  static double photoOf(BuildContext context) => MediaQuery.orientationOf(context) == Orientation.portrait ? photo * 1.5 : photo;
+
   /// Roughly one card, for loading states.
   static const double skeletonHeight = photo + 86;
 
@@ -41,7 +43,7 @@ class DiscoverTile extends ConsumerWidget {
     final travel = c.travelLineFrom(ref.watch(sharedPositionProvider));
     final rain = c.rainLine(watchNow(ref));
     final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(e.id) ?? c.isWishlisted));
-    final photoHeight = MediaQuery.orientationOf(context) == Orientation.portrait ? photo * 1.5 : photo;
+    final photoHeight = photoOf(context);
     final slot = c.nextSlot;
     final next = slot == null || slot.seatsLeft <= 0 ? null : slot.slot.startsAt.nextOn(watchNow(ref));
     final card = AppCard(

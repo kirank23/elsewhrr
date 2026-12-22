@@ -124,7 +124,9 @@ Future<void> runDemoFlow(WidgetTester tester) async {
   final area = db.areas.require(quest.areaId);
   expect(db.userAreaQuestCompletions.where((c) => c.userId == SeedIds.rohan && c.questId == quest.id), hasLength(1));
   final done = db.userAreaQuestCompletions.where((c) => c.userId == SeedIds.rohan && db.areaQuests.require(c.questId).areaId == area.id).length;
+  final live = db.areaQuests.where((q) => q.areaId == area.id && q.isLive).length;
+  final goldAt = live < 10 ? live : 10;
   await h.visit(Routes.area(area.slug));
   await settle(2);
-  expect(find.text('$done of 10 quests'), findsOneWidget);
+  expect(find.text('$done of $goldAt quests'), findsOneWidget);
 }

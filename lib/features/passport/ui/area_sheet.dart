@@ -153,7 +153,7 @@ class AreaSheet extends ConsumerWidget {
             runSpacing: AppSpacing.xs,
             children: <Widget>[
               for (final id in ids)
-                AppChip(label: '${map.area(id)?.shortName ?? id} ${passport.areas[id]!.shown}/${passport.rules.goldAt}', onTap: () => pick.area(id)),
+                AppChip(label: '${map.area(id)?.shortName ?? id} ${passport.areas[id]!.shown}/${passport.goldAtFor(id)}', onTap: () => pick.area(id)),
             ],
           ),
         ],

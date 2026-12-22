@@ -180,7 +180,7 @@ void main() {
     testWidgets('Home links to the ranked list, the Passport area and the mystery', (tester) async {
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 3200));
       for (final (text, screen) in <(Finder, String)>[
-        (find.textContaining(' of 10 done'), '/see-all/quest'),
+        (find.textContaining(RegExp(r' of \d+ done')), '/see-all/quest'),
         (find.text('MYSTERY SATURDAY'), '/mystery'),
         (find.text('LAST MINUTE'), Routes.deals),
       ]) {

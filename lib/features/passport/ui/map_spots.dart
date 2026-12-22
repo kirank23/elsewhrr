@@ -197,7 +197,7 @@ class SpotPin extends StatelessWidget {
     Shadow(color: Colors.white, blurRadius: 6),
   ];
   static final TextStyle _title = AppText.caption.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink, fontSize: 12, height: 1.15, shadows: _halo);
-  static final TextStyle _subtitle = AppText.caption.copyWith(fontStyle: FontStyle.italic, color: AppColors.muted, fontSize: 11, height: 1.15, shadows: _halo);
+  static final TextStyle _subtitle = AppText.caption.copyWith(fontStyle: FontStyle.italic, color: AppColors.muted, height: 1.15, shadows: _halo);
 }
 
 /// Where the person is: a blue dot with a soft ring.

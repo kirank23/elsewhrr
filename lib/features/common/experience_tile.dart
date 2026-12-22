@@ -105,18 +105,26 @@ class ExperienceGrid extends StatelessWidget {
   final Widget? header;
   final double bottomPadding;
 
+  static int columnsFor(double width, double textScale) =>
+      ((width - AppSpacing.page * 2) / (150 * textScale)).floor().clamp(
+            1,
+            width >= Breakpoints.expanded
+                ? 4
+                : (width >= Breakpoints.compact ? 3 : 2),
+          );
+
+  /// Its shape while it loads.
+  static Widget skeleton(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return SkeletonGrid(columnsFor: (w) => columnsFor(w, scale));
+  }
+
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
       builder: (context, c) {
-        final columns =
-            ((c.maxWidth - AppSpacing.page * 2) / (150 * scale)).floor().clamp(
-                  1,
-                  c.maxWidth >= Breakpoints.expanded
-                      ? 4
-                      : (c.maxWidth >= Breakpoints.compact ? 3 : 2),
-                );
+        final columns = columnsFor(c.maxWidth, scale);
         return CustomScrollView(
           slivers: <Widget>[
             if (header != null)

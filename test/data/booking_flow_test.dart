@@ -91,7 +91,7 @@ void main() {
     final r = await fns.checkInGuest(qrToken: guest.qrToken, allowEarly: true);
     final quest = db.areaQuests.firstWhere((q) => q.experienceId == res.booking.experienceId)!;
     expect(r.areaName, db.areas.require(quest.areaId).name);
-    expect(r.areaProgress, matches(RegExp(r'^\d+/10$')));
+    expect(r.areaProgress, '1/2');
     expect(db.userAreaQuestCompletions.where((c) => c.userId == SeedIds.rohan && c.questId == quest.id).single.source, QuestCompletionSource.booking);
     expect(db.profiles.require(SeedIds.rohan).xp, xpBefore + 100);
     final again = await fns.checkInGuest(qrToken: guest.qrToken, allowEarly: true);

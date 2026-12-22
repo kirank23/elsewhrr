@@ -291,7 +291,7 @@ void main() {
 
     test('the seed matches the mock file', () async {
       final p = await repo.cityPassport('mumbai');
-      expect((p.goldCount, p.inProgressCount, p.areaCount), (2, 7, 24));
+      expect((p.goldCount, p.inProgressCount, p.areaCount), (3, 3, 24));
       expect(p.areas['ghatkopar']!.completed, 4);
       expect(p.areas['ghatkopar']!.tier, Tier.bronze);
       expect(p.recentAreaIds, isNotEmpty);

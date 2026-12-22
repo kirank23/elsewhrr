@@ -71,7 +71,7 @@ class HostNav extends StatelessWidget {
   );
 }
 
-class _PillShell extends StatelessWidget {
+class _PillShell extends StatefulWidget {
   const _PillShell({required this.shell, required this.items, this.host = false});
 
   final StatefulNavigationShell shell;
@@ -79,16 +79,42 @@ class _PillShell extends StatelessWidget {
   final bool host;
 
   @override
+  State<_PillShell> createState() => _PillShellState();
+}
+
+class _PillShellState extends State<_PillShell> {
+  final NavScroll _scroll = NavScroll();
+
+  @override
+  void didUpdateWidget(_PillShell old) {
+    super.didUpdateWidget(old);
+    // Another tab starts with the nav in view.
+    if (old.shell.currentIndex != widget.shell.currentIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _scroll.show() : null);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _PillShell(:shell, :items, :host) = widget;
     return Scaffold(
       backgroundColor: AppColors.bg,
       extendBody: true,
-      body: shell,
-      bottomNavigationBar: FloatingPillNav(
-        items: items,
-        host: host,
-        index: shell.currentIndex,
-        onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+      body: NotificationListener<Notification>(onNotification: _scroll.onNotification, child: shell),
+      bottomNavigationBar: HideOnScroll(
+        scroll: _scroll,
+        child: FloatingPillNav(
+          items: items,
+          host: host,
+          index: shell.currentIndex,
+          onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        ),
       ),
     );
   }
