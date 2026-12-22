@@ -283,7 +283,7 @@ class StampLadder extends StatelessWidget {
           Text('${p.shown} of ${p.rules.goldAt} quests', style: AppText.h3),
           Text(
             questCount < p.rules.goldAt
-                ? 'More quests are on the way'
+                ? 'Gold needs ${p.rules.goldAt}. New quests are on the way.'
                 : 'Any ${p.rules.goldAt} of $questCount earns gold',
             style: AppText.smallMuted,
           ),

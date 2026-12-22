@@ -120,7 +120,7 @@ create table passport_check_in_attempts (
 create index check_in_attempts_user_idx on passport_check_in_attempts (user_id, created_at);
 
 insert into app_config (key, value) values ('passport_rules',
-  '{"bronze_at":3,"silver_at":6,"gold_at":10,"quests_per_area_target":12,"min_non_seasonal_to_go_live":10,"gold_reward":{"type":"flat_off","amount_paise":20000,"valid_days":60}}')
+  '{"bronze_at":1,"silver_at":3,"gold_at":10,"quests_per_area_target":12,"min_non_seasonal_to_go_live":10,"gold_reward":{"type":"flat_off","amount_paise":20000,"valid_days":60}}')
 on conflict (key) do nothing;
 insert into feature_flags (key, enabled, description) values ('passport_india_view', false, 'Passport: India map of cities')
 on conflict (key) do nothing;

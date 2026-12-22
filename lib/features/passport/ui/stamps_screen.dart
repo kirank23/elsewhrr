@@ -85,7 +85,7 @@ class StampsScreen extends ConsumerWidget {
                               onTap: () => context.push(Routes.goldStamp(s.areaId)),
                               builder: (_, _) => Column(
                                 children: <Widget>[
-                                  GoldStamp(area: s.areaName, city: s.cityName, year: s.goldAt.ist.year, quests: passport?.goldAtFor(s.areaId) ?? quests, size: width * 0.9),
+                                  GoldStamp(area: s.areaName, city: s.cityName, year: s.goldAt.ist.year, quests: quests, size: width * 0.9),
                                   const SizedBox(height: AppSpacing.sm),
                                   Text(s.areaName, style: AppText.title, textAlign: TextAlign.center),
                                   Text(s.goldAt.monthYear, style: AppText.caption),

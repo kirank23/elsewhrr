@@ -365,6 +365,10 @@ void main() {
       final db = h.backend.db;
       final ghatkopar = db.areas.firstWhere((a) => a.slug == 'ghatkopar')!;
       StampTier? tier() => db.userAreaStamps.get('${SeedIds.rohan}|${ghatkopar.id}')?.tier;
+      // Start from higher numbers, so lowering one is what earns the stamp.
+      final rules = db.appConfig.require('passport_rules');
+      db.appConfig.put(rules.copyWith(value: <String, dynamic>{...rules.value as Map<String, dynamic>, 'bronze_at': 3, 'silver_at': 6}));
+      db.userAreaStamps.put(db.userAreaStamps.require('${SeedIds.rohan}|${ghatkopar.id}').copyWith(tier: StampTier.bronze));
       expect(tier(), StampTier.bronze, reason: '4 done');
       await h.visit(Routes.adminQuests);
       await tester.pump(const Duration(seconds: 1));

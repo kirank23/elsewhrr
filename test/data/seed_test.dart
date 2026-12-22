@@ -66,12 +66,12 @@ void main() {
     expect(active.length, 6);
   });
 
-  test('Rohan: level 3, 3 gold stamps, 7 completed, credits, referral code', () {
+  test('Rohan: level 3, 2 gold stamps, 7 completed, credits, referral code', () {
     final p = db.profiles.require(rohan);
     expect(p.levelId, 3);
     expect(db.levels.get('3')!.name, 'Explorer');
     expect(p.referralCode, 'ROHAN200');
-    expect(db.userAreaStamps.where((u) => u.userId == rohan && u.tier == StampTier.gold).length, 3);
+    expect(db.userAreaStamps.where((u) => u.userId == rohan && u.tier == StampTier.gold).length, 2);
     expect(b.completedBookingsOf(rohan).length, 7);
     final ledger = b.ledgerOf(rohan);
     expect(CreditAllocator.balance(ledger, b.now), 60000);

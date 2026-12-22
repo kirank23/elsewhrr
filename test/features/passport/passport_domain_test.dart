@@ -119,8 +119,7 @@ void main() {
 
   group('tiers', () {
     test('thresholds come from the rules', () {
-      expect(<int>[0, 2, 3, 5, 6, 9, 10, 12].map(rules.tierFor), <Tier>[
-        Tier.none,
+      expect(<int>[0, 1, 2, 3, 9, 10, 12].map(rules.tierFor), <Tier>[
         Tier.none,
         Tier.bronze,
         Tier.bronze,
@@ -139,11 +138,18 @@ void main() {
       expect(other.tierFor(4), Tier.gold);
     });
 
-    test('large areas keep ten quests for gold and continue counting', () {
-      final areaRules = rules.forQuestCount(100);
-      expect(areaRules.goldAt, 10);
-      expect(areaRules.tierFor(10), Tier.gold);
-      expect(areaRules.tierFor(27), Tier.gold);
+    test('every area needs ten for gold, however few quests it has', () async {
+      final (b, _, _) = await testBackend();
+      await signIn(b, SeedIds.rohan);
+      final passport = MockFunctions(b).passport;
+      for (final a in b.db.areas.all) {
+        final p = passport.progress(SeedIds.rohan, a);
+        expect((p.rules.bronzeAt, p.rules.silverAt, p.rules.goldAt), (1, 3, 10), reason: a.slug);
+      }
+      final dadar = b.db.areas.firstWhere((a) => a.slug == 'dadar')!;
+      final p = passport.progress(SeedIds.rohan, dadar);
+      expect(passport.liveQuests(dadar.id), hasLength(1));
+      expect((p.completed, p.tier, p.toNext), (1, Tier.bronze, 2));
     });
 
     group('motion map visuals', () {
@@ -291,9 +297,9 @@ void main() {
 
     test('the seed matches the mock file', () async {
       final p = await repo.cityPassport('mumbai');
-      expect((p.goldCount, p.inProgressCount, p.areaCount), (3, 3, 24));
+      expect((p.goldCount, p.inProgressCount, p.areaCount), (2, 4, 24));
       expect(p.areas['ghatkopar']!.completed, 4);
-      expect(p.areas['ghatkopar']!.tier, Tier.bronze);
+      expect(p.areas['ghatkopar']!.tier, Tier.silver);
       expect(p.recentAreaIds, isNotEmpty);
       final d = await repo.area('ghatkopar');
       expect(d.quests, hasLength(12));
@@ -311,10 +317,10 @@ void main() {
       expect((await repo.checkIn(here(open[0]))).outcome,
           CheckInOutcome.alreadyDone);
       r = await repo.checkIn(here(open[1]));
-      expect((r.completed, r.tier, r.tierUp), (6, Tier.silver, true));
+      expect((r.completed, r.tier, r.tierUp), (6, Tier.silver, false));
       d = await repo.area('ghatkopar');
       expect(checkInMessage(open[1], r, d.name, rules),
-          'Silver in Ghatkopar · 4 more to gold');
+          'Quest done · 6 of 10 in Ghatkopar');
     });
 
     test('the app can’t check in to a booked quest', () async {

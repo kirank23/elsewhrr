@@ -4,8 +4,8 @@
 import '../../enums/enums.dart';
 
 const Map<String, dynamic> passportRulesSeed = <String, dynamic>{
-  'bronze_at': 3,
-  'silver_at': 6,
+  'bronze_at': 1,
+  'silver_at': 3,
   'gold_at': 10,
   'quests_per_area_target': 12,
   'min_non_seasonal_to_go_live': 1,

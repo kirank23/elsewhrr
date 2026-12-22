@@ -56,15 +56,15 @@ select t.ok('attempts hold no position', (select count(*) = 0 from information_s
 select t.reset_limit();
 
 -- tiers
-select t.ok('first quest', t.go(:'a', 1) @> '{"result":"ok","completed":1,"tier_up":false}');
+select t.ok('bronze at 1', t.go(:'a', 1) @> '{"result":"ok","completed":1,"tier":"bronze","tier_up":true}');
 select t.ok('once only', t.go(:'a', 1) ->> 'result' = 'already_done');
 select t.ok('second quest', t.go(:'a', 2, 19.0861, 12, false, null, true, false) ->> 'result' = 'ok');
 select t.ok('public without consent stays private', (select not photo_public from user_area_quest_completions where quest_id = 'ab000000-0000-0000-0000-000000000002'));
-select t.ok('bronze at 3', t.go(:'a', 3, 19.0861, 12, false, null, true, true) @> '{"tier":"bronze","tier_up":true}');
+select t.ok('silver at 3', t.go(:'a', 3, 19.0861, 12, false, null, true, true) @> '{"tier":"silver","tier_up":true}');
 select t.ok('public with consent', (select photo_public from user_area_quest_completions where quest_id = 'ab000000-0000-0000-0000-000000000003'));
-select t.ok('no tier-up at 4', t.go(:'a', 4) @> '{"tier":"bronze","tier_up":false}');
+select t.ok('no tier-up at 4', t.go(:'a', 4) @> '{"tier":"silver","tier_up":false}');
 select t.ok('5', t.go(:'a', 5) ->> 'result' = 'ok');
-select t.ok('silver at 6', t.go(:'a', 6) @> '{"tier":"silver","tier_up":true}');
+select t.ok('no tier-up at 6', t.go(:'a', 6) @> '{"tier":"silver","tier_up":false}');
 select t.reset_limit();
 select t.ok('7', t.go(:'a', 7) ->> 'result' = 'ok');
 select t.ok('8', t.go(:'a', 8) ->> 'result' = 'ok');

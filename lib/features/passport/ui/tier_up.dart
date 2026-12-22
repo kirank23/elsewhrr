@@ -248,7 +248,7 @@ class _GoldStampScreenState extends ConsumerState<GoldStampScreen> {
   }
 
   Widget _celebration(AreaStamp s, CityMap? map, CityPassport? passport) {
-    final quests = passport?.goldAtFor(s.areaId) ?? 10;
+    final quests = passport?.rules.goldAt ?? 10;
     final area = map?.area(s.areaId)?.name ?? s.areaName;
     final next = map == null || passport == null ? null : nextDoor(map, passport, s.areaId);
     final onInk = AppText.h1.copyWith(color: AppColors.onInk);
@@ -293,7 +293,7 @@ class _GoldStampScreenState extends ConsumerState<GoldStampScreen> {
                         HighlightText('$area is gold.', highlight: 'gold.', highlighted: true, style: onInk, textAlign: TextAlign.center),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
-                          '$quests ${quests == 1 ? 'quest' : 'quests'} done in $area.${passport == null ? '' : ' ${passport.goldCount} of ${passport.areaCount} ${s.cityName} areas done.'}',
+                          '$quests quests done in $area.${passport == null ? '' : ' ${passport.goldCount} of ${passport.areaCount} ${s.cityName} areas done.'}',
                           style: AppText.body.copyWith(color: AppColors.mutedOnInk),
                           textAlign: TextAlign.center,
                         ),
@@ -309,7 +309,7 @@ class _GoldStampScreenState extends ConsumerState<GoldStampScreen> {
                         if (next != null) ...<Widget>[
                           const SizedBox(height: AppSpacing.sm),
                           AppButton.secondary(
-                            label: 'Next door: ${next.shortName} · ${passport!.areas[next.id]!.shown}/${passport.goldAtFor(next.id)}',
+                            label: 'Next door: ${next.shortName} · ${passport!.areas[next.id]!.shown}/$quests',
                             onPressed: () {
                               ref.read(passportPickProvider.notifier).area(next.id);
                               context.go(Routes.passport);
@@ -419,7 +419,7 @@ class StoryCard extends StatelessWidget {
                 children: <Widget>[
                   FittedBox(child: HighlightText('$areaName is gold.', highlight: 'gold.', highlighted: true, header: false)),
                   const SizedBox(height: AppSpacing.sm),
-                  Text('$quests ${quests == 1 ? 'quest' : 'quests'} done in ${stamp.cityName}', style: AppText.body),
+                  Text('$quests quests done in ${stamp.cityName}', style: AppText.body),
                 ],
               ),
             ],

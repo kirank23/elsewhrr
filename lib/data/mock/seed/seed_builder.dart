@@ -488,13 +488,7 @@ class SeedBuilder {
       final done = db.userAreaQuestCompletions.where(
         (c) => db.areaQuests.require(c.questId).areaId == a.id,
       );
-      // What the app works out from the quests on offer, or more if earned before.
-      bool live(String questId) => db.areaQuests.require(questId).isLive;
-      final now = rules
-          .forQuestCount(db.areaQuests.where((q) => q.areaId == a.id && q.isLive).length)
-          .tierFor(done.where((c) => live(c.questId)).length);
-      final before = rules.tierFor(done.length);
-      final tier = now.index > before.index ? now : before;
+      final tier = rules.tierFor(done.length);
       if (tier == Tier.none) continue;
       final last =
           done.map((c) => c.completedAt).reduce((x, y) => x.isAfter(y) ? x : y);

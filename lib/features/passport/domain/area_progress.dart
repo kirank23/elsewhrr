@@ -16,7 +16,8 @@ enum Tier {
   final String label;
 }
 
-/// Thresholds and the gold reward. They come from the backend, so widgets
+/// Thresholds and the gold reward, the same in every area: with fewer quests
+/// than gold needs, people wait for new ones. They come from the backend, so widgets
 /// never hold these numbers.
 @immutable
 class PassportRules {
@@ -50,23 +51,6 @@ class PassportRules {
   final int minNonSeasonal;
   final int rewardPaise;
   final int rewardDays;
-
-  /// New areas start at the number of available activities, then grow as
-  /// hosts add more. Established areas retain the configured thresholds.
-  PassportRules forQuestCount(int count) {
-    if (count <= 0 || count >= goldAt) return this;
-    final target = count.clamp(1, goldAt);
-    final bronze = ((target + 2) ~/ 3).clamp(1, target);
-    final silver = ((target * 2 + 2) ~/ 3).clamp(bronze, target);
-    return PassportRules(
-      bronzeAt: bronze,
-      silverAt: silver,
-      goldAt: target,
-      minNonSeasonal: minNonSeasonal,
-      rewardPaise: rewardPaise,
-      rewardDays: rewardDays,
-    );
-  }
 
   /// [wasGold] keeps gold for good, even if quests are later retired.
   Tier tierFor(int completed, {bool wasGold = false}) {
@@ -133,9 +117,6 @@ class CityPassport {
   final List<String> recentAreaIds;
   final PassportRules rules;
 
-  /// The quests that earn gold in this area: fewer where there are fewer.
-  int goldAtFor(String areaId) => areas[areaId]?.rules.goldAt ?? rules.goldAt;
-
   int get goldCount => areas.values.where((a) => a.isGold).length;
   int get inProgressCount => areas.values.where((a) => a.inProgress).length;
   int get areaCount => areas.length;
@@ -143,7 +124,7 @@ class CityPassport {
   /// Completed quests divided by the live-area capacity, excluding coming-soon areas.
   int get printedPercent {
     final live = areas.values.where((a) => a.isLive).toList();
-    final total = live.fold<int>(0, (sum, area) => sum + area.rules.goldAt);
+    final total = live.length * rules.goldAt;
     if (total == 0) return 0;
     final done = live.fold<int>(0, (sum, area) => sum + area.shown);
     return (done * 100 / total).round().clamp(0, 100);

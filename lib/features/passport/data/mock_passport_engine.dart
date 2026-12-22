@@ -64,14 +64,14 @@ class MockPassportEngine extends MockFunction {
     final n = completions(userId, a.id).length;
     final gold =
         db.userAreaStamps.get('$userId|${a.id}')?.tier == StampTier.gold;
-    final areaRules = rules.forQuestCount(liveQuests(a.id).length);
+    final r = rules;
     return AreaProgress(
       areaId: a.slug,
       // A finished area never goes back to coming soon.
       status: gold ? AreaStatus.live : statusOf(a),
       completed: n,
-      tier: areaRules.tierFor(n, wasGold: gold),
-      rules: areaRules,
+      tier: r.tierFor(n, wasGold: gold),
+      rules: r,
     );
   }
 

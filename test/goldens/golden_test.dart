@@ -498,7 +498,7 @@ void main() {
   testWidgets('tier_up @ 390', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 844));
     await h.visit(Routes.passport);
-    unawaited(TierUpSheet.show(tester.element(find.byType(PassportScreen)), Tier.silver, 'Silver in Ghatkopar · 4 more to gold'));
+    unawaited(TierUpSheet.show(tester.element(find.byType(PassportScreen)), Tier.silver, 'Silver in Ghatkopar · 7 more to gold'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
