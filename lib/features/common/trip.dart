@@ -65,9 +65,9 @@ Future<void> addToCalendar(BuildContext context, BookingDetailVm vm, {bool quiet
       ),
     );
     // Closing the calendar without saving also ends up here.
-    if (!ok) problem = 'Not added to your calendar. The details are in My trips.';
+    if (!ok) problem = 'Not added to your calendar. The details are in Bookings.';
   } on Object {
-    problem = 'Calendar isn’t available on this device. The details are in My trips.';
+    problem = 'Calendar isn’t available on this device. The details are in Bookings.';
   }
   if (problem != null && !quiet && context.mounted) Toast.show(context, problem);
 }

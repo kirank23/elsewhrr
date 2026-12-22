@@ -66,7 +66,7 @@ class HostNextStepsScreen extends ConsumerWidget {
                 children: <Widget>[
                   if (h == null) _Application(app: app!) else _Checklist(host: h, app: app),
                   const SizedBox(height: AppSpacing.xl),
-                  const _WhileYouWait(),
+                  _HostTools(live: h != null && done == total),
                 ],
               ),
             ),
@@ -267,14 +267,17 @@ class _TrialDatesState extends ConsumerState<_TrialDates> {
 }
 
 /// Guide, photo shoot, rules and a person to ask.
-class _WhileYouWait extends ConsumerWidget {
-  const _WhileYouWait();
+class _HostTools extends ConsumerWidget {
+  const _HostTools({required this.live});
+
+  /// Nothing to wait for any more.
+  final bool live;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      const Text('While you wait', style: AppText.h3),
+      Text(live ? 'Host tools' : 'While you wait', style: AppText.h3),
       const SizedBox(height: AppSpacing.md),
       ShortcutGrid(
         items: <Shortcut>[

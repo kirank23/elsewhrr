@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/motion/haptics.dart';
@@ -120,6 +122,14 @@ class AppButton extends StatelessWidget {
                     fontSize: compact ? 11 : null,
                   ))
             .copyWith(color: fg);
+    final height = AppResponsive.size(
+      context,
+      regular
+          ? AppSizes.buttonHeight
+          : compact
+          ? 36
+          : AppSizes.buttonHeightSmall,
+    );
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -182,48 +192,45 @@ class AppButton extends StatelessWidget {
         builder: (context, pressed) => AnimatedOpacity(
           opacity: onPressed == null ? 0.45 : 1,
           duration: AppDurations.state,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: AppResponsive.size(
-                context,
-                regular
-                    ? AppSizes.buttonHeight
-                    : compact
-                    ? 36
-                    : AppSizes.buttonHeightSmall,
+          child: Padding(
+            // Room to tap around buttons that are drawn smaller than a fingertip.
+            padding: EdgeInsets.symmetric(vertical: math.max(0, (AppSizes.tapTarget - height) / 2)),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: height,
+                minWidth: AppSizes.tapTarget,
               ),
-              minWidth: AppResponsive.size(context, AppSizes.tapTarget),
-            ),
-            child: Container(
-              margin: pop
-                  ? EdgeInsets.only(bottom: AppResponsive.size(context, 3))
-                  : null,
-              padding: AppResponsive.padding(
-                context,
-                EdgeInsets.symmetric(
-                  horizontal: regular
-                      ? AppSpacing.xl
-                      : compact
-                      ? AppSpacing.md
-                      : (MediaQuery.textScalerOf(context).scale(1) > 1.15
-                            ? AppSpacing.md
-                            : AppSpacing.lg),
-                  vertical: compact ? AppSpacing.xs : AppSpacing.sm,
+              child: Container(
+                margin: pop
+                    ? EdgeInsets.only(bottom: AppResponsive.size(context, 3))
+                    : null,
+                padding: AppResponsive.padding(
+                  context,
+                  EdgeInsets.symmetric(
+                    horizontal: regular
+                        ? AppSpacing.xl
+                        : compact
+                        ? AppSpacing.md
+                        : (MediaQuery.textScalerOf(context).scale(1) > 1.15
+                              ? AppSpacing.md
+                              : AppSpacing.lg),
+                    vertical: compact ? AppSpacing.xs : AppSpacing.sm,
+                  ),
                 ),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: AppResponsive.radius(context, AppRadii.pillR),
+                  border: border == null
+                      ? null
+                      : Border.all(
+                          color: border,
+                          width: AppResponsive.size(context, AppSizes.outline),
+                        ),
+                  boxShadow: pop ? AppShadows.hard(pressed ? 1.5 : 3) : null,
+                ),
+                alignment: expand ? Alignment.center : null,
+                child: content,
               ),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: AppResponsive.radius(context, AppRadii.pillR),
-                border: border == null
-                    ? null
-                    : Border.all(
-                        color: border,
-                        width: AppResponsive.size(context, AppSizes.outline),
-                      ),
-                boxShadow: pop ? AppShadows.hard(pressed ? 1.5 : 3) : null,
-              ),
-              alignment: expand ? Alignment.center : null,
-              child: content,
             ),
           ),
         ),

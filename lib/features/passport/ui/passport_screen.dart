@@ -679,16 +679,19 @@ class _MapMode extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => onChanged(value),
-          child: AnimatedContainer(
-            duration: AppDurations.tap,
-            constraints: const BoxConstraints(minHeight: 36),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: BoxDecoration(color: on ? AppColors.ink : null, borderRadius: AppRadii.pillR),
-            child: Text(
-              label,
-              textScaler: TextScaler.linear(MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3)),
-              style: AppText.chip.copyWith(fontWeight: FontWeight.w800, color: on ? AppColors.surface : AppColors.ink),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: AnimatedContainer(
+              duration: AppDurations.tap,
+              constraints: const BoxConstraints(minHeight: 36),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              decoration: BoxDecoration(color: on ? AppColors.ink : null, borderRadius: AppRadii.pillR),
+              child: Text(
+                label,
+                textScaler: TextScaler.linear(MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3)),
+                style: AppText.chip.copyWith(fontWeight: FontWeight.w800, color: on ? AppColors.surface : AppColors.ink),
+              ),
             ),
           ),
         ),
@@ -696,7 +699,7 @@ class _MapMode extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadii.pillR,

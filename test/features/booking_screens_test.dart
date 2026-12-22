@@ -264,7 +264,7 @@ void main() {
     await settle(tester);
     await tapText(tester, 'Weather');
     await tap(tester, button('Cancel and refund ₹2,877'));
-    await tapText(tester, 'Cancel', 2);
+    await tapText(tester, 'Yes, cancel', 2);
     expect(top(), Routes.bookingCancelled(x.code));
     expect(booking(x.id).cancelReason, 'Weather');
     expect(findHeadline('Refund on its way'), findsOneWidget);

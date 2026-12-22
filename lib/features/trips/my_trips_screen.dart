@@ -87,7 +87,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
     return AppScaffold(
       hasFloatingNav: true,
       topBar: TopBar(
-        title: 'My bookings',
+        title: 'Bookings',
         showBack: false,
         actions: <Widget>[
           AppIconButton(
@@ -381,7 +381,7 @@ class _TripCard extends ConsumerWidget {
           if (today) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
             AppButton(
-              label: 'It’s today! Open trip day',
+              label: 'It’s today! Show my ticket',
               size: AppButtonSize.compact,
               onPressed: () => context.push(Routes.tripDay(b.code)),
             ),

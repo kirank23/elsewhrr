@@ -56,7 +56,7 @@ class CheckInGuestFn extends MockFunction {
 
   Future<CheckInResult> call({String? qrToken, String? guestId, bool allowEarly = false}) async {
     final guest = qrToken != null ? db.bookingGuests.firstWhere((g) => g.qrToken == qrToken.trim()) : db.bookingGuests.get(guestId ?? '');
-    if (guest == null) throw const AppFailure.notFound('That ticket isn’t valid. Ask the guest to open their QR in Trips.');
+    if (guest == null) throw const AppFailure.notFound('That ticket isn’t valid. Ask the guest to open their ticket in Bookings.');
     final booking = db.bookings.require(guest.bookingId);
     final slot = db.slots.require(booking.slotId);
     final host = backend.myHost;

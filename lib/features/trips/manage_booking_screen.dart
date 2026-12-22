@@ -32,8 +32,7 @@ class ManageBookingScreen extends ConsumerWidget {
     final vm = ref.watch(bookingProvider(code)).value;
     return AppScaffold(
       topBar: TopBar(
-        title: 'Manage your plan',
-        highlight: 'plan',
+        title: 'Your booking',
         kicker: 'Booking $code',
         subtitle: vm == null
             ? null
@@ -45,7 +44,7 @@ class ManageBookingScreen extends ConsumerWidget {
   }
 }
 
-/// The body of Manage booking, also used as the detail pane of My trips on
+/// The body of Manage booking, also used as the detail pane of Bookings on
 /// tablets.
 class BookingDetailPane extends ConsumerWidget {
   const BookingDetailPane({
@@ -71,7 +70,7 @@ class BookingDetailPane extends ConsumerWidget {
         icon: Icons.receipt_long_rounded,
         title: 'Booking not found',
         message: 'It may belong to another account.',
-        actionLabel: 'My trips',
+        actionLabel: 'See my bookings',
         onAction: () => context.go(Routes.trips),
       ),
       builder: (context, vm) => _Detail(vm: vm!, showTitle: showTitle),
@@ -115,7 +114,7 @@ class _DetailState extends ConsumerState<_Detail> {
       message: quote.totalPaise > 0
           ? 'Your seats go back on sale and ${Money.format(quote.totalPaise)} is refunded. You can’t undo this.'
           : 'Your seats go back on sale. You can’t undo this.',
-      confirmLabel: 'Cancel',
+      confirmLabel: 'Yes, cancel',
       cancelLabel: 'Keep it',
       destructive: true,
     );
@@ -309,7 +308,7 @@ class _DetailState extends ConsumerState<_Detail> {
                   !vm.slot.endsAt.isBefore(now) &&
                   mine) ...<Widget>[
                 AppButton(
-                  label: 'Open trip day',
+                  label: 'Show my ticket',
                   icon: Icons.qr_code_2_rounded,
                   onPressed: () => context.push(Routes.tripDay(b.code)),
                 ),

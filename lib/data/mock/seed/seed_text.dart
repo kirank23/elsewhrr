@@ -24,8 +24,8 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Booking',
     'Can I change the date of my booking?',
-    'Yes, if your host allows it, the new session has seats and there’s still time (usually until 24 hours before the start). Open **Trips → Manage booking → Change date**. If the new session costs more you pay the difference; if it costs less we refund the difference.',
-    action: 'Go to my trips',
+    'Yes, if your host allows it, the new session has seats and there’s still time (usually until 24 hours before the start). Open **Bookings → your booking → Change date**. If the new session costs more you pay the difference; if it costs less we refund the difference.',
+    action: 'See my bookings',
     link: '/trips',
     popular: true,
   ),
@@ -138,7 +138,7 @@ const List<FaqSeed> faqSeeds = <FaqSeed>[
   FaqSeed(
     'Safety',
     'What does the SOS button do?',
-    'On the Trip day screen, **SOS** opens Emergency help. Call 112 from there, or send your live location by SMS to your emergency contacts and our safety team. Sharing stops after 2 hours or when you tap **I’m safe**.',
+    'On your ticket, **SOS** opens Emergency help. Call 112 from there, or send your live location by SMS to your emergency contacts and our safety team. Sharing stops after 2 hours or when you tap **I’m safe**.',
     action: 'Emergency contacts',
     link: '/account/emergency',
   ),

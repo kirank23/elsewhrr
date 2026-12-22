@@ -145,7 +145,7 @@ class _SplitWaitingScreenState extends ConsumerState<SplitWaitingScreen> {
           icon: Icons.receipt_long_rounded,
           title: 'Booking not found',
           message: 'It may belong to another account.',
-          actionLabel: 'My trips',
+          actionLabel: 'See my bookings',
           onAction: () => context.go(Routes.trips),
         ),
         builder: (context, vm) => _body(vm!),

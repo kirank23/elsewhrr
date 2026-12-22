@@ -11,6 +11,7 @@ import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
+import '../../core/result.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/discovery/ranking.dart';
@@ -36,6 +37,8 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(exploreProvider);
+    final error = feed.error;
+    final offline = feed.hasValue && (ref.watch(isOfflineProvider) || (error is AppFailure && error.isOffline));
     return AppScaffold(
       hasFloatingNav: true,
       body: RefreshIndicator(
@@ -48,6 +51,7 @@ class HomeScreen extends ConsumerWidget {
         },
         child: CustomScrollView(
           slivers: <Widget>[
+            if (offline) const SliverToBoxAdapter(child: OfflineBanner()),
             const SliverToBoxAdapter(child: _HomeHeader()),
             // With the rest of the page, not ahead of it.
             if (feed.hasValue) const SliverToBoxAdapter(child: YourTripCard()),
@@ -58,6 +62,8 @@ class HomeScreen extends ConsumerWidget {
                   ..invalidate(homeFeedProvider)
                   ..invalidate(exploreProvider),
                 skeleton: const _HomeSkeleton(),
+                // It's at the top of the page, as on other screens.
+                showOfflineBanner: false,
                 builder: (context, f) => _HomeBody(feed: f),
               ),
             ),

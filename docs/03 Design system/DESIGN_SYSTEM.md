@@ -228,7 +228,7 @@ Screen names match the canvas boards. "Nav" says which bottom nav and active tab
 | Plan my weekend | AI planner: mood chips, budget, who's coming; generated plan as stacked cards. "Plan it", the loading dots and the plan stickers use `sun`. | Consumer · Plan |
 | Checkout | Guest stepper, "Split it with the squad" list, price breakdown with MONSOON20 sticker and "Change" link to Promo codes, credits `AppSwitch`, total, payment method row with "Change", `SlideToPay`. | none |
 | Booking confirmed | Full marigold background, ticket card, "Add to calendar", "Share with friends". | none |
-| My trips | Segmented Upcoming / Past / Cancelled; trip cards with date sticker. Empty state uses Empty state design. | Consumer · Trips |
+| Bookings | Segmented Upcoming / Past / Cancelled; trip cards with date sticker. Empty state uses Empty state design. | Consumer · Trips |
 | Trip day | Countdown, meeting point, ticket QR, host contact, SOS, trivia warm-up link. | none |
 | Manage booking | Change date, cancel (with refund preview), invite to split. | none |
 
@@ -316,7 +316,7 @@ Admin panel, Listing reviews, Bookings and users, Commission and fees, Quest bui
 
 ## 7. Navigation map
 
-- Consumer tabs: Explore (Home) · Plan (Plan my weekend) · Passport (Quests) · Trips (My trips).
+- Consumer tabs: Explore (Home) · Plan (Plan my weekend) · Passport (Quests) · Bookings.
 - Host tabs: Today (Host dashboard) · Calendar · Inbox (Host messages) · Earnings.
 - Profile is reached from the avatar on Home; Notifications from the bell on Home.
 - Celebrate → Story card (share) and Home. Trip day → Trivia. Checkout → Promo codes ("Change").

@@ -17,11 +17,15 @@ class PillNavItem {
 /// Floating pill with 4 items; the active one is a filled pill with icon and
 /// label, animated between positions.
 class FloatingPillNav extends StatelessWidget {
-  const FloatingPillNav({super.key, required this.items, required this.index, required this.onTap});
+  const FloatingPillNav({super.key, required this.items, required this.index, required this.onTap, this.host = false});
 
   final List<PillNavItem> items;
   final int index;
   final ValueChanged<int> onTap;
+
+  /// Host mode: an ink bar with a marigold tab, so it's never mistaken for
+  /// guest mode.
+  final bool host;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,7 @@ class FloatingPillNav extends StatelessWidget {
             height: AppSizes.navHeight,
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.95),
+              color: host ? AppColors.ink : AppColors.surface.withValues(alpha: 0.95),
               borderRadius: AppRadii.pillR,
               boxShadow: AppShadows.raised,
             ),
@@ -51,6 +55,7 @@ class FloatingPillNav extends StatelessWidget {
                       child: _NavButton(
                         item: items[i],
                         active: i == index,
+                        host: host,
                         onTap: () {
                           HapticFeedback.selectionClick();
                           onTap(i);
@@ -68,15 +73,21 @@ class FloatingPillNav extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({required this.item, required this.active, required this.onTap});
+  const _NavButton({required this.item, required this.active, required this.host, required this.onTap});
 
   final PillNavItem item;
   final bool active;
+  final bool host;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final fg = active ? AppColors.onInk : AppColors.muted;
+    final fg = switch ((host, active)) {
+      (false, true) => AppColors.onInk,
+      (false, false) => AppColors.muted,
+      (true, true) => AppColors.ink,
+      (true, false) => AppColors.mutedOnInk,
+    };
     return Semantics(
       button: true,
       selected: active,
@@ -90,8 +101,9 @@ class _NavButton extends StatelessWidget {
           curve: AppDurations.enter,
           height: 48,
           decoration: BoxDecoration(
-            color: active ? AppColors.ink : Colors.transparent,
+            color: active ? (host ? AppColors.sun : AppColors.ink) : Colors.transparent,
             borderRadius: AppRadii.pillR,
+            border: host && active ? Border.all(color: AppColors.onInk, width: AppSizes.outline) : null,
           ),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           child: Row(

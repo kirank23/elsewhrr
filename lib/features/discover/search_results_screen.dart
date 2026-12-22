@@ -114,7 +114,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             children: <Widget>[
               if (hasOriginals || _filters.originalsOnly)
                 AppChip(
-                  label: 'Elsewhrr',
+                  label: 'Star Hosts',
                   icon: Icons.auto_awesome_rounded,
                   selected: _filters.originalsOnly,
                   onTap: () => setState(() => _filters = _filters.copyWith(originalsOnly: !_filters.originalsOnly)),

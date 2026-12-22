@@ -51,7 +51,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
         icon: Icons.chat_bubble_outline_rounded,
         title: 'No messages yet',
         message: 'Message a host from any booking.',
-        actionLabel: 'See my trips',
+        actionLabel: 'See my bookings',
         onAction: () => context.go(Routes.trips),
       ),
       builder: (context, items) => ListView(

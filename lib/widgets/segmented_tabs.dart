@@ -16,7 +16,7 @@ class SegmentedTabs<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 3),
-      padding: const EdgeInsets.all(2),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadii.cardR,
@@ -38,20 +38,24 @@ class SegmentedTabs<T> extends StatelessWidget {
                     HapticFeedback.selectionClick();
                     onChanged(value);
                   },
-                  child: AnimatedContainer(
-                    duration: AppDurations.tap,
-                    constraints: const BoxConstraints(minHeight: AppSizes.tapTarget - 4),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                    decoration: BoxDecoration(color: value == selected ? AppColors.ink : AppColors.ink.withValues(alpha: 0), borderRadius: AppRadii.pillR),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        style: AppText.chip.copyWith(
-                          color: value == selected ? AppColors.onInk : AppColors.muted,
-                          fontWeight: value == selected ? FontWeight.w800 : FontWeight.w600,
+                  // The gap around the pill can be tapped too.
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: AnimatedContainer(
+                      duration: AppDurations.tap,
+                      constraints: const BoxConstraints(minHeight: AppSizes.tapTarget - 4),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                      decoration: BoxDecoration(color: value == selected ? AppColors.ink : AppColors.ink.withValues(alpha: 0), borderRadius: AppRadii.pillR),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: AppText.chip.copyWith(
+                            color: value == selected ? AppColors.onInk : AppColors.muted,
+                            fontWeight: value == selected ? FontWeight.w800 : FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),

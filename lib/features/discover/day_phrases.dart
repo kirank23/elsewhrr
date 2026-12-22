@@ -48,7 +48,6 @@ abstract final class DayPhrases {
     ],
     <String>[
       'Basically Friday. Plan like it.',
-      'Good spots go fast. So do good friends.',
       'Leave the sofa a goodbye note.',
       '“Let’s do something” starts here.',
       'One more sleep, then it counts.',

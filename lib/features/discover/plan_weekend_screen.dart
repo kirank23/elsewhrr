@@ -25,10 +25,11 @@ class PlanWeekendScreen extends ConsumerStatefulWidget {
 }
 
 class _PlanWeekendScreenState extends ConsumerState<PlanWeekendScreen> {
-  PlanWho _who = PlanWho.solo;
+  /// Null until they say.
+  PlanWho? _who;
   PlanWhen _when = PlanWhen.thisWeekend;
   RangeValues _budget = const RangeValues(0, 3000);
-  final Set<PlanVibe> _vibes = <PlanVibe>{PlanVibe.adventurous};
+  final Set<PlanVibe> _vibes = <PlanVibe>{};
   DateTime? _date;
   final _text = TextEditingController();
   AsyncValue<List<WeekendPlan>>? _result;
@@ -269,7 +270,7 @@ class _Tiles<T> extends StatelessWidget {
   });
 
   final String title;
-  final T value;
+  final T? value;
   final List<(T, String, IconData)> options;
   final ValueChanged<T> onChanged;
 

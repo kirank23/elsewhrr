@@ -442,17 +442,18 @@ enum PlanVibe {
 class PlanRequest {
   const PlanRequest({
     required this.cityId,
-    this.who = PlanWho.solo,
+    this.who,
     this.when = PlanWhen.thisWeekend,
     this.budgetPaise = 300000,
     this.minBudgetPaise = 0,
-    this.vibes = const <PlanVibe>{PlanVibe.adventurous},
+    this.vibes = const <PlanVibe>{},
     this.date,
     this.freeText = '',
   });
 
   final String cityId;
-  final PlanWho who;
+  /// Null when they didn't say.
+  final PlanWho? who;
   final PlanWhen when;
 
   /// Per person.

@@ -46,7 +46,7 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
   Widget build(BuildContext context) {
     final booking = ref.watch(bookingProvider(widget.code));
     return AppScaffold(
-      topBar: const TopBar(title: 'Trip day', fallbackRoute: Routes.trips),
+      topBar: const TopBar(title: 'Ticket', fallbackRoute: Routes.trips),
       bottomBar: _actions(booking.value),
       body: AsyncView<BookingDetailVm?>(
         value: booking,
@@ -55,7 +55,7 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
         empty: const EmptyState(
           icon: Icons.receipt_long_rounded,
           title: 'Booking not found',
-          message: 'Check My trips.',
+          message: 'Check your list in Bookings.',
         ),
         builder: (context, vm) => vm!.offer == null
             ? (_hasTicket(vm.booking.status) ? _body(vm) : _noTicket(vm))

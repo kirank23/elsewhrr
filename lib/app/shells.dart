@@ -38,7 +38,7 @@ class HostShell extends StatelessWidget {
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => _PillShell(shell: shell, items: _hostTabs);
+  Widget build(BuildContext context) => _PillShell(shell: shell, items: _hostTabs, host: true);
 }
 
 /// Which customer tab a pushed page belongs to; [none] highlights nothing.
@@ -65,16 +65,18 @@ class HostNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FloatingPillNav(
     items: _hostTabs,
+    host: true,
     index: -1,
     onTap: (i) => context.go(const <String>[Routes.host, Routes.hostCalendar, Routes.hostMessages, Routes.hostEarnings][i]),
   );
 }
 
 class _PillShell extends StatelessWidget {
-  const _PillShell({required this.shell, required this.items});
+  const _PillShell({required this.shell, required this.items, this.host = false});
 
   final StatefulNavigationShell shell;
   final List<PillNavItem> items;
+  final bool host;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +86,7 @@ class _PillShell extends StatelessWidget {
       body: shell,
       bottomNavigationBar: FloatingPillNav(
         items: items,
+        host: host,
         index: shell.currentIndex,
         onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
       ),

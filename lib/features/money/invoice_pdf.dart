@@ -7,8 +7,8 @@ import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
 
-/// Builds and opens booking invoices. GST fields are placeholders until the
-/// company's GSTIN is registered.
+/// Builds and opens booking invoices. It isn't called a tax invoice, and has
+/// no GST lines, until the company's GSTIN is registered.
 abstract final class InvoicePdf {
   static String inr(int paise) {
     final neg = paise < 0;
@@ -71,8 +71,7 @@ abstract final class InvoicePdf {
                         style: const pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: ink),
                       ),
                       pw.SizedBox(height: 4),
-                      pw.Text('Tax invoice', style: const pw.TextStyle(color: muted)),
-                      pw.Text('GSTIN to be added', style: const pw.TextStyle(color: muted)),
+                      pw.Text('Invoice', style: const pw.TextStyle(color: muted)),
                     ],
                   ),
                 ),
@@ -96,7 +95,6 @@ abstract final class InvoicePdf {
               style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, color: ink),
             ),
             if (inv.customer.email != null) pw.Text(inv.customer.email!, style: const pw.TextStyle(color: muted)),
-            pw.Text('Place of supply: to be added', style: const pw.TextStyle(color: muted)),
             pw.SizedBox(height: 24),
             pw.Container(
               padding: const pw.EdgeInsets.all(16),
@@ -118,8 +116,6 @@ abstract final class InvoicePdf {
                   pw.Divider(color: line),
                   row('Total', inr(b.totalPaise), bold: true),
                   if (b.creditsUsedPaise > 0) row('Paid with credits', inr(b.creditsUsedPaise)),
-                  row('HSN/SAC code', 'To be added'),
-                  row('GST included', 'To be added'),
                 ],
               ),
             ),

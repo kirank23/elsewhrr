@@ -286,11 +286,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           onTap: () => context.push(Routes.editProfile),
                         ),
                         SettingsRow(
-                          title: l.wishlist,
-                          icon: Icons.favorite_border_rounded,
-                          onTap: () => context.push(Routes.wishlist),
-                        ),
-                        SettingsRow(
                           title: l.myReviews,
                           icon: Icons.rate_review_outlined,
                           onTap: () => context.push(Routes.myReviews),

@@ -563,14 +563,14 @@ class SupportAssistantReplyFn extends MockFunction {
         }
         final until = slot.startsAt.subtract(Duration(hours: booking.cancellationHours));
         if (!booking.allowCancellation) {
-          return 'The host of ${e.title} doesn’t allow cancellation${booking.allowDateChange && until.isAfter(now) ? ', but you can still change the date: open Trips → Manage booking' : ''}. If something went wrong, tap “Talk to a person”.';
+          return 'The host of ${e.title} doesn’t allow cancellation${booking.allowDateChange && until.isAfter(now) ? ', but you can still change the date: open Bookings → your booking' : ''}. If something went wrong, tap “Talk to a person”.';
         }
         return until.isAfter(now)
-            ? '${CancellationPolicy.freeUntil(until, now)} for ${e.title} (${booking.code}). Open Trips → Manage booking → Cancel to see the exact amount.'
+            ? '${CancellationPolicy.freeUntil(until, now)} for ${e.title} (${booking.code}). Open Bookings → your booking → Cancel to see the exact amount.'
             : '${e.title} starts within ${CancellationPolicy.window(booking.cancellationHours)}, so it can’t be cancelled any more. If something went wrong, tap “Talk to a person”.';
       }
       if (RegExp(r'meet|where|location|address').hasMatch(q)) {
-        return 'For ${e.title} on ${slot.startsAt.dayTime}, meet at: ${e.meetingPointName}. Open Trip day for directions.';
+        return 'For ${e.title} on ${slot.startsAt.dayTime}, meet at: ${e.meetingPointName}. Open your ticket for directions.';
       }
       if (RegExp(r'friend|split|share|pay').hasMatch(q)) {
         final pending = db.paymentShares.where((s) => s.bookingId == booking.id && s.status == ShareStatus.pending).toList();

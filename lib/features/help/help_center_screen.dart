@@ -55,6 +55,16 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
     r.fold((id) => context.push(Routes.supportChat(id)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
   }
 
+  static IconData _topicIcon(String topic) => switch (topic) {
+    'Booking' => Icons.confirmation_number_outlined,
+    'Split pay' => Icons.groups_rounded,
+    'Payments and refunds' => Icons.account_balance_wallet_outlined,
+    'Credits and promos' => Icons.local_offer_outlined,
+    'Safety' => Icons.health_and_safety_rounded,
+    'Hosting' => Icons.storefront_outlined,
+    _ => Icons.article_outlined,
+  };
+
   @override
   Widget build(BuildContext context) {
     final help = ref.watch(helpCenterProvider);
@@ -132,7 +142,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
                         title: 'Popular',
                         children: <Widget>[
                           for (final a in vm.popular)
-                            SettingsRow(title: a.title, icon: Icons.trending_up_rounded, onTap: () => context.push(Routes.faqArticle(a.id))),
+                            SettingsRow(title: a.title, icon: _topicIcon(a.topic), onTap: () => context.push(Routes.faqArticle(a.id))),
                         ],
                       ),
                     for (final e in vm.topics.entries) ...<Widget>[

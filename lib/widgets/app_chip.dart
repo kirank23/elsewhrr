@@ -38,7 +38,7 @@ class AppChip extends StatelessWidget {
         pop: selected,
         builder: (context, pressed) => ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: dense ? 32 : AppSizes.tapTarget,
+            minHeight: dense && onTap == null ? 32 : AppSizes.tapTarget,
           ),
           child: Center(
             widthFactor: 1,

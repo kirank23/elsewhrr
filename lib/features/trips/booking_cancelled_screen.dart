@@ -43,7 +43,7 @@ class BookingCancelledScreen extends ConsumerWidget {
           icon: Icons.receipt_long_rounded,
           title: 'Nothing cancelled here',
           message: 'This booking isn’t cancelled, or belongs to another account.',
-          actionLabel: 'My trips',
+          actionLabel: 'See my bookings',
           onAction: () => context.go(Routes.trips),
         ),
         builder: (context, vm) => _Body(vm: vm!),
