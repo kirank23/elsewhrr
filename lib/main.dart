@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'core/asset_catalog.dart';
 import 'core/clock.dart';
+import 'core/device_online.dart';
 import 'core/sounds.dart';
+import 'data/local/saved_tickets.dart';
 import 'data/mock/mock_backend.dart';
 import 'data/mock/mock_store.dart';
 import 'data/mock/session_store.dart';
@@ -50,7 +52,12 @@ Future<void> main() async {
       runApp(
         ProviderScope(
           retry: noAutoRetry,
-          overrides: [clockProvider.overrideWithValue(clock), mockBackendProvider.overrideWithValue(backend)],
+          overrides: [
+            clockProvider.overrideWithValue(clock),
+            mockBackendProvider.overrideWithValue(backend),
+            deviceOnlineProvider.overrideWith((ref) => deviceOnline()),
+            if (!kIsWeb) savedTicketsProvider.overrideWithValue(SavedTickets(const SecureTicketVault())),
+          ],
           child: const _Bootstrap(),
         ),
       );

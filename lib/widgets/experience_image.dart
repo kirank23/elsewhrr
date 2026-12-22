@@ -24,6 +24,9 @@ class ExperienceImage extends StatelessWidget {
     this.variant = 0,
   });
 
+  /// Whether [url] is a photo that can be shown, not drawn artwork.
+  static bool hasPhoto(String url) => url.startsWith('assets/') ? AssetCatalog.has(url) : url.startsWith('http') || url.startsWith('file://');
+
   final String url;
   final String categoryId;
   final String alt;

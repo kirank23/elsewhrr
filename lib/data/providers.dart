@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/clock.dart';
 import '../features/passport/data/mock_passport_repository.dart';
 import '../features/passport/data/passport_repository.dart';
+import 'local/saved_tickets.dart';
 import 'mock/functions/mock_functions.dart';
 import 'mock/mock_auth.dart';
 import 'mock/mock_backend.dart';
@@ -200,10 +201,19 @@ final sessionProvider = StreamProvider<AppSession?>((ref) => ref.watch(authRepos
 /// Demo fault settings (latency, errors, offline, force update, maintenance).
 final faultSettingsProvider = StreamProvider<FaultSettings>((ref) => ref.watch(demoRepositoryProvider).watchFaults());
 
-/// True while "simulate offline" is on. Screens show cached data + a banner.
+/// Whether the phone is on a network. `main` connects it to the device; tests
+/// and tools count as online.
+final deviceOnlineProvider = StreamProvider<bool>((ref) => Stream<bool>.value(true));
+
+/// Tickets kept on the phone. `main` gives it encrypted storage.
+final savedTicketsProvider = Provider<SavedTickets>((ref) => SavedTickets(MemoryTicketVault()));
+
+/// True with no network, or while "simulate offline" is on. Screens show
+/// cached data + a banner.
 final isOfflineProvider = Provider<bool>((ref) {
   final live = ref.watch(faultSettingsProvider).value;
-  return live?.offline ?? ref.watch(demoRepositoryProvider).faults.offline;
+  final simulated = live?.offline ?? ref.watch(demoRepositoryProvider).faults.offline;
+  return simulated || ref.watch(deviceOnlineProvider).value == false;
 });
 
 /// Maintenance / force-update state.

@@ -244,11 +244,16 @@ class _GalleryState extends State<_Gallery> {
   }
 }
 
-List<ExperiencePhoto> _photos(ExperienceDetailVm d) => d.photos.isEmpty
-    ? <ExperiencePhoto>[
+/// The listing's real photos. With none, one piece of artwork: paging through
+/// more of it would look like photos that failed to load.
+List<ExperiencePhoto> _photos(ExperienceDetailVm d) {
+  final real = d.photos.where((p) => ExperienceImage.hasPhoto(p.url)).toList();
+  if (real.isNotEmpty) return real;
+  return <ExperiencePhoto>[
+    d.photos.firstOrNull ??
         ExperiencePhoto(id: 'cover', experienceId: d.experience.id, url: 'assets/images/experiences/${d.experience.slug}.jpg', sortOrder: 0, alt: d.experience.title),
-      ]
-    : d.photos;
+  ];
+}
 
 class _Info extends ConsumerWidget {
   const _Info({
@@ -498,12 +503,13 @@ class _Fact extends StatelessWidget {
 class _WhatYoullDo extends StatelessWidget {
   const _WhatYoullDo({required this.detail});
 
+  static const double _dot = 32;
+
   final ExperienceDetailVm detail;
 
   @override
   Widget build(BuildContext context) {
     final e = detail.experience;
-    final photos = _photos(detail);
     final sentences = e.description
         .split(RegExp(r'(?<=[.!?])\s+'))
         .map((s) => s.trim())
@@ -524,34 +530,27 @@ class _WhatYoullDo extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                // Numbers, not pictures: no photo says which step it shows.
                 SizedBox(
-                  width: 84,
-                  child: Stack(
+                  width: _dot,
+                  child: Column(
                     children: <Widget>[
-                      if (steps.length > 1)
-                        Positioned(
-                          left: 41,
-                          top: i == 0 ? 40 : 0,
-                          bottom: i == steps.length - 1 ? null : 0,
-                          height: i == steps.length - 1 ? 40 : null,
-                          child: Container(width: 2, color: AppColors.line),
-                        ),
                       Container(
-                        width: 84,
-                        height: 84,
+                        width: _dot,
+                        height: _dot,
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          borderRadius: AppRadii.mdR,
-                          border: Border.all(color: AppColors.surface, width: 2),
+                          color: i == 0 ? AppColors.sun : AppColors.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(width: AppSizes.outline),
                         ),
-                        child: ExperienceImage(
-                          url: photos[i % photos.length].url,
-                          categoryId: e.categoryId,
-                          alt: '',
-                          variant: i,
-                          borderRadius: AppRadii.mdR,
-                          cacheWidth: 240,
+                        child: Text(
+                          '${i + 1}',
+                          textScaler: TextScaler.noScaling,
+                          style: AppText.small.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800),
                         ),
                       ),
+                      if (i < steps.length - 1) Expanded(child: Container(width: 2, color: AppColors.line)),
                     ],
                   ),
                 ),

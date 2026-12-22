@@ -4,7 +4,9 @@ import 'package:elsewhrr/data/enums/enums.dart';
 import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/data/mock/table_registry.dart';
 import 'package:elsewhrr/features/demo/demo_controls_screen.dart';
+import 'package:elsewhrr/l10n/app_localizations_hi.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,14 +118,21 @@ void main() {
     expect(find.byType(ErrorState), findsNothing);
   });
 
-  testWidgets('Switching language to Hindi relabels Profile', (tester) async {
+  testWidgets('Hindi can’t be picked until it covers the whole app; anyone on it sees English', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(430, 932));
+    final db = h.backend.db;
+    db.profiles.put(db.profiles.require(SeedIds.rohan).copyWith(languageCode: 'hi'));
+    db.notify(<String>{Tables.profiles});
     await h.visit(Routes.language);
+    expect(find.text('Hindi · Coming soon'), findsOneWidget);
     await tester.tap(find.text('हिन्दी'));
     await settle(tester);
     await h.visit(Routes.profile);
-    expect(find.text('प्रोफ़ाइल'), findsWidgets);
-    expect(h.backend.db.profiles.require(SeedIds.rohan).languageCode, 'hi');
+    expect(find.text('प्रोफ़ाइल'), findsNothing);
+    expect(find.text('Profile'), findsWidgets);
+    expect(AppLocalizationsHi().appName, 'Elsewhrr');
+    // The saved choice is kept for when Hindi is ready.
+    expect(db.profiles.require(SeedIds.rohan).languageCode, 'hi');
   });
 
   testWidgets('Triple long-press on the app version opens demo controls', (tester) async {

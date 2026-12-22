@@ -14,6 +14,7 @@ import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -54,6 +55,7 @@ class AppHarness {
     bool distances = false,
     CheckInDevice? device,
     OpenShortLink? openShortLink,
+    List<Override> overrides = const <Override>[],
   }) async {
     late MockBackend b;
     await tester.runAsync(() async {
@@ -85,6 +87,7 @@ class AppHarness {
           visitorSeedProvider.overrideWithValue('visitor'),
           mockBackendProvider.overrideWithValue(b),
           if (device != null) checkInDeviceProvider.overrideWithValue(device),
+          ...overrides,
           if (openShortLink != null) openShortLinkProvider.overrideWithValue(openShortLink),
           if (distances) distancesEnabledProvider.overrideWithValue(true),
         ],

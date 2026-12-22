@@ -11,6 +11,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/customer_providers.dart';
+import 'app_languages.dart';
 
 class AccountSettingsScreen extends ConsumerWidget {
   const AccountSettingsScreen({super.key});
@@ -29,7 +30,7 @@ class AccountSettingsScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final blocked = ref.watch(blockedPeopleProvider).value;
     final isHost = ref.watch(sessionProvider).value?.isHost ?? false;
-    final languageName = (me?.profile.languageCode ?? 'en') == 'hi' ? 'हिन्दी' : 'English';
+    final languageName = AppLanguages.nameOf(me?.profile.languageCode);
     return AppScaffold(
       topBar: TopBar(title: l.accountSettings, fallbackRoute: Routes.profile),
       body: ListView(

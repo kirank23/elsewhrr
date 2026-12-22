@@ -10,7 +10,7 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
-  String get appName => 'वांडरचर';
+  String get appName => 'Elsewhrr';
 
   @override
   String get tabExplore => 'खोजें';

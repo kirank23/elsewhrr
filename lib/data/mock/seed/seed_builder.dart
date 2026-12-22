@@ -25,11 +25,14 @@ import 'catalog.dart';
 import 'passport_seed.dart';
 import 'seed_text.dart';
 
+/// The two stock photos, only on listings that match what they show: a green
+/// Sahyadri hill path, and hands at a potter's wheel. No photo is better than
+/// a wrong one, so the rest use drawn artwork until a host adds their own.
 String? _locationCoverFor(ExperienceSeed seed) {
-  if (seed.category == 'treks') {
+  if (const <String>{'kalavantin-sunrise-trek', 'sinhagad-night-trek', 'karnala-fort-trek'}.contains(seed.slug)) {
     return 'assets/location/pexels-deepakshendkar-5732839.jpg';
   }
-  if (seed.slug.contains('pottery') || seed.slug.startsWith('clay-and-chai')) {
+  if (const <String>{'pottery-wheel-bandra', 'kumbara-gundi-pottery'}.contains(seed.slug)) {
     return 'assets/location/pexels-igovar-igovar-3000547-18486386.jpg';
   }
   return null;

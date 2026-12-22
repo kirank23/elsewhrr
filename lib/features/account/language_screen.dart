@@ -7,23 +7,15 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
+import 'app_languages.dart';
 
 class LanguageScreen extends ConsumerWidget {
   const LanguageScreen({super.key});
 
-  static const List<(String, String, String)> _working = <(String, String, String)>[('en', 'English', 'English'), ('hi', 'हिन्दी', 'Hindi')];
-  static const List<(String, String)> _soon = <(String, String)>[
-    ('मराठी', 'Marathi'),
-    ('தமிழ்', 'Tamil'),
-    ('తెలుగు', 'Telugu'),
-    ('ಕನ್ನಡ', 'Kannada'),
-    ('বাংলা', 'Bengali'),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final current = ref.watch(meProvider).value?.profile.languageCode ?? 'en';
+    final current = AppLanguages.shown(ref.watch(meProvider).value?.profile.languageCode);
     return AppScaffold(
       topBar: TopBar(title: l.language, fallbackRoute: Routes.accountSettings),
       body: ListView(
@@ -35,7 +27,7 @@ class LanguageScreen extends ConsumerWidget {
               children: <Widget>[
                 SettingsGroup(
                   children: <Widget>[
-                    for (final (code, native, english) in _working)
+                    for (final (code, native, english) in AppLanguages.ready)
                       SettingsRow(
                         title: native,
                         subtitle: english,
@@ -52,7 +44,7 @@ class LanguageScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
                 SettingsGroup(
                   title: l.comingSoon,
-                  children: <Widget>[for (final (native, english) in _soon) SettingsRow(title: native, subtitle: '$english · ${l.comingSoon}', enabled: false)],
+                  children: <Widget>[for (final (native, english) in AppLanguages.soon) SettingsRow(title: native, subtitle: '$english · ${l.comingSoon}', enabled: false)],
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(l.languageNote, style: AppText.caption, textAlign: TextAlign.center),

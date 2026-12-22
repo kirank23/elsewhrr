@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
+import '../../data/local/saved_tickets.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/refunds/refund_calculator.dart';
@@ -108,13 +112,47 @@ void rememberRecentlyViewed(WidgetRef ref, String experienceId) {
 }
 
 final myTripsProvider = StreamProvider.autoDispose<List<TripVm>>((ref) {
-  ref.watch(sessionProvider.select((s) => s.value?.userId));
-  return ref.watch(bookingRepositoryProvider).watchMyTrips();
+  final me = ref.watch(sessionProvider.select((s) => s.value?.userId));
+  final live = ref.watch(bookingRepositoryProvider).watchMyTrips();
+  if (me == null) return live;
+  return orSaved(
+    live,
+    isOffline: () => ref.read(isOfflineProvider),
+    saved: () async {
+      final list = await ref.read(savedTicketsProvider).of(me, ref.read(clockProvider).now());
+      return list.isEmpty ? null : list;
+    },
+  );
+});
+
+/// Keeps the signed-in person's upcoming tickets on the phone, and removes
+/// them when they log out. Watched by the app itself.
+final ticketSaverProvider = Provider<void>((ref) {
+  final tickets = ref.watch(savedTicketsProvider);
+  ref.listen(sessionProvider, (_, s) {
+    if (s.hasValue && !s.isLoading && s.value == null) unawaited(tickets.clear());
+  }, fireImmediately: true);
+  ref.listen(myTripsProvider, (_, t) {
+    final me = ref.read(sessionProvider).value?.userId;
+    if (me == null || t.isLoading || t.hasError || !t.hasValue) return;
+    unawaited(tickets.save(me, t.requireValue, ref.read(clockProvider).now()));
+  }, fireImmediately: true);
 });
 
 final bookingProvider = StreamProvider.autoDispose
     .family<BookingDetailVm?, String>(
-        (ref, code) => ref.watch(bookingRepositoryProvider).watchBooking(code));
+        (ref, code) {
+  final me = ref.watch(sessionProvider.select((s) => s.value?.userId));
+  final live = ref.watch(bookingRepositoryProvider).watchBooking(code);
+  if (me == null) return live;
+  return orSaved(
+    live,
+    isOffline: () => ref.read(isOfflineProvider),
+    saved: () async => (await ref.read(savedTicketsProvider).of(me, ref.read(clockProvider).now()))
+        .where((t) => t.booking.code == code || t.booking.id == code)
+        .firstOrNull,
+  );
+});
 
 final creditSummaryProvider = StreamProvider.autoDispose<CreditSummary>(
     (ref) => ref.watch(creditRepositoryProvider).watchSummary());

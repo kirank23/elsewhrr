@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Explore India, one experience at a time.\nFind memorable things to do wherever you go.'**
+  /// **'Small-group plans hosted by Mumbai locals,\nchecked by us in person.'**
   String get welcomeSubtitle;
 
   /// No description provided for @getStarted.

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/responsive.dart';
 import '../data/providers.dart';
+import '../features/account/app_languages.dart';
+import '../features/common/customer_providers.dart';
 import '../features/passport/celebration_listener.dart';
 import '../features/safety/sos_sharing.dart';
 import '../l10n/app_localizations.dart';
@@ -20,6 +22,7 @@ class ElsewhrrApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Keeps an open SOS alert's location up to date on every screen.
     ref.listen(sosSharingProvider, (_, _) {});
+    ref.watch(ticketSaverProvider);
     final router = ref.watch(routerProvider);
     final languageCode = ref.watch(_languageProvider);
     return MaterialApp.router(
@@ -55,10 +58,9 @@ class ElsewhrrApp extends ConsumerWidget {
   }
 }
 
-/// The signed-in user's language (`en` or `hi`).
+/// The signed-in user's language, if the app is fully translated into it.
 final _languageProvider = Provider<String>((ref) {
-  final me = ref.watch(_meLanguageProvider).value;
-  return me == 'hi' ? 'hi' : 'en';
+  return AppLanguages.shown(ref.watch(_meLanguageProvider).value);
 });
 
 final _meLanguageProvider = StreamProvider<String?>(
