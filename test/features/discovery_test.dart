@@ -169,7 +169,7 @@ void main() {
       var sawRails = false;
       for (var i = 0; i < 40 && !sawRails; i++) {
         await tester.pump(const Duration(milliseconds: 50));
-        sawRails = find.textContaining('All experiences in').evaluate().isNotEmpty;
+        sawRails = find.text('All experiences').evaluate().isNotEmpty;
         if (sawRails) {
           expect(find.text('Offers for you'), findsOneWidget, reason: 'offers come with the rails');
           expect(find.text('Elsewhrr Originals'), findsOneWidget);
@@ -311,10 +311,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
       expect(find.text('What’s the plan?'), findsOneWidget);
-      expect(find.text('All experiences in Mumbai'), findsOneWidget);
-      expect(find.text('Popular experiences in Mumbai'), findsOneWidget);
+      expect(find.text('All experiences'), findsOneWidget);
+      expect(find.text('Popular experiences'), findsOneWidget);
       expect(find.text('Elsewhrr Originals'), findsOneWidget);
-      expect(find.text('Plan your day for picks that fit'), findsOneWidget);
+      expect(find.text('For you'), findsNothing, reason: 'hidden until there are picks');
       for (final day in <String>['Today', 'Tomorrow', 'This weekend']) {
         expect(find.text(day), findsOneWidget);
       }

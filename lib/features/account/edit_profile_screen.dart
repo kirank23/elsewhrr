@@ -92,9 +92,9 @@ class _FormState extends ConsumerState<_Form> {
     if (url != null && mounted) setState(() => _avatar = url);
   }
 
-  Future<void> _changePhone() async {
-    final done = await BottomSheetX.show<bool>(context, title: 'Change phone number', builder: (_) => const _PhoneChange());
-    if (done == true && mounted) Toast.show(context, 'Phone number updated', kind: ToastKind.success);
+  Future<void> _addPhone() async {
+    final done = await BottomSheetX.show<bool>(context, title: 'Add phone number', builder: (_) => const _PhoneAdd());
+    if (done == true && mounted) Toast.show(context, 'Phone number added', kind: ToastKind.success);
   }
 
   Future<void> _save() async {
@@ -157,7 +157,7 @@ class _FormState extends ConsumerState<_Form> {
                 ),
                 if (_avatar != null)
                   Center(
-                    child: AppButton.ghost(label: 'Remove photo', size: AppButtonSize.small, onPressed: () => setState(() => _avatar = null)),
+                    child: AppButton.ghost(label: 'Remove photo', onPressed: () => setState(() => _avatar = null)),
                   ),
                 const SizedBox(height: AppSpacing.xl),
                 AppTextField(
@@ -208,10 +208,14 @@ class _FormState extends ConsumerState<_Form> {
                           ],
                         ),
                       ),
-                      AppButton.ghost(label: 'Change', size: AppButtonSize.small, onPressed: _changePhone),
+                      if (p.phoneE164 == null) AppButton.ghost(label: 'Add', onPressed: _addPhone),
                     ],
                   ),
                 ),
+                if (p.phoneE164 != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  const Text('You log in with this number, so it can’t be changed.', style: AppText.caption),
+                ],
                 const SizedBox(height: AppSpacing.lg),
                 Text('Interests', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: AppSpacing.sm),
@@ -239,14 +243,14 @@ class _FormState extends ConsumerState<_Form> {
   }
 }
 
-class _PhoneChange extends ConsumerStatefulWidget {
-  const _PhoneChange();
+class _PhoneAdd extends ConsumerStatefulWidget {
+  const _PhoneAdd();
 
   @override
-  ConsumerState<_PhoneChange> createState() => _PhoneChangeState();
+  ConsumerState<_PhoneAdd> createState() => _PhoneAddState();
 }
 
-class _PhoneChangeState extends ConsumerState<_PhoneChange> {
+class _PhoneAddState extends ConsumerState<_PhoneAdd> {
   final _form = GlobalKey<FormState>();
   final _phone = TextEditingController();
   bool _codeSent = false;
@@ -264,7 +268,7 @@ class _PhoneChangeState extends ConsumerState<_PhoneChange> {
       _busy = true;
       _error = null;
     });
-    final r = await ref.read(profileRepositoryProvider).changePhone(newPhone: _phone.text, otp: code);
+    final r = await ref.read(profileRepositoryProvider).addPhone(phone: _phone.text, otp: code);
     if (!mounted) return;
     setState(() => _busy = false);
     r.fold((_) => Navigator.of(context).pop(true), (f) => setState(() => _error = f.message));
@@ -284,7 +288,7 @@ class _PhoneChangeState extends ConsumerState<_PhoneChange> {
             children: <Widget>[
               if (!_codeSent) ...<Widget>[
                 AppTextField(
-                  label: 'New mobile number',
+                  label: 'Mobile number',
                   controller: _phone,
                   prefixText: '+91  ',
                   keyboardType: TextInputType.phone,

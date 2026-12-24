@@ -186,7 +186,6 @@ class _FriendPicker extends ConsumerWidget {
               AppButton.secondary(
                 label: 'Find friends',
                 icon: Icons.person_add_alt_1_rounded,
-                size: AppButtonSize.small,
                 expand: false,
                 onPressed: () {
                   final router = GoRouter.of(context);
@@ -307,16 +306,16 @@ class SquadMembersCard extends ConsumerWidget {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: AppButton.secondary(label: 'Edit', size: AppButtonSize.small, onPressed: () => SquadFormSheet.show(context, s)),
+                  child: AppButton.secondary(label: 'Edit', onPressed: () => SquadFormSheet.show(context, s)),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: AppButton.danger(label: 'Delete squad', size: AppButtonSize.small, onPressed: () => _leave(context, ref)),
+                  child: AppButton.danger(label: 'Delete squad', onPressed: () => _leave(context, ref)),
                 ),
               ],
             ),
           ] else
-            AppButton.danger(label: 'Leave squad', size: AppButtonSize.small, onPressed: () => _leave(context, ref)),
+            AppButton.danger(label: 'Leave squad', onPressed: () => _leave(context, ref)),
         ],
       ),
     );

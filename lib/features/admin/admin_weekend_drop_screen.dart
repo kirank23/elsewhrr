@@ -305,7 +305,6 @@ class _AdminWeekendDropScreenState extends ConsumerState<AdminWeekendDropScreen>
                     AppButton.secondary(
                       label: 'Cancel',
                       expand: false,
-                      size: AppButtonSize.small,
                       onPressed: () => adminAction(context, () => ref.read(adminRepositoryProvider).cancelWeekendDrop(d.drop.id), 'Cancelled'),
                     ),
                   ],

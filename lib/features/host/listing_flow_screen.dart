@@ -433,7 +433,7 @@ class _FlowState extends ConsumerState<_Flow> {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            AppButton.secondary(label: _meeting.isEmpty ? 'Add' : 'Change', size: AppButtonSize.small, expand: false, onPressed: () => _editMeeting(hoods)),
+            AppButton.secondary(label: _meeting.isEmpty ? 'Add' : 'Change', expand: false, onPressed: () => _editMeeting(hoods)),
           ],
         ),
       ),
@@ -678,7 +678,7 @@ class _FlowState extends ConsumerState<_Flow> {
             const Text('Before GST TCS and income-tax TDS, which apply only where the law requires.', style: AppText.caption),
             Align(
               alignment: Alignment.centerLeft,
-              child: AppButton.ghost(label: 'How fees work', size: AppButtonSize.small, onPressed: () => context.push(Routes.hostCommission)),
+              child: AppButton.ghost(label: 'How fees work', onPressed: () => context.push(Routes.hostCommission)),
             ),
           ],
         ),
@@ -930,8 +930,8 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
         children: <Widget>[
-          AppButton.secondary(label: 'Check on Google Maps', size: AppButtonSize.small, expand: false, onPressed: () => _maps('${s.lat},${s.lng}')),
-          AppButton.ghost(label: 'Set it again', size: AppButtonSize.small, expand: false, onPressed: () => setState(() => _spot = null)),
+          AppButton.secondary(label: 'Check on Google Maps', expand: false, onPressed: () => _maps('${s.lat},${s.lng}')),
+          AppButton.ghost(label: 'Set it again', expand: false, onPressed: () => setState(() => _spot = null)),
         ],
       ),
     ];
@@ -941,7 +941,6 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
     AppButton.secondary(
       label: 'I’m there now',
       icon: Icons.my_location_rounded,
-      size: AppButtonSize.small,
       loading: _finding,
       onPressed: _finding ? null : _here,
     ),
@@ -949,7 +948,6 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
     AppButton.secondary(
       label: 'Find it on Google Maps',
       icon: Icons.map_outlined,
-      size: AppButtonSize.small,
       onPressed: () => _maps(_c.text.trim().isEmpty ? _city.name : '${_c.text.trim()}, ${_city.name}'),
     ),
     const SizedBox(height: AppSpacing.md),
@@ -964,7 +962,7 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
       onSubmitted: (_) => _pasted(),
     ),
     const SizedBox(height: AppSpacing.sm),
-    AppButton.secondary(label: 'Use this spot', size: AppButtonSize.small, loading: _finding && _paste.text.trim().isNotEmpty, onPressed: _finding || _paste.text.trim().isEmpty ? null : _pasted),
+    AppButton.secondary(label: 'Use this spot', loading: _finding && _paste.text.trim().isNotEmpty, onPressed: _finding || _paste.text.trim().isEmpty ? null : _pasted),
   ];
 
   @override

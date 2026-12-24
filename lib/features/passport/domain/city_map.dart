@@ -38,6 +38,13 @@ class MapArea {
     );
   }
 
+  /// An area added by an admin, which the map file has no shape for: a circle
+  /// around its middle.
+  factory MapArea.round({required String id, required String name, required String shortName, required Offset at}) {
+    final r = Rect.fromCircle(center: at, radius: 13);
+    return MapArea(id: id, name: name, shortName: shortName, path: Path()..addOval(r), label: at, bounds: r);
+  }
+
   /// Stable id, the area's slug in the database.
   final String id;
   final String name;
@@ -88,6 +95,22 @@ class CityMap {
       ],
     );
   }
+
+  /// The same map with more areas on top.
+  CityMap plus(Iterable<MapArea> more) => CityMap(
+    cityId: cityId,
+    cityName: cityName,
+    size: size,
+    projection: projection,
+    attribution: attribution,
+    licenseUrl: licenseUrl,
+    outline: outline,
+    areas: <MapArea>[...areas, ...more],
+    waterLabels: waterLabels,
+  );
+
+  /// Whether a place on Earth falls on this map.
+  bool covers(double lat, double lng) => (Offset.zero & size).contains(projection.toMap(lat, lng));
 
   final String cityId;
   final String cityName;

@@ -345,10 +345,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             if (!locked)
               Wrap(
                 children: <Widget>[
-                  AppButton.ghost(label: 'Edit who’s paying', size: AppButtonSize.small, onPressed: () => _pickFriends(maxGuests)),
+                  AppButton.ghost(label: 'Edit who’s paying', onPressed: () => _pickFriends(maxGuests)),
                   AppButton.ghost(
                     label: 'Pay for everyone',
-                    size: AppButtonSize.small,
                     onPressed: () {
                       setState(() => _split = false);
                       unawaited(_requote());
@@ -423,7 +422,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           Expanded(
             child: Text('$_promo applied · −${Money.format(q.quote.promoDiscountPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green)),
           ),
-          if (!locked) AppButton.ghost(label: 'Remove', size: AppButtonSize.small, onPressed: _removePromo),
+          if (!locked) AppButton.ghost(label: 'Remove', onPressed: _removePromo),
         ],
       );
     }
@@ -451,7 +450,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
         Align(
           alignment: Alignment.centerLeft,
-          child: AppButton.ghost(label: 'See my codes', size: AppButtonSize.small, onPressed: () => context.push(Routes.promoCodes)),
+          child: AppButton.ghost(label: 'See my codes', onPressed: () => context.push(Routes.promoCodes)),
         ),
       ],
     );

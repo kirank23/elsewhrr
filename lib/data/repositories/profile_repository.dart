@@ -46,7 +46,14 @@ abstract interface class ProfileRepository {
     bool? showOnLeaderboards,
     bool? friendsCanSeeTrips,
   });
-  Future<AppResult<Profile>> changePhone({required String newPhone, required String otp});
+
+  /// Adds a phone number to an account that has none. For now a number can't
+  /// be changed once it's there.
+  Future<AppResult<Profile>> addPhone({required String phone, required String otp});
+
+  /// The product tour: due once for a new account, or again when asked for.
+  Stream<bool> watchTourDue();
+  Future<void> setTourDue(bool due);
 
   Stream<List<EmergencyContact>> watchEmergencyContacts();
   Future<AppResult<EmergencyContact>> addEmergencyContact({required String name, required String phone, String? relation, bool shareTripPlans});

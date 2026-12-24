@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +26,11 @@ class ExperienceImage extends StatelessWidget {
   });
 
   /// Whether [url] is a photo that can be shown, not drawn artwork.
-  static bool hasPhoto(String url) => url.startsWith('assets/') ? AssetCatalog.has(url) : url.startsWith('http') || url.startsWith('file://');
+  static bool hasPhoto(String url) =>
+      url.startsWith('assets/') ? AssetCatalog.has(url) : url.startsWith('http') || url.startsWith('file://') || url.startsWith('data:image/');
+
+  /// Decoded once each, so a rebuild doesn't load the picture again.
+  static final Map<String, Uint8List> _inline = <String, Uint8List>{};
 
   final String url;
   final String categoryId;
@@ -53,6 +58,13 @@ class ExperienceImage extends StatelessWidget {
       );
     } else if (url.startsWith('file://')) {
       img = Image.file(File(Uri.parse(url).toFilePath()), fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: (_, _, _) => placeholder);
+    } else if (url.startsWith('data:image/')) {
+      img = Image.memory(
+        _inline[url] ??= UriData.parse(url).contentAsBytes(),
+        fit: BoxFit.cover,
+        cacheWidth: cacheWidth,
+        errorBuilder: (_, _, _) => placeholder,
+      );
     } else {
       img = placeholder;
     }

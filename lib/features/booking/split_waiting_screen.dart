@@ -283,7 +283,7 @@ class _PersonRow extends StatelessWidget {
         if (paid)
           const StatusPill(label: 'PAID', color: AppColors.greenLight, textColor: AppColors.greenText)
         else if (onNudge != null)
-          AppButton.secondary(label: 'Nudge', semanticLabel: 'Nudge ${share.payerName.firstName}', size: AppButtonSize.small, expand: false, onPressed: onNudge)
+          AppButton.secondary(label: 'Nudge', semanticLabel: 'Nudge ${share.payerName.firstName}', expand: false, onPressed: onNudge)
         else
           const StatusPill(label: 'NOT PAID', color: AppColors.sunLight),
       ],

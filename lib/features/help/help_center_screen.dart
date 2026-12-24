@@ -145,6 +145,22 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
                             SettingsRow(title: a.title, icon: _topicIcon(a.topic), onTap: () => context.push(Routes.faqArticle(a.id))),
                         ],
                       ),
+                    if (ref.watch(sessionProvider).value != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.lg),
+                      SettingsGroup(
+                        children: <Widget>[
+                          SettingsRow(
+                            title: 'Take the app tour',
+                            icon: Icons.explore_rounded,
+                            onTap: () async {
+                              final router = GoRouter.of(context);
+                              await ref.read(profileRepositoryProvider).setTourDue(true);
+                              router.go(Routes.explore);
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
                     for (final e in vm.topics.entries) ...<Widget>[
                       const SizedBox(height: AppSpacing.lg),
                       SettingsGroup(

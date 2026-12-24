@@ -4,7 +4,9 @@ import 'dart:convert';
 import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/money.dart';
+import '../../../core/paging.dart';
 import '../../../core/result.dart';
+import '../../../domain/promos/promo_validator.dart';
 import '../../../domain/broadcast/weekend_drop_rules.dart';
 import '../../../domain/deals/deal_rules.dart';
 import '../../../domain/discovery/ranking.dart';
@@ -459,6 +461,9 @@ class MockConfigRepository extends MockRepo implements ConfigRepository {
       run(() => '${db.appConfig.get(key)?.value ?? (throw AppFailure.notFound('Missing config $key'))}', latency: false);
 
   @override
+  Stream<Map<SeeAllRow, List<String>>> watchSeeAllImages() => watch(<String>{Tables.appConfig}, () => backend.seeAllImages);
+
+  @override
   Stream<Map<String, bool>> watchFlags() => watch(<String>{Tables.featureFlags}, () => <String, bool>{for (final f in db.featureFlags.all) f.key: f.enabled});
 
   @override
@@ -485,29 +490,8 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   @override
   Future<AppResult<AdminOverviewVm>> overview() => run(() {
     _admin();
-    // 30 whole IST days including today, so the totals match the daily charts.
-    final ist = now.ist;
-    final today = fromIst(ist.year, ist.month, ist.day);
-    final from = today.subtract(const Duration(days: 29));
-    final recent = db.bookings.where((b) => _paid(b) && !b.createdAt.isBefore(from) && !b.createdAt.isAfter(now)).toList();
-    final gmv = recent.fold<int>(0, (a, b) => a + b.totalPaise);
-    final commission = recent.fold<int>(0, (a, b) => a + b.commissionPaise);
-    final gmvDaily = <KpiPoint>[];
-    final countDaily = <KpiPoint>[];
-    for (int i = 29; i >= 0; i--) {
-      final d0 = today.subtract(Duration(days: i));
-      final d1 = d0.add(const Duration(days: 1));
-      final day = recent.where((b) => !b.createdAt.isBefore(d0) && b.createdAt.isBefore(d1));
-      gmvDaily.add(KpiPoint(d0, day.fold<int>(0, (a, b) => a + b.totalPaise)));
-      countDaily.add(KpiPoint(d0, day.length));
-    }
     final hostsWithSlots = db.experiences.where((e) => e.status == ExperienceStatus.live || e.status == ExperienceStatus.inReview).map((e) => e.hostId).toSet();
-    final base = recent.fold<int>(0, (a, b) => a + b.commissionBasePaise);
     return AdminOverviewVm(
-      gmv30dPaise: gmv,
-      bookings30d: recent.length,
-      commission30dPaise: commission,
-      takeRateBps: base == 0 ? 0 : (commission * 10000 ~/ base),
       activeHosts: hostsWithSlots.length,
       pendingReviews: db.listingReviews.where((r) => r.status == ListingReviewStatus.pending).length,
       pendingApplications: db.hostApplications
@@ -515,8 +499,56 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
           .length,
       openSafetyTickets: db.supportTickets.where((t) => t.priority == TicketPriority.safety && t.status != TicketStatus.resolved).length,
       attention: _attention(),
-      gmvDaily: gmvDaily,
-      bookingsDaily: countDaily,
+    );
+  });
+
+  /// A bar a day, or a month once there would be too many.
+  ({bool byMonth, DateTime Function(DateTime day) bucket, List<DateTime> starts}) _buckets(DateTime from, DateTime to) {
+    final byMonth = to.difference(from).inDays > 62;
+    DateTime bucket(DateTime day) => byMonth ? DateTime.utc(day.year, day.month) : day;
+    return (
+      byMonth: byMonth,
+      bucket: bucket,
+      starts: <DateTime>[
+        for (var d = bucket(from); !d.isAfter(to); d = byMonth ? DateTime.utc(d.year, d.month + 1) : DateTime.utc(d.year, d.month, d.day + 1)) d,
+      ],
+    );
+  }
+
+  @override
+  Future<AppResult<SalesVm>> sales(SalesQuery query) => run(() {
+    _admin();
+    final from = query.from;
+    // Days still to come have nothing to show.
+    final to = query.to.isAfter(now.istDate) ? now.istDate : query.to;
+    final (:byMonth, :bucket, :starts) = _buckets(from, to);
+    final gmv = <DateTime, int>{for (final d in starts) d: 0}, count = <DateTime, int>{for (final d in starts) d: 0};
+    final q = query.text.trim().toLowerCase();
+    bool named(String? s) => s != null && s.toLowerCase().contains(q);
+    final hosts = <String>{for (final h in db.hosts.all) if (named(h.displayName)) h.id};
+    final titles = <String>{for (final e in db.experiences.all) if (named(e.title)) e.id};
+    var total = 0, bookings = 0, commission = 0, base = 0;
+    for (final b in db.bookings.all) {
+      if (!_paid(b) || b.createdAt.isAfter(now)) continue;
+      final day = b.createdAt.istDate;
+      if (day.isBefore(from) || day.isAfter(to)) continue;
+      if (q.isNotEmpty && !hosts.contains(b.hostId) && !titles.contains(b.experienceId)) continue;
+      final at = bucket(day);
+      gmv[at] = gmv[at]! + b.totalPaise;
+      count[at] = count[at]! + 1;
+      total += b.totalPaise;
+      bookings++;
+      commission += b.commissionPaise;
+      base += b.commissionBasePaise;
+    }
+    return SalesVm(
+      gmvPaise: total,
+      bookings: bookings,
+      commissionPaise: commission,
+      takeRateBps: base == 0 ? 0 : commission * 10000 ~/ base,
+      byMonth: byMonth,
+      gmvPoints: <KpiPoint>[for (final e in gmv.entries) KpiPoint(e.key, e.value)],
+      bookingPoints: <KpiPoint>[for (final e in count.entries) KpiPoint(e.key, e.value)],
     );
   });
 
@@ -631,19 +663,35 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   );
 
   @override
-  Future<AppResult<List<AdminBookingVm>>> searchBookings(String query) => run(() {
+  Future<AppResult<Paged<AdminBookingVm>>> searchBookings(BookingQuery query) => run(() {
     _admin();
-    final q = query.trim().toLowerCase();
+    final q = query.text.trim().toLowerCase();
+    DateTime day(Booking b) => (query.byBookedDay ? b.createdAt : db.slots.require(b.slotId).startsAt).istDate;
+    // Midnights, whatever zone the picker's dates came in.
+    DateTime? midnight(DateTime? d) => d == null ? null : DateTime.utc(d.year, d.month, d.day);
+    final from = midnight(query.from), to = midnight(query.to);
+    final dated = from != null || to != null;
     final digits = q.replaceAll(RegExp(r'\D'), '');
     final rows = db.bookings.where((b) {
+      if (query.status != null && b.status != query.status) return false;
+      if (dated) {
+        final d = day(b);
+        if ((from != null && d.isBefore(from)) || (to != null && d.isAfter(to))) return false;
+      }
       if (q.isEmpty) return true;
       if (b.code.toLowerCase().contains(q)) return true;
       final p = db.profiles.get(b.userId);
       if (p == null) return false;
       if (p.fullName.toLowerCase().contains(q) || p.username.toLowerCase().contains(q)) return true;
       return digits.length >= 4 && (p.phoneE164 ?? '').contains(digits);
-    }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return rows.take(50).map(_bookingVm).toList();
+    }).toList();
+    if (dated && !query.byBookedDay) {
+      final at = <String, DateTime>{for (final b in rows) b.id: db.slots.require(b.slotId).startsAt};
+      rows.sort((a, b) => at[b.id]!.compareTo(at[a.id]!));
+    } else {
+      rows.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    }
+    return Paged<Booking>.of(rows, page: query.page).map(_bookingVm);
   });
 
   @override
@@ -711,9 +759,20 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
-  Stream<List<AdminPayoutVm>> watchPayouts(PayoutStatus status) => watch(<String>{Tables.payouts}, () {
-    final rows = db.payouts.where((p) => p.status == status)..sort((a, b) => a.releaseAt.compareTo(b.releaseAt));
-    return rows.map((p) {
+  Stream<Paged<AdminPayoutVm>> watchPayouts(PayoutQuery query) => watch(<String>{Tables.payouts}, () {
+    DateTime at(Payout p) => p.paidAt ?? p.releaseAt;
+    final q = query.text.trim().toLowerCase();
+    final rows = db.payouts.where((p) {
+      if (p.status != query.status) return false;
+      final d = at(p).istDate;
+      if ((query.from != null && d.isBefore(query.from!)) || (query.to != null && d.isAfter(query.to!))) return false;
+      if (q.isEmpty) return true;
+      final b = db.bookings.require(p.bookingId);
+      return b.code.toLowerCase().contains(q) ||
+          (db.hosts.get(p.hostId)?.displayName ?? '').toLowerCase().contains(q) ||
+          (db.experiences.get(b.experienceId)?.title ?? '').toLowerCase().contains(q);
+    }).toList()..sort((a, b) => at(b).compareTo(at(a)));
+    return Paged<Payout>.of(rows, page: query.page).map((p) {
       final b = db.bookings.require(p.bookingId);
       return AdminPayoutVm(
         payout: p,
@@ -721,7 +780,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
         bookingCode: b.code,
         experienceTitle: db.experiences.get(b.experienceId)?.title ?? '',
       );
-    }).toList();
+    });
   });
 
   /// The coming Friday's batch: earned payouts due by then, one row per host.
@@ -876,14 +935,15 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
-  Stream<List<PromoStatsVm>> watchPromos() => watch(<String>{Tables.appConfig, Tables.promoCodes, Tables.promoRedemptions}, () {
-    final rows = db.promoCodes.all..sort((a, b) => b.endsAt.compareTo(a.endsAt));
+  Stream<List<PromoStatsVm>> watchPromos() => watch(<String>{Tables.appConfig, Tables.promoCodes, Tables.promoRedemptions, Tables.bookings}, () {
+    final rows = db.promoCodes.where((p) => p.deletedAt == null).toList()..sort((a, b) => b.endsAt.compareTo(a.endsAt));
     return rows.map((p) {
       final reds = db.promoRedemptions.where((r) => r.promoCodeId == p.id);
       return PromoStatsVm(
         promo: p,
         redemptions: reds.length,
-        discountGivenPaise: reds.fold<int>(0, (a, r) => a + r.discountPaise),
+        discountGivenPaise: backend.promoGiven(p.id),
+        spent: PromoValidator.isSpent(p, backend.promoGiven(p.id)),
         onHome: backend.promoOnHome(p.id),
         isCardOffer: backend.isCardOffer(p.id),
       );
@@ -895,7 +955,9 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     _admin();
     final code = promo.code.trim().toUpperCase();
     if (!RegExp(r'^[A-Z0-9]{4,16}$').hasMatch(code)) throw const AppFailure.validation('Codes are 4–16 letters or numbers.');
-    if (db.promoCodes.firstWhere((p) => p.code == code && p.id != promo.id) != null) throw const AppFailure.conflict('That code already exists.');
+    final same = db.promoCodes.firstWhere((p) => p.code == code && p.id != promo.id);
+    if (same != null) throw AppFailure.conflict(same.deletedAt == null ? 'That code already exists.' : 'That code was used before. Pick a new one.');
+    if (promo.budgetPaise != null && promo.budgetPaise! < 100) throw const AppFailure.validation('Enter a budget of ₹1 or more, or leave it empty.');
     if (promo.type == PromoType.percent && ((promo.percentOff ?? 0) < 1 || (promo.percentOff ?? 0) > 90)) {
       throw const AppFailure.validation('Percent off must be 1–90.');
     }
@@ -917,6 +979,20 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
+  Future<AppResult<void>> deletePromo(String id) => tx(() {
+    _admin();
+    final p = db.promoCodes.require(id);
+    if (p.requiresEntitlement) throw const AppFailure.conflict('This is someone’s gold stamp reward. Pause it instead.');
+    final used = db.promoRedemptions.firstWhere((r) => r.promoCodeId == id) != null || db.bookings.firstWhere((b) => b.promoCodeId == id) != null;
+    if (used) {
+      db.promoCodes.put(p.copyWith(isActive: false, deletedAt: now));
+    } else {
+      db.promoCodes.remove(id);
+    }
+    _audit('promo.delete', 'promo_codes', id, before: p.toJson());
+  });
+
+  @override
   Future<AppResult<void>> setPromoOnHome(String id, bool show) => tx(() {
     _admin();
     backend.setPromoOnHome(db.promoCodes.require(id).id, show);
@@ -928,6 +1004,24 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     _admin();
     backend.setCardOffer(db.promoCodes.require(id).id, isCardOffer);
     _audit(isCardOffer ? 'promo.card_offer' : 'promo.scratch_card', 'promo_codes', id);
+  });
+
+  @override
+  Stream<bool> watchScratchCardsOn() => watch(<String>{Tables.appConfig}, () => backend.scratchCardsOn);
+
+  @override
+  Future<AppResult<void>> setScratchCardsOn(bool on) => tx(() {
+    _admin();
+    backend.setScratchCardsOn(on);
+    _audit(on ? 'scratch_cards.on' : 'scratch_cards.off', 'app_config', 'home_offers');
+  });
+
+  @override
+  Future<AppResult<void>> setSeeAllImages(SeeAllRow row, List<String> urls) => tx(() {
+    _admin();
+    if (urls.length > SeeAllRow.maxImages) throw const AppFailure.validation('Up to ${SeeAllRow.maxImages} pictures for each row.');
+    backend.setSeeAllImages(row, urls);
+    _audit('images.see_all', 'app_config', row.name, after: <String, dynamic>{'pictures': urls.length});
   });
 
   @override
@@ -982,6 +1076,47 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     db.appConfig.put(row.copyWith(value: after, updatedAt: now));
     fns.passport.restamp();
     _audit('passport.rules', 'app_config', row.key, before: before, after: after);
+  });
+
+  @override
+  Future<AppResult<Area>> saveArea({
+    String? id,
+    required String cityId,
+    required String name,
+    String shortName = '',
+    String description = '',
+    required double lat,
+    required double lng,
+  }) => tx(() {
+    _admin();
+    final n = name.trim();
+    if (n.length < 3) throw const AppFailure.validation('Give the area a name.');
+    if (lat.abs() > 90 || lng.abs() > 180) throw const AppFailure.validation('Check the latitude and longitude.');
+    if (db.areas.firstWhere((a) => a.cityId == cityId && a.id != id && a.name.toLowerCase() == n.toLowerCase()) != null) {
+      throw const AppFailure.conflict('That area is already there.');
+    }
+    final before = id == null ? null : db.areas.require(id);
+    var slug = before?.slug ?? n.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+    if (slug.isEmpty) slug = 'area';
+    for (var i = 2, base = slug; before == null && db.areas.firstWhere((a) => a.slug == slug) != null; i++) {
+      slug = '$base-$i';
+    }
+    final about = description.trim(), short = shortName.trim();
+    final saved = db.areas.put(
+      (before ??
+              Area(
+                id: Ids.uuid(),
+                cityId: cityId,
+                slug: slug,
+                name: n,
+                shortName: n,
+                status: AreaState.live,
+                sortOrder: db.areas.where((a) => a.cityId == cityId).fold<int>(-1, (m, a) => a.sortOrder > m ? a.sortOrder : m) + 1,
+              ))
+          .copyWith(name: n, shortName: short.isEmpty ? n : short, description: about.isEmpty ? null : about, lat: lat, lng: lng),
+    );
+    _audit(before == null ? 'area.create' : 'area.update', 'areas', saved.id, before: before?.toJson(), after: saved.toJson());
+    return saved;
   });
 
   @override
@@ -1148,37 +1283,131 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
-  Future<AppResult<AnalyticsVm>> analytics() => run(() {
+  Future<AppResult<AnalyticsVm>> analytics(AnalyticsQuery query) => run(() {
     _admin();
-    final paid = db.bookings.where(_paid);
-    final committed = db.bookings.where((b) => _paid(b) || b.status == BookingStatus.awaitingFriends);
+    final from = query.from;
+    final to = query.to.isAfter(now.istDate) ? now.istDate : query.to;
+    final days = to.difference(from).inDays + 1;
+    final q = query.text.trim().toLowerCase();
+    // Everything on the page is about these listings.
+    final listings = <String, Experience>{
+      for (final e in db.experiences.all)
+        if ((query.cityId == null || e.cityId == query.cityId) &&
+            (q.isEmpty || e.title.toLowerCase().contains(q) || (db.hosts.get(e.hostId)?.displayName ?? '').toLowerCase().contains(q)))
+          e.id: e,
+    };
+    final all = db.bookings.where((b) => !b.createdAt.isAfter(now));
+    // A customer is new on the day of their first paid booking anywhere.
+    final first = <String, Booking>{};
+    for (final b in all.where(_paid)) {
+      final f = first[b.userId];
+      if (f == null || b.createdAt.isBefore(f.createdAt)) first[b.userId] = b;
+    }
+    final mine = all.where((b) => listings.containsKey(b.experienceId)).toList();
+    final slots = db.slots.where((s) => listings.containsKey(s.experienceId) && s.status != SlotStatus.cancelled && !s.startsAt.isAfter(now));
+    final refunds = db.refunds.where((r) => r.status != RefundStatus.failed && listings.containsKey(db.bookings.get(r.bookingId)?.experienceId));
+
+    AnalyticsTotals totals(DateTime a, DateTime z) {
+      bool inside(DateTime at) => !at.istDate.isBefore(a) && !at.istDate.isAfter(z);
+      final made = mine.where((b) => inside(b.createdAt)).toList();
+      final paid = made.where(_paid).toList();
+      final held = slots.where((s) => inside(s.startsAt));
+      int sum(int Function(Booking b) f) => paid.fold<int>(0, (n, b) => n + f(b));
+      return AnalyticsTotals(
+        gmvPaise: sum((b) => b.totalPaise),
+        bookings: paid.length,
+        guests: sum((b) => b.guests),
+        commissionPaise: sum((b) => b.commissionPaise),
+        customers: paid.map((b) => b.userId).toSet().length,
+        newCustomers: paid.where((b) => first[b.userId]?.id == b.id).length,
+        cancelled: made.where((b) => b.status == BookingStatus.cancelledByUser || b.status == BookingStatus.cancelledByHost).length,
+        refundedPaise: refunds.where((r) => inside(r.createdAt)).fold<int>(0, (n, r) => n + r.amountPaise),
+        dealBookings: paid.where((b) => b.isDeal).length,
+        promoPaise: sum((b) => b.promoFundedBy == FundedBy.platform ? b.promoDiscountPaise : 0),
+        creditsPaise: sum((b) => b.creditsUsedPaise),
+        seats: held.fold<int>(0, (n, s) => n + s.capacity),
+        seatsBooked: held.fold<int>(0, (n, s) => n + s.seatsBooked),
+      );
+    }
+
+    bool inPeriod(Booking b) => !b.createdAt.istDate.isBefore(from) && !b.createdAt.istDate.isAfter(to);
+    final paid = mine.where((b) => _paid(b) && inPeriod(b)).toList();
+    final (:byMonth, :bucket, :starts) = _buckets(from, to);
+    final points = <AnalyticsMetric, Map<DateTime, int>>{
+      for (final m in AnalyticsMetric.values) m: <DateTime, int>{for (final d in starts) d: 0},
+    };
+    final weekdays = List<int>.filled(7, 0);
+    final groups = <AnalyticsGroup, Map<String, List<Booking>>>{for (final g in AnalyticsGroup.values) g: <String, List<Booking>>{}};
+    for (final b in paid) {
+      final at = bucket(b.createdAt.istDate);
+      void add(AnalyticsMetric m, int n) => points[m]![at] = points[m]![at]! + n;
+      add(AnalyticsMetric.gmv, b.totalPaise);
+      add(AnalyticsMetric.bookings, 1);
+      add(AnalyticsMetric.guests, b.guests);
+      add(AnalyticsMetric.commission, b.commissionPaise);
+      if (first[b.userId]?.id == b.id) add(AnalyticsMetric.newCustomers, 1);
+      weekdays[db.slots.require(b.slotId).startsAt.istDate.weekday - 1] += b.guests;
+      final e = listings[b.experienceId]!;
+      for (final (g, id) in <(AnalyticsGroup, String)>[
+        (AnalyticsGroup.experience, e.id),
+        (AnalyticsGroup.host, e.hostId),
+        (AnalyticsGroup.category, e.categoryId),
+        (AnalyticsGroup.city, e.cityId),
+      ]) {
+        (groups[g]![id] ??= <Booking>[]).add(b);
+      }
+    }
+    String name(AnalyticsGroup g, String id) => switch (g) {
+      AnalyticsGroup.experience => listings[id]!.title,
+      AnalyticsGroup.host => db.hosts.get(id)?.displayName ?? 'Host removed',
+      AnalyticsGroup.category => db.categories.require(id).name,
+      AnalyticsGroup.city => db.cities.require(id).name,
+    };
     final loss =
-        committed
-            .where((b) => (b.promoFundedBy == FundedBy.platform ? b.promoDiscountPaise : 0) + b.creditsUsedPaise > b.commissionPaise)
+        mine
+            .where(
+              (b) =>
+                  inPeriod(b) &&
+                  (_paid(b) || b.status == BookingStatus.awaitingFriends) &&
+                  (b.promoFundedBy == FundedBy.platform ? b.promoDiscountPaise : 0) + b.creditsUsedPaise > b.commissionPaise,
+            )
             .map(_bookingVm)
             .toList()
           ..sort((a, b) => a.platformNetPaise.compareTo(b.platformNetPaise));
-    final deals = paid.where((b) => b.isDeal).length;
-    final from = now.subtract(const Duration(days: 30));
-    final byExp = <String, (int, int)>{};
-    for (final b in paid.where((b) => b.createdAt.isAfter(from))) {
-      final cur = byExp[b.experienceId] ?? (0, 0);
-      byExp[b.experienceId] = (cur.$1 + 1, cur.$2 + b.totalPaise);
-    }
-    final top = byExp.entries.map((e) => (db.experiences.require(e.key), e.value.$1, e.value.$2)).toList()..sort((a, b) => b.$3.compareTo(a.$3));
     final ist = now.ist;
     final monthStart = fromIst(ist.year, ist.month, 1);
     final overusing = <Experience>[];
-    for (final e in db.experiences.all) {
+    for (final e in listings.values) {
       final slots = db.slots.where((s) => s.experienceId == e.id && !s.startsAt.isBefore(monthStart));
       final dealSlots = slots.where((s) => db.slotDiscounts.where((d) => d.slotId == s.id).isNotEmpty).length;
       if (DealRules.isOverusing(slotsInMonth: slots.length, dealSlotsInMonth: dealSlots)) overusing.add(e);
     }
+    final withListings = <String>{for (final e in db.experiences.all) e.cityId};
     return AnalyticsVm(
+      cities: db.cities.where((x) => withListings.contains(x.id)).toList()..sort((x, y) => x.sortOrder.compareTo(y.sortOrder)),
+      now: totals(from, to),
+      before: totals(from.subtract(Duration(days: days)), from.subtract(const Duration(days: 1))),
+      days: days,
+      byMonth: byMonth,
+      points: <AnalyticsMetric, List<KpiPoint>>{
+        for (final m in points.entries) m.key: <KpiPoint>[for (final d in m.value.entries) KpiPoint(d.key, d.value)],
+      },
+      groups: <AnalyticsGroup, List<AnalyticsRow>>{
+        for (final g in groups.entries)
+          g.key: <AnalyticsRow>[
+            for (final r in g.value.entries)
+              AnalyticsRow(
+                id: r.key,
+                label: name(g.key, r.key),
+                bookings: r.value.length,
+                guests: r.value.fold<int>(0, (n, b) => n + b.guests),
+                gmvPaise: r.value.fold<int>(0, (n, b) => n + b.totalPaise),
+                commissionPaise: r.value.fold<int>(0, (n, b) => n + b.commissionPaise),
+              ),
+          ],
+      },
+      weekdays: weekdays,
       lossMaking: loss,
-      dealBookings: deals,
-      dealSharePct: paid.isEmpty ? 0 : deals * 100 ~/ paid.length,
-      topExperiences: top.take(10).toList(),
       overusingDeals: overusing,
     );
   });
@@ -1186,7 +1415,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   @override
   Stream<List<AuditVm>> watchAudit() => watch(<String>{Tables.adminAuditLog}, () {
     final rows = db.adminAuditLog.all..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return rows.take(200).map((e) => AuditVm(entry: e, adminName: backend.displayName(e.adminId))).toList();
+    return rows.map((e) => AuditVm(entry: e, adminName: backend.displayName(e.adminId))).toList();
   });
 }
 

@@ -89,7 +89,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       cityId: _cityId!,
       interests: _interests.toList(),
       dealAlerts: _dealAlerts,
-    )).failureOrNull;
+    ))
+        .failureOrNull;
     if (!mounted) return;
     setState(() => _saving = false);
     if (failure != null) return Toast.show(context, failure.message, kind: ToastKind.error);
@@ -121,7 +122,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       ),
       bottomBar: ContentWidth(
         maxWidth: 480,
-        child: AppButton(label: widget.booking ? 'Continue to payment' : 'Start exploring', variant: AppButtonVariant.sun, loading: _saving, onPressed: _saving ? null : _finish),
+        child: AppButton(
+            label: widget.booking ? 'Continue to payment' : 'Start exploring',
+            variant: AppButtonVariant.sun,
+            loading: _saving,
+            onPressed: _saving ? null : _finish),
       ),
       body: SingleChildScrollView(
         controller: _scroll,

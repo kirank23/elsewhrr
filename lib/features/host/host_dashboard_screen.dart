@@ -103,8 +103,8 @@ class _Body extends ConsumerWidget {
                   ),
                 ShortcutGrid(
                   items: <Shortcut>[
-                    Shortcut(label: 'Add slots', icon: Icons.add_rounded, color: AppColors.sun, onTap: () => context.go(Routes.hostCalendar)),
-                    Shortcut(label: 'Listings', icon: Icons.view_agenda_rounded, onTap: () => context.push(Routes.hostListings)),
+                    Shortcut(label: 'Add slots', icon: Icons.edit_calendar_rounded, color: AppColors.sun, onTap: () => context.go(Routes.hostCalendar)),
+                    Shortcut(label: 'Listings', icon: Icons.storefront_rounded, onTap: () => context.push(Routes.hostListings)),
                     Shortcut(
                       label: 'Messages',
                       icon: Icons.chat_bubble_outline_rounded,
@@ -224,7 +224,6 @@ class _Body extends ConsumerWidget {
                       padding: const EdgeInsets.only(top: AppSpacing.sm),
                       child: AppButton.secondary(
                         label: vm.latestReview!.review.hostReply == null ? 'Say thanks' : 'See all reviews',
-                        size: AppButtonSize.small,
                         expand: false,
                         onPressed: () => context.push(Routes.hostReviews),
                       ),
@@ -264,7 +263,6 @@ class _Header extends ConsumerWidget {
             semanticLabel: '${h.ratingAvg.toStringAsFixed(1)} stars. ${h.isStarHost ? 'Star Host' : 'See how to become a Star Host'}',
             icon: Icons.star_rounded,
             variant: AppButtonVariant.sun,
-            size: AppButtonSize.small,
             expand: false,
             onPressed: () => context.push(Routes.starHost),
           );
@@ -350,7 +348,6 @@ class _Header extends ConsumerWidget {
                     AppButton(
                       label: 'Set up payouts',
                       variant: AppButtonVariant.sun,
-                      size: AppButtonSize.small,
                       expand: false,
                       onPressed: () => context.push(Routes.hostPayout),
                     )

@@ -1,3 +1,4 @@
+import '../../domain/gamification/streak_rules.dart';
 import '../../core/result.dart';
 import '../../domain/gamification/level_rules.dart';
 import '../models/models.dart';
@@ -22,6 +23,8 @@ class LevelsVm {
     required this.streak,
     required this.recentXp,
     required this.displayStreak,
+    this.freezesLeft = 0,
+    this.months = const <(DateTime, StreakMonth)>[],
   });
 
   final LevelProgress progress;
@@ -29,6 +32,10 @@ class LevelsVm {
   final Map<int, List<LevelPerk>> perks;
   final Streak? streak;
   final int displayStreak;
+  final int freezesLeft;
+
+  /// Around this month, for the streak's timeline.
+  final List<(DateTime, StreakMonth)> months;
   final List<XpEvent> recentXp;
 }
 

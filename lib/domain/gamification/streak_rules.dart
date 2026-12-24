@@ -24,6 +24,19 @@ class StreakState {
   String toString() => 'StreakState($currentMonths, best $bestMonths, last $lastMonth, freezes $freezesLeft)';
 }
 
+/// How one month looks in a streak.
+enum StreakMonth {
+  trip('trip done'),
+  saved('saved by your free pass'),
+  now('this month, no trip yet'),
+  missed('no trip'),
+  next('next month');
+
+  const StreakMonth(this.spoken);
+
+  final String spoken;
+}
+
 /// Monthly streak: ≥ 1 check-in per calendar month (Asia/Kolkata); one
 /// freeze per year is auto-used to bridge a single missed month.
 abstract final class StreakRules {
@@ -66,6 +79,33 @@ abstract final class StreakRules {
     if (gap <= 1) return s.currentMonths;
     if (gap == 2 && _freezesIn(s, monthOf(now)) > 0) return s.currentMonths;
     return 0;
+  }
+
+  static int freezesLeft(StreakState s, DateTime now) => _freezesIn(s, monthOf(now));
+
+  /// The months to show around [now]: four before it, itself, and the next.
+  /// [tripMonths] are the months with a check-in.
+  static List<(DateTime, StreakMonth)> timeline(StreakState s, Set<DateTime> tripMonths, DateTime now) {
+    final current = monthOf(now);
+    final alive = displayMonths(s, now) > 0;
+    // The trips that make up the streak; a gap between them was bridged.
+    final run = alive ? ((tripMonths.toList()..sort((a, b) => b.compareTo(a))).take(s.currentMonths).toList()) : const <DateTime>[];
+    return <(DateTime, StreakMonth)>[
+      for (var i = -4; i <= 1; i++)
+        if (DateTime.utc(current.year, current.month + i) case final m)
+          (
+            m,
+            tripMonths.contains(m)
+                ? StreakMonth.trip
+                : i == 0
+                ? StreakMonth.now
+                : i > 0
+                ? StreakMonth.next
+                : run.isNotEmpty && m.isAfter(run.last)
+                ? StreakMonth.saved
+                : StreakMonth.missed,
+          ),
+    ];
   }
 
   /// Freezes available in [month]'s calendar year: one fresh freeze per year.

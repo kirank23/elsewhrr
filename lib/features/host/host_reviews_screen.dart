@@ -222,11 +222,10 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
               alignment: WrapAlignment.end,
               spacing: AppSpacing.sm,
               children: <Widget>[
-                AppButton.ghost(label: 'Cancel', size: AppButtonSize.small, onPressed: () => setState(() => _editing = false)),
+                AppButton.ghost(label: 'Cancel', onPressed: () => setState(() => _editing = false)),
                 AppButton(
                   label: reply == null ? 'Post reply' : 'Save',
                   variant: AppButtonVariant.sun,
-                  size: AppButtonSize.small,
                   expand: false,
                   loading: _busy,
                   onPressed: _busy ? null : _post,
@@ -246,7 +245,6 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
                   if (widget.item.canEditReply)
                     AppButton.ghost(
                       label: 'Edit',
-                      size: AppButtonSize.small,
                       onPressed: () => setState(() {
                         _c.text = reply;
                         _editing = true;
@@ -258,10 +256,9 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
           ] else
             Wrap(
               children: <Widget>[
-                AppButton.ghost(label: 'Reply', size: AppButtonSize.small, onPressed: () => setState(() => _editing = true)),
+                AppButton.ghost(label: 'Reply', onPressed: () => setState(() => _editing = true)),
                 AppButton.ghost(
                   label: 'Report this review',
-                  size: AppButtonSize.small,
                   onPressed: () => context.push(Routes.report(ReportTarget.review, r.id)),
                 ),
               ],

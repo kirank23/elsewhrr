@@ -23,12 +23,12 @@ class AdminCommissionScreen extends ConsumerWidget {
   const AdminCommissionScreen({super.key});
 
   static String scopeLabel(CommissionScope s) => switch (s) {
-    CommissionScope.standard => 'Standard',
-    CommissionScope.category => 'Category',
-    CommissionScope.host => 'Host-specific',
-    CommissionScope.starHost => 'Star Host',
-    CommissionScope.deal => 'Deal',
-  };
+        CommissionScope.standard => 'Standard',
+        CommissionScope.category => 'Category',
+        CommissionScope.host => 'Host-specific',
+        CommissionScope.starHost => 'Star Host',
+        CommissionScope.deal => 'Deal',
+      };
 
   Future<void> _schedule(BuildContext context, WidgetRef ref) async {
     final ok = await BottomSheetX.show<bool>(context, title: 'Schedule a rate change', builder: (_) => const _ScheduleSheet());
@@ -51,10 +51,10 @@ class AdminCommissionScreen extends ConsumerWidget {
         skeleton: const SkeletonList(count: 5, withAvatar: false),
         builder: (context, all) {
           String target(CommissionRule r) => switch (r.scope) {
-            CommissionScope.category => cats[r.categoryId] ?? 'Category',
-            CommissionScope.host => hosts[r.hostId] ?? 'Host-specific',
-            _ => scopeLabel(r.scope),
-          };
+                CommissionScope.category => cats[r.categoryId] ?? 'Category',
+                CommissionScope.host => hosts[r.hostId] ?? 'Host-specific',
+                _ => scopeLabel(r.scope),
+              };
           bool effective(CommissionRule r) => !now.isBefore(r.effectiveFrom) && (r.effectiveTo == null || now.isBefore(r.effectiveTo!));
           final current = all.where(effective).toList()..sort((a, b) => a.scope.index.compareTo(b.scope.index));
           final scheduled = all.where((r) => r.effectiveFrom.isAfter(now)).toList()..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
@@ -110,7 +110,6 @@ class AdminCommissionScreen extends ConsumerWidget {
                     trailing: finance
                         ? AppButton.ghost(
                             label: 'Cancel',
-                            size: AppButtonSize.small,
                             onPressed: () async {
                               final ok = await ConfirmDialog.show(
                                 context,
@@ -132,12 +131,17 @@ class AdminCommissionScreen extends ConsumerWidget {
                   title: 'Previous versions',
                   padding: EdgeInsets.only(bottom: AppSpacing.sm),
                 ),
-                for (final r in past.take(12))
-                  AdminRow(
-                    leading: const AppIcon(Icons.history_rounded, color: AppColors.muted),
-                    title: '${target(r)} · ${Money.formatBps(r.rateBps)} (v${r.version})',
-                    subtitle: '${r.effectiveFrom.longDate} – ${r.effectiveTo!.longDate}${r.reason == null ? '' : ' · ${r.reason}'}',
-                  ),
+                ShowMore<CommissionRule>(
+                    items: past,
+                    resetKey: null,
+                    builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                          for (final r in shown)
+                            AdminRow(
+                              leading: const AppIcon(Icons.history_rounded, color: AppColors.muted),
+                              title: '${target(r)} · ${Money.formatBps(r.rateBps)} (v${r.version})',
+                              subtitle: '${r.effectiveFrom.longDate} – ${r.effectiveTo!.longDate}${r.reason == null ? '' : ' · ${r.reason}'}',
+                            )
+                        ])),
               ],
             ],
           );
@@ -214,7 +218,7 @@ class _CheckBookingState extends ConsumerState<_CheckBooking> {
             KeyValueRow(label: 'Host share', value: Money.format(r.booking.hostSharePaise)),
             Align(
               alignment: Alignment.centerLeft,
-              child: AppButton.ghost(label: 'Open booking', size: AppButtonSize.small, onPressed: () => context.push(Routes.adminBooking(r.booking.id))),
+              child: AppButton.ghost(label: 'Open booking', onPressed: () => context.push(Routes.adminBooking(r.booking.id))),
             ),
           ],
         ],
@@ -233,6 +237,8 @@ class _ScheduleSheet extends ConsumerStatefulWidget {
 class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
   CommissionScope _scope = CommissionScope.standard;
   String? _categoryId;
+  String? _hostId;
+  String _hostText = '';
   final _rate = TextEditingController();
   final _reason = TextEditingController();
   int _days = 30;
@@ -256,11 +262,10 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
     if (bps == null) return;
     setState(() => _busy = true);
     final from = startOfIstDay(ref.read(clockProvider).now()).add(Duration(days: _days));
-    final r = await ref
-        .read(commissionRepositoryProvider)
-        .scheduleChange(
+    final r = await ref.read(commissionRepositoryProvider).scheduleChange(
           scope: _scope,
           categoryId: _scope == CommissionScope.category ? _categoryId : null,
+          hostId: _scope == CommissionScope.host ? _hostId : null,
           rateBps: bps,
           effectiveFrom: from,
           reason: _reason.text.trim(),
@@ -274,7 +279,17 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
   Widget build(BuildContext context) {
     final cats = ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[];
     final bps = _bps;
-    final valid = bps != null && bps > 0 && bps <= 5000 && _reason.text.trim().length >= 3 && (_scope != CommissionScope.category || _categoryId != null);
+    final valid = bps != null &&
+        bps > 0 &&
+        bps <= 5000 &&
+        _reason.text.trim().length >= 3 &&
+        (_scope != CommissionScope.category || _categoryId != null) &&
+        (_scope != CommissionScope.host || _hostId != null);
+    final hosts = (ref.watch(hostNamesProvider).value ?? const <String, String>{})
+        .entries
+        .where((h) => h.key == _hostId || h.value.toLowerCase().contains(_hostText))
+        .toList()
+      ..sort((a, b) => a.key == _hostId ? -1 : (b.key == _hostId ? 1 : a.value.compareTo(b.value)));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, 0, AppSpacing.xxl, AppSpacing.xl),
       child: SafeArea(
@@ -289,7 +304,13 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: <Widget>[
-                for (final s in <CommissionScope>[CommissionScope.standard, CommissionScope.category, CommissionScope.starHost, CommissionScope.deal])
+                for (final s in <CommissionScope>[
+                  CommissionScope.standard,
+                  CommissionScope.category,
+                  CommissionScope.host,
+                  CommissionScope.starHost,
+                  CommissionScope.deal
+                ])
                   AppChip(label: AdminCommissionScreen.scopeLabel(s), selected: _scope == s, onTap: () => setState(() => _scope = s)),
               ],
             ),
@@ -302,6 +323,19 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
                   for (final c in cats) AppChip(label: c.name, selected: _categoryId == c.id, onTap: () => setState(() => _categoryId = c.id)),
                 ],
               ),
+            ],
+            if (_scope == CommissionScope.host) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(label: 'Find a host', hint: 'Name', onChanged: (v) => setState(() => _hostText = v.trim().toLowerCase())),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: <Widget>[
+                  for (final h in hosts.take(8)) AppChip(label: h.value, selected: _hostId == h.key, onTap: () => setState(() => _hostId = h.key)),
+                ],
+              ),
+              if (hosts.length > 8) Text('${hosts.length - 8} more. Type a name to narrow it down.', style: AppText.caption),
             ],
             const SizedBox(height: AppSpacing.md),
             AppTextField(

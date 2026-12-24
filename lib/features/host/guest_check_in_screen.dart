@@ -133,7 +133,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                                 child: Padding(
                                   padding: const EdgeInsets.all(AppSpacing.lg),
                                   child: Text(
-                                    'Camera unavailable. Use “Simulate scan” or check guests in by name below.',
+                                    'Camera unavailable. Use “Demo” or check guests in by name below.',
                                     style: AppText.body.copyWith(color: AppColors.onInk),
                                     textAlign: TextAlign.center,
                                   ),
@@ -159,7 +159,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                         ],
                         Expanded(
                           child: AppButton.secondary(
-                            label: 'Simulate scan',
+                            label: 'Demo',
                             icon: Icons.bolt_rounded,
                             loading: _busy,
                             onPressed: _busy ? null : () => _simulate(vm),
@@ -295,10 +295,10 @@ class _GuestRow extends StatelessWidget {
             ),
           ),
           if (g.status == GuestStatus.booked) ...<Widget>[
-            if (canNoShow) AppButton.ghost(label: 'No-show', size: AppButtonSize.small, onPressed: onNoShow),
-            AppButton.secondary(label: 'Check in', size: AppButtonSize.small, expand: false, onPressed: onCheckIn),
+            if (canNoShow) AppButton.ghost(label: 'No-show', onPressed: onNoShow),
+            AppButton.secondary(label: 'Check in', expand: false, onPressed: onCheckIn),
           ] else if (g.status == GuestStatus.checkedIn && !vm.greatGuest)
-            AppIconButton(icon: Icons.star_outline_rounded, label: 'Give ${g.name} a Great Guest award', onPressed: onGreat),
+            AppIconButton(icon: Icons.star_rounded, label: 'Give ${g.name} a Great Guest award', onPressed: onGreat),
         ],
       ),
     );

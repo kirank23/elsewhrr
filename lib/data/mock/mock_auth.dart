@@ -58,7 +58,7 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
   });
 
   @override
-  Future<AppResult<AppSession>> verifyOtp(String phone, String code) => run(() async {
+  Future<AppResult<AppSession>> verifyOtp(String phone, String code, {bool resumeHosting = true}) => run(() async {
     final e164 = phone.startsWith('+') ? phone : Validators.toE164(phone);
     final st = _otp.putIfAbsent(e164, _OtpState.new);
     if (st.lockedUntil != null && st.lockedUntil!.isAfter(now)) {
@@ -75,18 +75,18 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
     }
     _otp.remove(e164);
     final profile = db.profiles.firstWhere((p) => p.phoneE164 == e164 && !p.isDeleted) ?? _createProfile(phone: e164);
-    return _signIn(profile);
+    return _signIn(profile, resumeHosting: resumeHosting);
   });
 
   @override
-  Future<AppResult<AppSession>> signInWith(SocialProvider provider) => run(() async {
+  Future<AppResult<AppSession>> signInWith(SocialProvider provider, {bool resumeHosting = true}) => run(() async {
     // Mock social sign-in: a fresh account per provider on this device.
     final key = 'social_${provider.name}_user';
     final existing = db.meta[key] is String ? db.profiles.get(db.meta[key] as String) : null;
     final profile = existing ?? _createProfile(email: provider == SocialProvider.google ? 'you@example.com' : null);
     db.meta[key] = profile.id;
     db.markMetaChanged();
-    return _signIn(profile);
+    return _signIn(profile, resumeHosting: resumeHosting);
   });
 
   static String _linkKey(SocialProvider p) => 'social_${p.name}_user';
@@ -143,12 +143,30 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
     // Marketing stays off until the user says yes.
     db.notificationPreferences.put(NotificationPreference(userId: id, deals: false));
     db.streaks.put(Streak(userId: id));
+    backend.setTourDue(id, true);
     return p;
   }
 
-  Future<AppSession> _signIn(Profile p) async {
+  /// Accounts whose last choice was hosting mode.
+  static const String _hostingKey = 'hosting_user_ids';
+  Set<String> get _hosting => <String>{...((db.meta[_hostingKey] as List<dynamic>?) ?? const <dynamic>[]).cast<String>()};
+
+  void _rememberHosting(String userId, bool on) {
+    final ids = _hosting;
+    on ? ids.add(userId) : ids.remove(userId);
+    db.meta[_hostingKey] = ids.toList();
+    db.markMetaChanged();
+  }
+
+  Future<AppSession> _signIn(Profile p, {bool resumeHosting = true}) async {
     final state = fns.mySessionState(p.id);
-    final s = AppSession(userId: p.id, phoneE164: p.phoneE164, roles: state.roles, needsProfileSetup: state.startScreen == StartScreen.profileSetup);
+    final s = AppSession(
+      userId: p.id,
+      phoneE164: p.phoneE164,
+      roles: state.roles,
+      needsProfileSetup: state.startScreen == StartScreen.profileSetup,
+      hostMode: resumeHosting && state.roles.contains(AppRole.host) && _hosting.contains(p.id),
+    );
     await backend.setSession(s);
     return s;
   }
@@ -163,6 +181,7 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
     final s = await _signIn(p);
     if (s.isHost && !s.isAdmin && db.hosts.firstWhere((h) => h.userId == userId) != null) {
       final hosted = s.copyWith(hostMode: true);
+      _rememberHosting(userId, true);
       await backend.setSession(hosted);
       return hosted;
     }
@@ -175,6 +194,7 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
     if (s == null) throw const AppFailure.unauthorized();
     if (enabled && !s.isHost) throw const AppFailure.validation('Apply to become a host first.');
     final next = s.copyWith(hostMode: enabled, roles: backend.rolesOf(s.userId));
+    _rememberHosting(s.userId, enabled);
     await backend.setSession(next);
     return next;
   }, latency: false);

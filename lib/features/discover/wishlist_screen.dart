@@ -62,7 +62,6 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
         actions: <Widget>[
           AppButton.secondary(
             label: _editing ? 'Done' : 'Edit',
-            size: AppButtonSize.small,
             expand: false,
             onPressed: () => setState(() => _editing = !_editing),
           ),

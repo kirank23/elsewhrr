@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/paging.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import 'fetch.dart';
@@ -42,6 +43,10 @@ final hostSessionsProvider = StreamProvider.autoDispose<List<SessionVm>>((ref) =
 
 final hostSessionProvider = StreamProvider.autoDispose.family<SessionVm?, String>((ref, slotId) => ref.watch(hostRepositoryProvider).watchSession(slotId));
 
+final hostPayoutsProvider = StreamProvider.autoDispose.family<Paged<PayoutVm>, HostPayoutQuery>(
+  (ref, q) => ref.watch(hostRepositoryProvider).watchPayouts(q),
+);
+
 final hostEarningsProvider = StreamProvider.autoDispose<EarningsVm>((ref) => ref.watch(hostRepositoryProvider).watchEarnings());
 
 final hostReviewsProvider = StreamProvider.autoDispose<HostReviewsVm>((ref) => ref.watch(hostRepositoryProvider).watchReviews());
@@ -58,8 +63,14 @@ final feeRateProvider = FutureProvider.autoDispose.family<int, String>(
 
 final starHostProvider = FutureProvider.autoDispose<StarHostVm>((ref) => fetchCached(ref, 'star-host', () => ref.read(hostRepositoryProvider).starHost()));
 
+final _rateChangesProvider = StreamProvider.autoDispose<List<CommissionRule>>((ref) => ref.watch(commissionRepositoryProvider).watchRules());
+
 final hostCommissionProvider = FutureProvider.autoDispose<HostCommissionVm>(
-  (ref) => fetchCached(ref, 'host-commission', () => ref.read(commissionRepositoryProvider).forMyHost()),
+  (ref) {
+    // Only an admin changes rates; read them again whenever one does.
+    ref.watch(_rateChangesProvider);
+    return fetchCached(ref, 'host-commission', () => ref.read(commissionRepositoryProvider).forMyHost());
+  },
 );
 
 final myApplicationProvider = StreamProvider.autoDispose<HostApplication?>((ref) => ref.watch(hostRepositoryProvider).watchMyApplication());

@@ -40,8 +40,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeTitle => 'Why look elsewhere?';
 
   @override
-  String get welcomeSubtitle =>
-      'Small-group plans hosted by Mumbai locals,\nchecked by us in person.';
+  String get welcomeSubtitle => 'Small-group plans with locals.';
 
   @override
   String get getStarted => 'Get started';

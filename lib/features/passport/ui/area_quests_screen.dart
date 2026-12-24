@@ -98,7 +98,6 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
           AppButton.secondary(
             label: 'Map',
             icon: Icons.arrow_back_rounded,
-            size: AppButtonSize.small,
             expand: false,
             onPressed: _toMap,
           ),

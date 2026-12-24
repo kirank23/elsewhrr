@@ -13,6 +13,7 @@ import '../common/customer_providers.dart';
 import '../common/gamification_providers.dart';
 import '../common/travel.dart';
 import '../passport/domain/area_progress.dart';
+import '../passport/passport_providers.dart';
 import '../passport/ui/prize_badge.dart';
 import 'admin_page.dart';
 
@@ -33,6 +34,23 @@ class AdminQuestBuilderScreen extends ConsumerStatefulWidget {
 
 class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScreen> {
   String? _openId;
+
+  /// An area just added goes to the top, ready for its first quest.
+  String? _newId;
+
+  Future<void> _area(City city, {Area? area}) async {
+    final saved = await BottomSheetX.show<Area>(
+      context,
+      title: area == null ? 'New area in ${city.name}' : 'Edit ${area.name}',
+      builder: (_) => _AreaForm(city: city, area: area),
+    );
+    if (saved == null || !mounted) return;
+    setState(() {
+      _openId = saved.id;
+      if (area == null) _newId = saved.id;
+    });
+    Toast.show(context, area == null ? '${saved.name} added. Now add its first quest.' : 'Area saved', kind: ToastKind.success);
+  }
 
   Future<void> _edit(AdminAreaVm vm, {AreaQuestRow? quest, Experience? from}) => BottomSheetX.show<void>(
     context,
@@ -81,15 +99,20 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
           const _RulesCard(),
           const AdminSection(
             title: 'Areas in Mumbai',
-            note: 'Every area says “Coming soon” until you add an activity that can be done all year. Then it opens by itself.',
+            note: 'Add an area, then put quests in it. It says “Coming soon” until it has one that can be done all year.',
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(label: 'Add an area', icon: Icons.add_rounded, expand: false, onPressed: city == null ? null : () => _area(city)),
+          ),
+          const SizedBox(height: AppSpacing.md),
           AsyncView<List<AdminAreaVm>>(
             value: areas,
             onRetry: () => city == null ? ref.invalidate(citiesProvider) : ref.invalidate(adminAreasProvider(city.id)),
             skeleton: const SkeletonList(count: 6, withAvatar: false),
             builder: (context, list) => Column(
               children: <Widget>[
-                for (final vm in list)
+                for (final vm in <AdminAreaVm>[...list.where((v) => v.area.id == _newId), ...list.where((v) => v.area.id != _newId)])
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: _AreaCard(
@@ -97,6 +120,7 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
                       open: vm.area.id == _openId,
                       onToggle: () => setState(() => _openId = vm.area.id == _openId ? null : vm.area.id),
                       onEdit: ({quest, from}) => _edit(vm, quest: quest, from: from),
+                      onEditArea: vm.area.lat == null || city == null ? null : () => _area(city, area: vm.area),
                     ),
                   ),
               ],
@@ -182,12 +206,15 @@ class _RulesCardState extends ConsumerState<_RulesCard> {
 }
 
 class _AreaCard extends ConsumerWidget {
-  const _AreaCard({required this.vm, required this.open, required this.onToggle, required this.onEdit});
+  const _AreaCard({required this.vm, required this.open, required this.onToggle, required this.onEdit, this.onEditArea});
 
   final AdminAreaVm vm;
   final bool open;
   final VoidCallback onToggle;
   final void Function({AreaQuestRow? quest, Experience? from}) onEdit;
+
+  /// Only for areas added here; the rest come from the map file.
+  final VoidCallback? onEditArea;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -233,10 +260,102 @@ class _AreaCard extends ConsumerWidget {
               ),
             Padding(
               padding: AppSpacing.cardInsets,
-              child: AppButton.secondary(label: 'Add a quest', icon: Icons.add_rounded, onPressed: onEdit),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  AppButton(label: 'Add a quest', icon: Icons.add_rounded, expand: false, onPressed: onEdit),
+                  if (onEditArea != null) AppButton.secondary(label: 'Edit area', expand: false, onPressed: onEditArea),
+                ],
+              ),
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _AreaForm extends ConsumerStatefulWidget {
+  const _AreaForm({required this.city, this.area});
+
+  final City city;
+  final Area? area;
+
+  @override
+  ConsumerState<_AreaForm> createState() => _AreaFormState();
+}
+
+class _AreaFormState extends ConsumerState<_AreaForm> {
+  late final _name = TextEditingController(text: widget.area?.name);
+  late final _short = TextEditingController(text: widget.area?.shortName);
+  late final _about = TextEditingController(text: widget.area?.description);
+  late final _lat = TextEditingController(text: widget.area?.lat?.toString());
+  late final _lng = TextEditingController(text: widget.area?.lng?.toString());
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in <TextEditingController>[_name, _short, _about, _lat, _lng]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final lat = double.tryParse(_lat.text.trim()), lng = double.tryParse(_lng.text.trim());
+    if (lat == null || lng == null) return setState(() => _error = 'Enter the latitude and longitude of its middle.');
+    final map = ref.read(cityMapProvider(widget.city.slug)).value;
+    if (map != null && !map.covers(lat, lng)) return setState(() => _error = 'That place is off the ${widget.city.name} map.');
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await ref
+        .read(adminRepositoryProvider)
+        .saveArea(id: widget.area?.id, cityId: widget.city.id, name: _name.text, shortName: _short.text, description: _about.text, lat: lat, lng: lng);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    r.fold((a) => Navigator.of(context).pop(a), (f) => setState(() => _error = f.message));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Loaded now, so the place can be checked on save.
+    ref.watch(cityMapProvider(widget.city.slug));
+    final number = <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp('[0-9.-]'))];
+    const keys = TextInputType.numberWithOptions(decimal: true, signed: true);
+    const gap = SizedBox(height: AppSpacing.md);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.xl),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            AppTextField(label: 'Area name', controller: _name, hint: 'e.g. Kala Ghoda'),
+            gap,
+            AppTextField(label: 'Short name for the map (optional)', controller: _short),
+            gap,
+            AppTextField(label: 'About it (optional)', controller: _about),
+            gap,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(child: AppTextField(label: 'Latitude', controller: _lat, hint: '18.9286', keyboardType: keys, inputFormatters: number)),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: AppTextField(label: 'Longitude', controller: _lng, hint: '72.8327', keyboardType: keys, inputFormatters: number)),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            const Text('In Google Maps, press and hold on the middle of the area to copy these.', style: AppText.caption),
+            if (_error != null) ...<Widget>[gap, Text(_error!, style: AppText.small.copyWith(color: AppColors.danger))],
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(label: 'Save area', loading: _busy, onPressed: _busy ? null : _save),
+          ],
+        ),
       ),
     );
   }

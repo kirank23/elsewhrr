@@ -73,7 +73,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _verifying = true;
       _error = null;
     });
-    final r = await ref.read(authRepositoryProvider).verifyOtp(_phone, code);
+    final r = await ref.read(authRepositoryProvider).verifyOtp(_phone, code, resumeHosting: !widget.returning || widget.reason == SignInReason.host);
     if (!mounted) return;
     setState(() => _verifying = false);
     final f = r.failureOrNull;
@@ -126,7 +126,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   Text(l.otpSentTo(_pretty), style: AppText.bodyMuted),
-                  AppButton.ghost(label: 'Change', size: AppButtonSize.small, onPressed: () => context.pop()),
+                  AppButton.ghost(label: 'Change', onPressed: () => context.pop()),
                 ],
               ),
               const SizedBox(height: AppSpacing.xxl),

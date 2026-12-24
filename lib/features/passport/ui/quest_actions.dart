@@ -94,7 +94,6 @@ class NotifyAreaButton extends ConsumerWidget {
     final on =
         ref.watch(passportRemindersProvider).value?.contains(areaId) ?? false;
     return AppButton(
-      size: AppButtonSize.small,
       label: on ? 'We’ll tell you' : 'Notify me',
       icon: on ? Icons.check_rounded : Icons.notifications_none_rounded,
       onPressed: on
@@ -159,7 +158,6 @@ class QuestAction extends ConsumerWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: AppButton.secondary(
-            size: AppButtonSize.small,
             expand: false,
             label: photo == null ? 'Done' : 'Done · see photo',
             icon: Icons.check_rounded,
@@ -173,7 +171,6 @@ class QuestAction extends ConsumerWidget {
         'We’ll check you in when you’re back online. Keep the app open.',
         const AppButton.secondary(
           label: 'Saved',
-          size: AppButtonSize.small,
           icon: Icons.cloud_off_rounded,
           onPressed: null,
         ),
@@ -184,7 +181,6 @@ class QuestAction extends ConsumerWidget {
         'Go to any experience here with 3 or more friends on one booking. It counts for each of you.',
         AppButton(
           label: 'Invite friends',
-          size: AppButtonSize.small,
           icon: Icons.ios_share_rounded,
           onPressed: () => _invite(context, ref),
         ),
@@ -205,7 +201,6 @@ class QuestAction extends ConsumerWidget {
         null,
         AppButton(
           label: 'See times',
-          size: AppButtonSize.small,
           onPressed: () => context.push(Routes.experience(slug)),
         ),
       );
@@ -222,7 +217,6 @@ class QuestAction extends ConsumerWidget {
       null,
       AppButton.secondary(
         label: 'Coming soon',
-        size: AppButtonSize.small,
         onPressed: null,
       ),
     );
@@ -240,7 +234,6 @@ class QuestAction extends ConsumerWidget {
     return (
       on ? done : help,
       AppButton.secondary(
-        size: AppButtonSize.small,
         label: on ? 'Reminder set' : 'Remind me',
         icon: on ? Icons.check_rounded : Icons.notifications_none_rounded,
         onPressed: on

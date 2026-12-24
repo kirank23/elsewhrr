@@ -173,7 +173,6 @@ class AdminPaymentIssuesScreen extends ConsumerWidget {
               (n == 0 ? AppButton.new : AppButton.secondary)(
                 label: _label(a, issue),
                 expand: false,
-                size: AppButtonSize.small,
                 onPressed: () => _act(context, ref, i, a),
               ),
           ],

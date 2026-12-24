@@ -192,9 +192,9 @@ class AreaSheet extends ConsumerWidget {
         if (!p.isLive)
           NotifyAreaButton(areaId: area.id, areaName: area.name)
         else if (p.isGold)
-          AppButton(label: 'See stamp', size: AppButtonSize.small, variant: AppButtonVariant.sun, onPressed: () => context.push(Routes.goldStamp(area.id)))
+          AppButton(label: 'See stamp', variant: AppButtonVariant.sun, onPressed: () => context.push(Routes.goldStamp(area.id)))
         else
-          AppButton(label: 'See quests', size: AppButtonSize.small, onPressed: () => context.push(Routes.area(area.id))),
+          AppButton(label: 'See quests', onPressed: () => context.push(Routes.area(area.id))),
       ],
     );
   }

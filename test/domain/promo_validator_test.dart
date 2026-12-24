@@ -13,6 +13,7 @@ PromoContext ctx({
   bool isDeal = false,
   int prior = 2,
   int used = 0,
+  int given = 0,
   DateTime? now,
 }) => PromoContext(
   now: now ?? t0,
@@ -23,6 +24,7 @@ PromoContext ctx({
   isDeal: isDeal,
   userCompletedOrPaidBookings: prior,
   userRedemptionsOfThisCode: used,
+  givenPaise: given,
 );
 
 void main() {
@@ -101,6 +103,10 @@ void main() {
     });
 
     test('budget exhausted', () => expect(failure(promo(budgetPaise: 50000), ctx()), PromoFailure.limitReached));
+    test('budget counts what the code already gave', () {
+      expect(failure(promo(budgetPaise: 200000), ctx(given: 128100)), isNull, reason: 'exactly used up is allowed');
+      expect(failure(promo(budgetPaise: 200000), ctx(given: 128200)), PromoFailure.limitReached);
+    });
 
     test('every failure has a friendly message and a code', () {
       for (final f in PromoFailure.values) {

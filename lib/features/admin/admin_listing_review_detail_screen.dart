@@ -62,13 +62,20 @@ class AdminListingReviewDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vm = ref.watch(listingReviewProvider(reviewId));
+    final next = ref.watch(nextListingReviewProvider(reviewId)).value;
     return AdminPage(
       title: 'Listing review',
       backRoute: Routes.adminListings,
+      actions: <Widget>[
+        if (next != null)
+          AppButton.ghost(
+              label: 'Next',
+              semanticLabel: 'Next listing waiting',
+              onPressed: () => context.pushReplacement(Routes.adminListingReview(next))),
+      ],
       body: AsyncView<ListingReviewVm?>(
         value: vm,
-        onRetry: () =>
-            ref.invalidate(listingQueueProvider(ListingQueueFilter.all)),
+        onRetry: () => ref.invalidate(listingReviewProvider(reviewId)),
         skeleton: const SkeletonList(count: 5, withAvatar: false),
         isEmpty: (v) => v == null,
         empty: const EmptyState(
@@ -103,32 +110,26 @@ class _DetailState extends ConsumerState<_Detail> {
   }
 
   Future<void> _approve() => _run(
-    () => adminAction(
-      context,
-      () => ref
-          .read(listingReviewRepositoryProvider)
-          .approve(widget.vm.review.id),
-      'Approved. It’s live.',
-    ),
-  );
+        () => adminAction(
+          context,
+          () => ref.read(listingReviewRepositoryProvider).approve(widget.vm.review.id),
+          'Approved. It’s live.',
+        ),
+      );
 
   Future<void> _changes() async {
     final changes = await BottomSheetX.show<List<Map<String, dynamic>>>(
       context,
       title: 'Request changes',
       builder: (_) => _ChangesSheet(
-        fields: widget.vm.version.snapshot.keys
-            .where(AdminListingReviewDetailScreen.fieldLabels.containsKey)
-            .toList(),
+        fields: widget.vm.version.snapshot.keys.where(AdminListingReviewDetailScreen.fieldLabels.containsKey).toList(),
       ),
     );
     if (changes == null || changes.isEmpty || !mounted) return;
     await _run(
       () => adminAction(
         context,
-        () => ref
-            .read(listingReviewRepositoryProvider)
-            .requestChanges(widget.vm.review.id, changes),
+        () => ref.read(listingReviewRepositoryProvider).requestChanges(widget.vm.review.id, changes),
         'Changes requested. The host has been told.',
       ),
     );
@@ -144,9 +145,7 @@ class _DetailState extends ConsumerState<_Detail> {
     await _run(
       () => adminAction(
         context,
-        () => ref
-            .read(listingReviewRepositoryProvider)
-            .reject(widget.vm.review.id, reason),
+        () => ref.read(listingReviewRepositoryProvider).reject(widget.vm.review.id, reason),
         'Listing rejected',
       ),
     );
@@ -159,22 +158,19 @@ class _DetailState extends ConsumerState<_Detail> {
     final changed = r.changedFields.toSet();
     final snap = r.version.snapshot;
     final live = r.liveVersion?.snapshot;
-    final keys =
-        AdminListingReviewDetailScreen.fieldLabels.keys
-            .where(snap.containsKey)
-            .toList()
-          ..sort(
-            (a, b) => (changed.contains(a) ? 0 : 1).compareTo(
-              changed.contains(b) ? 0 : 1,
-            ),
-          );
+    final keys = AdminListingReviewDetailScreen.fieldLabels.keys.where(snap.containsKey).toList()
+      ..sort(
+        (a, b) => (changed.contains(a) ? 0 : 1).compareTo(
+          changed.contains(b) ? 0 : 1,
+        ),
+      );
     final status = AdminListingReviewsScreen.decision(r.review.status);
     return AdminBody(
       children: <Widget>[
         Text(r.experience.title, style: AppText.h1),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          '${r.hostName} · ${r.changeKind} · submitted ${r.review.submittedAt.dayTime}',
+          '${r.hostName} · ${AdminListingReviewsScreen.kind(r.changeKind)} · submitted ${r.review.submittedAt.dayTime}',
           style: AppText.bodyMuted,
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -190,25 +186,19 @@ class _DetailState extends ConsumerState<_Detail> {
             if (pending)
               StatusPill(
                 label: AdminListingReviewsScreen.waiting(r.waiting),
-                color: r.waiting.inHours >= 12
-                    ? AppColors.sunLight
-                    : AppColors.line,
+                color: r.waiting.inHours >= 12 ? AppColors.sunLight : AppColors.line,
               ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
         AppCard(
-          color: r.review.aiFlags.isEmpty
-              ? AppColors.greenLight
-              : AppColors.dangerLight,
+          color: r.review.aiFlags.isEmpty ? AppColors.greenLight : AppColors.dangerLight,
           shadow: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                r.review.aiFlags.isEmpty
-                    ? 'AI pre-check: nothing flagged'
-                    : 'AI pre-check flags',
+                r.review.aiFlags.isEmpty ? 'AI pre-check: nothing flagged' : 'AI pre-check flags',
                 style: AppText.title,
               ),
               for (final f in r.review.aiFlags)
@@ -218,9 +208,7 @@ class _DetailState extends ConsumerState<_Detail> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       AppIcon(
-                        f['severity'] == 'warn'
-                            ? Icons.warning_amber_rounded
-                            : Icons.info_outline_rounded,
+                        f['severity'] == 'warn' ? Icons.warning_amber_rounded : Icons.info_outline_rounded,
                         size: 18,
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -238,8 +226,7 @@ class _DetailState extends ConsumerState<_Detail> {
             ],
           ),
         ),
-        if (r.review.requestedChanges.isNotEmpty ||
-            r.review.rejectReason != null) ...<Widget>[
+        if (r.review.requestedChanges.isNotEmpty || r.review.rejectReason != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           AppCard(
             color: AppColors.sunLight,
@@ -248,8 +235,7 @@ class _DetailState extends ConsumerState<_Detail> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const Text('Decision notes', style: AppText.title),
-                if (r.review.rejectReason != null)
-                  Text(r.review.rejectReason!, style: AppText.small),
+                if (r.review.rejectReason != null) Text(r.review.rejectReason!, style: AppText.small),
                 for (final c in r.review.requestedChanges)
                   Text(
                     '• ${AdminListingReviewDetailScreen.fieldLabels[c['field']] ?? c['field']}: ${c['note']}',
@@ -261,9 +247,7 @@ class _DetailState extends ConsumerState<_Detail> {
         ],
         const SizedBox(height: AppSpacing.xl),
         SectionHeader(
-          title: live == null
-              ? 'Submitted listing'
-              : 'Changes (${changed.length})',
+          title: live == null ? 'Submitted listing' : 'Changes (${changed.length})',
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         ),
         AppCard(
@@ -275,9 +259,7 @@ class _DetailState extends ConsumerState<_Detail> {
                 _DiffRow(
                   label: AdminListingReviewDetailScreen.fieldLabels[k]!,
                   now: AdminListingReviewDetailScreen.show(k, snap[k]),
-                  before: live == null || !changed.contains(k)
-                      ? null
-                      : AdminListingReviewDetailScreen.show(k, live[k]),
+                  before: live == null || !changed.contains(k) ? null : AdminListingReviewDetailScreen.show(k, live[k]),
                   changed: changed.contains(k),
                 ),
               ],
@@ -329,17 +311,10 @@ class _SpotCheck extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final e = Experience.fromJson(snapshot);
-    final city = ref
-        .watch(citiesProvider)
-        .value
-        ?.where((c) => c.id == e.cityId)
-        .firstOrNull;
+    final city = ref.watch(citiesProvider).value?.where((c) => c.id == e.cityId).firstOrNull;
     if (city == null) return const SizedBox.shrink();
     final placed = isPlaced(e, city);
-    final moved =
-        liveSnapshot != null &&
-        ('${liveSnapshot!['meeting_lat']}' != '${e.meetingLat}' ||
-            '${liveSnapshot!['meeting_lng']}' != '${e.meetingLng}');
+    final moved = liveSnapshot != null && ('${liveSnapshot!['meeting_lat']}' != '${e.meetingLat}' || '${liveSnapshot!['meeting_lng']}' != '${e.meetingLng}');
     return AppCard(
       color: !placed || moved ? AppColors.sunLight : AppColors.surface,
       shadow: false,
@@ -352,16 +327,13 @@ class _SpotCheck extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            placed
-                ? 'Check that it matches “${e.meetingPointName}”.'
-                : 'Not set. Ask the host to set it before you approve.',
+            placed ? 'Check that it matches “${e.meetingPointName}”.' : 'Not set. Ask the host to set it before you approve.',
             style: AppText.small,
           ),
           if (placed) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             AppButton.secondary(
               label: 'Open in Google Maps',
-              size: AppButtonSize.small,
               expand: false,
               onPressed: () => launchUrl(
                 Uri.parse(
@@ -400,8 +372,7 @@ class _DiffRow extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(child: Text(label, style: AppText.overline)),
-              if (changed)
-                const StatusPill(label: 'Changed', color: AppColors.sun),
+              if (changed) const StatusPill(label: 'Changed', color: AppColors.sun),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -432,8 +403,7 @@ class _ChangesSheet extends StatefulWidget {
 }
 
 class _ChangesSheetState extends State<_ChangesSheet> {
-  final Map<String, TextEditingController> _notes =
-      <String, TextEditingController>{};
+  final Map<String, TextEditingController> _notes = <String, TextEditingController>{};
   final TextEditingController _message = TextEditingController();
 
   @override
@@ -447,9 +417,7 @@ class _ChangesSheetState extends State<_ChangesSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = _notes.entries
-        .where((e) => e.value.text.trim().isNotEmpty)
-        .toList();
+    final ready = _notes.entries.where((e) => e.value.text.trim().isNotEmpty).toList();
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xxl,
@@ -511,17 +479,17 @@ class _ChangesSheetState extends State<_ChangesSheet> {
               onPressed: ready.isEmpty && _message.text.trim().isEmpty
                   ? null
                   : () => Navigator.of(context).pop(<Map<String, dynamic>>[
-                      for (final e in ready)
-                        <String, dynamic>{
-                          'field': e.key,
-                          'note': e.value.text.trim(),
-                        },
-                      if (_message.text.trim().isNotEmpty)
-                        <String, dynamic>{
-                          'field': 'message',
-                          'note': _message.text.trim(),
-                        },
-                    ]),
+                        for (final e in ready)
+                          <String, dynamic>{
+                            'field': e.key,
+                            'note': e.value.text.trim(),
+                          },
+                        if (_message.text.trim().isNotEmpty)
+                          <String, dynamic>{
+                            'field': 'message',
+                            'note': _message.text.trim(),
+                          },
+                      ]),
             ),
           ],
         ),
@@ -591,9 +559,7 @@ class _RejectSheetState extends State<_RejectSheet> {
             const SizedBox(height: AppSpacing.lg),
             AppButton.danger(
               label: 'Reject listing',
-              onPressed: _c.text.trim().length < 5
-                  ? null
-                  : () => Navigator.of(context).pop(_c.text.trim()),
+              onPressed: _c.text.trim().length < 5 ? null : () => Navigator.of(context).pop(_c.text.trim()),
             ),
           ],
         ),

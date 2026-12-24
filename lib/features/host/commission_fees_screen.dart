@@ -14,19 +14,30 @@ import '../common/host_providers.dart';
 
 /// Plain-English explanation of the host's commission, with notice of any
 /// scheduled change and the history of rates.
-class CommissionFeesScreen extends ConsumerWidget {
+class CommissionFeesScreen extends ConsumerStatefulWidget {
   const CommissionFeesScreen({super.key});
 
   static String scopeLabel(CommissionScope s) => switch (s) {
-    CommissionScope.standard => 'Standard rate',
-    CommissionScope.category => 'Category rate',
-    CommissionScope.host => 'Your personal rate',
-    CommissionScope.starHost => 'Star Host rate',
-    CommissionScope.deal => 'Last-minute deal rate',
-  };
+        CommissionScope.standard => 'Standard rate',
+        CommissionScope.category => 'Category rate',
+        CommissionScope.host => 'Your personal rate',
+        CommissionScope.starHost => 'Star Host rate',
+        CommissionScope.deal => 'Last-minute deal rate',
+      };
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CommissionFeesScreen> createState() => _CommissionFeesScreenState();
+}
+
+class _CommissionFeesScreenState extends ConsumerState<CommissionFeesScreen> {
+  /// How much of the rate history shows at first.
+  static const int _recent = 6;
+  bool _all = false;
+
+  static String scopeLabel(CommissionScope s) => CommissionFeesScreen.scopeLabel(s);
+
+  @override
+  Widget build(BuildContext context) {
     final vm = ref.watch(hostCommissionProvider);
     return AppScaffold(
       topBar: const TopBar(title: 'Commission and fees', fallbackRoute: Routes.hostEarnings),
@@ -161,7 +172,7 @@ class CommissionFeesScreen extends ConsumerWidget {
                       SettingsGroup(
                         title: 'Rate history',
                         children: <Widget>[
-                          for (final r in c.history)
+                          for (final r in c.history.take(_all ? c.history.length : _recent))
                             SettingsRow(
                               title: '${Money.formatBps(r.rateBps)} · ${scopeLabel(r.scope)}',
                               subtitle:
@@ -170,6 +181,12 @@ class CommissionFeesScreen extends ConsumerWidget {
                             ),
                         ],
                       ),
+                      if (!_all && c.history.length > _recent) ...<Widget>[
+                        const SizedBox(height: AppSpacing.sm),
+                        AppButton.secondary(label: 'Show more', onPressed: () => setState(() => _all = true)),
+                      ],
+                      const SizedBox(height: AppSpacing.sm),
+                      const Text('Only Elsewhrr can change rates. Every change shows up here.', style: AppText.caption),
                     ],
                   ],
                 ),

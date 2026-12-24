@@ -33,6 +33,20 @@ class AdminPromosScreen extends ConsumerWidget {
     ].join(' · ');
   }
 
+  Future<void> _delete(BuildContext context, WidgetRef ref, PromoStatsVm s) async {
+    final ok = await ConfirmDialog.show(
+      context,
+      title: 'Delete ${s.promo.code}?',
+      message: s.redemptions == 0
+          ? 'It stops working at once. This can’t be undone.'
+          : 'It stops working at once. The ${s.redemptions} ${s.redemptions == 1 ? 'booking' : 'bookings'} that used it keep their discount. This can’t be undone.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
+      destructive: true,
+    );
+    if (ok && context.mounted) await adminAction(context, () => ref.read(adminRepositoryProvider).deletePromo(s.promo.id), '${s.promo.code} deleted');
+  }
+
   Future<void> _edit(BuildContext context, PromoCode? p, {bool onHome = true, bool cardOffer = false}) async {
     final saved = await BottomSheetX.show<PromoCode>(
       context,
@@ -77,6 +91,17 @@ class AdminPromosScreen extends ConsumerWidget {
                     v ? 'The deals card is on Home' : 'The deals card is hidden',
                   ),
                 ),
+                ToggleRow(
+                  title: 'Scratch cards',
+                  subtitle: 'Off hides every unscratched card. To stop just one, use its own switch below.',
+                  icon: Icons.redeem_rounded,
+                  value: ref.watch(scratchCardsOnProvider).value ?? true,
+                  onChanged: (v) => adminAction(
+                    context,
+                    () => ref.read(adminRepositoryProvider).setScratchCardsOn(v),
+                    v ? 'Scratch cards are on' : 'Scratch cards are off',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
@@ -99,6 +124,8 @@ class AdminPromosScreen extends ConsumerWidget {
                               ],
                             ),
                           ),
+                          if (!s.promo.requiresEntitlement)
+                            AppIconButton(icon: Icons.delete_outline_rounded, label: 'Delete ${s.promo.code}', onPressed: () => _delete(context, ref, s)),
                           Semantics(
                             label: '${s.promo.code} active',
                             child: AppSwitch(
@@ -141,7 +168,13 @@ class AdminPromosScreen extends ConsumerWidget {
                           color: s.discountGivenPaise >= s.promo.budgetPaise! * 0.9 ? AppColors.danger : AppColors.sun,
                           semanticLabel: 'Budget used',
                         ),
-                        Text('Budget ${Money.format(s.promo.budgetPaise!)}', style: AppText.caption),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          s.spent
+                              ? 'Budget of ${Money.format(s.promo.budgetPaise!)} spent. The code has stopped.'
+                              : '${Money.format((s.promo.budgetPaise! - s.discountGivenPaise).clamp(0, s.promo.budgetPaise!))} left of ${Money.format(s.promo.budgetPaise!)}',
+                          style: AppText.caption.copyWith(color: s.spent ? AppColors.danger : null),
+                        ),
                       ],
                     ],
                   ),
@@ -312,7 +345,9 @@ class _PromoSheetState extends ConsumerState<_PromoSheet> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            AppTextField(label: 'Budget (₹, optional)', controller: _budget, keyboardType: TextInputType.number, inputFormatters: digits),
+            AppTextField(label: 'Budget (₹, optional)', controller: _budget, hint: 'e.g. 50000', keyboardType: TextInputType.number, inputFormatters: digits),
+            const SizedBox(height: AppSpacing.xs),
+            const Text('The code stops by itself once it has given this much off in total. Empty means no limit.', style: AppText.caption),
             const SizedBox(height: AppSpacing.md),
             Text('Who pays for the discount', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: AppSpacing.sm),

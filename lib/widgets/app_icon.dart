@@ -317,6 +317,7 @@ final Map<IconData, String> _emoji = <IconData, String>{
   Icons.verified_outlined: 'verified_tick',
   Icons.verified_rounded: 'verified_tick',
   Icons.verified_user_outlined: 'verified_tick',
+  Icons.view_agenda_outlined: 'clipboard',
   Icons.view_agenda_rounded: 'clipboard',
   Icons.vibration_rounded: 'mobile_phone',
   Icons.wallet_outlined: 'purse',

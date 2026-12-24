@@ -10,16 +10,13 @@ import 'app_icon.dart';
 
 enum AppButtonVariant { primary, secondary, ghost, danger, sun, violet }
 
-enum AppButtonSize { regular, small, compact }
-
-/// The one button. Loading spinner, disabled state, 0.97 press scale, haptic.
+/// The one button, one size everywhere. Loading spinner, disabled state, 0.97 press scale, haptic.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.variant = AppButtonVariant.primary,
-    this.size = AppButtonSize.regular,
     this.icon,
     this.trailingIcon,
     this.leading,
@@ -33,7 +30,6 @@ class AppButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.size = AppButtonSize.regular,
     this.icon,
     this.trailingIcon,
     this.leading,
@@ -47,7 +43,6 @@ class AppButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.size = AppButtonSize.regular,
     this.icon,
     this.trailingIcon,
     this.loading = false,
@@ -61,7 +56,6 @@ class AppButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.size = AppButtonSize.regular,
     this.icon,
     this.trailingIcon,
     this.loading = false,
@@ -74,7 +68,6 @@ class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
-  final AppButtonSize size;
   final IconData? icon;
   final IconData? trailingIcon;
 
@@ -112,31 +105,17 @@ class AppButton extends StatelessWidget {
     final enabled = onPressed != null && !loading;
     final pop =
         variant == AppButtonVariant.sun || variant == AppButtonVariant.violet;
-    final regular = size == AppButtonSize.regular;
-    final compact = size == AppButtonSize.compact;
-    final textStyle =
-        (regular
-                ? AppText.button
-                : AppText.chip.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: compact ? 11 : null,
-                  ))
-            .copyWith(color: fg);
-    final height = AppResponsive.size(
-      context,
-      regular
-          ? AppSizes.buttonHeight
-          : compact
-          ? 36
-          : AppSizes.buttonHeightSmall,
-    );
+    final textStyle = AppText.button.copyWith(color: fg);
+    // The shadow under a raised button is extra, so its face matches the rest.
+    final drop = pop ? AppResponsive.size(context, 3) : 0.0;
+    final height = AppResponsive.size(context, AppSizes.buttonHeight) + drop;
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         if (loading)
           SizedBox.square(
-            dimension: compact ? AppSizes.iconSm : AppSizes.iconMd,
+            dimension: AppSizes.iconMd,
             child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
           )
         else ...<Widget>[
@@ -146,10 +125,7 @@ class AppButton extends StatelessWidget {
           ] else if (icon != null) ...<Widget>[
             AppIcon(
               icon,
-              size: AppResponsive.size(
-                context,
-                compact ? AppSizes.iconSm : AppSizes.iconMd,
-              ),
+              size: AppResponsive.size(context, AppSizes.iconMd),
               color: fg,
             ),
             SizedBox(width: AppResponsive.size(context, AppSpacing.sm)),
@@ -170,10 +146,7 @@ class AppButton extends StatelessWidget {
             SizedBox(width: AppResponsive.size(context, AppSpacing.sm)),
             AppIcon(
               trailingIcon,
-              size: AppResponsive.size(
-                context,
-                compact ? AppSizes.iconSm : AppSizes.iconMd,
-              ),
+              size: AppResponsive.size(context, AppSizes.iconMd),
               color: fg,
             ),
           ],
@@ -201,20 +174,13 @@ class AppButton extends StatelessWidget {
                 minWidth: AppSizes.tapTarget,
               ),
               child: Container(
-                margin: pop
-                    ? EdgeInsets.only(bottom: AppResponsive.size(context, 3))
-                    : null,
+                margin: EdgeInsets.only(bottom: drop),
                 padding: AppResponsive.padding(
                   context,
                   EdgeInsets.symmetric(
-                    horizontal: regular
-                        ? AppSpacing.xl
-                        : compact
-                        ? AppSpacing.md
-                        : (MediaQuery.textScalerOf(context).scale(1) > 1.15
-                              ? AppSpacing.md
-                              : AppSpacing.lg),
-                    vertical: compact ? AppSpacing.xs : AppSpacing.sm,
+                    // Large text needs the width more than the air.
+                    horizontal: MediaQuery.textScalerOf(context).scale(1) > 1.15 ? AppSpacing.md : AppSpacing.lg,
+                    vertical: AppSpacing.xs,
                   ),
                 ),
                 decoration: BoxDecoration(

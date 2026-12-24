@@ -94,8 +94,11 @@ abstract interface class AuthRepository {
   /// Mock code is 123456. 5 wrong attempts → 10-minute cool-down.
   /// On success the session is built from `my_session_state()`, so
   /// [AppSession.needsProfileSetup] is true for new users only.
-  Future<AppResult<AppSession>> verifyOtp(String phone, String code);
-  Future<AppResult<AppSession>> signInWith(SocialProvider provider);
+  ///
+  /// A host comes back in the mode they last chose. Pass [resumeHosting] false
+  /// when they signed in from a customer page and are going back to it.
+  Future<AppResult<AppSession>> verifyOtp(String phone, String code, {bool resumeHosting = true});
+  Future<AppResult<AppSession>> signInWith(SocialProvider provider, {bool resumeHosting = true});
   Future<void> signOut();
 
   /// Social accounts linked to the signed-in user.
@@ -107,5 +110,7 @@ abstract interface class AuthRepository {
 
   /// Demo: become another seeded user.
   Future<AppResult<AppSession>> switchUser(String userId);
+
+  /// Remembered for this account, so logging out and in keeps it.
   Future<AppResult<AppSession>> setHostMode(bool enabled);
 }

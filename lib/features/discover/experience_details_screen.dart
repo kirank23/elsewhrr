@@ -355,7 +355,6 @@ class _Info extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: AppButton.ghost(
                 label: 'See how far it is from you',
-                size: AppButtonSize.small,
                 expand: false,
                 onPressed: () => shareLocation(context, ref),
               ),
@@ -624,7 +623,6 @@ class _Ratings extends StatelessWidget {
         Center(
           child: AppButton.ghost(
             label: 'Learn how ratings and reviews work',
-            size: AppButtonSize.small,
             expand: false,
             onPressed: () => showDialog<void>(
               context: context,
@@ -634,7 +632,7 @@ class _Ratings extends StatelessWidget {
                   'Only guests who checked in can rate an experience, after it ends. The average shows once there are three ratings, and hosts can reply to add context.',
                 ),
                 actions: <Widget>[
-                  AppButton.ghost(label: 'Got it', size: AppButtonSize.small, onPressed: () => Navigator.of(context).pop()),
+                  AppButton.ghost(label: 'Got it', onPressed: () => Navigator.of(context).pop()),
                 ],
               ),
             ),
@@ -785,7 +783,6 @@ class _WhereWeMeet extends StatelessWidget {
           AppButton.ghost(
             label: 'Open maps',
             icon: Icons.open_in_new_rounded,
-            size: AppButtonSize.small,
             expand: false,
             onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${e.meetingLat},${e.meetingLng}')),
           ),
@@ -828,31 +825,25 @@ class _MoreNearby extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (d.hostActivities.isNotEmpty) _rail(context, 'More from ${d.host.displayName}', d.hostActivities, 'host-${d.host.id}', null),
+        if (d.hostActivities.isNotEmpty) _rail(context, 'More from ${d.host.displayName}', d.hostActivities, 'host-${d.host.id}'),
         if (more.isNotEmpty)
           _rail(
             context,
-            'More experiences in ${d.city.name}',
+            'More experiences',
             more,
             'more-${d.experience.id}',
-            () => context.push(Routes.searchResults(<String, String>{'city': d.city.id, 'cityName': d.city.name})),
           ),
       ],
     );
   }
 
-  Widget _rail(BuildContext context, String title, List<ExperienceCardVm> items, String scope, VoidCallback? onAll) {
+  Widget _rail(BuildContext context, String title, List<ExperienceCardVm> items, String scope) {
     final width = activityCardWidth(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const Divider(height: AppSpacing.xxxl * 2, color: AppColors.line),
-        Row(
-          children: <Widget>[
-            Expanded(child: Semantics(header: true, child: Text(title, style: AppText.h2))),
-            if (onAll != null) AppIconButton(icon: Icons.arrow_forward_rounded, label: 'See all: $title', outlined: true, onPressed: onAll),
-          ],
-        ),
+        Semantics(header: true, child: Text(title, style: AppText.h2)),
         const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,

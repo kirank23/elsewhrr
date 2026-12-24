@@ -190,11 +190,11 @@ abstract final class AppDurations {
 
 /// Sizes that are not spacing.
 abstract final class AppSizes {
-  static const double buttonHeight = 48;
+  /// Every filled and outlined button.
+  static const double buttonHeight = 40;
 
   /// Ink outline width on pop elements and line width on quiet inputs.
   static const double outline = 2;
-  static const double buttonHeightSmall = 44;
   static const double tapTarget = 44;
   static const double chipHeight = 36;
   static const double navHeight = 62;

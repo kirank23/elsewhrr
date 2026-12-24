@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/routes.dart';
+import '../../core/paging.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -11,26 +12,26 @@ final adminOverviewProvider = FutureProvider.autoDispose<AdminOverviewVm>(
   (ref) => fetchCached(ref, 'admin-overview', () => ref.read(adminRepositoryProvider).overview()),
 );
 
-final listingQueueProvider = StreamProvider.autoDispose.family<List<ListingReviewVm>, ListingQueueFilter>(
-  (ref, f) => ref.watch(listingReviewRepositoryProvider).watchQueue(filter: f),
+final salesProvider = FutureProvider.autoDispose.family<SalesVm, SalesQuery>(
+  (ref, q) => fetchCached(ref, 'admin-sales:${q.from}:${q.to}:${q.text}', () => ref.read(adminRepositoryProvider).sales(q)),
 );
 
-final listingDecidedProvider = StreamProvider.autoDispose<List<ListingReviewVm>>((ref) => ref.watch(listingReviewRepositoryProvider).watchDecided());
+final listingReviewsProvider = StreamProvider.autoDispose.family<Paged<ListingReviewVm>, ListingReviewQuery>(
+  (ref, q) => ref.watch(listingReviewRepositoryProvider).watchReviews(q),
+);
 
-/// One review from either the queue or the decided list.
-final listingReviewProvider = Provider.autoDispose.family<AsyncValue<ListingReviewVm?>, String>((ref, id) {
-  final q = ref.watch(listingQueueProvider(ListingQueueFilter.all));
-  final d = ref.watch(listingDecidedProvider);
-  if (q.isLoading || d.isLoading) return const AsyncValue<ListingReviewVm?>.loading();
-  if (q.hasError) return AsyncValue<ListingReviewVm?>.error(q.error!, q.stackTrace ?? StackTrace.current);
-  final all = <ListingReviewVm>[...?q.value, ...?d.value];
-  return AsyncValue<ListingReviewVm?>.data(all.where((r) => r.review.id == id).firstOrNull);
-});
+final listingReviewProvider = StreamProvider.autoDispose.family<ListingReviewVm?, String>(
+  (ref, id) => ref.watch(listingReviewRepositoryProvider).watchReview(id),
+);
+
+final nextListingReviewProvider = StreamProvider.autoDispose.family<String?, String>(
+  (ref, id) => ref.watch(listingReviewRepositoryProvider).watchNextWaiting(id),
+);
 
 final hostApplicationsProvider = StreamProvider.autoDispose<List<HostApplicationVm>>((ref) => ref.watch(adminRepositoryProvider).watchApplications());
 
-final adminBookingSearchProvider = FutureProvider.autoDispose.family<List<AdminBookingVm>, String>(
-  (ref, q) => fetchCached(ref, 'admin-bookings:$q', () => ref.read(adminRepositoryProvider).searchBookings(q)),
+final adminBookingSearchProvider = FutureProvider.autoDispose.family<Paged<AdminBookingVm>, BookingQuery>(
+  (ref, q) => fetchCached(ref, 'admin-bookings:${q.hashCode}', () => ref.read(adminRepositoryProvider).searchBookings(q)),
 );
 
 final adminBookingProvider = FutureProvider.autoDispose.family<AdminBookingVm, String>(
@@ -41,13 +42,15 @@ final reportsProvider = StreamProvider.autoDispose<List<Report>>((ref) => ref.wa
 
 final deletionRequestsProvider = StreamProvider.autoDispose<List<DeletionRequest>>((ref) => ref.watch(adminRepositoryProvider).watchDeletionRequests());
 
-final adminPayoutsProvider = StreamProvider.autoDispose.family<List<AdminPayoutVm>, PayoutStatus>(
-  (ref, s) => ref.watch(adminRepositoryProvider).watchPayouts(s),
+final adminPayoutsProvider = StreamProvider.autoDispose.family<Paged<AdminPayoutVm>, PayoutQuery>(
+  (ref, q) => ref.watch(adminRepositoryProvider).watchPayouts(q),
 );
 
 final commissionRulesProvider = StreamProvider.autoDispose<List<CommissionRule>>((ref) => ref.watch(commissionRepositoryProvider).watchRules());
 
 final adminPromosProvider = StreamProvider.autoDispose<List<PromoStatsVm>>((ref) => ref.watch(adminRepositoryProvider).watchPromos());
+
+final scratchCardsOnProvider = StreamProvider.autoDispose<bool>((ref) => ref.watch(adminRepositoryProvider).watchScratchCardsOn());
 
 final dealsOnHomeProvider = StreamProvider.autoDispose<bool>((ref) => ref.watch(adminRepositoryProvider).watchDealsOnHome());
 
@@ -55,8 +58,8 @@ final adminAreasProvider = StreamProvider.autoDispose.family<List<AdminAreaVm>, 
 
 final supportInboxProvider = StreamProvider.autoDispose<List<TicketVm>>((ref) => ref.watch(supportRepositoryProvider).watchInbox());
 
-final analyticsProvider = FutureProvider.autoDispose<AnalyticsVm>(
-  (ref) => fetchCached(ref, 'admin-analytics', () => ref.read(adminRepositoryProvider).analytics()),
+final analyticsProvider = FutureProvider.autoDispose.family<AnalyticsVm, AnalyticsQuery>(
+  (ref, q) => fetchCached(ref, 'admin-analytics:${q.from}:${q.to}:${q.cityId}:${q.text}', () => ref.read(adminRepositoryProvider).analytics(q)),
 );
 
 final auditProvider = StreamProvider.autoDispose<List<AuditVm>>((ref) => ref.watch(adminRepositoryProvider).watchAudit());
@@ -86,9 +89,8 @@ final homeRankingProvider = StreamProvider.autoDispose<HomeRankingVm>((ref) => r
 final adminMenuCountsProvider = Provider.autoDispose<Map<String, int>>((ref) {
   final issues = ref.watch(paymentIssuesProvider).value?.needAction ?? 0;
   final apps = ref.watch(hostApplicationsProvider).value ?? const <HostApplicationVm>[];
-  final waiting = apps
-      .where((a) => a.application.status == HostApplicationStatus.submitted || a.application.status == HostApplicationStatus.trialScheduled)
-      .length;
+  final waiting =
+      apps.where((a) => a.application.status == HostApplicationStatus.submitted || a.application.status == HostApplicationStatus.trialScheduled).length;
   return <String, int>{Routes.adminPayments: issues, Routes.adminApplications: waiting};
 });
 

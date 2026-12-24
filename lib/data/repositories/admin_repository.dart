@@ -1,8 +1,10 @@
+import '../../core/paging.dart';
 import '../../core/result.dart';
 import '../../domain/discovery/ranking.dart';
 import '../../features/passport/domain/area_progress.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
+import 'config_repository.dart';
 
 class KpiPoint {
   const KpiPoint(this.day, this.value);
@@ -12,30 +14,56 @@ class KpiPoint {
 
 class AdminOverviewVm {
   const AdminOverviewVm({
-    required this.gmv30dPaise,
-    required this.bookings30d,
-    required this.commission30dPaise,
-    required this.takeRateBps,
     required this.activeHosts,
     required this.pendingReviews,
     required this.pendingApplications,
     required this.openSafetyTickets,
     required this.attention,
-    required this.gmvDaily,
-    required this.bookingsDaily,
   });
 
-  final int gmv30dPaise;
-  final int bookings30d;
-  final int commission30dPaise;
-  final int takeRateBps;
   final int activeHosts;
   final int pendingReviews;
   final int pendingApplications;
   final int openSafetyTickets;
   final AttentionVm attention;
-  final List<KpiPoint> gmvDaily;
-  final List<KpiPoint> bookingsDaily;
+}
+
+/// Paid bookings made between two days in India, both included, optionally
+/// only those of hosts or experiences matching [text].
+class SalesQuery {
+  const SalesQuery({required this.from, required this.to, this.text = ''});
+
+  final DateTime from;
+  final DateTime to;
+  final String text;
+
+  @override
+  bool operator ==(Object other) => other is SalesQuery && other.from == from && other.to == to && other.text == text;
+
+  @override
+  int get hashCode => Object.hash(from, to, text);
+}
+
+class SalesVm {
+  const SalesVm({
+    required this.gmvPaise,
+    required this.bookings,
+    required this.commissionPaise,
+    required this.takeRateBps,
+    required this.byMonth,
+    required this.gmvPoints,
+    required this.bookingPoints,
+  });
+
+  final int gmvPaise;
+  final int bookings;
+  final int commissionPaise;
+  final int takeRateBps;
+
+  /// One point a month instead of one a day, for long spans.
+  final bool byMonth;
+  final List<KpiPoint> gmvPoints;
+  final List<KpiPoint> bookingPoints;
 }
 
 /// The Overview's "Needs attention" tiles.
@@ -112,12 +140,63 @@ class AdminPayoutVm {
   final String experienceTitle;
 }
 
+/// What the admin is looking for on the bookings page. Dates are days in
+/// India, both included: the session's, or the day it was booked.
+class BookingQuery {
+  const BookingQuery({this.text = '', this.from, this.to, this.byBookedDay = false, this.status, this.page = 0});
+
+  /// Booking code, or the guest's name, username or phone.
+  final String text;
+  final DateTime? from;
+  final DateTime? to;
+  final bool byBookedDay;
+  final BookingStatus? status;
+  final int page;
+
+  bool get isEmpty => text.isEmpty && from == null && to == null && status == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BookingQuery &&
+      other.text == text &&
+      other.from == from &&
+      other.to == to &&
+      other.byBookedDay == byBookedDay &&
+      other.status == status &&
+      other.page == page;
+
+  @override
+  int get hashCode => Object.hash(text, from, to, byBookedDay, status, page);
+}
+
+/// Payouts of one status, by host, booking code or experience, and by the days
+/// in India they were paid on (or are due on), both included.
+class PayoutQuery {
+  const PayoutQuery({this.status = PayoutStatus.paid, this.text = '', this.from, this.to, this.page = 0});
+
+  final PayoutStatus status;
+  final String text;
+  final DateTime? from;
+  final DateTime? to;
+  final int page;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PayoutQuery && other.status == status && other.text == text && other.from == from && other.to == to && other.page == page;
+
+  @override
+  int get hashCode => Object.hash(status, text, from, to, page);
+}
+
 class PromoStatsVm {
-  const PromoStatsVm({required this.promo, required this.redemptions, required this.discountGivenPaise, this.onHome = true, this.isCardOffer = false});
+  const PromoStatsVm({required this.promo, required this.redemptions, required this.discountGivenPaise, this.spent = false, this.onHome = true, this.isCardOffer = false});
 
   final PromoCode promo;
   final int redemptions;
   final int discountGivenPaise;
+
+  /// Its budget has nothing left, so it has stopped working.
+  final bool spent;
 
   /// Shown under "Offers for you" on Home while it runs.
   final bool onHome;
@@ -126,19 +205,134 @@ class PromoStatsVm {
   final bool isCardOffer;
 }
 
+/// What the Analytics page looks at. Days in India, both included.
+class AnalyticsQuery {
+  const AnalyticsQuery({required this.from, required this.to, this.cityId, this.text = ''});
+
+  final DateTime from;
+  final DateTime to;
+  final String? cityId;
+
+  /// Host or experience.
+  final String text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AnalyticsQuery && other.from == from && other.to == to && other.cityId == cityId && other.text == text;
+
+  @override
+  int get hashCode => Object.hash(from, to, cityId, text);
+}
+
+/// What a chart can show over time.
+enum AnalyticsMetric {
+  gmv('GMV'),
+  bookings('Bookings'),
+  guests('Guests'),
+  commission('Commission'),
+  newCustomers('New customers');
+
+  const AnalyticsMetric(this.label);
+  final String label;
+
+  bool get isMoney => this == gmv || this == commission;
+}
+
+enum AnalyticsGroup {
+  experience('Experiences'),
+  host('Hosts'),
+  category('Categories'),
+  city('Cities');
+
+  const AnalyticsGroup(this.label);
+  final String label;
+}
+
+class AnalyticsRow {
+  const AnalyticsRow({required this.id, required this.label, required this.bookings, required this.guests, required this.gmvPaise, required this.commissionPaise});
+
+  final String id;
+  final String label;
+  final int bookings;
+  final int guests;
+  final int gmvPaise;
+  final int commissionPaise;
+}
+
+/// The totals of one stretch of days, by the day a booking was made.
+class AnalyticsTotals {
+  const AnalyticsTotals({
+    required this.gmvPaise,
+    required this.bookings,
+    required this.guests,
+    required this.commissionPaise,
+    required this.customers,
+    required this.newCustomers,
+    required this.cancelled,
+    required this.refundedPaise,
+    required this.dealBookings,
+    required this.promoPaise,
+    required this.creditsPaise,
+    required this.seats,
+    required this.seatsBooked,
+  });
+
+  final int gmvPaise;
+  final int bookings;
+  final int guests;
+  final int commissionPaise;
+  final int customers;
+
+  /// Booked for the first time ever.
+  final int newCustomers;
+  final int cancelled;
+  final int refundedPaise;
+  final int dealBookings;
+
+  /// Discounts and credits Elsewhrr paid for.
+  final int promoPaise;
+  final int creditsPaise;
+
+  /// In sessions already held.
+  final int seats;
+  final int seatsBooked;
+
+  int get averagePaise => bookings == 0 ? 0 : gmvPaise ~/ bookings;
+  int get keptPaise => commissionPaise - promoPaise - creditsPaise;
+  int get cancelledPct => bookings + cancelled == 0 ? 0 : (cancelled * 100 / (bookings + cancelled)).round();
+  int get dealPct => bookings == 0 ? 0 : (dealBookings * 100 / bookings).round();
+  int get filledPct => seats == 0 ? 0 : (seatsBooked * 100 / seats).round();
+}
+
 class AnalyticsVm {
   const AnalyticsVm({
+    required this.cities,
+    required this.now,
+    required this.before,
+    required this.days,
+    required this.byMonth,
+    required this.points,
+    required this.groups,
+    required this.weekdays,
     required this.lossMaking,
-    required this.dealBookings,
-    required this.dealSharePct,
-    required this.topExperiences,
     required this.overusingDeals,
   });
 
+  /// Every city with a listing, to filter by, open to customers or not.
+  final List<City> cities;
+
+  final AnalyticsTotals now;
+
+  /// The same number of days just before.
+  final AnalyticsTotals before;
+  final int days;
+  final bool byMonth;
+  final Map<AnalyticsMetric, List<KpiPoint>> points;
+  final Map<AnalyticsGroup, List<AnalyticsRow>> groups;
+
+  /// Guests by the weekday of their session, Monday first.
+  final List<int> weekdays;
   final List<AdminBookingVm> lossMaking;
-  final int dealBookings;
-  final int dealSharePct;
-  final List<(Experience, int bookings, int gmvPaise)> topExperiences;
   final List<Experience> overusingDeals;
 }
 
@@ -158,11 +352,11 @@ enum PaymentIssueAction {
   final String label;
 
   static List<PaymentIssueAction> forKind(PaymentIssueKind kind) => switch (kind) {
-    PaymentIssueKind.refundFailed => const <PaymentIssueAction>[retryRefund, giveCredits],
-    PaymentIssueKind.dispute => const <PaymentIssueAction>[sendProof, acceptAndRefund],
-    PaymentIssueKind.latePayment => const <PaymentIssueAction>[offerAnotherDate, markDone],
-    PaymentIssueKind.ledgerMismatch => const <PaymentIssueAction>[fetchFromGateway, markDone],
-  };
+        PaymentIssueKind.refundFailed => const <PaymentIssueAction>[retryRefund, giveCredits],
+        PaymentIssueKind.dispute => const <PaymentIssueAction>[sendProof, acceptAndRefund],
+        PaymentIssueKind.latePayment => const <PaymentIssueAction>[offerAnotherDate, markDone],
+        PaymentIssueKind.ledgerMismatch => const <PaymentIssueAction>[fetchFromGateway, markDone],
+      };
 }
 
 class PaymentIssueVm {
@@ -179,8 +373,8 @@ class PaymentIssueVm {
   List<PaymentIssueAction> get actions => issue.status == PaymentIssueStatus.open
       ? PaymentIssueAction.forKind(issue.kind)
       : (issue.kind == PaymentIssueKind.dispute && issue.status == PaymentIssueStatus.waiting
-            ? const <PaymentIssueAction>[PaymentIssueAction.acceptAndRefund]
-            : const <PaymentIssueAction>[]);
+          ? const <PaymentIssueAction>[PaymentIssueAction.acceptAndRefund]
+          : const <PaymentIssueAction>[]);
 }
 
 class WebhookEventVm {
@@ -339,18 +533,21 @@ class AdminAreaVm {
 
 abstract interface class AdminRepository {
   Future<AppResult<AdminOverviewVm>> overview();
+  Future<AppResult<SalesVm>> sales(SalesQuery query);
   Stream<List<HostApplicationVm>> watchApplications();
   Future<AppResult<void>> scheduleTrial(String applicationId, DateTime at);
   Future<AppResult<void>> decideApplication(String applicationId, {required bool approve, String? note});
 
-  Future<AppResult<List<AdminBookingVm>>> searchBookings(String query);
+  /// Newest session first when filtering by session day, else newest booking
+  /// first.
+  Future<AppResult<Paged<AdminBookingVm>>> searchBookings(BookingQuery query);
   Future<AppResult<AdminBookingVm>> booking(String bookingId);
   Future<AppResult<void>> manualRefund(String bookingId, int amountPaise, String reason);
   Stream<List<DeletionRequest>> watchDeletionRequests();
   Stream<List<Report>> watchReports();
   Future<AppResult<void>> resolveReport(String reportId);
 
-  Stream<List<AdminPayoutVm>> watchPayouts(PayoutStatus status);
+  Stream<Paged<AdminPayoutVm>> watchPayouts(PayoutQuery query);
 
   /// The next Friday's payouts, one row per host.
   Stream<PayoutBatchVm> watchPayoutBatch();
@@ -367,11 +564,24 @@ abstract interface class AdminRepository {
   Future<AppResult<PromoCode>> savePromo(PromoCode promo);
   Future<AppResult<void>> setPromoActive(String id, bool active);
 
+  /// Stops a code for good and takes it off every list. The record stays when
+  /// bookings used it, so theirs still add up.
+  Future<AppResult<void>> deletePromo(String id);
+
   /// "Offers for you" on Home: which codes show, and the last-minute deals card.
   Future<AppResult<void>> setPromoOnHome(String id, bool show);
   Future<AppResult<void>> setCardOffer(String id, bool isCardOffer);
+
+  /// Every scratch card at once. Off hides the ones nobody has scratched yet;
+  /// codes already revealed keep working.
+  Stream<bool> watchScratchCardsOn();
+  Future<AppResult<void>> setScratchCardsOn(bool on);
   Stream<bool> watchDealsOnHome();
   Future<AppResult<void>> setDealsOnHome(bool show);
+
+  /// The pictures on a row's "See all" card. Empty goes back to the listings'
+  /// own photos.
+  Future<AppResult<void>> setSeeAllImages(SeeAllRow row, List<String> urls);
 
   /// Passport areas of a city, with every quest, live or not.
   Stream<List<AdminAreaVm>> watchAreas(String cityId);
@@ -379,6 +589,18 @@ abstract interface class AdminRepository {
   /// How many quests each stamp takes, and how many open an area. People who
   /// already have enough for a higher stamp get it at once.
   Stream<PassportRules> watchPassportRules();
+
+  /// Adds an area to a city's Passport, or changes one added here. It says
+  /// "Coming soon" until it has a quest.
+  Future<AppResult<Area>> saveArea({
+    String? id,
+    required String cityId,
+    required String name,
+    String shortName,
+    String description,
+    required double lat,
+    required double lng,
+  });
   Future<AppResult<void>> savePassportRules({required int bronzeAt, required int silverAt, required int goldAt, required int questsToOpen});
 
   /// Lets an area open once it has enough quests, or keeps it "coming soon".
@@ -410,7 +632,7 @@ abstract interface class AdminRepository {
   /// against the host's record once excused.
   Future<AppResult<void>> excuseCancellation(String slotId, bool excused);
 
-  Future<AppResult<AnalyticsVm>> analytics();
+  Future<AppResult<AnalyticsVm>> analytics(AnalyticsQuery query);
 
   /// Host id → display name, for labelling host-specific rows.
   Future<AppResult<Map<String, String>>> hostNames();

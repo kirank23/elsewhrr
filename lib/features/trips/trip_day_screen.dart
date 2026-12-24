@@ -100,7 +100,6 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
             Expanded(
               child: AppButton.secondary(
                 label: 'Group',
-                size: AppButtonSize.small,
                 semanticLabel: 'Group chat',
                 onPressed: vm == null
                     ? null
@@ -111,7 +110,6 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
             Expanded(
               child: AppButton.secondary(
                 label: 'Host',
-                size: AppButtonSize.small,
                 semanticLabel: 'Chat with ${vm?.host.shortName ?? 'host'}',
                 onPressed: vm == null ? null : () => _chat(vm),
               ),
@@ -120,7 +118,6 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
             Expanded(
               child: AppButton.danger(
                 label: open ? 'SOS on' : 'SOS',
-                size: AppButtonSize.small,
                 semanticLabel: open
                     ? 'SOS is on. Open emergency help'
                     : 'SOS. Open emergency help',
@@ -216,7 +213,6 @@ class _TripDayScreenState extends ConsumerState<TripDayScreen> {
                       AppButton(
                         label: 'Go',
                         trailingIcon: Icons.arrow_forward_rounded,
-                        size: AppButtonSize.small,
                         expand: false,
                         semanticLabel:
                             'Directions to ${e.isMystery ? 'the meeting point' : e.meetingPointName} in Google Maps',

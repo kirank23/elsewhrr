@@ -165,7 +165,6 @@ class _FriendProfileScreenState extends ConsumerState<FriendProfileScreen> {
                                 AppButton(
                                   label: 'Join',
                                   semanticLabel: 'Join ${e.title}',
-                                  size: AppButtonSize.small,
                                   expand: false,
                                   onPressed: () => context.push(Routes.pickDate(e.slug, slotId: s.id)),
                                 ),

@@ -79,7 +79,6 @@ class _BlockedPeopleScreenState extends ConsumerState<BlockedPeopleScreen> {
                           AppButton.secondary(
                             label: 'Unblock',
                             semanticLabel: 'Unblock ${p.name}',
-                            size: AppButtonSize.small,
                             expand: false,
                             loading: _busy.contains(p.userId),
                             onPressed: _busy.contains(p.userId) ? null : () => _unblock(p),

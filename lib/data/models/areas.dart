@@ -22,6 +22,8 @@ abstract class Area with _$Area {
     @Default(AreaState.comingSoon) AreaState status,
     @Default(0) int sortOrder,
     @Default(1) int mapVersion,
+    double? lat,
+    double? lng,
   }) = _Area;
 
   const Area._();

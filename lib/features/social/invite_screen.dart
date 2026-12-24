@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -12,6 +11,7 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/account_providers.dart';
 import '../common/friend_code.dart';
+import 'invite_ticket.dart';
 
 /// Referral code, share, and the status of everyone you've invited.
 class InviteScreen extends ConsumerWidget {
@@ -21,10 +21,10 @@ class InviteScreen extends ConsumerWidget {
   final String? code;
 
   static (String, Color) _status(String s) => switch (s) {
-    'rewarded' => ('Reward earned', AppColors.green),
-    'joined' => ('Joined · reward after first trip', AppColors.royal),
-    _ => ('Invited', AppColors.muted),
-  };
+        'rewarded' => ('Reward earned', AppColors.green),
+        'joined' => ('Joined · reward after first trip', AppColors.royal),
+        _ => ('Invited', AppColors.muted),
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,7 +52,7 @@ class InviteScreen extends ConsumerWidget {
                     style: AppText.body,
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  _CodeTicket(code: v.code),
+                  InviteTicket(code: v.code, reward: Money.format(v.rewardPaise)),
                   const SizedBox(height: AppSpacing.lg),
                   AppButton(
                     label: 'Share invite',
@@ -75,99 +75,50 @@ class InviteScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.lg),
                   FriendCodeCard(invite: v, code: code),
                   const SizedBox(height: AppSpacing.xl),
-                  const SectionHeader(
-                    title: 'Your invites',
-                    padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                  ),
-                  if (v.referrals.isEmpty)
-                    const EmptyState(compact: true, icon: Icons.outgoing_mail, title: 'No invites yet', message: 'Share your code to get started.'),
-                  for (final r in v.referrals)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: AppCard(
-                        child: Row(
-                          children: <Widget>[
-                            Avatar(name: r.name),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(r.name, style: AppText.bodyStrong),
-                                  Text(_status(r.referral.status).$1, style: AppText.caption.copyWith(color: _status(r.referral.status).$2)),
-                                ],
-                              ),
-                            ),
-                            if (r.referral.status == 'invited')
-                              _RemindButton(
-                                referralId: r.referral.id,
-                                remindedRecently: r.referral.remindedAt != null && now.difference(r.referral.remindedAt!).inHours < 24,
-                              )
-                            else if (r.referral.status == 'rewarded')
-                              Text('+${Money.format(r.referral.rewardPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green))
-                            else
-                              Text(r.referral.createdAt.dayMonth, style: AppText.caption),
-                          ],
-                        ),
-                      ),
+                  if (v.referrals.isNotEmpty) ...<Widget>[
+                    const SectionHeader(
+                      title: 'Your invites',
+                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
                     ),
+                    ShowMore<ReferralVm>(
+                        items: v.referrals,
+                        builder: (context, shown) => Column(children: <Widget>[
+                              for (final r in shown)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  child: AppCard(
+                                    child: Row(
+                                      children: <Widget>[
+                                        Avatar(name: r.name),
+                                        const SizedBox(width: AppSpacing.md),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Text(r.name, style: AppText.bodyStrong),
+                                              Text(_status(r.referral.status).$1, style: AppText.caption.copyWith(color: _status(r.referral.status).$2)),
+                                            ],
+                                          ),
+                                        ),
+                                        if (r.referral.status == 'invited')
+                                          _RemindButton(
+                                            referralId: r.referral.id,
+                                            remindedRecently: r.referral.remindedAt != null && now.difference(r.referral.remindedAt!).inHours < 24,
+                                          )
+                                        else if (r.referral.status == 'rewarded')
+                                          Text('+${Money.format(r.referral.rewardPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green))
+                                        else
+                                          Text(r.referral.createdAt.dayMonth, style: AppText.caption),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ])),
+                  ],
                 ],
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The code on a ticket, with a Copy stub that confirms once tapped.
-class _CodeTicket extends StatefulWidget {
-  const _CodeTicket({required this.code});
-
-  final String code;
-
-  @override
-  State<_CodeTicket> createState() => _CodeTicketState();
-}
-
-class _CodeTicketState extends State<_CodeTicket> {
-  bool _copied = false;
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.code));
-    if (!mounted) return;
-    setState(() => _copied = true);
-    Toast.show(context, 'Code copied', kind: ToastKind.success);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Invite code ${widget.code}. Tap to copy',
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: AppRadii.groupR,
-        onTap: _copy,
-        child: TicketCard(
-          color: AppColors.sun,
-          main: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              const Text('YOUR CODE', style: AppText.overline),
-              const SizedBox(height: AppSpacing.xs),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(widget.code, style: AppText.h1),
-              ),
-            ],
-          ),
-          stub: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(_copied ? 'Copied!' : 'Copy', style: AppText.button),
-          ),
         ),
       ),
     );
@@ -192,7 +143,6 @@ class _RemindButtonState extends ConsumerState<_RemindButton> {
     if (widget.remindedRecently) return const Text('Reminded', style: AppText.caption);
     return AppButton.secondary(
       label: 'Nudge',
-      size: AppButtonSize.small,
       expand: false,
       loading: _busy,
       onPressed: _busy

@@ -39,7 +39,7 @@ class ListingsScreen extends ConsumerWidget {
         title: 'Your listings',
         fallbackRoute: Routes.host,
         actions: <Widget>[
-          AppButton(label: 'New', icon: Icons.add_rounded, size: AppButtonSize.small, expand: false, onPressed: () => context.push(Routes.newListing)),
+          AppButton(label: 'New', icon: Icons.add_rounded, expand: false, onPressed: () => context.push(Routes.newListing)),
         ],
       ),
       body: AsyncView<List<ListingVm>>(
@@ -156,9 +156,9 @@ class _ListingCardState extends ConsumerState<_ListingCard> {
     final asked = vm.pendingReview?.status == ListingReviewStatus.changesRequested
         ? vm.pendingReview!.requestedChanges.map((c) => '${c['note'] ?? c['label'] ?? ''}').where((t) => t.isNotEmpty).join(' ')
         : '';
-    Widget main(String label, VoidCallback onTap) => AppButton(label: label, size: AppButtonSize.small, expand: false, onPressed: _busy ? null : onTap);
+    Widget main(String label, VoidCallback onTap) => AppButton(label: label, expand: false, onPressed: _busy ? null : onTap);
     Widget other(String label, VoidCallback onTap) =>
-        AppButton.secondary(label: label, size: AppButtonSize.small, expand: false, onPressed: _busy ? null : onTap);
+        AppButton.secondary(label: label, expand: false, onPressed: _busy ? null : onTap);
     void edit([int? step]) => context.push(Routes.editListing(e.id, step: step));
     void ask() => chatWithHostTeam(context, ref, 'Listing: ${e.title}');
     final note = e.status == ExperienceStatus.live && asked.isEmpty

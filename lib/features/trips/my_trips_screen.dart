@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/routes.dart';
 import '../../app/sign_in.dart';
@@ -31,6 +32,8 @@ class MyTripsScreen extends ConsumerStatefulWidget {
 class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   _TripTab _tab = _TripTab.upcoming;
   DateTimeRange? _dateRange;
+  final TextEditingController _search = TextEditingController();
+  String _text = '';
   String? _selected;
   Timer? _tick;
 
@@ -45,6 +48,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
 
   @override
   void dispose() {
+    _search.dispose();
     _tick?.cancel();
     super.dispose();
   }
@@ -58,7 +62,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   }
 
   Future<void> _pickDateRange() async {
-    final now = DateTime.now();
+    final now = ref.read(clockProvider).now().ist;
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(now.year - 2),
@@ -72,10 +76,22 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   bool _matchesDateRange(TripVm trip) {
     final range = _dateRange;
     if (range == null) return true;
-    final date = trip.slot.startsAt;
-    final end = range.end.add(const Duration(days: 1));
-    return !date.isBefore(range.start) && date.isBefore(end);
+    final date = trip.slot.startsAt.istDate;
+    DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+    return !date.isBefore(day(range.start)) && !date.isAfter(day(range.end));
   }
+
+  bool _matchesText(TripVm trip) =>
+      _text.isEmpty || trip.booking.code.toLowerCase().contains(_text) || trip.experience.title.toLowerCase().contains(_text);
+
+  void _clearFilters() {
+    _search.clear();
+    setState(() {
+      _text = '';
+      _dateRange = null;
+    });
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +139,15 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
+          if (trips.value?.isNotEmpty ?? false) ...<Widget>[
+            Padding(
+              padding: AppSpacing.pageInsets,
+              child: ContentWidth(
+                child: SearchField(controller: _search, hint: 'Search your bookings', onChanged: (v) => setState(() => _text = v.trim().toLowerCase())),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           if (_dateRange != null)
             Padding(
               padding: AppSpacing.pageInsets,
@@ -132,7 +157,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                   onPressed: () => setState(() => _dateRange = null),
                   icon: const AppIcon(Icons.close_rounded, size: AppSizes.iconSm),
                   label: Text(
-                    'Date filter: ${_dateRange!.start.dayMonth} – ${_dateRange!.end.dayMonth}',
+                    'Date filter: ${DateFormat('d MMM', 'en_US').format(_dateRange!.start)} – ${DateFormat('d MMM', 'en_US').format(_dateRange!.end)}',
                   ),
                 ),
               ),
@@ -144,7 +169,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
               skeleton: const SkeletonList(count: 3),
               builder: (context, all) {
                 final list = all
-                    .where((t) => _tabOf(t, now) == _tab && _matchesDateRange(t))
+                    .where((t) => _tabOf(t, now) == _tab && _matchesDateRange(t) && _matchesText(t))
                     .toList()
                   ..sort(
                     (a, b) => _tab == _TripTab.upcoming
@@ -199,6 +224,15 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                     message: 'Good going!',
                   ),
                 };
+                if (list.isEmpty && (_text.isNotEmpty || _dateRange != null)) {
+                  return EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matches',
+                    message: 'No bookings on this tab fit your search.',
+                    actionLabel: 'Clear filters',
+                    onAction: _clearFilters,
+                  );
+                }
                 if (list.isEmpty) return empty;
                 return LayoutBuilder(
                   builder: (context, c) {
@@ -382,7 +416,6 @@ class _TripCard extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
             AppButton(
               label: 'It’s today! Show my ticket',
-              size: AppButtonSize.compact,
               onPressed: () => context.push(Routes.tripDay(b.code)),
             ),
           ],
@@ -391,7 +424,6 @@ class _TripCard extends ConsumerWidget {
             AppButton(
               label: 'Rate it${xpNote(ref, 30)}',
               icon: Icons.star_rounded,
-              size: AppButtonSize.compact,
               variant: AppButtonVariant.sun,
               onPressed: () => context.push(Routes.writeReview(b.code)),
             ),

@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Small-group plans hosted by Mumbai locals,\nchecked by us in person.'**
+  /// **'Small-group plans with locals.'**
   String get welcomeSubtitle;
 
   /// No description provided for @getStarted.

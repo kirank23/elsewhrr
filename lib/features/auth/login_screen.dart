@@ -62,7 +62,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _signIn(SocialProvider p) async {
     setState(() => _social = p);
-    final r = await ref.read(authRepositoryProvider).signInWith(p);
+    final r = await ref.read(authRepositoryProvider).signInWith(p, resumeHosting: !_returning || widget.reason == SignInReason.host);
     if (!mounted) return;
     setState(() => _social = null);
     final failure = r.failureOrNull;
@@ -118,7 +118,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       padding: _buttonInset,
                       child: AppButton(
                         label: l.continueWithWhatsapp,
-                        size: AppButtonSize.small,
                         variant: AppButtonVariant.sun,
                         loading: _sending == OtpChannel.whatsapp,
                         onPressed: _busy ? null : () => _send(OtpChannel.whatsapp),
@@ -130,7 +129,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         padding: _buttonInset,
                         child: AppButton.secondary(
                           label: l.continueWithSms,
-                          size: AppButtonSize.small,
                           loading: _sending == OtpChannel.sms,
                           onPressed: _busy ? null : () => _send(OtpChannel.sms),
                         ),
@@ -153,7 +151,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: AppButton.secondary(
                         label: 'Continue with Google',
                         leading: SvgPicture.asset('assets/brand/google-g.svg', width: AppSizes.iconMd, height: AppSizes.iconMd),
-                        size: AppButtonSize.small,
                         loading: _social == SocialProvider.google,
                         onPressed: _busy ? null : () => _signIn(SocialProvider.google),
                       ),
@@ -164,7 +161,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         padding: _buttonInset,
                         child: AppButton.secondary(
                           label: 'Continue with Apple',
-                          size: AppButtonSize.small,
                           loading: _social == SocialProvider.apple,
                           onPressed: _busy ? null : () => _signIn(SocialProvider.apple),
                         ),

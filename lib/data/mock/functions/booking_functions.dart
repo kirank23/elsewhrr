@@ -32,7 +32,7 @@ class ValidatePromoFn extends MockFunction {
   PromoCheck call({required String userId, required String code, required Slot slot, required int guests, DateTime? at}) {
     final t = at ?? now;
     final e = db.experiences.require(slot.experienceId);
-    final promo = db.promoCodes.firstWhere((p) => p.code.toUpperCase() == code.trim().toUpperCase() && backend.canUsePromo(p, userId));
+    final promo = db.promoCodes.firstWhere((p) => p.deletedAt == null && p.code.toUpperCase() == code.trim().toUpperCase() && backend.canUsePromo(p, userId));
     if (promo == null && db.profiles.firstWhere((p) => p.referralCode.toUpperCase() == code.trim().toUpperCase()) != null) {
       return const PromoCheck.fail(PromoFailure.notFound, 'It’s a friend’s code: add it under Profile, Invite friends.');
     }
@@ -56,6 +56,7 @@ class ValidatePromoFn extends MockFunction {
         isDeal: deal != null,
         userCompletedOrPaidBookings: priorBookings,
         userRedemptionsOfThisCode: redemptions,
+        givenPaise: promo == null ? 0 : backend.promoGiven(promo.id),
       ),
     );
   }

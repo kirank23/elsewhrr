@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/become_host_card.dart';
 import 'legal_line.dart';
 import 'welcome_points.dart';
 
@@ -14,10 +15,13 @@ class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   static const List<(PointArt, String)> _points = <(PointArt, String)>[
-    (PointArt.verified, 'Every host is verified with a trial visit.'),
-    (PointArt.split, 'Split the bill with friends in one tap.'),
-    (PointArt.quest, 'Quests and stamps as you explore.'),
+    (PointArt.verified, 'Verified hosts'),
+    (PointArt.split, 'Split bills'),
+    (PointArt.quest, 'Earn stamps'),
   ];
+
+  /// Clear air between one group and the next.
+  static const double _section = 36;
 
   @override
   Widget build(BuildContext context) {
@@ -26,9 +30,9 @@ class WelcomeScreen extends StatelessWidget {
       gradientHeight: 420,
       body: LayoutBuilder(
         builder: (context, c) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xxl, AppSpacing.page, AppSpacing.xxl),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.xxxl, AppSpacing.xxl, AppSpacing.xxxl),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: c.maxHeight - AppSpacing.xxl * 2),
+            constraints: BoxConstraints(minHeight: c.maxHeight - AppSpacing.xxxl * 2),
             child: ContentWidth(
               maxWidth: 480,
               child: WelcomeLoop(
@@ -36,25 +40,13 @@ class WelcomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     _Collage(maxHeight: c.maxHeight * 0.28),
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: _section),
                     const Center(child: BrandLogo(BrandMark.horizontal, height: 54)),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.lg),
                     Text(l.welcomeTitle, style: AppText.h2, textAlign: TextAlign.center),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.sm),
                     Text(l.welcomeSubtitle, style: AppText.bodyMuted, textAlign: TextAlign.center),
-                    const SizedBox(height: AppSpacing.xl),
-                    for (final (kind, text) in _points)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                        child: Row(
-                          children: <Widget>[
-                            art(kind),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(child: Text(text, style: AppText.body)),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: _section),
                     // Straight in as a visitor. Booking and saving ask for sign-in.
                     AppButton(
                       label: l.tabExplore,
@@ -63,20 +55,33 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppButton.secondary(label: l.getStarted, onPressed: () => context.push(Routes.login)),
-                    const SizedBox(height: AppSpacing.xs),
-                    // Asks for sign-in first, then opens the application.
-                    AppButton.ghost(
-                      label: l.becomeAHost,
-                      expand: true,
-                      onPressed: () => context.go(Routes.hostApply),
+                    const SizedBox(height: _section),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        for (final (kind, text) in _points)
+                          Expanded(
+                            child: Column(
+                              children: <Widget>[
+                                art(kind),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(text, style: AppText.small.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
+                    const SizedBox(height: _section),
+                    // Asks for sign-in first, then opens the application.
+                    BecomeHostCard(title: l.becomeAHost, line: 'Earn from what you love.', onTap: () => context.go(Routes.hostApply)),
+                    const SizedBox(height: AppSpacing.xxl),
                     AppButton.ghost(
                       label: 'Try a demo account',
                       icon: Icons.play_circle_outline_rounded,
                       expand: true,
                       onPressed: () => context.push(Routes.demo),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.lg),
                     const LegalLine(),
                   ],
                 ),
@@ -89,26 +94,22 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-/// Four tilted moving pictures with stickers.
+/// Four tilted moving pictures. The words are under them.
 class _Collage extends StatelessWidget {
   const _Collage({required this.maxHeight});
 
   /// Kept short, so the buttons under it show without scrolling.
   final double maxHeight;
 
-  /// Picture, tilt, and the sticker on its outer edge.
-  static const List<(WelcomeScene, double, Sticker)> _tiles = <(WelcomeScene, double, Sticker)>[
-    (WelcomeScene.trek, -AppTilt.tile, Sticker('Hosted by locals', color: AppColors.sky)),
-    (WelcomeScene.chai, AppTilt.tile, Sticker('Split the bill')),
-    (WelcomeScene.pottery, AppTilt.tile, Sticker('Quests', color: AppColors.coral, angle: AppTilt.stickerAlt)),
-    (WelcomeScene.squad, -AppTilt.tile, Sticker('Bring your people', color: AppColors.greenLight, angle: AppTilt.stickerAlt)),
+  static const List<(WelcomeScene, double)> _tiles = <(WelcomeScene, double)>[
+    (WelcomeScene.trek, -AppTilt.tile),
+    (WelcomeScene.chai, AppTilt.tile),
+    (WelcomeScene.pottery, AppTilt.tile),
+    (WelcomeScene.squad, -AppTilt.tile),
   ];
 
   /// Enough that tilted tiles and their shadows never touch.
   static const double _gap = 26;
-
-  /// How far a sticker hangs off its tile.
-  static const double _hang = 12;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +125,7 @@ class _Collage extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: <Widget>[
-                  for (final (i, (scene, angle, _)) in _tiles.indexed)
+                  for (final (i, (scene, angle)) in _tiles.indexed)
                     Positioned(
                       left: i.isEven ? 0 : w + _gap,
                       top: i < 2 ? 0 : h + _gap,
@@ -142,18 +143,6 @@ class _Collage extends StatelessWidget {
                           clipBehavior: Clip.antiAlias,
                           child: picture(scene),
                         ),
-                      ),
-                    ),
-                  // On top of every tile, along the bottom edges.
-                  for (final (i, (_, _, sticker)) in _tiles.indexed)
-                    Positioned(
-                      left: i.isEven ? -_hang : null,
-                      right: i.isOdd ? -_hang : null,
-                      bottom: (i < 2 ? h + _gap : 0) - _hang,
-                      child: ConstrainedBox(
-                        // Half the row each, so large text can't make two collide.
-                        constraints: BoxConstraints(maxWidth: w + _gap / 2 + _hang - 2),
-                        child: FittedBox(fit: BoxFit.scaleDown, child: sticker),
                       ),
                     ),
                 ],

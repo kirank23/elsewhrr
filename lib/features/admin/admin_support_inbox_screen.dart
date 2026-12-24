@@ -18,11 +18,11 @@ class AdminSupportInboxScreen extends ConsumerStatefulWidget {
   const AdminSupportInboxScreen({super.key});
 
   static (String, Color) status(TicketStatus s) => switch (s) {
-    TicketStatus.open => ('Open', AppColors.skyLight),
-    TicketStatus.waitingOnAgent => ('Needs reply', AppColors.sunLight),
-    TicketStatus.waitingOnUser => ('Waiting on user', AppColors.line),
-    TicketStatus.resolved => ('Resolved', AppColors.greenLight),
-  };
+        TicketStatus.open => ('Open', AppColors.skyLight),
+        TicketStatus.waitingOnAgent => ('Needs reply', AppColors.sunLight),
+        TicketStatus.waitingOnUser => ('Waiting on user', AppColors.line),
+        TicketStatus.resolved => ('Resolved', AppColors.greenLight),
+      };
 
   @override
   ConsumerState<AdminSupportInboxScreen> createState() => _AdminSupportInboxScreenState();
@@ -33,11 +33,11 @@ class _AdminSupportInboxScreenState extends ConsumerState<AdminSupportInboxScree
   String? _selected;
 
   int _rank(TicketVm t) => switch ((t.ticket.priority, t.ticket.status)) {
-    (TicketPriority.safety, _) => 0,
-    (_, TicketStatus.waitingOnAgent) => 1,
-    (TicketPriority.high, _) => 2,
-    _ => 3,
-  };
+        (TicketPriority.safety, _) => 0,
+        (_, TicketStatus.waitingOnAgent) => 1,
+        (TicketPriority.high, _) => 2,
+        _ => 3,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -74,28 +74,33 @@ class _AdminSupportInboxScreenState extends ConsumerState<AdminSupportInboxScree
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
                         children: <Widget>[
-                          for (final t in list)
-                            AdminRow(
-                              leading: AppIcon(
-                                t.ticket.priority == TicketPriority.safety ? Icons.health_and_safety_rounded : Icons.support_agent_rounded,
-                                color: t.ticket.priority == TicketPriority.safety ? AppColors.danger : AppColors.ink,
-                              ),
-                              title: '${t.userName} · ${t.ticket.topic}',
-                              subtitle:
-                                  '${t.lastMessage?.body ?? 'No messages'}\n${t.ticket.createdAt.dayTime}${t.bookingCode == null ? '' : ' · ${t.bookingCode}'}',
-                              pills: <Widget>[
-                                if (t.ticket.priority != TicketPriority.normal)
-                                  StatusPill(
-                                    label: t.ticket.priority == TicketPriority.safety ? 'Safety' : 'High',
-                                    color: t.ticket.priority == TicketPriority.safety ? AppColors.dangerLight : AppColors.sunLight,
-                                  ),
-                                StatusPill(
-                                  label: AdminSupportInboxScreen.status(t.ticket.status).$1,
-                                  color: AdminSupportInboxScreen.status(t.ticket.status).$2,
-                                ),
-                              ],
-                              onTap: () => wide ? setState(() => _selected = t.ticket.id) : context.push(Routes.adminTicket(t.ticket.id)),
-                            ),
+                          ShowMore<TicketVm>(
+                              items: list,
+                              resetKey: _resolved,
+                              builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                                    for (final t in shown)
+                                      AdminRow(
+                                        leading: AppIcon(
+                                          t.ticket.priority == TicketPriority.safety ? Icons.health_and_safety_rounded : Icons.support_agent_rounded,
+                                          color: t.ticket.priority == TicketPriority.safety ? AppColors.danger : AppColors.ink,
+                                        ),
+                                        title: '${t.userName} · ${t.ticket.topic}',
+                                        subtitle:
+                                            '${t.lastMessage?.body ?? 'No messages'}\n${t.ticket.createdAt.dayTime}${t.bookingCode == null ? '' : ' · ${t.bookingCode}'}',
+                                        pills: <Widget>[
+                                          if (t.ticket.priority != TicketPriority.normal)
+                                            StatusPill(
+                                              label: t.ticket.priority == TicketPriority.safety ? 'Safety' : 'High',
+                                              color: t.ticket.priority == TicketPriority.safety ? AppColors.dangerLight : AppColors.sunLight,
+                                            ),
+                                          StatusPill(
+                                            label: AdminSupportInboxScreen.status(t.ticket.status).$1,
+                                            color: AdminSupportInboxScreen.status(t.ticket.status).$2,
+                                          ),
+                                        ],
+                                        onTap: () => wide ? setState(() => _selected = t.ticket.id) : context.push(Routes.adminTicket(t.ticket.id)),
+                                      )
+                                  ])),
                         ],
                       );
                 if (!wide) return listView;

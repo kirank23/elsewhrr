@@ -83,12 +83,11 @@ class TicketPane extends ConsumerWidget {
                   if (vm.ticket.priority == TicketPriority.safety) const StatusPill(label: 'Safety', color: AppColors.dangerLight),
                   if (info?.bookingCode != null) StatusPill(label: info!.bookingCode!, color: AppColors.line),
                   if (vm.ticket.bookingId != null)
-                    AppButton.ghost(label: 'Open booking', size: AppButtonSize.small, onPressed: () => context.push(Routes.adminBooking(vm.ticket.bookingId!))),
+                    AppButton.ghost(label: 'Open booking', onPressed: () => context.push(Routes.adminBooking(vm.ticket.bookingId!))),
                   if (!resolved)
                     AppButton.secondary(
                       label: 'Resolve',
                       icon: Icons.check_rounded,
-                      size: AppButtonSize.small,
                       expand: false,
                       onPressed: () => adminAction(context, () => ref.read(supportRepositoryProvider).resolve(ticketId), 'Ticket resolved'),
                     ),

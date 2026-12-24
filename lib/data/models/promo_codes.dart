@@ -35,6 +35,7 @@ abstract class PromoCode with _$PromoCode {
     required DateTime startsAt,
     required DateTime endsAt,
     @Default(true) bool isActive,
+    DateTime? deletedAt,
   }) = _PromoCode;
 
   const PromoCode._();

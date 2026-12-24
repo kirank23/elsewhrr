@@ -29,7 +29,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: <Widget>[
-                for (final size in AppButtonSize.values) AppButton(label: size.name, size: size, expand: false, onPressed: () => taps++),
+                for (final v in AppButtonVariant.values) AppButton(label: v.name, variant: v, expand: false, onPressed: () => taps++),
                 AppChip(label: 'chip', dense: true, onTap: () => taps++),
                 SegmentedTabs<int>(tabs: const <(int, String)>[(0, 'one'), (1, 'two')], selected: 0, onChanged: (_) => taps++),
               ],
@@ -46,8 +46,8 @@ void main() {
         expect(taps, before + 2, reason: '$label edges');
       }
 
-      for (final size in AppButtonSize.values) {
-        await check(size.name, find.widgetWithText(AppButton, size.name));
+      for (final v in AppButtonVariant.values) {
+        await check(v.name, find.widgetWithText(AppButton, v.name));
       }
       await check('chip', find.byType(AppChip));
       await check('tab', find.ancestor(of: find.text('two'), matching: find.byType(GestureDetector)).first);

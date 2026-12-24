@@ -147,7 +147,7 @@ class _Body extends ConsumerWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Text('Your ${vm.promoCode} code can be used again.', style: AppText.small),
-                        AppButton.ghost(label: 'Promo codes', size: AppButtonSize.small, onPressed: () => context.push(Routes.promoCodes)),
+                        AppButton.ghost(label: 'Promo codes', onPressed: () => context.push(Routes.promoCodes)),
                       ],
                     ),
                   ),

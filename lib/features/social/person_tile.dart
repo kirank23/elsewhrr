@@ -47,7 +47,6 @@ class _PersonTileState extends ConsumerState<PersonTile> {
       case FriendState.none:
         action = AppButton(
           label: 'Add',
-          size: AppButtonSize.small,
           expand: false,
           loading: _busy,
           onPressed: _busy ? null : () => _do(() => social.sendRequest(p.profile.id), FriendState.requestSent, 'Request sent to $first'),
@@ -55,7 +54,6 @@ class _PersonTileState extends ConsumerState<PersonTile> {
       case FriendState.requestSent:
         action = AppButton.secondary(
           label: 'Requested',
-          size: AppButtonSize.small,
           expand: false,
           loading: _busy,
           onPressed: p.requestId == null || _busy ? null : () => _do(() => social.cancelRequest(p.requestId!), FriendState.none, 'Request cancelled'),
@@ -73,7 +71,6 @@ class _PersonTileState extends ConsumerState<PersonTile> {
             AppButton(
               variant: AppButtonVariant.sun,
               label: 'Accept',
-              size: AppButtonSize.small,
               expand: false,
               loading: _busy,
               onPressed: _busy ? null : () => _do(() => social.respond(p.requestId!, accept: true), FriendState.friends, 'You and $first are now friends'),

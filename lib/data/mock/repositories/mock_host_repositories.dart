@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
+import '../../../core/paging.dart';
 import '../../../core/result.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/deals/deal_rules.dart';
@@ -562,66 +563,74 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     }
   });
 
+  static DateTime _payoutDay(Payout p) => (p.paidAt ?? p.releaseAt).ist;
+
   @override
   Stream<EarningsVm> watchEarnings() => watch(<String>{Tables.payouts, Tables.bookings, Tables.refunds, Tables.hosts, Tables.commissionRules}, () {
     final h = backend.myHost;
-    if (h == null) {
-      return const EarningsVm(
-        nextPayoutPaise: 0,
-        onHoldPaise: 0,
-        paidThisMonthPaise: 0,
-        grossThisMonthPaise: 0,
-        commissionThisMonthPaise: 0,
-        refundsDeductedPaise: 0,
-        history: <PayoutVm>[],
-      );
-    }
-    final (from, to) = _thisMonth();
+    if (h == null) return const EarningsVm(nextPayoutPaise: 0, onHoldPaise: 0);
     final payouts = db.payouts.where((p) => p.hostId == h.id);
     final scheduled = payouts.where((p) => p.status == PayoutStatus.scheduled).toList()..sort((a, b) => a.releaseAt.compareTo(b.releaseAt));
-    final month = db.bookings.where((b) {
-      if (b.hostId != h.id || !_activeBooking(b)) return false;
-      final s = db.slots.require(b.slotId).startsAt;
-      return !s.isBefore(from) && s.isBefore(to);
-    });
-    final reversed = payouts.where((p) => p.status == PayoutStatus.reversed);
-    final history = (payouts.toList()..sort((a, b) => b.releaseAt.compareTo(a.releaseAt))).map((p) {
-      final b = db.bookings.require(p.bookingId);
-      return PayoutVm(payout: p, booking: b, experienceTitle: db.experiences.require(b.experienceId).title);
-    }).toList();
-    final byWeek = <(DateTime, PayoutStatus), List<PayoutVm>>{};
-    for (final p in history) {
-      final d = (p.payout.paidAt ?? p.payout.releaseAt).ist;
-      (byWeek[(DateTime(d.year, d.month, d.day), p.payout.status)] ??= <PayoutVm>[]).add(p);
-    }
     final star = db.commissionRules.where((r) => r.scope == CommissionScope.starHost && CommissionResolver.isEffective(r, now));
     final nextAt = scheduled.firstOrNull?.releaseAt;
+
+    // Months are numbered from year 0, so gaps are easy to fill.
+    int index(DateTime ist) => ist.year * 12 + ist.month - 1;
+    final thisMonth = index(now.ist);
+    final booked = <int, List<Booking>>{};
+    for (final b in db.bookings.where((b) => b.hostId == h.id && _activeBooking(b))) {
+      final m = index(db.slots.require(b.slotId).startsAt.ist);
+      // Later months show up once they begin.
+      if (m <= thisMonth) (booked[m] ??= <Booking>[]).add(b);
+    }
+    final paid = <int, int>{};
+    for (final p in payouts.where((p) => p.status == PayoutStatus.paid && p.paidAt != null)) {
+      paid.update(index(p.paidAt!.ist), (v) => v + p.amountPaise, ifAbsent: () => p.amountPaise);
+    }
+    final first = <int>[...booked.keys, ...paid.keys, thisMonth].reduce((a, b) => a < b ? a : b);
+    int sum(List<Booking> l, int Function(Booking b) f) => l.fold<int>(0, (a, b) => a + f(b));
     return EarningsVm(
       payoutStatus: h.payoutStatus,
       rateBps: resolveFor(h).rateBps,
       starRateBps: star.isEmpty ? 1500 : star.first.rateBps,
-      feeGstThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionBasePaise - b.commissionPaise - b.hostSharePaise),
-      weeks: <PayoutWeekVm>[
-        for (final MapEntry(key: (day, status), value: list) in byWeek.entries)
-          PayoutWeekVm(
-            day: day,
-            status: status,
-            amountPaise: list.fold<int>(0, (a, p) => a + p.payout.amountPaise),
-            sessions: list.map((p) => p.booking.slotId).toSet().length,
-            guests: list.fold<int>(0, (a, p) => a + p.booking.guests),
-          ),
-      ],
       nextPayoutPaise: scheduled.where((p) => p.releaseAt == nextAt).fold<int>(0, (a, p) => a + p.amountPaise),
-      nextPayoutAt: scheduled.isEmpty ? null : scheduled.first.releaseAt,
+      nextPayoutAt: nextAt,
       onHoldPaise: payouts.where((p) => p.status == PayoutStatus.onHold).fold<int>(0, (a, p) => a + p.amountPaise),
-      paidThisMonthPaise: payouts
-          .where((p) => p.status == PayoutStatus.paid && p.paidAt != null && !p.paidAt!.isBefore(from))
-          .fold<int>(0, (a, p) => a + p.amountPaise),
-      grossThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionBasePaise),
-      commissionThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionPaise),
-      refundsDeductedPaise: reversed.fold<int>(0, (a, p) => a + p.amountPaise),
-      history: history,
+      months: <MonthEarningsVm>[
+        for (var m = first; m <= thisMonth; m++)
+          if (booked[m] ?? const <Booking>[] case final list)
+            MonthEarningsVm(
+              month: DateTime.utc(m ~/ 12, m % 12 + 1),
+              grossPaise: sum(list, (b) => b.commissionBasePaise),
+              commissionPaise: sum(list, (b) => b.commissionPaise),
+              feeGstPaise: sum(list, (b) => b.commissionBasePaise - b.commissionPaise - b.hostSharePaise),
+              paidPaise: paid[m] ?? 0,
+              sessions: list.map((b) => b.slotId).toSet().length,
+              guests: sum(list, (b) => b.guests),
+            ),
+      ],
     );
+  });
+
+  @override
+  Stream<Paged<PayoutVm>> watchPayouts(HostPayoutQuery query) => watch(<String>{Tables.payouts, Tables.bookings, Tables.hosts}, () {
+    final h = backend.myHost;
+    if (h == null) return const Paged<PayoutVm>(items: <PayoutVm>[], total: 0);
+    final q = query.text.trim().toLowerCase();
+    final rows = <PayoutVm>[];
+    for (final p in db.payouts.where((p) => p.hostId == h.id)) {
+      if (query.status != null && p.status != query.status) continue;
+      if (query.month case final m?) {
+        final d = _payoutDay(p);
+        if (d.year != m.year || d.month != m.month) continue;
+      }
+      final b = db.bookings.require(p.bookingId);
+      final title = db.experiences.require(b.experienceId).title;
+      if (q.isNotEmpty && !b.code.toLowerCase().contains(q) && !title.toLowerCase().contains(q)) continue;
+      rows.add(PayoutVm(payout: p, booking: b, experienceTitle: title));
+    }
+    rows.sort((a, b) => _payoutDay(b.payout).compareTo(_payoutDay(a.payout)));
+    return Paged<PayoutVm>.of(rows, page: query.page, pageSize: query.pageSize);
   });
 
   @override
@@ -751,28 +760,46 @@ class MockListingReviewRepository extends MockRepo implements ListingReviewRepos
     );
   }
 
-  @override
-  Stream<List<ListingReviewVm>> watchQueue({ListingQueueFilter filter = ListingQueueFilter.all}) =>
-      watch(<String>{Tables.listingReviews, Tables.experiences}, () {
-        final rows = db.listingReviews
-            .where((r) => r.status == ListingReviewStatus.pending)
-            .map(_vm)
-            .where(
-              (vm) => switch (filter) {
-                ListingQueueFilter.all => true,
-                ListingQueueFilter.newListing => vm.liveVersion == null && vm.review.level != ReviewLevel.spotCheck,
-                ListingQueueFilter.bigEdit => vm.liveVersion != null && vm.review.level == ReviewLevel.quick,
-                ListingQueueFilter.spotCheck => vm.review.level == ReviewLevel.spotCheck,
-              },
-            );
-        return rows.toList()..sort((a, b) => b.waiting.compareTo(a.waiting));
-      });
+  static const Set<String> _reviewTables = <String>{Tables.listingReviews, Tables.experiences};
+
+  static int _oldestFirst(ListingReview a, ListingReview b) {
+    final c = a.submittedAt.compareTo(b.submittedAt);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  }
 
   @override
-  Stream<List<ListingReviewVm>> watchDecided() => watch(<String>{Tables.listingReviews}, () {
-    final rows = db.listingReviews.where((r) => r.status != ListingReviewStatus.pending && r.decidedAt != null).toList()
-      ..sort((a, b) => b.decidedAt!.compareTo(a.decidedAt!));
-    return rows.take(30).map(_vm).toList();
+  Stream<Paged<ListingReviewVm>> watchReviews(ListingReviewQuery query) => watch(_reviewTables, () {
+    final q = query.text.trim().toLowerCase();
+    final rows = db.listingReviews.where((r) {
+      if ((r.status != ListingReviewStatus.pending) != query.decided) return false;
+      if (query.decided && r.decidedAt == null) return false;
+      final day = (query.decided ? r.decidedAt! : r.submittedAt).istDate;
+      if ((query.from != null && day.isBefore(query.from!)) || (query.to != null && day.isAfter(query.to!))) return false;
+      final e = db.experiences.require(r.experienceId);
+      final edit = e.liveVersionId != null && e.liveVersionId != r.versionId;
+      final kind = switch (query.filter) {
+        ListingQueueFilter.all => true,
+        ListingQueueFilter.newListing => !edit && r.level != ReviewLevel.spotCheck,
+        ListingQueueFilter.bigEdit => edit && r.level == ReviewLevel.quick,
+        ListingQueueFilter.spotCheck => r.level == ReviewLevel.spotCheck,
+      };
+      if (!kind) return false;
+      return q.isEmpty || e.title.toLowerCase().contains(q) || (db.hosts.get(e.hostId)?.displayName ?? '').toLowerCase().contains(q);
+    }).toList()..sort(query.decided ? (a, b) => b.decidedAt!.compareTo(a.decidedAt!) : _oldestFirst);
+    return Paged<ListingReview>.of(rows, page: query.page).map(_vm);
+  });
+
+  @override
+  Stream<ListingReviewVm?> watchReview(String reviewId) => watch(_reviewTables, () {
+    final r = db.listingReviews.get(reviewId);
+    return r == null ? null : _vm(r);
+  });
+
+  @override
+  Stream<String?> watchNextWaiting(String reviewId) => watch(_reviewTables, () {
+    final here = db.listingReviews.get(reviewId);
+    final waiting = db.listingReviews.where((r) => r.status == ListingReviewStatus.pending && r.id != reviewId).toList()..sort(_oldestFirst);
+    return (waiting.where((r) => here != null && _oldestFirst(r, here) > 0).firstOrNull ?? waiting.firstOrNull)?.id;
   });
 
   @override

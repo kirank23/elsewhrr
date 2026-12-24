@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -8,38 +9,39 @@ import '../../data/models/models.dart';
 import '../../data/repositories/repositories.dart';
 import '../money/invoice_pdf.dart';
 
-/// Host earnings statement (this month + payout history) as a PDF.
+/// One month's earnings and payouts as a PDF.
 abstract final class EarningsStatementPdf {
   static String _status(PayoutStatus s) => switch (s) {
-    PayoutStatus.onHold => 'On hold',
-    PayoutStatus.scheduled => 'Scheduled',
-    PayoutStatus.paid => 'Paid',
-    PayoutStatus.reversed => 'Reversed',
-  };
+        PayoutStatus.onHold => 'On hold',
+        PayoutStatus.scheduled => 'Scheduled',
+        PayoutStatus.paid => 'Paid',
+        PayoutStatus.reversed => 'Reversed',
+      };
 
-  static Future<void> share({required Host host, required EarningsVm vm, required DateTime now}) async {
+  static Future<void> share({required Host host, required MonthEarningsVm month, required List<PayoutVm> payouts, required DateTime now}) async {
+    final name = DateFormat('MMMM y', 'en_US').format(month.month);
     final doc = pw.Document(title: 'Earnings statement', author: 'Elsewhrr');
     final theme = await InvoicePdf.theme();
     const ink = PdfColor.fromInt(0xFF14171F);
     const muted = PdfColor.fromInt(0xFF5B6472);
     const line = PdfColor.fromInt(0xFFE6EAF0);
     pw.Widget kv(String k, String v, {bool bold = false}) => pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 3),
-      child: pw.Row(
-        children: <pw.Widget>[
-          pw.Expanded(
-            child: pw.Text(
-              k,
-              style: pw.TextStyle(color: bold ? ink : muted, fontWeight: bold ? pw.FontWeight.bold : null),
-            ),
+          padding: const pw.EdgeInsets.symmetric(vertical: 3),
+          child: pw.Row(
+            children: <pw.Widget>[
+              pw.Expanded(
+                child: pw.Text(
+                  k,
+                  style: pw.TextStyle(color: bold ? ink : muted, fontWeight: bold ? pw.FontWeight.bold : null),
+                ),
+              ),
+              pw.Text(
+                v,
+                style: pw.TextStyle(color: ink, fontWeight: bold ? pw.FontWeight.bold : null),
+              ),
+            ],
           ),
-          pw.Text(
-            v,
-            style: pw.TextStyle(color: ink, fontWeight: bold ? pw.FontWeight.bold : null),
-          ),
-        ],
-      ),
-    );
+        );
     doc.addPage(
       pw.MultiPage(
         theme: theme,
@@ -55,28 +57,33 @@ abstract final class EarningsStatementPdf {
           pw.Text('Generated ${now.dayTime}', style: const pw.TextStyle(color: muted)),
           pw.SizedBox(height: 24),
           pw.Text(
-            'This month',
+            name,
             style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: ink),
           ),
           pw.SizedBox(height: 8),
-          kv('Bookings (gross)', InvoicePdf.inr(vm.grossThisMonthPaise)),
-          kv('Elsewhrr fee', InvoicePdf.inr(-vm.commissionThisMonthPaise)),
-          kv('GST on the fee (18%)', InvoicePdf.inr(-vm.feeGstThisMonthPaise)),
-          kv('Your share', InvoicePdf.inr(vm.grossThisMonthPaise - vm.commissionThisMonthPaise - vm.feeGstThisMonthPaise), bold: true),
+          kv('Bookings (gross)', InvoicePdf.inr(month.grossPaise)),
+          kv('Elsewhrr fee', InvoicePdf.inr(-month.commissionPaise)),
+          kv('GST on the fee (18%)', InvoicePdf.inr(-month.feeGstPaise)),
+          kv('Your share', InvoicePdf.inr(month.sharePaise), bold: true),
           pw.SizedBox(height: 8),
-          kv('Paid to you this month', InvoicePdf.inr(vm.paidThisMonthPaise)),
-          kv('On hold', InvoicePdf.inr(vm.onHoldPaise)),
+          kv('Paid to you this month', InvoicePdf.inr(month.paidPaise)),
           pw.SizedBox(height: 24),
           pw.Text(
-            'Payouts',
+            'Payouts in $name',
             style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: ink),
           ),
           pw.SizedBox(height: 8),
           pw.TableHelper.fromTextArray(
-            headers: <String>['Booking', 'Experience', 'Release', 'Status', 'Amount'],
+            headers: <String>['Booking', 'Experience', 'Date', 'Status', 'Amount'],
             data: <List<String>>[
-              for (final p in vm.history)
-                <String>[p.booking.code, p.experienceTitle, p.payout.releaseAt.longDate, _status(p.payout.status), InvoicePdf.inr(p.payout.amountPaise)],
+              for (final p in payouts)
+                <String>[
+                  p.booking.code,
+                  p.experienceTitle,
+                  (p.payout.paidAt ?? p.payout.releaseAt).longDate,
+                  _status(p.payout.status),
+                  InvoicePdf.inr(p.payout.amountPaise)
+                ],
             ],
             headerStyle: const pw.TextStyle(color: ink, fontWeight: pw.FontWeight.bold),
             cellStyle: const pw.TextStyle(color: ink, fontSize: 9),
@@ -93,6 +100,6 @@ abstract final class EarningsStatementPdf {
       ),
     );
     final bytes = await doc.save();
-    await Printing.sharePdf(bytes: bytes, filename: 'elsewhrr-earnings-${now.ist.year}-${now.ist.month.toString().padLeft(2, '0')}.pdf');
+    await Printing.sharePdf(bytes: bytes, filename: 'elsewhrr-earnings-${month.month.year}-${month.month.month.toString().padLeft(2, '0')}.pdf');
   }
 }

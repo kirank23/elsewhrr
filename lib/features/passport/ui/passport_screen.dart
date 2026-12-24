@@ -549,7 +549,7 @@ class _More extends ConsumerWidget {
                 ),
               if (gameOn(ref, LaterGame.streaks))
                 AppChip(
-                  label: '${vm.streakMonths}-month streak',
+                  label: vm.streakMonths == 0 ? 'Start a streak' : '${vm.streakMonths}-month streak',
                   icon: Icons.local_fire_department_rounded,
                   onTap: () => context.push(Routes.levels),
                 ),

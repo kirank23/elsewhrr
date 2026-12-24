@@ -178,6 +178,7 @@ abstract final class Routes {
   static const String adminPayouts = '/admin/payouts';
   static const String adminCommission = '/admin/commission';
   static const String adminPromos = '/admin/promos';
+  static const String adminImages = '/admin/images';
   static const String adminSupport = '/admin/support';
   static String adminTicket(String id) => '/admin/support/$id';
   static const String adminContent = '/admin/content';

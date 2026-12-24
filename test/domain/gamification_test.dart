@@ -57,6 +57,20 @@ void main() {
   group('monthly streak (IST calendar)', () {
     const empty = StreakState(currentMonths: 0, bestMonths: 0, lastMonth: null, freezesLeft: 1);
 
+    test('the timeline shows trips, the month a free pass saved, now and next', () {
+      final trips = <DateTime>{};
+      var s = empty;
+      for (final m in <int>[8, 9, 11]) {
+        s = StreakRules.onCheckIn(s, ist(2025, m, 10));
+        trips.add(DateTime.utc(2025, m));
+      }
+      List<StreakMonth> at(DateTime now) => <StreakMonth>[for (final (_, m) in StreakRules.timeline(s, trips, now)) m];
+      const trip = StreakMonth.trip;
+      expect(at(ist(2025, 12, 5)), <StreakMonth>[trip, trip, StreakMonth.saved, trip, StreakMonth.now, StreakMonth.next]);
+      // Broken: the pass is spent and two months went by, so nothing is saved.
+      expect(at(ist(2026, 3, 5)), <StreakMonth>[trip, StreakMonth.missed, StreakMonth.missed, StreakMonth.missed, StreakMonth.now, StreakMonth.next]);
+    });
+
     test('first check-in starts a 1-month streak', () {
       final s = StreakRules.onCheckIn(empty, ist(2025, 10, 4));
       expect(s.currentMonths, 1);

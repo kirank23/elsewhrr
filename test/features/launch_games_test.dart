@@ -47,7 +47,7 @@ void main() {
     await h.visit(Routes.levels);
     expect(find.text('Your streak'), findsOneWidget);
     await h.visit(Routes.profile);
-    expect(find.text('Month streak'), findsOneWidget);
+    expect(find.text('Months in a row'), findsOneWidget);
   });
 
   testWidgets('Turning XP on brings it back', (tester) async {

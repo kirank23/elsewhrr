@@ -44,9 +44,11 @@ Future<T> _cached<T>(Ref ref, String key, Future<T> Function() call) {
   });
 }
 
-final cityMapProvider = FutureProvider.family<CityMap, String>(
-  (ref, cityId) => ref.watch(passportRepositoryProvider).cityMap(cityId),
-);
+final cityMapProvider = FutureProvider.family<CityMap, String>((ref, cityId) {
+  // An admin can add areas.
+  ref.watch(_revisionProvider);
+  return ref.watch(passportRepositoryProvider).cityMap(cityId);
+});
 
 final cityPassportProvider = FutureProvider.autoDispose
     .family<CityPassport, String>(

@@ -31,6 +31,7 @@ class PromoContext {
     required this.isDeal,
     required this.userCompletedOrPaidBookings,
     required this.userRedemptionsOfThisCode,
+    this.givenPaise = 0,
   });
 
   final DateTime now;
@@ -43,6 +44,9 @@ class PromoContext {
   /// Bookings the user already has (for first-booking-only).
   final int userCompletedOrPaidBookings;
   final int userRedemptionsOfThisCode;
+
+  /// What the code has given everyone so far, counted against its budget.
+  final Paise givenPaise;
 }
 
 /// Result of validating a code: a discount, or a specific failure.
@@ -95,10 +99,18 @@ abstract final class PromoValidator {
       return PromoCheck.fail(PromoFailure.minOrder, 'Minimum order ${Money.format(promo.minOrderPaise)}.');
     }
     final discount = discountFor(promo, ctx.subtotalPaise);
-    if (promo.budgetPaise != null && discount > promo.budgetPaise!) {
+    // The last discount has to fit in what's left, so a code never goes over.
+    if (promo.budgetPaise != null && ctx.givenPaise + discount > promo.budgetPaise!) {
       return const PromoCheck.fail(PromoFailure.limitReached);
     }
     return PromoCheck.ok(discount, promo.fundedBy);
+  }
+
+  /// Whether the budget has nothing left to give.
+  static bool isSpent(PromoCode promo, Paise given) {
+    final budget = promo.budgetPaise;
+    if (budget == null) return false;
+    return given >= budget || (promo.type == PromoType.fixed && given + (promo.amountOffPaise ?? 0) > budget);
   }
 
   /// Percent: min(floorToRupee(subtotal × pct / 100), cap). Fixed: min(amount, subtotal).

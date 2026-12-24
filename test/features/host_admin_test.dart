@@ -73,6 +73,7 @@ List<String> adminLocations(MockBackend b) {
     Routes.adminPayouts,
     Routes.adminCommission,
     Routes.adminPromos,
+    Routes.adminImages,
     Routes.adminSupport,
     Routes.adminTicket(ticket.id),
     Routes.adminContent,
@@ -131,14 +132,14 @@ void main() {
     expect(find.text('Koli village evening walk'), findsOneWidget);
   });
 
-  testWidgets('Check-in: Simulate scan checks the next guest in', (tester) async {
+  testWidgets('Check-in: Demo checks the next guest in', (tester) async {
     final h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: true, size: const Size(430, 932));
     final (slot, guest) = upcomingGuest(h.backend);
     (h.backend.clock as FixedClock).advance(slot.startsAt.subtract(const Duration(minutes: 30)).difference(h.backend.clock.now()));
     await h.visit(Routes.checkIn(slot.id));
     await settle(tester);
-    expect(find.text('Simulate scan'), findsOneWidget);
-    await tapText(tester, 'Simulate scan');
+    expect(find.text('Demo'), findsOneWidget);
+    await tapText(tester, 'Demo');
     await settle(tester);
     final first = h.backend.db.bookingGuests
         .where((g) => h.backend.db.bookings.get(g.bookingId)?.slotId == slot.id && g.status == GuestStatus.checkedIn)

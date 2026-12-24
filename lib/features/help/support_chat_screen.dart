@@ -133,7 +133,6 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                           const Expanded(child: Text('Want a human? We reply in about 5 minutes.', style: AppText.small)),
                           AppButton.ghost(
                             label: 'Talk to a person',
-                            size: AppButtonSize.small,
                             loading: _handingOff,
                             onPressed: _handingOff ? null : _talkToPerson,
                           ),

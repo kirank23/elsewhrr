@@ -440,13 +440,16 @@ class MockPromoRepository extends MockRepo implements PromoRepository {
       if (!backend.canUsePromo(p, me)) continue;
       final used = db.promoRedemptions.where((r) => r.promoCodeId == p.id && r.userId == me).length;
       String? reason;
-      if (p.totalLimit != null && p.usedCount >= p.totalLimit!) {
+      if ((p.totalLimit != null && p.usedCount >= p.totalLimit!) || PromoValidator.isSpent(p, backend.promoGiven(p.id))) {
         reason = PromoFailure.limitReached.message;
       } else if (used >= p.perUserLimit) {
         reason = 'You’ve used this code ${p.perUserLimit == 1 ? 'already' : '${p.perUserLimit} times'}.';
       } else if (p.firstBookingOnly && completedOrPaid > 0) {
         reason = PromoFailure.firstBookingOnly.message;
       }
+      final toScratch = reason == null && used == 0 && !p.requiresEntitlement && !backend.isCardOffer(p.id) && !_scratched.contains(p.id);
+      // Switched off in the admin panel.
+      if (toScratch && !backend.scratchCardsOn) continue;
       out.add(
         PromoVm(
           promo: p,
@@ -454,7 +457,7 @@ class MockPromoRepository extends MockRepo implements PromoRepository {
           reason: reason,
           usedByMe: used,
           onHome: backend.promoOnHome(p.id),
-          toScratch: reason == null && used == 0 && !p.requiresEntitlement && !backend.isCardOffer(p.id) && !_scratched.contains(p.id),
+          toScratch: toScratch,
         ),
       );
     }

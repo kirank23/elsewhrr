@@ -166,7 +166,7 @@ abstract final class AppText {
   static const TextStyle button = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 15,
+    fontSize: 14,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,

@@ -31,13 +31,32 @@ class MockPassportRepository extends MockRepo implements PassportRepository {
     if (slug == null) {
       throw const AppFailure.notFound('We don’t have a map for that city yet.');
     }
-    final saved = _maps[slug];
-    if (saved != null) return saved;
-    final raw = await rootBundle.load('assets/passport/${slug}_map.json');
-    return _maps[slug] = CityMap.fromJson(
-      jsonDecode(utf8.decode(Uint8List.sublistView(raw))) as Map<String, dynamic>,
-    );
+    var map = _maps[slug];
+    if (map == null) {
+      final raw = await rootBundle.load('assets/passport/${slug}_map.json');
+      map = _maps[slug] = CityMap.fromJson(
+        jsonDecode(utf8.decode(Uint8List.sublistView(raw))) as Map<String, dynamic>,
+      );
+    }
+    final file = map;
+    final added = db.areas.where((a) => a.cityId == _city(slug).id && a.lat != null && a.lng != null && file.area(a.slug) == null).toList();
+    if (added.isEmpty) return file;
+    // The same map again unless an added area changed, so the view keeps its place.
+    final key = added.map((a) => '${a.slug}|${a.name}|${a.shortName}|${a.lat}|${a.lng}').join(';');
+    if (_added?.$1 != key || _added?.$2 != file) {
+      _added = (
+        key,
+        file,
+        file.plus(<MapArea>[
+          for (final a in added) MapArea.round(id: a.slug, name: a.name, shortName: a.shortName, at: file.projection.toMap(a.lat!, a.lng!)),
+        ]),
+      );
+    }
+    return _added!.$3;
   }
+
+  /// The last map built with added areas: what they were, and the file's map.
+  (String, CityMap, CityMap)? _added;
 
   City _city(String idOrSlug) {
     final c = db.cities.firstWhere((c) => c.id == idOrSlug || c.slug == idOrSlug);

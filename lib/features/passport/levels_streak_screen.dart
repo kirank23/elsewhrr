@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/routes.dart';
 import '../../app/shells.dart';
@@ -14,6 +13,7 @@ import '../../data/repositories/repositories.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/gamification_providers.dart';
+import 'streak_view.dart';
 
 /// Levels with perks, the monthly streak and recent XP.
 class LevelsStreakScreen extends ConsumerWidget {
@@ -88,13 +88,7 @@ class LevelsStreakScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.lg),
                     ],
                     if (streaks)
-                      _StreakCard(
-                        streakMonths: v.displayStreak,
-                        best: streak?.bestMonths ?? v.displayStreak,
-                        freezes: streak?.freezesLeft ?? 0,
-                        last: streak?.lastMonth,
-                        now: now,
-                      ),
+                      StreakView(months: v.displayStreak, best: streak?.bestMonths ?? v.displayStreak, passes: v.freezesLeft, timeline: v.months, now: now),
                     if (xp) ...<Widget>[
                       const SizedBox(height: AppSpacing.xl),
                       const SectionHeader(
@@ -135,95 +129,6 @@ class LevelsStreakScreen extends ConsumerWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _StreakCard extends StatelessWidget {
-  const _StreakCard({required this.streakMonths, required this.best, required this.freezes, required this.last, required this.now});
-
-  final int streakMonths;
-  final int best;
-  final int freezes;
-  final DateTime? last;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final nowIst = now.ist;
-    final months = <DateTime>[for (var i = 5; i >= 0; i--) DateTime(nowIst.year, nowIst.month - i)];
-    final lastIst = last == null ? null : DateTime(last!.year, last!.month);
-    bool active(DateTime m) {
-      if (lastIst == null || streakMonths == 0) return false;
-      final diff = (lastIst.year - m.year) * 12 + (lastIst.month - m.month);
-      return diff >= 0 && diff < streakMonths;
-    }
-
-    final thisMonthDone = lastIst != null && lastIst.year == nowIst.year && lastIst.month == nowIst.month;
-    return AppCard(
-      color: AppColors.coral,
-      pop: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              const FlickeringFlame(color: AppColors.ink, size: 32),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('$streakMonths-month streak', style: AppText.h2.copyWith(color: AppColors.ink)),
-                    Text(
-                      'Best: $best months · ${freezes == 1 ? '1 freeze' : '$freezes freezes'} left this year',
-                      style: AppText.small.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: <Widget>[
-              for (final m in months)
-                Expanded(
-                  child: Semantics(
-                    label: '${DateFormat('MMMM', 'en_US').format(m)}: ${active(m) ? 'trip done' : 'no trip'}',
-                    excludeSemantics: true,
-                    child: Column(
-                      children: <Widget>[
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            borderRadius: AppRadii.smR,
-                            color: active(m) ? AppColors.sun : AppColors.surface,
-                            border: Border.all(width: AppSizes.outline),
-                          ),
-                          child: active(m) ? const AppIcon(Icons.check_rounded, size: 18) : null,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          DateFormat('MMM', 'en_US').format(m),
-                          style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            thisMonthDone
-                ? 'This month is done. See you next month!'
-                : 'Go on one trip before the month ends to keep your streak. A freeze covers one missed month a year.',
-            style: AppText.bodyStrong.copyWith(color: AppColors.ink),
-          ),
-        ],
       ),
     );
   }

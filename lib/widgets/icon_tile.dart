@@ -4,8 +4,8 @@ import '../theme/theme.dart';
 import 'app_icon.dart';
 import 'moving_icon.dart';
 
-/// An emoji in a round white bubble, like a map pin; or, for icons with no
-/// emoji, a tinted square with an ink outline. The icon moves now and then.
+/// An icon in a round bubble, like a map pin: white behind an emoji, tinted
+/// behind the few icons with no emoji. The icon moves now and then.
 class IconTile extends StatelessWidget {
   const IconTile(this.icon, {super.key, this.color, this.size = 36, this.iconColor = AppColors.ink});
 
@@ -20,29 +20,17 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AppIcon.emojiFor(icon) != null) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          shape: BoxShape.circle,
-          boxShadow: <BoxShadow>[BoxShadow(color: AppColors.shadowStrong, blurRadius: 10, offset: Offset(0, 3))],
-        ),
-        alignment: Alignment.center,
-        child: MovingIcon(icon, size: size * 0.62),
-      );
-    }
+    final emoji = AppIcon.emojiFor(icon) != null;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color ?? _tints[icon.codePoint % _tints.length],
-        borderRadius: BorderRadius.circular(size >= 52 ? 18 : 12),
-        border: Border.all(width: AppSizes.outline),
+        color: emoji ? AppColors.surface : color ?? _tints[icon.codePoint % _tints.length],
+        shape: BoxShape.circle,
+        boxShadow: const <BoxShadow>[BoxShadow(color: AppColors.shadowStrong, blurRadius: 10, offset: Offset(0, 3))],
       ),
       alignment: Alignment.center,
-      child: MovingIcon(icon, color: iconColor, size: size * 0.5),
+      child: MovingIcon(icon, color: iconColor, size: size * (emoji ? 0.62 : 0.5)),
     );
   }
 }

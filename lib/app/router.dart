@@ -27,6 +27,7 @@ import '../features/admin/admin_commission_screen.dart';
 import '../features/admin/admin_content_screen.dart';
 import '../features/admin/admin_home_ranking_screen.dart';
 import '../features/admin/admin_host_applications_screen.dart';
+import '../features/admin/admin_images_screen.dart';
 import '../features/admin/admin_listing_review_detail_screen.dart';
 import '../features/admin/admin_listing_reviews_screen.dart';
 import '../features/admin/admin_overview_screen.dart';
@@ -633,6 +634,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             (s) => const AdminCommissionScreen(),
           ),
           _adminRoute(Routes.adminPromos, (s) => const AdminPromosScreen()),
+          _adminRoute(Routes.adminImages, (s) => const AdminImagesScreen()),
           _adminRoute(
             Routes.adminSupport,
             (s) => const AdminSupportInboxScreen(),

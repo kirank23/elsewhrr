@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -35,17 +37,19 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  static const int _pageSize = 20;
   _Filter _filter = _Filter.all;
+  int _shown = _pageSize;
 
   static IconData iconFor(NotificationType t) => switch (t) {
-    NotificationType.trip => Icons.luggage_rounded,
-    NotificationType.friend => Icons.people_rounded,
-    NotificationType.deal => Icons.local_offer_rounded,
-    NotificationType.quest => Icons.emoji_events_rounded,
-    NotificationType.payment => Icons.account_balance_wallet_rounded,
-    NotificationType.host => Icons.storefront_rounded,
-    NotificationType.system => Icons.campaign_rounded,
-  };
+        NotificationType.trip => Icons.luggage_rounded,
+        NotificationType.friend => Icons.people_rounded,
+        NotificationType.deal => Icons.local_offer_rounded,
+        NotificationType.quest => Icons.emoji_events_rounded,
+        NotificationType.payment => Icons.account_balance_wallet_rounded,
+        NotificationType.host => Icons.storefront_rounded,
+        NotificationType.system => Icons.campaign_rounded,
+      };
 
   static String _group(DateTime at, DateTime now) {
     final days = now.istDate.difference(at.istDate).inDays;
@@ -76,7 +80,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               child: AppButton.secondary(
                 label: 'Mark as read',
                 semanticLabel: 'Mark all as read',
-                size: AppButtonSize.small,
                 expand: false,
                 onPressed: () => ref.read(notificationRepositoryProvider).markAllRead(),
               ),
@@ -99,7 +102,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final items = all.where((n) => _filter.types.isEmpty || _filter.types.contains(n.type)).toList();
           final rows = <Widget>[];
           String? group;
-          for (var i = 0; i < items.length; i++) {
+          for (var i = 0; i < math.min(items.length, _shown); i++) {
             final n = items[i];
             final g = _group(n.createdAt, now);
             if (g != group) {
@@ -167,7 +170,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             children: <Widget>[
               ChipRow(
                 padding: EdgeInsets.zero,
-                children: <Widget>[for (final f in _Filter.values) AppChip(label: f.label, selected: _filter == f, onTap: () => setState(() => _filter = f))],
+                children: <Widget>[
+                  for (final f in _Filter.values)
+                    AppChip(
+                        label: f.label,
+                        selected: _filter == f,
+                        onTap: () => setState(() {
+                              _filter = f;
+                              _shown = _pageSize;
+                            }))
+                ],
               ),
               if (rows.isEmpty)
                 EmptyState(
@@ -181,6 +193,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ContentWidth(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
               ),
+              if (items.length > _shown)
+                ContentWidth(
+                  child: AppButton.secondary(
+                    label: 'Show more',
+                    onPressed: () => setState(() => _shown += _pageSize),
+                  ),
+                ),
             ],
           );
         },

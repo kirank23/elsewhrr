@@ -13,6 +13,7 @@ import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
+import '../common/become_host_card.dart';
 import '../common/customer_providers.dart';
 import '../common/gamification_providers.dart';
 
@@ -39,14 +40,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _setHostMode(bool on) async {
+    if (_switching) return;
     setState(() => _switching = true);
+    // Changing mode can rebuild or close this screen, so hold on to the router.
+    final router = GoRouter.of(context);
     final r = await ref.read(authRepositoryProvider).setHostMode(on);
+    if (r.valueOrNull != null) return router.go(on ? Routes.host : Routes.explore);
     if (!mounted) return;
     setState(() => _switching = false);
-    r.fold(
-      (_) => context.go(on ? Routes.host : Routes.explore),
-      (f) => Toast.show(context, f.message, kind: ToastKind.error),
-    );
+    Toast.show(context, r.failureOrNull!.message, kind: ToastKind.error);
   }
 
   Future<void> _logOut() async {
@@ -159,7 +161,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         if (gameOn(ref, LaterGame.streaks))
                           Expanded(
                             child: StatTile(
-                              label: 'Month streak',
+                              label: 'Months in a row',
                               value: '${m.streakMonths}',
                               onTap: () => context.push(Routes.levels),
                             ),
@@ -244,7 +246,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       )
                     else
-                      _BecomeHostCard(
+                      BecomeHostCard(
                         title: l.becomeAHost,
                         onTap: () => context.push(Routes.hostApply),
                       ),
@@ -380,14 +382,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    AppButton(
-                      label: l.logOut,
-                      variant: AppButtonVariant.danger,
-                      leading: const MovingIcon(
-                        Icons.logout_rounded,
-                        color: AppColors.danger,
-                      ),
-                      onPressed: _logOut,
+                    SettingsGroup(
+                      children: <Widget>[
+                        SettingsRow(
+                          title: l.logOut,
+                          icon: Icons.logout_rounded,
+                          onTap: _logOut,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Center(
@@ -415,59 +417,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-/// The invitation to host, with a moving street stall.
-class _BecomeHostCard extends StatelessWidget {
-  const _BecomeHostCard({required this.title, required this.onTap});
-
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const line = 'Share your neighbourhood and earn. We help you set up.';
-    return AppCard(
-      color: AppColors.royal,
-      pop: true,
-      onTap: onTap,
-      semanticLabel: '$title. $line',
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 92,
-            height: 101,
-            clipBehavior: Clip.antiAlias,
-            decoration: const BoxDecoration(borderRadius: AppRadii.mdR),
-            foregroundDecoration: BoxDecoration(
-              borderRadius: AppRadii.mdR,
-              border: Border.all(width: AppSizes.outline),
-            ),
-            child: SceneClock(
-              builder: (_, clock) => ScenePicture(WelcomeScene.stall, clock),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Sticker('Now open'),
-                const SizedBox(height: AppSpacing.sm),
-                Text(title, style: AppText.h3.copyWith(color: AppColors.onInk)),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  line,
-                  style: AppText.small.copyWith(color: AppColors.onInk),
-                ),
-              ],
-            ),
-          ),
-          const AppIcon(Icons.chevron_right_rounded, color: AppColors.onInk),
-        ],
       ),
     );
   }

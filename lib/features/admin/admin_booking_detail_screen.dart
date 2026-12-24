@@ -107,7 +107,6 @@ class AdminBookingDetailScreen extends ConsumerWidget {
                 AppButton.ghost(
                   label: 'Copy booking code',
                   icon: Icons.copy_rounded,
-                  size: AppButtonSize.small,
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: bk.code));
                     Toast.show(context, 'Copied ${bk.code}');

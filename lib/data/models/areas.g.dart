@@ -14,9 +14,13 @@ _Area _$AreaFromJson(Map<String, dynamic> json) => _Area(
   shortName: json['short_name'] as String,
   regionLabel: json['region_label'] as String?,
   description: json['description'] as String?,
-  status: $enumDecodeNullable(_$AreaStateEnumMap, json['status']) ?? AreaState.comingSoon,
+  status:
+      $enumDecodeNullable(_$AreaStateEnumMap, json['status']) ??
+      AreaState.comingSoon,
   sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
   mapVersion: (json['map_version'] as num?)?.toInt() ?? 1,
+  lat: (json['lat'] as num?)?.toDouble(),
+  lng: (json['lng'] as num?)?.toDouble(),
 );
 
 Map<String, dynamic> _$AreaToJson(_Area instance) => <String, dynamic>{
@@ -30,6 +34,11 @@ Map<String, dynamic> _$AreaToJson(_Area instance) => <String, dynamic>{
   'status': _$AreaStateEnumMap[instance.status]!,
   'sort_order': instance.sortOrder,
   'map_version': instance.mapVersion,
+  'lat': instance.lat,
+  'lng': instance.lng,
 };
 
-const _$AreaStateEnumMap = {AreaState.live: 'live', AreaState.comingSoon: 'coming_soon'};
+const _$AreaStateEnumMap = {
+  AreaState.live: 'live',
+  AreaState.comingSoon: 'coming_soon',
+};

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/common/admin_providers.dart';
+import '../features/tour/product_tour.dart';
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
 import 'routes.dart';
@@ -22,13 +23,17 @@ const List<PillNavItem> _hostTabs = <PillNavItem>[
 ];
 
 /// Customer tabs: Explore, Plan, Passport, Bookings.
-class CustomerShell extends StatelessWidget {
+class CustomerShell extends ConsumerWidget {
   const CustomerShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) => _PillShell(shell: shell, items: _customerTabs);
+  Widget build(BuildContext context, WidgetRef ref) => _PillShell(
+    shell: shell,
+    items: _customerTabs,
+    tour: shell.currentIndex == 0 && (ref.watch(tourDueProvider).value ?? false),
+  );
 }
 
 /// Host tabs: Today, Calendar, Inbox, Earnings.
@@ -72,11 +77,14 @@ class HostNav extends StatelessWidget {
 }
 
 class _PillShell extends StatefulWidget {
-  const _PillShell({required this.shell, required this.items, this.host = false});
+  const _PillShell({required this.shell, required this.items, this.host = false, this.tour = false});
 
   final StatefulNavigationShell shell;
   final List<PillNavItem> items;
   final bool host;
+
+  /// Shows the product tour on top.
+  final bool tour;
 
   @override
   State<_PillShell> createState() => _PillShellState();
@@ -84,12 +92,13 @@ class _PillShell extends StatefulWidget {
 
 class _PillShellState extends State<_PillShell> {
   final NavScroll _scroll = NavScroll();
+  late final List<GlobalKey> _tabKeys = <GlobalKey>[for (final i in widget.items) GlobalKey(debugLabel: i.label)];
 
   @override
   void didUpdateWidget(_PillShell old) {
     super.didUpdateWidget(old);
     // Another tab starts with the nav in view.
-    if (old.shell.currentIndex != widget.shell.currentIndex) {
+    if (old.shell.currentIndex != widget.shell.currentIndex || (widget.tour && !old.tour)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _scroll.show() : null);
     }
   }
@@ -102,8 +111,8 @@ class _PillShellState extends State<_PillShell> {
 
   @override
   Widget build(BuildContext context) {
-    final _PillShell(:shell, :items, :host) = widget;
-    return Scaffold(
+    final _PillShell(:shell, :items, :host, :tour) = widget;
+    final page = Scaffold(
       backgroundColor: AppColors.bg,
       extendBody: true,
       body: NotificationListener<Notification>(onNotification: _scroll.onNotification, child: shell),
@@ -111,12 +120,14 @@ class _PillShellState extends State<_PillShell> {
         scroll: _scroll,
         child: FloatingPillNav(
           items: items,
+          itemKeys: _tabKeys,
           host: host,
           index: shell.currentIndex,
           onTap: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
         ),
       ),
     );
+    return Stack(children: <Widget>[page, if (tour) Positioned.fill(child: ProductTour(tabKeys: _tabKeys))]);
   }
 }
 
@@ -155,6 +166,7 @@ class AdminShell extends StatelessWidget {
   /// Pages that already existed, kept under "More".
   static const List<_AdminDestination> _more = <_AdminDestination>[
     _AdminDestination('Offers and promo codes', Icons.local_offer_outlined, Routes.adminPromos),
+    _AdminDestination('App images', Icons.photo_library_outlined, Routes.adminImages),
     _AdminDestination('Support inbox', Icons.support_agent, Routes.adminSupport),
     _AdminDestination('FAQs and legal', Icons.article_outlined, Routes.adminContent),
     _AdminDestination('Analytics', Icons.bar_chart, Routes.adminAnalytics),

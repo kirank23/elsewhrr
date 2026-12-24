@@ -113,7 +113,7 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                                           style: AppText.caption,
                                         ),
                                       ),
-                                      if (editable) AppButton.secondary(label: 'Edit', size: AppButtonSize.small, expand: false, onPressed: () => _edit(vm)),
+                                      if (editable) AppButton.secondary(label: 'Edit', expand: false, onPressed: () => _edit(vm)),
                                     ],
                                   ),
                                 ),

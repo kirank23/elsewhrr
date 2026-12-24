@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:elsewhrr/core/extensions/datetime_x.dart';
 import 'package:elsewhrr/core/result.dart';
 import 'package:elsewhrr/data/enums/enums.dart';
 import 'package:elsewhrr/data/mock/functions/mock_functions.dart';
@@ -166,7 +167,8 @@ void main() {
     await first(host.watchCalendar(listings.first.experience.id));
     await ok(host.emptySeatSlots());
     await first(host.watchSessions());
-    expect((await first(host.watchEarnings())).history, isNotEmpty);
+    expect((await first(host.watchEarnings())).months, isNotEmpty);
+    expect((await first(host.watchPayouts(const HostPayoutQuery()))).items, isNotEmpty);
     final star = await ok(host.starHost());
     expect((star.overall * 100).round(), 82);
     final suggestion = await ok(host.writeListing('Sunrise walk through the old fort with chai and stories. Meet at the gate. 2 hours, ₹600.'));
@@ -183,27 +185,29 @@ void main() {
     await signIn(b, SeedIds.asha);
     final a = MockAdminRepository(b, f);
     final o = await ok(a.overview());
-    expect(o.gmvDaily.fold<int>(0, (t, p) => t + p.value), o.gmv30dPaise, reason: 'GMV tile matches its chart');
-    expect(o.bookingsDaily.fold<int>(0, (t, p) => t + p.value), o.bookings30d, reason: 'bookings tile matches its chart');
+    final today = b.clock.now().istDate;
+    final sales = await ok(a.sales(SalesQuery(from: today.subtract(const Duration(days: 29)), to: today)));
+    expect(sales.gmvPoints.fold<int>(0, (t, p) => t + p.value), sales.gmvPaise, reason: 'GMV tile matches its chart');
+    expect(sales.bookingPoints.fold<int>(0, (t, p) => t + p.value), sales.bookings, reason: 'bookings tile matches its chart');
     expect(o.pendingReviews, 3);
-    expect(o.gmvDaily.length, 30);
+    expect(sales.gmvPoints.length, 30);
     expect(await first(a.watchApplications()), isNotEmpty);
-    expect(await ok(a.searchBookings('rohan')), isNotEmpty);
+    expect((await ok(a.searchBookings(const BookingQuery(text: 'rohan')))).items, isNotEmpty);
     await first(a.watchDeletionRequests());
     await first(a.watchReports());
     for (final s in PayoutStatus.values) {
-      await first(a.watchPayouts(s));
+      await first(a.watchPayouts(PayoutQuery(status: s)));
     }
     expect(await first(a.watchPromos()), isNotEmpty);
-    final an = await ok(a.analytics());
+    final an = await ok(a.analytics(AnalyticsQuery(from: today.subtract(const Duration(days: 29)), to: today)));
     expect(an.lossMaking, isNotEmpty, reason: 'golden split booking is loss-making');
     await first(a.watchAudit());
     final q = MockListingReviewRepository(b, f);
     for (final filter in ListingQueueFilter.values) {
-      await first(q.watchQueue(filter: filter));
+      await first(q.watchReviews(ListingReviewQuery(filter: filter)));
     }
-    expect((await first(q.watchQueue())).length, 3);
-    await first(q.watchDecided());
+    expect((await first(q.watchReviews(const ListingReviewQuery()))).total, 3);
+    await first(q.watchReviews(const ListingReviewQuery(decided: true)));
     expect(await first(MockSupportRepository(b, f).watchInbox()), isNotEmpty);
     expect(await first(MockCommissionRepository(b, f).watchRules()), isNotEmpty);
   });

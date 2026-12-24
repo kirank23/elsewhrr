@@ -201,18 +201,24 @@ class MockProfileRepository extends MockRepo implements ProfileRepository {
   });
 
   @override
-  Future<AppResult<Profile>> changePhone({
-    required String newPhone,
+  Future<AppResult<Profile>> addPhone({
+    required String phone,
     required String otp,
   }) => run(() async {
-    final err = Validators.phone(newPhone);
+    if (db.profiles.require(me).phoneE164 != null) {
+      throw const AppFailure.validation(
+        'Your phone number can’t be changed.',
+        code: 'phone_locked',
+      );
+    }
+    final err = Validators.phone(phone);
     if (err != null) throw AppFailure.validation(err);
     if (otp.trim() != '123456')
       throw const AppFailure.validation(
         'That code isn’t right.',
         code: 'otp_wrong',
       );
-    final e164 = Validators.toE164(newPhone);
+    final e164 = Validators.toE164(phone);
     if (db.profiles.firstWhere((p) => p.phoneE164 == e164 && p.id != me) !=
         null) {
       throw const AppFailure.conflict(
@@ -223,6 +229,18 @@ class MockProfileRepository extends MockRepo implements ProfileRepository {
     db.profiles.put(p);
     return p;
   });
+
+  @override
+  Stream<bool> watchTourDue() => watch(<String>{'tour', 'session'}, () {
+    final id = backend.meIdOrNull;
+    return id != null && backend.tourDue(id);
+  });
+
+  @override
+  Future<void> setTourDue(bool due) async {
+    final id = backend.meIdOrNull;
+    if (id != null) backend.setTourDue(id, due);
+  }
 
   @override
   Stream<List<EmergencyContact>> watchEmergencyContacts() => watch(

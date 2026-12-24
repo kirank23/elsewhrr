@@ -81,9 +81,12 @@ class PillNavItem {
 /// Floating pill with 4 items; the active one is a filled pill with icon and
 /// label, animated between positions.
 class FloatingPillNav extends StatelessWidget {
-  const FloatingPillNav({super.key, required this.items, required this.index, required this.onTap, this.host = false});
+  const FloatingPillNav({super.key, required this.items, required this.index, required this.onTap, this.host = false, this.itemKeys});
 
   final List<PillNavItem> items;
+
+  /// One per item, for finding where each sits on screen.
+  final List<GlobalKey>? itemKeys;
   final int index;
   final ValueChanged<int> onTap;
 
@@ -117,6 +120,7 @@ class FloatingPillNav extends StatelessWidget {
                     Expanded(
                       flex: i == index ? 5 : 2,
                       child: _NavButton(
+                        key: itemKeys?[i],
                         item: items[i],
                         active: i == index,
                         host: host,
@@ -157,7 +161,7 @@ class FloatingPillNav extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({required this.item, required this.active, required this.host, required this.onTap});
+  const _NavButton({super.key, required this.item, required this.active, required this.host, required this.onTap});
 
   final PillNavItem item;
   final bool active;

@@ -43,7 +43,7 @@ class PaymentMethodsScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (!m.isDefault) SettingsRow(title: 'Make default', icon: Icons.star_outline_rounded, onTap: () => Navigator.of(ctx).pop('default')),
+              if (!m.isDefault) SettingsRow(title: 'Make default', icon: Icons.star_rounded, onTap: () => Navigator.of(ctx).pop('default')),
               SettingsRow(title: 'Remove', icon: Icons.delete_outline_rounded, destructive: true, onTap: () => Navigator.of(ctx).pop('remove')),
             ],
           ),

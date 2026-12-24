@@ -49,6 +49,9 @@ final searchResultsProvider =
       () => ref.read(experienceRepositoryProvider).search(q)),
 );
 
+/// Pictures the team picked for the "See all" cards.
+final seeAllImagesProvider = StreamProvider.autoDispose<Map<SeeAllRow, List<String>>>((ref) => ref.watch(configRepositoryProvider).watchSeeAllImages());
+
 final dealsProvider = FutureProvider.autoDispose
     .family<List<ExperienceCardVm>, DealWindow>((ref, window) async {
   final city = await ref.watch(currentCityProvider.future);

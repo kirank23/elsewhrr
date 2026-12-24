@@ -306,7 +306,6 @@ class DataPrivacyScreen extends ConsumerWidget {
                               : AppButton.secondary(
                                   label: 'Change',
                                   semanticLabel: 'Change $title permission',
-                                  size: AppButtonSize.small,
                                   expand: false,
                                   onPressed: () => _permission(context, type),
                                 ),

@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
+import '../../core/paging.dart';
 import '../../data/enums/enums.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/admin_providers.dart';
+import 'admin_date_filter.dart';
 import 'admin_page.dart';
 
 /// The Friday batch, one row per host. Money moves only after two
@@ -22,6 +26,7 @@ class AdminPayoutsScreen extends ConsumerStatefulWidget {
 
 class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
   bool _busy = false;
+  int _batchPage = 0;
 
   Future<void> _approve(PayoutBatchVm b) async {
     final second = b.approvers.isNotEmpty;
@@ -53,7 +58,6 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
   Widget build(BuildContext context) {
     final finance = ref.watch(sessionProvider).value?.isFinanceAdmin ?? false;
     final batch = ref.watch(payoutBatchProvider);
-    final paid = ref.watch(adminPayoutsProvider(PayoutStatus.paid)).value ?? const <AdminPayoutVm>[];
     final b = batch.value;
     return AdminPage(
       title: 'Payouts',
@@ -67,6 +71,7 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
           final fee = b.rows.fold<int>(0, (a, r) => a + r.feePaise);
           final gst = b.rows.fold<int>(0, (a, r) => a + r.gstPaise);
           final held = b.rows.fold<int>(0, (a, r) => a + r.heldPaise);
+          final shown = Paged<PayoutBatchRowVm>.of(b.rows, page: _batchPage);
           final canApprove = finance && b.ready.isNotEmpty && !b.approvedByMe && !_busy;
           return AdminBody(
             children: <Widget>[
@@ -97,7 +102,7 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
                     AdminColumn('Status', flex: 4),
                   ],
                   rows: <List<Widget>>[
-                    for (final r in b.rows)
+                    for (final r in shown.items)
                       <Widget>[
                         AdminCell(r.hostName, strong: true, sub: '${r.sessions} ${r.sessions == 1 ? 'session' : 'sessions'}'),
                         AdminCell(Money.format(r.grossPaise)),
@@ -126,6 +131,7 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
                     const SizedBox.shrink(),
                   ],
                 ),
+              Pager(page: shown, onPage: (p) => setState(() => _batchPage = p)),
               const SizedBox(height: AppSpacing.lg),
               Wrap(
                 spacing: AppSpacing.md,
@@ -144,26 +150,7 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
                   Text(_note(b, finance), style: AppText.caption),
                 ],
               ),
-              if (paid.isNotEmpty) ...<Widget>[
-                const AdminSection(title: 'Paid recently'),
-                AdminTable(
-                  columns: const <AdminColumn>[
-                    AdminColumn('Host', flex: 3),
-                    AdminColumn('Booking', flex: 3),
-                    AdminColumn('Paid'),
-                    AdminColumn('Amount', numeric: true),
-                  ],
-                  rows: <List<Widget>>[
-                    for (final p in (paid.toList()..sort((a, b) => b.payout.paidAt!.compareTo(a.payout.paidAt!))).take(8))
-                      <Widget>[
-                        AdminCell(p.hostName),
-                        AdminCell(p.bookingCode, sub: p.experienceTitle),
-                        AdminCell(p.payout.paidAt!.dayMonth),
-                        AdminCell(Money.format(p.payout.amountPaise)),
-                      ],
-                  ],
-                ),
-              ],
+              const _AllPayouts(),
             ],
           );
         },
@@ -172,10 +159,10 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
   }
 
   static String _approval(PayoutBatchVm b) => switch (b.approvers.length) {
-    0 => 'Ready',
-    1 => 'Approved 1 of 2',
-    _ => 'Approved',
-  };
+        0 => 'Ready',
+        1 => 'Approved 1 of 2',
+        _ => 'Approved',
+      };
 
   static String _note(PayoutBatchVm b, bool finance) {
     if (!finance) return 'Read-only: approving payouts needs the finance admin role.';
@@ -183,5 +170,99 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
     if (b.approvedByMe) return 'You approved this batch. A second finance admin needs to approve it before money moves.';
     if (b.approvers.isNotEmpty) return 'Approved by ${b.approvers.first}. Your approval sends it.';
     return 'Approving needs a second finance admin. Every change is written to the audit log.';
+  }
+}
+
+/// Every payout, newest first, with search, status and month.
+class _AllPayouts extends ConsumerStatefulWidget {
+  const _AllPayouts();
+
+  @override
+  ConsumerState<_AllPayouts> createState() => _AllPayoutsState();
+}
+
+class _AllPayoutsState extends ConsumerState<_AllPayouts> {
+  final _search = TextEditingController();
+  Timer? _debounce;
+  PayoutStatus _status = PayoutStatus.paid;
+  String _text = '';
+  DateFilter _dates = DateFilter.any;
+  int _page = 0;
+  Paged<AdminPayoutVm>? _last;
+
+  static const Map<PayoutStatus, String> _labels = <PayoutStatus, String>{
+    PayoutStatus.paid: 'Paid',
+    PayoutStatus.scheduled: 'Scheduled',
+    PayoutStatus.onHold: 'On hold',
+    PayoutStatus.reversed: 'Reversed',
+  };
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _set(VoidCallback change) => setState(() {
+        change();
+        _page = 0;
+      });
+
+  void _onSearch(String v) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () => mounted ? _set(() => _text = v.trim()) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = PayoutQuery(status: _status, text: _text, from: _dates.from, to: _dates.to, page: _page);
+    final async = ref.watch(adminPayoutsProvider(query));
+    final page = _last = async.value ?? _last;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const AdminSection(title: 'All payouts'),
+        SearchField(controller: _search, hint: 'Host, booking code or experience', onChanged: _onSearch),
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            for (final e in _labels.entries) AppChip(label: e.value, selected: _status == e.key, onTap: () => _set(() => _status = e.key)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AdminDateChips(value: _dates, wrap: true, onChanged: (d) => _set(() => _dates = d)),
+        const SizedBox(height: AppSpacing.md),
+        if (async.hasError && page == null)
+          ErrorState(error: async.error, compact: true, onRetry: () => ref.invalidate(adminPayoutsProvider(query)))
+        else if (page == null)
+          const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
+        else if (page.total == 0)
+          const EmptyState(compact: true, icon: Icons.search_off_rounded, title: 'No payouts match', message: 'Try another search, status or date.')
+        else ...<Widget>[
+          AdminTable(
+            columns: <AdminColumn>[
+              const AdminColumn('Host', flex: 3),
+              const AdminColumn('Booking', flex: 3),
+              AdminColumn(_status == PayoutStatus.paid ? 'Paid' : 'Due'),
+              const AdminColumn('Amount', numeric: true),
+            ],
+            rows: <List<Widget>>[
+              for (final p in page.items)
+                <Widget>[
+                  AdminCell(p.hostName),
+                  AdminCell(p.bookingCode, sub: p.experienceTitle),
+                  AdminCell((p.payout.paidAt ?? p.payout.releaseAt).longDate),
+                  AdminCell(Money.format(p.payout.amountPaise)),
+                ],
+            ],
+          ),
+          Pager(page: page, onPage: (p) => setState(() => _page = p)),
+        ],
+      ],
+    );
   }
 }

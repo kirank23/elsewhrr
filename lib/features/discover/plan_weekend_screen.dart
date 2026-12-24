@@ -628,7 +628,6 @@ class _Plans extends ConsumerWidget {
                                       child: AppButton(
                                         label: 'Book',
                                         variant: AppButtonVariant.sun,
-                                        size: AppButtonSize.small,
                                         expand: false,
                                         onPressed: () => openCheckout(
                                           context,

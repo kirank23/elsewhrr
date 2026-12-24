@@ -12,7 +12,9 @@ import 'package:elsewhrr/data/mock/mock_backend.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
 import 'package:elsewhrr/data/repositories/auth_repository.dart';
+import 'package:elsewhrr/data/repositories/config_repository.dart';
 import 'package:elsewhrr/data/repositories/payment_gateway.dart';
+import 'package:elsewhrr/domain/gamification/launch_games.dart';
 import 'package:elsewhrr/features/auth/welcome_points.dart';
 import 'package:elsewhrr/features/common/avatar_crop_screen.dart';
 import 'package:elsewhrr/features/common/customer_providers.dart';
@@ -36,6 +38,7 @@ import '../features/host_admin_test.dart' show upcomingGuest;
 import '../support/app_harness.dart';
 import '../support/booking_states.dart';
 import '../support/safety_states.dart';
+import '../support/test_backend.dart';
 
 /// BUILD_PROMPT §12 goldens: six key screens at three sizes.
 /// Regenerate with: flutter test --update-goldens --tags golden
@@ -108,6 +111,33 @@ void main() {
     testWidgets('${s.name} @ 390x844', (tester) => capture(tester, s, const Size(390, 844), 1, '${s.name}_390x844'));
     testWidgets('${s.name} @ 320x690 x1.3', (tester) => capture(tester, s, const Size(320, 690), 1.3, '${s.name}_320x690_x1.3'));
   }
+  for (final (name, size, scale) in <(String, Size, double)>[('390', const Size(390, 1500), 1), ('320_x1.3', const Size(320, 2200), 1.3)]) {
+    for (final s in <GoldenScreen>[
+      GoldenScreen('credits', SeedIds.rohan, (_) => Routes.credits),
+      GoldenScreen('invite', SeedIds.rohan, (_) => Routes.invite),
+      GoldenScreen('bookings', SeedIds.rohan, (_) => Routes.trips),
+      GoldenScreen('profile', SeedIds.ravi, (_) => Routes.hostProfile, hostMode: true),
+      GoldenScreen('host_earnings', SeedIds.ravi, (_) => Routes.hostEarnings, hostMode: true),
+      GoldenScreen('host_calendar', SeedIds.ravi, (_) => Routes.hostCalendar, hostMode: true),
+      GoldenScreen('host_commission', SeedIds.ravi, (_) => Routes.hostCommission, hostMode: true),
+      GoldenScreen('admin_bookings', SeedIds.asha, (_) => Routes.adminBookings),
+      GoldenScreen('streak', SeedIds.rohan, (b) {
+        turnOnGames(b, const <LaterGame>[LaterGame.streaks]);
+        return Routes.levels;
+      }),
+      GoldenScreen('admin_images', SeedIds.asha, (b) {
+        b.setSeeAllImages(SeeAllRow.all, <String>['assets/none.jpg']);
+        return Routes.adminImages;
+      }),
+      GoldenScreen('tour', SeedIds.rohan, (b) {
+        b.setTourDue(SeedIds.rohan, true);
+        return Routes.explore;
+      }),
+    ]) {
+      final shown = s.name == 'tour' ? Size(size.width, 690) : size;
+      testWidgets('${s.name} screen @ $name', (tester) => capture(tester, s, shown, scale, '${s.name}_$name'));
+    }
+  }
   // Admin web (Step 6): a desktop with the sidebar, and a phone.
   for (final (name, route) in <(String, String)>[
     ('admin_overview', Routes.admin),
@@ -116,6 +146,7 @@ void main() {
     ('admin_home_ranking', Routes.adminRanking),
     ('admin_weekend_drop', Routes.adminWeekendDrop),
     ('admin_applications', Routes.adminApplications),
+    ('admin_listing_reviews', Routes.adminListings),
   ]) {
     final s = GoldenScreen(name, SeedIds.asha, (_) => route);
     testWidgets('$name @ 1280x1600', (tester) => capture(tester, s, const Size(1280, 1600), 1, '${name}_1280x1600'));
@@ -279,6 +310,31 @@ void main() {
         (tester) => capture(tester, GoldenScreen(name, SeedIds.rohan, (_) => location), Size(width, scale > 1 ? height * 1.4 : height), scale, '${name}_$size'),
       );
     }
+  }
+  // Admin pages that are long on a phone.
+  for (final (width, scale, size) in <(double, double, String)>[(390, 1, '390'), (320, 1.3, '320_x1.3')]) {
+    testWidgets(
+      'admin_analytics_full @ $size',
+      (tester) => capture(
+        tester,
+        GoldenScreen('admin_analytics_full', SeedIds.asha, (_) => Routes.adminAnalytics),
+        Size(width, scale > 1 ? 5200 : 3600),
+        scale,
+        'admin_analytics_full_$size',
+      ),
+    );
+    testWidgets('admin_new_area @ $size', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.asha, size: Size(width, 844), textScale: scale);
+      await h.visit(Routes.adminQuests);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.ensureVisible(find.text('Add an area'));
+      await tester.pump();
+      await tester.tap(find.text('Add an area'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      await expectLater(find.byType(ElsewhrrApp), matchesGoldenFile('files/admin_new_area_$size.png'));
+    });
   }
   // Every shared widget, selected and unselected.
   for (final (width, height) in <(double, double)>[(320, 4400), (390, 3800)]) {
@@ -658,7 +714,7 @@ void main() {
       await h.visit(Routes.explore);
       ProviderScope.containerOf(tester.element(find.byType(AppScaffold).last)).invalidate(cityExperiencesProvider);
       await tester.pump(const Duration(seconds: 2));
-      await tester.ensureVisible(find.textContaining('All experiences in'));
+      await tester.ensureVisible(find.text('All experiences'));
       // Long enough for every heart to finish fading in.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 500));

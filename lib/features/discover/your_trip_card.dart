@@ -82,11 +82,10 @@ class YourTripCard extends ConsumerWidget {
             if (e.whatToBring.isNotEmpty) _Line(icon: Icons.backpack_outlined, text: 'Bring: ${e.whatToBring.map(_lower).join(', ')}'),
             _Line(icon: Icons.person_pin_circle_outlined, text: hostStatusLine(vm, now), strong: vm.slot.hostStatus != null, live: true),
             const SizedBox(height: AppSpacing.md),
-            AppButton(label: 'Ticket and trip details', size: AppButtonSize.small, onPressed: open),
+            AppButton(label: 'Ticket and trip details', onPressed: open),
             const SizedBox(height: AppSpacing.sm),
             AppButton.secondary(
               label: groupOpen ? 'Group chat' : 'Chat opens ${groupOpens.isSameIstDay(now) ? _hour(groupOpens) : groupOpens.deadline(now)}',
-              size: AppButtonSize.small,
               onPressed: groupOpen ? () => openTripGroup(context, ref, vm.booking.id) : null,
             ),
           ],

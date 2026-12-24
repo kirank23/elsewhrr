@@ -1,3 +1,4 @@
+import '../../core/paging.dart';
 import '../../core/result.dart';
 import '../../domain/deals/deal_rules.dart';
 import '../../domain/hosts/star_host_rules.dart';
@@ -179,18 +180,14 @@ class CheckInResult {
   final bool alreadyCheckedIn;
 }
 
+/// The host's money at a glance. Payouts themselves come a page at a time from
+/// [HostRepository.watchPayouts].
 class EarningsVm {
   const EarningsVm({
     required this.nextPayoutPaise,
     this.nextPayoutAt,
     required this.onHoldPaise,
-    required this.paidThisMonthPaise,
-    required this.grossThisMonthPaise,
-    required this.commissionThisMonthPaise,
-    this.feeGstThisMonthPaise = 0,
-    required this.refundsDeductedPaise,
-    required this.history,
-    this.weeks = const <PayoutWeekVm>[],
+    this.months = const <MonthEarningsVm>[],
     this.payoutStatus = HostPayoutStatus.notStarted,
     this.rateBps = 0,
     this.starRateBps = 0,
@@ -199,29 +196,52 @@ class EarningsVm {
   final int nextPayoutPaise;
   final DateTime? nextPayoutAt;
   final int onHoldPaise;
-  final int paidThisMonthPaise;
-  final int grossThisMonthPaise;
-  final int commissionThisMonthPaise;
-  final int refundsDeductedPaise;
-  final List<PayoutVm> history;
 
-  /// [history] added up by Friday and status, newest first.
-  final List<PayoutWeekVm> weeks;
-  final int feeGstThisMonthPaise;
+  /// Every month from the first with money in it to the current one, oldest
+  /// first. Never empty for a host.
+  final List<MonthEarningsVm> months;
   final HostPayoutStatus payoutStatus;
   final int rateBps;
   final int starRateBps;
 }
 
-/// One Friday's payout.
-class PayoutWeekVm {
-  const PayoutWeekVm({required this.day, required this.status, required this.amountPaise, required this.sessions, required this.guests});
+/// One IST month. Bookings count in the month their session runs.
+class MonthEarningsVm {
+  const MonthEarningsVm(
+      {required this.month, this.grossPaise = 0, this.commissionPaise = 0, this.feeGstPaise = 0, this.paidPaise = 0, this.sessions = 0, this.guests = 0});
 
-  final DateTime day;
-  final PayoutStatus status;
-  final int amountPaise;
+  /// The first of the month (fields only).
+  final DateTime month;
+  final int grossPaise;
+  final int commissionPaise;
+  final int feeGstPaise;
+
+  /// Sent to the host in this month, whenever the sessions were.
+  final int paidPaise;
   final int sessions;
   final int guests;
+
+  int get sharePaise => grossPaise - commissionPaise - feeGstPaise;
+}
+
+/// A host's payouts, filtered. [month] is when they were paid or are due.
+class HostPayoutQuery {
+  const HostPayoutQuery({this.month, this.status, this.text = '', this.page = 0, this.pageSize = 10});
+
+  final DateTime? month;
+  final PayoutStatus? status;
+
+  /// Booking code or experience.
+  final String text;
+  final int page;
+  final int pageSize;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HostPayoutQuery && other.month == month && other.status == status && other.text == text && other.page == page && other.pageSize == pageSize;
+
+  @override
+  int get hashCode => Object.hash(month, status, text, page, pageSize);
 }
 
 /// What cancelling a session would do, shown before the host confirms.
@@ -350,6 +370,9 @@ abstract interface class HostRepository {
   Future<AppResult<void>> giveGreatGuest(String guestId);
 
   Stream<EarningsVm> watchEarnings();
+
+  /// Newest first.
+  Stream<Paged<PayoutVm>> watchPayouts(HostPayoutQuery query);
   Stream<HostReviewsVm> watchReviews();
   Future<AppResult<StarHostVm>> starHost();
 

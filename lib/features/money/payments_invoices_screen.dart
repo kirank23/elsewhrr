@@ -165,7 +165,6 @@ class _PaymentsInvoicesScreenState extends ConsumerState<PaymentsInvoicesScreen>
                                         child: AppButton.ghost(
                                           label: 'Invoice (PDF)',
                                           icon: Icons.picture_as_pdf_rounded,
-                                          size: AppButtonSize.small,
                                           loading: _opening == h.bookingId,
                                           onPressed: _opening == null ? () => _invoice(h.bookingId) : null,
                                         ),

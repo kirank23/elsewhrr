@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Area {
 
- String get id; String get cityId; String get slug; String get name; String get shortName; String? get regionLabel; String? get description; AreaState get status; int get sortOrder; int get mapVersion;
+ String get id; String get cityId; String get slug; String get name; String get shortName; String? get regionLabel; String? get description; AreaState get status; int get sortOrder; int get mapVersion; double? get lat; double? get lng;
 /// Create a copy of Area
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $AreaCopyWith<Area> get copyWith => _$AreaCopyWithImpl<Area>(this as Area, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as Area;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Area&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.cityId, _this.cityId) || other.cityId == _this.cityId)&&(identical(other.slug, _this.slug) || other.slug == _this.slug)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.shortName, _this.shortName) || other.shortName == _this.shortName)&&(identical(other.regionLabel, _this.regionLabel) || other.regionLabel == _this.regionLabel)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.mapVersion, _this.mapVersion) || other.mapVersion == _this.mapVersion));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Area&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.cityId, _this.cityId) || other.cityId == _this.cityId)&&(identical(other.slug, _this.slug) || other.slug == _this.slug)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.shortName, _this.shortName) || other.shortName == _this.shortName)&&(identical(other.regionLabel, _this.regionLabel) || other.regionLabel == _this.regionLabel)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.sortOrder, _this.sortOrder) || other.sortOrder == _this.sortOrder)&&(identical(other.mapVersion, _this.mapVersion) || other.mapVersion == _this.mapVersion)&&(identical(other.lat, _this.lat) || other.lat == _this.lat)&&(identical(other.lng, _this.lng) || other.lng == _this.lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Area;
-  return Object.hash(runtimeType,_this.id,_this.cityId,_this.slug,_this.name,_this.shortName,_this.regionLabel,_this.description,_this.status,_this.sortOrder,_this.mapVersion);
+  return Object.hash(runtimeType,_this.id,_this.cityId,_this.slug,_this.name,_this.shortName,_this.regionLabel,_this.description,_this.status,_this.sortOrder,_this.mapVersion,_this.lat,_this.lng);
 }
 
 @override
 String toString() {
   final _this = this as Area;
-  return 'Area(id: ${_this.id}, cityId: ${_this.cityId}, slug: ${_this.slug}, name: ${_this.name}, shortName: ${_this.shortName}, regionLabel: ${_this.regionLabel}, description: ${_this.description}, status: ${_this.status}, sortOrder: ${_this.sortOrder}, mapVersion: ${_this.mapVersion})';
+  return 'Area(id: ${_this.id}, cityId: ${_this.cityId}, slug: ${_this.slug}, name: ${_this.name}, shortName: ${_this.shortName}, regionLabel: ${_this.regionLabel}, description: ${_this.description}, status: ${_this.status}, sortOrder: ${_this.sortOrder}, mapVersion: ${_this.mapVersion}, lat: ${_this.lat}, lng: ${_this.lng})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $AreaCopyWith<$Res>  {
   factory $AreaCopyWith(Area value, $Res Function(Area) _then) = _$AreaCopyWithImpl;
 @useResult
 $Res call({
- String id, String cityId, String slug, String name, String shortName, String? regionLabel, String? description, AreaState status, int sortOrder, int mapVersion
+ String id, String cityId, String slug, String name, String shortName, String? regionLabel, String? description, AreaState status, int sortOrder, int mapVersion, double? lat, double? lng
 });
 
 
@@ -71,7 +71,7 @@ class _$AreaCopyWithImpl<$Res>
 
 /// Create a copy of Area
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? cityId = null,Object? slug = null,Object? name = null,Object? shortName = null,Object? regionLabel = freezed,Object? description = freezed,Object? status = null,Object? sortOrder = null,Object? mapVersion = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? cityId = null,Object? slug = null,Object? name = null,Object? shortName = null,Object? regionLabel = freezed,Object? description = freezed,Object? status = null,Object? sortOrder = null,Object? mapVersion = null,Object? lat = freezed,Object? lng = freezed,}) {
   return _then(Area(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,cityId: null == cityId ? _self.cityId : cityId // ignore: cast_nullable_to_non_nullable
@@ -83,7 +83,9 @@ as String?,description: freezed == description ? _self.description : description
 as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as AreaState,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,mapVersion: null == mapVersion ? _self.mapVersion : mapVersion // ignore: cast_nullable_to_non_nullable
-as int,
+as int,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -168,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String cityId,  String slug,  String name,  String shortName,  String? regionLabel,  String? description,  AreaState status,  int sortOrder,  int mapVersion)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String cityId,  String slug,  String name,  String shortName,  String? regionLabel,  String? description,  AreaState status,  int sortOrder,  int mapVersion,  double? lat,  double? lng)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Area() when $default != null:
-return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_that.regionLabel,_that.description,_that.status,_that.sortOrder,_that.mapVersion);case _:
+return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_that.regionLabel,_that.description,_that.status,_that.sortOrder,_that.mapVersion,_that.lat,_that.lng);case _:
   return orElse();
 
 }
@@ -189,10 +191,10 @@ return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String cityId,  String slug,  String name,  String shortName,  String? regionLabel,  String? description,  AreaState status,  int sortOrder,  int mapVersion)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String cityId,  String slug,  String name,  String shortName,  String? regionLabel,  String? description,  AreaState status,  int sortOrder,  int mapVersion,  double? lat,  double? lng)  $default,) {final _that = this;
 switch (_that) {
 case _Area():
-return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_that.regionLabel,_that.description,_that.status,_that.sortOrder,_that.mapVersion);case _:
+return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_that.regionLabel,_that.description,_that.status,_that.sortOrder,_that.mapVersion,_that.lat,_that.lng);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +211,10 @@ return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String cityId,  String slug,  String name,  String shortName,  String? regionLabel,  String? description,  AreaState status,  int sortOrder,  int mapVersion)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String cityId,  String slug,  String name,  String shortName,  String? regionLabel,  String? description,  AreaState status,  int sortOrder,  int mapVersion,  double? lat,  double? lng)?  $default,) {final _that = this;
 switch (_that) {
 case _Area() when $default != null:
-return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_that.regionLabel,_that.description,_that.status,_that.sortOrder,_that.mapVersion);case _:
+return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_that.regionLabel,_that.description,_that.status,_that.sortOrder,_that.mapVersion,_that.lat,_that.lng);case _:
   return null;
 
 }
@@ -224,7 +226,7 @@ return $default(_that.id,_that.cityId,_that.slug,_that.name,_that.shortName,_tha
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _Area extends Area {
-  const _Area({required this.id, required this.cityId, required this.slug, required this.name, required this.shortName, this.regionLabel, this.description, this.status = AreaState.comingSoon, this.sortOrder = 0, this.mapVersion = 1}): super._();
+  const _Area({required this.id, required this.cityId, required this.slug, required this.name, required this.shortName, this.regionLabel, this.description, this.status = AreaState.comingSoon, this.sortOrder = 0, this.mapVersion = 1, this.lat, this.lng}): super._();
   factory _Area.fromJson(Map<String, dynamic> json) => _$AreaFromJson(json);
 
 @override final  String id;
@@ -237,6 +239,8 @@ class _Area extends Area {
 @override@JsonKey() final  AreaState status;
 @override@JsonKey() final  int sortOrder;
 @override@JsonKey() final  int mapVersion;
+@override final  double? lat;
+@override final  double? lng;
 
 /// Create a copy of Area
 /// with the given fields replaced by the non-null parameter values.
@@ -251,18 +255,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Area&&(identical(other.id, id) || other.id == id)&&(identical(other.cityId, cityId) || other.cityId == cityId)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.name, name) || other.name == name)&&(identical(other.shortName, shortName) || other.shortName == shortName)&&(identical(other.regionLabel, regionLabel) || other.regionLabel == regionLabel)&&(identical(other.description, description) || other.description == description)&&(identical(other.status, status) || other.status == status)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.mapVersion, mapVersion) || other.mapVersion == mapVersion));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Area&&(identical(other.id, id) || other.id == id)&&(identical(other.cityId, cityId) || other.cityId == cityId)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.name, name) || other.name == name)&&(identical(other.shortName, shortName) || other.shortName == shortName)&&(identical(other.regionLabel, regionLabel) || other.regionLabel == regionLabel)&&(identical(other.description, description) || other.description == description)&&(identical(other.status, status) || other.status == status)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.mapVersion, mapVersion) || other.mapVersion == mapVersion)&&(identical(other.lat, lat) || other.lat == lat)&&(identical(other.lng, lng) || other.lng == lng));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,cityId,slug,name,shortName,regionLabel,description,status,sortOrder,mapVersion);
+    return Object.hash(runtimeType,id,cityId,slug,name,shortName,regionLabel,description,status,sortOrder,mapVersion,lat,lng);
 }
 
 @override
 String toString() {
-    return 'Area(id: $id, cityId: $cityId, slug: $slug, name: $name, shortName: $shortName, regionLabel: $regionLabel, description: $description, status: $status, sortOrder: $sortOrder, mapVersion: $mapVersion)';
+    return 'Area(id: $id, cityId: $cityId, slug: $slug, name: $name, shortName: $shortName, regionLabel: $regionLabel, description: $description, status: $status, sortOrder: $sortOrder, mapVersion: $mapVersion, lat: $lat, lng: $lng)';
 }
 
 
@@ -273,7 +277,7 @@ abstract mixin class _$AreaCopyWith<$Res> implements $AreaCopyWith<$Res> {
   factory _$AreaCopyWith(_Area value, $Res Function(_Area) _then) = __$AreaCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String cityId, String slug, String name, String shortName, String? regionLabel, String? description, AreaState status, int sortOrder, int mapVersion
+ String id, String cityId, String slug, String name, String shortName, String? regionLabel, String? description, AreaState status, int sortOrder, int mapVersion, double? lat, double? lng
 });
 
 
@@ -290,7 +294,7 @@ class __$AreaCopyWithImpl<$Res>
 
 /// Create a copy of Area
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? cityId = null,Object? slug = null,Object? name = null,Object? shortName = null,Object? regionLabel = freezed,Object? description = freezed,Object? status = null,Object? sortOrder = null,Object? mapVersion = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? cityId = null,Object? slug = null,Object? name = null,Object? shortName = null,Object? regionLabel = freezed,Object? description = freezed,Object? status = null,Object? sortOrder = null,Object? mapVersion = null,Object? lat = freezed,Object? lng = freezed,}) {
   return _then(_Area(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,cityId: null == cityId ? _self.cityId : cityId // ignore: cast_nullable_to_non_nullable
@@ -302,7 +306,9 @@ as String?,description: freezed == description ? _self.description : description
 as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as AreaState,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,mapVersion: null == mapVersion ? _self.mapVersion : mapVersion // ignore: cast_nullable_to_non_nullable
-as int,
+as int,lat: freezed == lat ? _self.lat : lat // ignore: cast_nullable_to_non_nullable
+as double?,lng: freezed == lng ? _self.lng : lng // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 

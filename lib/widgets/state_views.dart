@@ -62,7 +62,6 @@ class EmptyState extends StatelessWidget {
             onPressed: onAction,
             expand: false,
             variant: AppButtonVariant.sun,
-            size: compact ? AppButtonSize.small : AppButtonSize.regular,
           ),
         ],
         if (secondaryLabel != null && onSecondary != null) ...<Widget>[

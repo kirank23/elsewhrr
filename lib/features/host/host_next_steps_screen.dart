@@ -177,7 +177,7 @@ class _Checklist extends ConsumerWidget {
               done: steps[key] ?? false,
               last: i == total - 1 || OnboardingSteps.all[i + 1].$1 == next,
               action: key == OnboardingSteps.payout && !(steps[key] ?? false)
-                  ? AppButton.secondary(label: 'Set up payouts', size: AppButtonSize.small, expand: false, onPressed: () => context.push(Routes.hostPayout))
+                  ? AppButton.secondary(label: 'Set up payouts', expand: false, onPressed: () => context.push(Routes.hostPayout))
                   : null,
             ),
         if (done == total) ...<Widget>[AppButton(label: 'Go to Today', onPressed: () => context.go(Routes.host)), const SizedBox(height: AppSpacing.lg)],
@@ -377,7 +377,6 @@ class _Keep extends ConsumerWidget {
         AppButton(
           label: 'How commission works',
           variant: AppButtonVariant.sun,
-          size: AppButtonSize.small,
           expand: false,
           onPressed: () => context.push(Routes.hostCommission),
         ),

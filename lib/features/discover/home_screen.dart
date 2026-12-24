@@ -538,24 +538,27 @@ class _HomeBody extends ConsumerWidget {
             title: 'Recently viewed',
             items: recent,
             scope: 'recent',
+          row: SeeAllRow.recent,
             small: true,
             durationLine: true,
             onAll: () => context.push(Routes.wishlistGroup('recent')),
           ),
         OffersStrip(bestDealPercent: feed.bestDealPercent, cityId: city.id),
         _Rail(
-          title: 'All experiences in ${city.name}',
+          title: 'All experiences',
           items: allRow,
           scope: 'all',
+          row: SeeAllRow.all,
           onAll: results,
         ),
         _Rail(
-          title: 'Popular experiences in ${city.name}',
+          title: 'Popular experiences',
           items: popularRow,
           scope: 'popular',
+          row: SeeAllRow.popular,
           onAll: () => context.push(Routes.seeAll(DiscoverRail.trending.name)),
         ),
-        if (forYou.isNotEmpty)
+        // Hidden, like every row, until there is something in it.
           _Rail(
             title: 'For you',
             subtitle: planned.isNotEmpty
@@ -563,18 +566,15 @@ class _HomeBody extends ConsumerWidget {
                 : 'Based on what you like',
             items: forYouRow,
             scope: 'for-you',
+          row: SeeAllRow.forYou,
             onAll: () => context.push(Routes.seeAll(DiscoverRail.forYou.name)),
-          )
-        else
-          Padding(
-            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.xxl),
-            child: _PlanPrompt(onTap: () => context.go(Routes.plan)),
           ),
         _Rail(
           title: 'Elsewhrr Originals',
           subtitle: 'Hosted by ${city.name}’s Star Hosts',
           items: originalsRow,
           scope: 'originals',
+          row: SeeAllRow.originals,
           onAll: () => context.push(
             Routes.searchResults(<String, String>{
               ...ExploreSearch(cityId: city.id, cityName: city.name).toParams(),
@@ -594,11 +594,12 @@ class _HomeBody extends ConsumerWidget {
 }
 
 /// A row of photo cards that scrolls sideways, ending in "See all".
-class _Rail extends StatelessWidget {
+class _Rail extends ConsumerWidget {
   const _Rail({
     required this.title,
     required this.items,
     required this.scope,
+    required this.row,
     this.subtitle,
     this.small = false,
     this.durationLine = false,
@@ -609,6 +610,7 @@ class _Rail extends StatelessWidget {
   final String? subtitle;
   final List<ExperienceCardVm> items;
   final String scope;
+  final SeeAllRow row;
 
   /// Three to a screen instead of two.
   final bool small;
@@ -618,8 +620,9 @@ class _Rail extends StatelessWidget {
   static const int _most = 10;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (items.isEmpty) return const SizedBox.shrink();
+    final pictures = ref.watch(seeAllImagesProvider).value?[row] ?? const <String>[];
     final width = activityCardWidth(context, small: small);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xxl),
@@ -666,7 +669,10 @@ class _Rail extends StatelessWidget {
                 if (onAll != null && items.length > 2) ...<Widget>[
                   const SizedBox(width: AppSpacing.md),
                   _SeeAllCard(
-                      items: items.take(3).toList(),
+                      pictures: pictures.isNotEmpty
+                          ? pictures
+                          : <String>[for (final c in items.take(3)) c.coverImage],
+                      categoryId: items.first.category.id,
                       width: width,
                       onTap: onAll!),
                 ],
@@ -682,9 +688,13 @@ class _Rail extends StatelessWidget {
 /// Three photos fanned out over "See all", the same size as a card's photo.
 class _SeeAllCard extends StatelessWidget {
   const _SeeAllCard(
-      {required this.items, required this.width, required this.onTap});
+      {required this.pictures, required this.categoryId, required this.width, required this.onTap});
 
-  final List<ExperienceCardVm> items;
+  /// The team's own, else the first listings' photos. One to three.
+  final List<String> pictures;
+
+  /// For the drawn stand-in when a picture doesn't load.
+  final String categoryId;
   final double width;
   final VoidCallback onTap;
 
@@ -713,12 +723,13 @@ class _SeeAllCard extends StatelessWidget {
                   height: photo * 1.25,
                   child: Stack(
                     children: <Widget>[
-                      for (final (i, item) in items.indexed)
+                      for (final (i, url) in pictures.indexed)
                         Positioned(
-                          left: i * photo * 0.35,
+                          // One or two sit in the middle.
+                          left: (i + (3 - pictures.length) / 2) * photo * 0.35,
                           top: (i.isEven ? 0.18 : 0.0) * photo,
                           child: Transform.rotate(
-                            angle: (i - 1) * 0.12,
+                            angle: (i - (pictures.length - 1) / 2) * 0.12,
                             child: Container(
                               width: photo,
                               height: photo,
@@ -729,9 +740,9 @@ class _SeeAllCard extends StatelessWidget {
                                 boxShadow: AppShadows.card,
                               ),
                               child: ExperienceImage(
-                                url: item.coverImage,
-                                categoryId: item.category.id,
-                                alt: item.experience.title,
+                                url: url,
+                                categoryId: categoryId,
+                                alt: '',
                                 borderRadius: AppRadii.smR,
                                 cacheWidth: 200,
                               ),
@@ -832,35 +843,6 @@ class _ContinueSearch extends StatelessWidget {
   }
 }
 
-/// Before any plan: what "For you" needs.
-class _PlanPrompt extends StatelessWidget {
-  const _PlanPrompt({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-        color: AppColors.sunLight,
-        pop: true,
-        onTap: onTap,
-        semanticLabel:
-            'For you. Plan your day and we’ll pick experiences for you.',
-        child: const _RowCardBody(
-          icon: Icons.auto_awesome_rounded,
-          iconColor: AppColors.ink,
-          tile: AppColors.sun,
-          tileBorder: true,
-          overline: 'FOR YOU',
-          overlineColor: AppColors.ink,
-          title: 'Plan your day for picks that fit',
-          titleColor: AppColors.ink,
-          line: 'Tell us who’s coming and what you’re into.',
-          lineColor: AppColors.inkSoft,
-          chevron: AppColors.ink,
-        ),
-      );
-}
-
 /// The Passport area closest to its next stamp. Opens the listings that still
 /// count toward it.
 class _AreaCard extends StatelessWidget {
@@ -888,9 +870,6 @@ class _AreaCard extends StatelessWidget {
         children: <Widget>[
           _RowCardBody(
             icon: Icons.map_rounded,
-            iconColor: AppColors.ink,
-            tile: AppColors.mint,
-            tileBorder: true,
             overline: label,
             overlineColor: AppColors.green,
             title: '${vm.name} · $progress',
@@ -974,8 +953,6 @@ class _MysteryCard extends StatelessWidget {
                   horizontal: AppSpacing.lg, vertical: AppSpacing.xl),
               child: _RowCardBody(
                 icon: Icons.auto_fix_high_rounded,
-                iconColor: AppColors.onInk,
-                tile: AppColors.sun,
                 overline: 'MYSTERY SATURDAY',
                 overlineColor: AppColors.sky,
                 title: title,
@@ -991,8 +968,6 @@ class _MysteryCard extends StatelessWidget {
 class _RowCardBody extends StatelessWidget {
   const _RowCardBody({
     required this.icon,
-    required this.iconColor,
-    required this.tile,
     required this.overline,
     required this.overlineColor,
     required this.title,
@@ -1000,13 +975,9 @@ class _RowCardBody extends StatelessWidget {
     required this.line,
     required this.lineColor,
     required this.chevron,
-    this.tileBorder = false,
   });
 
   final IconData icon;
-  final Color iconColor;
-  final Color tile;
-  final bool tileBorder;
   final String overline;
   final Color overlineColor;
   final String title;
@@ -1019,18 +990,7 @@ class _RowCardBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: tile,
-            borderRadius: AppRadii.mdR,
-            border:
-                tileBorder ? Border.all(color: AppColors.ink, width: 2) : null,
-          ),
-          alignment: Alignment.center,
-          child: MovingIcon(icon, color: iconColor, size: AppSizes.iconLg),
-        ),
+        IconTile(icon, size: 48),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(

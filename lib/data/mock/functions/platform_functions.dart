@@ -331,7 +331,19 @@ class UpdateCommissionRuleFn extends MockFunction {
     bool sameTarget(CommissionRule r) => r.scope == scope && r.categoryId == categoryId && r.hostId == hostId;
     final family = db.commissionRules.where(sameTarget).toList()..sort((a, b) => a.version.compareTo(b.version));
     final current = family.where((r) => CommissionResolver.isEffective(r, effectiveFrom.subtract(const Duration(seconds: 1)))).toList();
-    final oldRate = current.isEmpty ? (family.isEmpty ? 0 : family.last.rateBps) : current.last.rateBps;
+    // A host's first personal rate replaces whatever they pay now.
+    final host = scope == CommissionScope.host ? db.hosts.require(hostId!) : null;
+    final paying = host == null || current.isNotEmpty
+        ? null
+        : CommissionResolver.resolve(
+            rules: db.commissionRules.all,
+            hostId: host.id,
+            isStarHost: host.isStarHost,
+            categoryId: db.experiences.firstWhere((e) => e.hostId == host.id)?.categoryId ?? '',
+            isDeal: false,
+            at: effectiveFrom.subtract(const Duration(seconds: 1)),
+          );
+    final oldRate = paying?.rateBps ?? (current.isEmpty ? (family.isEmpty ? 0 : family.last.rateBps) : current.last.rateBps);
     final err = CommissionResolver.validateChange(
       oldRateBps: oldRate,
       newRateBps: rateBps,

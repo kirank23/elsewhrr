@@ -79,6 +79,7 @@ create table areas (
   name text not null, short_name text not null, region_label text, description text,
   status area_status not null default 'coming_soon',
   sort_order integer not null default 0, map_version integer not null default 1,
+  lat numeric, lng numeric,                    -- the middle of an area added by an admin; null when the map file has its shape
   unique (city_id, slug)
 );
 create table neighbourhoods (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), name text not null, area_id uuid references areas(id));  -- where a listing is; its area is the one it counts toward in the Passport
@@ -178,7 +179,8 @@ create table promo_codes (
   requires_entitlement boolean not null default false,   -- only for the person it was given to
   per_user_limit integer not null default 1, total_limit integer, used_count integer not null default 0,
   funded_by funded_by not null default 'platform', budget_paise integer,
-  starts_at timestamptz not null, ends_at timestamptz not null, is_active boolean not null default true
+  starts_at timestamptz not null, ends_at timestamptz not null, is_active boolean not null default true,
+  deleted_at timestamptz                                 -- removed by an admin; kept because past bookings point at it
 );
 create table bookings (
   id uuid primary key default gen_random_uuid(),

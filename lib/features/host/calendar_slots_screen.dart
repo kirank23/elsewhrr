@@ -90,7 +90,7 @@ class _CalendarSlotsScreenState extends ConsumerState<CalendarSlotsScreen> {
         showBack: id != null,
         fallbackRoute: Routes.hostListings,
         actions: <Widget>[
-          if (id == null) AppIconButton(icon: Icons.view_agenda_outlined, label: 'Listings', filled: true, onPressed: () => context.push(Routes.hostListings)),
+          if (id == null) AppIconButton(icon: Icons.storefront_rounded, label: 'Listings', filled: true, onPressed: () => context.push(Routes.hostListings)),
         ],
       ),
       body: AsyncView<List<SlotVm>>(
@@ -146,7 +146,7 @@ class _CalendarSlotsScreenState extends ConsumerState<CalendarSlotsScreen> {
                     Row(
                       children: <Widget>[
                         Expanded(child: Text(DateFormat('EEEE d MMMM', 'en_US').format(day), style: AppText.h3)),
-                        if (canEdit) AppButton.ghost(label: 'Block day', size: AppButtonSize.small, onPressed: () => _block(day, options)),
+                        if (canEdit) AppButton.ghost(label: 'Block day', onPressed: () => _block(day, options)),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),

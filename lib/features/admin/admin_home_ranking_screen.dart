@@ -77,13 +77,11 @@ class _AdminHomeRankingScreenState extends ConsumerState<AdminHomeRankingScreen>
                             AppButton.secondary(
                               label: 'Reset to defaults',
                               expand: false,
-                              size: AppButtonSize.small,
                               onPressed: _busy || w == RankingWeights.defaults ? null : () => setState(() => _draft = RankingWeights.defaults),
                             ),
                             AppButton(
                               label: 'Save weights',
                               expand: false,
-                              size: AppButtonSize.small,
                               loading: _busy,
                               onPressed: changed && !_busy ? () => _save(w) : null,
                             ),

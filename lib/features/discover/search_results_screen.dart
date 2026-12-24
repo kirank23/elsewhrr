@@ -642,7 +642,6 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
               AppButton.ghost(
                 label: _allLanguages ? 'Show less' : 'Show more',
                 trailingIcon: _allLanguages ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                size: AppButtonSize.small,
                 expand: false,
                 onPressed: () => setState(() => _allLanguages = !_allLanguages),
               ),

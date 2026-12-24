@@ -133,7 +133,6 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
                                     ? AppButton.ghost(
                                         label: 'Copy',
                                         semanticLabel: 'Copy ${vm.promo.code}',
-                                        size: AppButtonSize.small,
                                         onPressed: () => copyPromo(context, vm.promo.code),
                                       )
                                     : const AppIcon(Icons.block_rounded, color: AppColors.muted, semanticLabel: 'Not available'),

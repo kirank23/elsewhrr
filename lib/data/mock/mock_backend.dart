@@ -12,6 +12,7 @@ import '../../domain/pricing/pricing_engine.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
 import '../repositories/auth_repository.dart';
+import '../repositories/config_repository.dart';
 import '../repositories/demo_repository.dart';
 import 'fault_injector.dart';
 import 'mock_database.dart';
@@ -189,6 +190,31 @@ class MockBackend {
     _saveHomeOffers(<String, dynamic>{..._homeOffers, 'card_offer_ids': ids.toList()});
   }
 
+  /// Scratch cards as a whole. While off, unscratched cards are hidden.
+  bool get scratchCardsOn => (_homeOffers['show_scratch_cards'] as bool?) ?? true;
+  void setScratchCardsOn(bool on) => _saveHomeOffers(<String, dynamic>{..._homeOffers, 'show_scratch_cards': on});
+
+  Map<String, dynamic> get _seeAllImages => Map<String, dynamic>.from((db.appConfig.get('see_all_images')?.value as Map?) ?? const <String, dynamic>{});
+
+  Map<SeeAllRow, List<String>> get seeAllImages => <SeeAllRow, List<String>>{
+    for (final r in SeeAllRow.values)
+      if (_seeAllImages[r.name] case final List<dynamic> urls when urls.isNotEmpty) r: urls.cast<String>(),
+  };
+
+  void setSeeAllImages(SeeAllRow row, List<String> urls) =>
+      db.appConfig.put(AppConfig(key: 'see_all_images', value: <String, dynamic>{..._seeAllImages, row.name: urls}, updatedAt: now));
+
+  /// New accounts that haven't seen the product tour.
+  bool tourDue(String userId) => ((db.meta['tour_due'] as List<dynamic>?) ?? const <dynamic>[]).contains(userId);
+
+  void setTourDue(String userId, bool due) {
+    final ids = <String>{...((db.meta['tour_due'] as List<dynamic>?) ?? const <dynamic>[]).cast<String>()};
+    due ? ids.add(userId) : ids.remove(userId);
+    db.meta['tour_due'] = ids.toList();
+    db.markMetaChanged();
+    db.notify(<String>{'tour'});
+  }
+
   void setDealsOnHome(bool on) => _saveHomeOffers(<String, dynamic>{..._homeOffers, 'show_deals': on});
 
   void _saveHomeOffers(Map<String, dynamic> v) => db.appConfig.put(AppConfig(key: 'home_offers', value: v, updatedAt: now));
@@ -266,6 +292,21 @@ class MockBackend {
   /// A code given to one person works only for them.
   bool canUsePromo(PromoCode p, String userId) =>
       !p.requiresEntitlement || db.userAreaStamps.where((s) => s.userId == userId && s.rewardPromoId == p.id).isNotEmpty;
+
+  /// What a promo code has given away: used, plus held by bookings still
+  /// waiting to be paid.
+  int promoGiven(String promoId) {
+    final used = db.promoRedemptions.where((r) => r.promoCodeId == promoId).fold<int>(0, (a, r) => a + r.discountPaise);
+    final held = db.bookings
+        .where(
+          (b) =>
+              b.promoCodeId == promoId &&
+              (b.status == BookingStatus.pendingPayment || b.status == BookingStatus.awaitingFriends) &&
+              db.promoRedemptions.firstWhere((r) => r.bookingId == b.id) == null,
+        )
+        .fold<int>(0, (a, b) => a + b.promoDiscountPaise);
+    return used + held;
+  }
 
   /// Open on the map: not held back by an admin, and with an activity that can
   /// be done all year. How many it takes is set in the admin panel.
