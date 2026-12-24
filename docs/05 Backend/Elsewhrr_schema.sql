@@ -1,621 +1,728 @@
--- 0001_init.sql  (Elsewhrr)  money = integer paise, rates = basis points (1800 = 18%)
-create extension if not exists "pgcrypto";
+-- ============================================================================
+-- Elsewhrr_schema.sql   REFERENCE ONLY: read it, don't run it.
+-- The whole database as it stands after supabase/migrations 0001 to 0020:
+-- tables, types, functions, triggers, access rules. Made with pg_dump from the
+-- migrations on 24 Dec 2026. To build a database, apply the numbered files.
+-- Not in here: storage buckets and their rules (0005), the sign-up trigger on
+-- auth.users (0007), cron jobs (0006), extensions, and the rows the migrations add.
+-- ============================================================================
 
--- ===== Enums =====
-create type user_role            as enum ('customer','host','admin','admin_finance','support');
-create type experience_status    as enum ('draft','in_review','changes_requested','live','paused','rejected','archived');
-create type difficulty_level     as enum ('easy','moderate','hard');
-create type review_level         as enum ('full','quick','auto','spot_check');
-create type listing_review_status as enum ('pending','approved','changes_requested','rejected');
-create type host_application_status as enum ('submitted','trial_scheduled','approved','rejected');
-create type slot_status          as enum ('open','full','cancelled','completed');
-create type booking_status       as enum ('pending_payment','awaiting_friends','confirmed','completed','cancelled_by_user','cancelled_by_host','expired');
-create type guest_status         as enum ('booked','checked_in','no_show','cancelled');
-create type share_status         as enum ('pending','paid','expired','refunded');
-create type payment_status       as enum ('created','captured','failed','refunded','partially_refunded');
-create type refund_status        as enum ('pending','processed','failed');
-create type payout_status        as enum ('on_hold','scheduled','paid','reversed');
-create type promo_type           as enum ('percent','fixed');
-create type funded_by            as enum ('platform','host');
-create type commission_scope     as enum ('default','star_host','deal','category','host');
-create type credit_reason        as enum ('referral','host_cancellation','prize','refund_return','booking_use','expiry','admin_adjustment','welcome');
-create type payment_method_type  as enum ('upi_app','upi_id','card','netbanking','wallet');
-create type badge_category       as enum ('monsoon','food','heritage','trek','social');
-create type badge_tier           as enum ('bronze','silver','gold');
-create type quest_rule           as enum ('all','any_n');
-create type friend_request_status as enum ('pending','accepted','ignored','cancelled');
-create type notification_type    as enum ('trip','friend','deal','quest','payment','host','system');
-create type ticket_status        as enum ('open','waiting_on_user','waiting_on_agent','resolved');
-create type ticket_priority      as enum ('normal','high','safety');
-create type message_sender_type  as enum ('user','host','agent','assistant','system');
-create type report_target        as enum ('user','review','experience','message');
-create type legal_doc_type       as enum ('terms','privacy','cancellation','community');
-create type deletion_status      as enum ('scheduled','cancelled','completed');
-create type export_status        as enum ('requested','processing','ready','failed');
-create type xp_source            as enum ('check_in','review','trivia','guess_place','quest','referral','great_guest','streak');
-
--- ===== People and access =====
-create table profiles (
-  id uuid primary key,                         -- = auth.users.id
-  full_name text not null,
-  username text unique not null,               -- for friend search, lowercase
-  phone_e164 text unique,                      -- verified phone
-  email text,
-  avatar_url text,
-  about text,
-  home_city_id uuid,
-  interests text[] not null default '{}',
-  language_code text not null default 'en',
-  display_currency text not null default 'INR',
-  xp integer not null default 0,
-  level_id integer not null default 1,
-  referral_code text unique not null,
-  findable_by_phone boolean not null default true,
-  show_on_leaderboards boolean not null default true,
-  friends_can_see_trips boolean not null default true,
-  is_deleted boolean not null default false,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-create table user_roles (user_id uuid references profiles(id) on delete cascade, role user_role not null, granted_at timestamptz not null default now(), primary key (user_id, role));
-create table devices (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, platform text not null, push_token text not null, app_version text, last_seen_at timestamptz not null default now());
-create table emergency_contacts (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, name text not null, phone_e164 text not null, relation text, share_trip_plans boolean not null default false, created_at timestamptz not null default now());
-
--- ===== Places =====
-create table cities (id uuid primary key default gen_random_uuid(), name text not null, slug text unique not null, state text not null, lat numeric not null, lng numeric not null, is_live boolean not null default true, sort_order integer not null default 0);
-alter table profiles add constraint profiles_home_city_fk foreign key (home_city_id) references cities(id);
-create table neighbourhoods (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), name text not null, polygon jsonb not null);  -- [[x,y],...] normalised 0..1 for the stylised map
-
--- ===== Hosts and listings =====
-create table host_applications (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references profiles(id),
-  business_name text not null, city_id uuid not null references cities(id),
-  categories text[] not null, years_running integer not null default 0,
-  instagram_url text, website_url text, about text not null,
-  status host_application_status not null default 'submitted',
-  trial_visit_at timestamptz, admin_note text, decided_by uuid references profiles(id), decided_at timestamptz,
-  created_at timestamptz not null default now()
-);
-create table hosts (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid unique not null references profiles(id),
-  display_name text not null, bio text, city_id uuid not null references cities(id),
-  is_star_host boolean not null default false, star_host_since timestamptz,
-  rating_avg numeric not null default 0, rating_count integer not null default 0,
-  response_minutes_avg integer, cancellation_rate_bps integer not null default 0, guests_hosted integer not null default 0,
-  payout_account_ref text,                      -- Razorpay linked account id ONLY (no bank numbers)
-  onboarding_steps jsonb not null default '{}', -- {"account":true,"id":true,"first_listing":false,...}
-  created_at timestamptz not null default now()
-);
-create table categories (id text primary key, name text not null, icon text not null, min_price_paise integer not null default 0, sort_order integer not null default 0); -- ids: walks, treks, food, workshops, camping, water, nightlife, wellness
-create table experiences (
-  id uuid primary key default gen_random_uuid(),
-  host_id uuid not null references hosts(id),
-  city_id uuid not null references cities(id),
-  neighbourhood_id uuid references neighbourhoods(id),
-  category_id text not null references categories(id),
-  title text not null, slug text unique not null, summary text not null, description text not null,
-  inclusions text[] not null default '{}', what_to_bring text[] not null default '{}', tags text[] not null default '{}',
-  duration_minutes integer not null, difficulty difficulty_level not null default 'easy',
-  min_age integer, max_group_size integer not null,
-  price_paise integer not null,
-  meeting_point_name text not null, meeting_lat numeric not null, meeting_lng numeric not null,
-  cancellation_hours integer not null default 24,
-  beginner_friendly boolean not null default true, good_for_solo boolean not null default false,
-  is_mystery boolean not null default false,
-  status experience_status not null default 'draft',
-  live_version_id uuid,                         -- version customers see
-  rating_avg numeric not null default 0, rating_count integer not null default 0,
-  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
-);
-create table experience_photos (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, url text not null, sort_order integer not null default 0, alt text);
-create table experience_versions (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, version integer not null, snapshot jsonb not null, change_kind text not null, created_at timestamptz not null default now(), unique (experience_id, version)); -- change_kind: new | big_edit | small_edit
-create table listing_reviews (
-  id uuid primary key default gen_random_uuid(),
-  experience_id uuid not null references experiences(id), version_id uuid not null references experience_versions(id),
-  level review_level not null, status listing_review_status not null default 'pending',
-  ai_flags jsonb not null default '[]',         -- [{"code":"missing_what_to_bring","label":"...","severity":"warn"}]
-  requested_changes jsonb not null default '[]',
-  reviewer_id uuid references profiles(id), decided_at timestamptz, reject_reason text,
-  submitted_at timestamptz not null default now()
-);
-create table slots (
-  id uuid primary key default gen_random_uuid(),
-  experience_id uuid not null references experiences(id) on delete cascade,
-  starts_at timestamptz not null, ends_at timestamptz not null,
-  capacity integer not null, seats_booked integer not null default 0, seats_held integer not null default 0,
-  status slot_status not null default 'open', repeat_rule text,   -- e.g. 'weekly:SAT'
-  created_at timestamptz not null default now()
-);
-create table slot_discounts (id uuid primary key default gen_random_uuid(), slot_id uuid not null references slots(id) on delete cascade, percent_off integer not null check (percent_off between 5 and 40), reference_price_paise integer not null, deal_price_paise integer not null, starts_at timestamptz not null default now(), ends_at timestamptz not null, created_by uuid not null references profiles(id), is_active boolean not null default true);
-create table price_history (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, price_paise integer not null, effective_from timestamptz not null);
-create table wishlists (user_id uuid references profiles(id) on delete cascade, experience_id uuid references experiences(id) on delete cascade, created_at timestamptz not null default now(), primary key (user_id, experience_id));
-
--- ===== Money =====
-create table commission_rules (
-  id uuid primary key default gen_random_uuid(),
-  scope commission_scope not null, category_id text references categories(id), host_id uuid references hosts(id),
-  rate_bps integer not null check (rate_bps between 0 and 5000),
-  reason text, version integer not null,
-  effective_from timestamptz not null, effective_to timestamptz,
-  created_by uuid not null references profiles(id), created_at timestamptz not null default now()
-);
-create table commission_notices (id uuid primary key default gen_random_uuid(), rule_id uuid not null references commission_rules(id), host_id uuid not null references hosts(id), old_rate_bps integer not null, new_rate_bps integer not null, effective_from timestamptz not null, notified_at timestamptz, cancelled_at timestamptz);
-create table promo_codes (
-  id uuid primary key default gen_random_uuid(),
-  code text unique not null, title text not null, description text,
-  type promo_type not null, percent_off integer, max_discount_paise integer, amount_off_paise integer,
-  min_order_paise integer not null default 0, min_guests integer not null default 1,
-  first_booking_only boolean not null default false, stacks_with_deals boolean not null default false,
-  city_id uuid references cities(id), category_id text references categories(id), quest_id uuid,
-  per_user_limit integer not null default 1, total_limit integer, used_count integer not null default 0,
-  funded_by funded_by not null default 'platform', budget_paise integer,
-  starts_at timestamptz not null, ends_at timestamptz not null, is_active boolean not null default true
-);
-create table bookings (
-  id uuid primary key default gen_random_uuid(),
-  code text unique not null,                    -- human id e.g. WT-7K2P9
-  user_id uuid not null references profiles(id), slot_id uuid not null references slots(id), experience_id uuid not null references experiences(id), host_id uuid not null references hosts(id),
-  guests integer not null check (guests between 1 and 20),
-  seat_price_paise integer not null, is_deal boolean not null default false, subtotal_paise integer not null,
-  promo_code_id uuid references promo_codes(id), promo_discount_paise integer not null default 0, promo_funded_by funded_by,
-  total_paise integer not null, credits_used_paise integer not null default 0,
-  commission_base_paise integer not null, commission_rate_bps integer not null, commission_rule commission_scope not null, commission_version_id uuid not null references commission_rules(id),
-  commission_paise integer not null, host_share_paise integer not null,
-  is_split boolean not null default false, hold_expires_at timestamptz,
-  status booking_status not null default 'pending_payment',
-  cancelled_at timestamptz, cancel_reason text,
-  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
-);
-create table booking_guests (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, user_id uuid references profiles(id), name text not null, is_organiser boolean not null default false, note text, status guest_status not null default 'booked', checked_in_at timestamptz, qr_token text unique not null);
-create table payment_shares (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, payer_user_id uuid references profiles(id), payer_name text not null, amount_paise integer not null, credits_used_paise integer not null default 0, status share_status not null default 'pending', payment_link_url text, paid_at timestamptz, reminder_sent_at timestamptz);
-create table payments (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id), share_id uuid references payment_shares(id), gateway text not null default 'razorpay', gateway_order_id text not null, gateway_payment_id text, method payment_method_type, amount_paise integer not null, status payment_status not null default 'created', failure_reason text, created_at timestamptz not null default now(), captured_at timestamptz);
-create table refunds (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id), payment_id uuid references payments(id), amount_paise integer not null, credits_returned_paise integer not null default 0, reason text not null, status refund_status not null default 'pending', gateway_refund_id text, created_at timestamptz not null default now(), processed_at timestamptz);
-create table payouts (id uuid primary key default gen_random_uuid(), host_id uuid not null references hosts(id), booking_id uuid not null references bookings(id), amount_paise integer not null, status payout_status not null default 'on_hold', release_at timestamptz not null, gateway_transfer_id text, paid_at timestamptz);
-create table promo_redemptions (id uuid primary key default gen_random_uuid(), promo_code_id uuid not null references promo_codes(id), user_id uuid not null references profiles(id), booking_id uuid not null references bookings(id), discount_paise integer not null, created_at timestamptz not null default now());
-create table credit_ledger (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), amount_paise integer not null, reason credit_reason not null, booking_id uuid references bookings(id), note text, expires_at timestamptz, created_at timestamptz not null default now()); -- + earn, - spend; balance = sum of unexpired
-create table payment_methods (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, type payment_method_type not null, label text not null, gateway_token text not null, card_brand text, card_last4 text, card_expiry text, upi_handle text, is_default boolean not null default false, created_at timestamptz not null default now()); -- token reference only, never full card numbers
-create table exchange_rates (currency text primary key, inr_per_unit numeric not null, updated_at timestamptz not null);
-create table webhook_events (id text primary key, type text not null, payload jsonb not null, processed_at timestamptz not null default now());
-
--- ===== Reviews =====
-create table reviews (id uuid primary key default gen_random_uuid(), booking_id uuid unique not null references bookings(id), experience_id uuid not null references experiences(id), user_id uuid not null references profiles(id), rating integer not null check (rating between 1 and 5), tags text[] not null default '{}', body text, photo_urls text[] not null default '{}', show_name boolean not null default true, host_reply text, host_replied_at timestamptz, helpful_count integer not null default 0, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
-create table review_votes (review_id uuid references reviews(id) on delete cascade, user_id uuid references profiles(id), primary key (review_id, user_id));
-
--- ===== Gamification =====
-create table levels (id integer primary key, name text not null, min_xp integer not null);   -- 1 Newbie 0, 2 Wanderer 300, 3 Explorer 900, 4 Local Legend 2000, 5 City Insider 4000
-create table level_perks (id uuid primary key default gen_random_uuid(), level_id integer not null references levels(id), title text not null, description text not null);
-create table badges (id uuid primary key default gen_random_uuid(), slug text unique not null, name text not null, category badge_category not null, tier badge_tier not null, city_id uuid references cities(id), description text not null, is_hidden boolean not null default false, available_from timestamptz, available_to timestamptz);
-create table quests (id uuid primary key default gen_random_uuid(), name text not null, city_id uuid not null references cities(id), description text not null, rule quest_rule not null default 'all', required_count integer not null, badge_id uuid not null references badges(id), reward_promo_id uuid references promo_codes(id), xp_reward integer not null default 200, starts_at timestamptz not null, ends_at timestamptz not null, is_active boolean not null default true);
-alter table promo_codes add constraint promo_quest_fk foreign key (quest_id) references quests(id);
-create table quest_items (quest_id uuid references quests(id) on delete cascade, experience_id uuid references experiences(id), sort_order integer not null default 0, primary key (quest_id, experience_id));
-create table user_quest_progress (user_id uuid references profiles(id), quest_id uuid references quests(id), completed_experience_ids uuid[] not null default '{}', completed_at timestamptz, primary key (user_id, quest_id));
-create table user_badges (user_id uuid references profiles(id), badge_id uuid references badges(id), earned_at timestamptz not null default now(), seen_celebration boolean not null default false, primary key (user_id, badge_id));
-create table xp_events (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), source xp_source not null, amount integer not null, ref_id uuid, created_at timestamptz not null default now());
-create table streaks (user_id uuid primary key references profiles(id), current_months integer not null default 0, best_months integer not null default 0, last_month date, freezes_left integer not null default 1);
-create table user_neighbourhoods (user_id uuid references profiles(id), neighbourhood_id uuid references neighbourhoods(id), first_visited_at timestamptz not null, primary key (user_id, neighbourhood_id));
-create table squads (id uuid primary key default gen_random_uuid(), name text not null, owner_id uuid not null references profiles(id), emoji text, created_at timestamptz not null default now());
-create table squad_members (squad_id uuid references squads(id) on delete cascade, user_id uuid references profiles(id), joined_at timestamptz not null default now(), primary key (squad_id, user_id));
-create table trivia_questions (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id), question text not null, options text[] not null, correct_index integer not null, explanation text not null, xp integer not null default 10);
-create table trivia_attempts (id uuid primary key default gen_random_uuid(), question_id uuid not null references trivia_questions(id), user_id uuid not null references profiles(id), chosen_index integer not null, is_correct boolean not null, created_at timestamptz not null default now(), unique (question_id, user_id));
-create table guess_games (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), image_url text not null, answer text not null, accepted_answers text[] not null, clues text[] not null, prize_credit_paise integer not null default 5000, week_start date not null);
-create table guess_attempts (id uuid primary key default gen_random_uuid(), game_id uuid not null references guess_games(id), user_id uuid not null references profiles(id), guess text not null, clues_used integer not null, is_correct boolean not null, xp_awarded integer not null default 0, created_at timestamptz not null default now());
-create table story_cards (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id), title text not null, body text not null, image_url text);
-create table user_story_cards (user_id uuid references profiles(id), story_card_id uuid references story_cards(id), unlocked_at timestamptz not null default now(), primary key (user_id, story_card_id));
-create table phrases (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id), phrase text not null, language text not null, meaning text not null, audio_url text);
-create table great_guest_awards (id uuid primary key default gen_random_uuid(), booking_guest_id uuid unique not null references booking_guests(id), host_id uuid not null references hosts(id), created_at timestamptz not null default now());
-create table star_host_progress (host_id uuid primary key references hosts(id), rating_avg numeric not null, cancellation_rate_bps integer not null, reply_minutes_avg integer not null, guests_hosted integer not null, updated_at timestamptz not null default now());
-create table referrals (id uuid primary key default gen_random_uuid(), referrer_id uuid not null references profiles(id), invitee_phone_hash text, invitee_id uuid references profiles(id), status text not null default 'invited', reward_paise integer not null default 20000, reminded_at timestamptz, created_at timestamptz not null default now()); -- status: invited | joined | completed_first_trip | rewarded
-
--- ===== Social =====
-create table friend_requests (id uuid primary key default gen_random_uuid(), from_user_id uuid not null references profiles(id), to_user_id uuid not null references profiles(id), status friend_request_status not null default 'pending', created_at timestamptz not null default now(), unique (from_user_id, to_user_id));
-create table friendships (user_a uuid references profiles(id), user_b uuid references profiles(id), created_at timestamptz not null default now(), primary key (user_a, user_b), check (user_a < user_b));
-create table blocks (blocker_id uuid references profiles(id), blocked_id uuid references profiles(id), created_at timestamptz not null default now(), primary key (blocker_id, blocked_id));
-create table reports (id uuid primary key default gen_random_uuid(), reporter_id uuid not null references profiles(id), target_type report_target not null, target_id uuid not null, reason text not null, details text, status text not null default 'open', created_at timestamptz not null default now());
-
--- ===== Messaging, notifications, support =====
-create table conversations (id uuid primary key default gen_random_uuid(), booking_id uuid references bookings(id), host_id uuid references hosts(id), user_id uuid not null references profiles(id), ticket_id uuid, last_message_at timestamptz, created_at timestamptz not null default now());
-create table messages (id uuid primary key default gen_random_uuid(), conversation_id uuid not null references conversations(id) on delete cascade, sender_type message_sender_type not null, sender_id uuid, body text not null, attachment_url text, is_flagged boolean not null default false, flag_reason text, read_at timestamptz, created_at timestamptz not null default now());
-create table notifications (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, type notification_type not null, title text not null, body text not null, deep_link text not null, image_url text, read_at timestamptz, created_at timestamptz not null default now());
-create table notification_preferences (user_id uuid primary key references profiles(id) on delete cascade, trip_reminders boolean not null default true, deals boolean not null default true, friend_activity boolean not null default true, quest_updates boolean not null default true, whatsapp_offers boolean not null default false, host_updates boolean not null default true);
-create table support_tickets (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), booking_id uuid references bookings(id), topic text not null, priority ticket_priority not null default 'normal', status ticket_status not null default 'open', assigned_to uuid references profiles(id), created_at timestamptz not null default now(), resolved_at timestamptz);
-alter table conversations add constraint conv_ticket_fk foreign key (ticket_id) references support_tickets(id);
-create table faq_articles (id uuid primary key default gen_random_uuid(), topic text not null, title text not null, body_md text not null, action_label text, action_deep_link text, related_ids uuid[] not null default '{}', is_popular boolean not null default false, helpful_yes integer not null default 0, helpful_no integer not null default 0, updated_at timestamptz not null default now());
-create table faq_votes (article_id uuid references faq_articles(id), user_id uuid references profiles(id), helpful boolean not null, primary key (article_id, user_id));
-
--- ===== Legal, privacy, platform =====
-create table legal_documents (id uuid primary key default gen_random_uuid(), type legal_doc_type not null, version integer not null, title text not null, body_md text not null, published_at timestamptz not null, unique (type, version));
-create table legal_acceptances (user_id uuid references profiles(id), document_id uuid references legal_documents(id), accepted_at timestamptz not null default now(), primary key (user_id, document_id));
-create table consents (user_id uuid references profiles(id), key text not null, granted boolean not null, updated_at timestamptz not null default now(), primary key (user_id, key)); -- keys: personalised_recs, analytics, marketing
-create table data_export_requests (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), status export_status not null default 'requested', file_url text, created_at timestamptz not null default now(), completed_at timestamptz);
-create table deletion_requests (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), status deletion_status not null default 'scheduled', reason text, scheduled_for timestamptz not null, created_at timestamptz not null default now());
-create table admin_audit_log (id uuid primary key default gen_random_uuid(), admin_id uuid not null references profiles(id), action text not null, target_type text not null, target_id text not null, before jsonb, after jsonb, created_at timestamptz not null default now());
-create table feature_flags (key text primary key, enabled boolean not null, description text);
-create table app_config (key text primary key, value jsonb not null, updated_at timestamptz not null default now());
--- app_config keys: deal_window_hours=72, deal_max_percent=40, deal_reference_days=30, split_hold_minutes=120, seat_hold_minutes=15,
--- payout_release_hours=24, min_app_version, maintenance_mode, gateway_fees_paid_by ('platform'|'host'), commission_notice_days=30, deal_alerts_per_day=1
-
--- RLS: enable on every table (policies written in a later migration once Supabase is connected).
-
-
--- =====================================================================
--- 0002_payments_commission.sql
--- =====================================================================
--- ===== Vendor types =====
-create type vendor_type as enum ('individual','small_business','agency','venue','ngo');
-alter table hosts add column vendor_type vendor_type not null default 'individual';
-alter table hosts add column gst_registered boolean not null default false;
-alter table hosts add column gstin text;
-alter table hosts add column pan_verified boolean not null default false;
-
--- ===== Commission agreements (one per negotiated deal with a vendor) =====
-create type commission_model as enum ('percent','fixed_per_seat','percent_plus_fixed','net_rate_markup');
-create type agreement_status as enum ('draft','sent','accepted','superseded','terminated');
-
-create table host_commission_agreements (
-  id uuid primary key default gen_random_uuid(),
-  host_id uuid not null references hosts(id),
-  version integer not null,
-  status agreement_status not null default 'draft',
-  model commission_model not null,
-  rate_bps integer check (rate_bps between 0 and 5000),          -- percent and percent_plus_fixed
-  fixed_paise_per_seat integer check (fixed_paise_per_seat >= 0), -- fixed_per_seat and percent_plus_fixed
-  markup_bps integer check (markup_bps between 0 and 10000),      -- net_rate_markup: customer price = net × (1 + markup)
-  min_commission_paise integer check (min_commission_paise >= 0), -- per booking floor (optional)
-  max_commission_paise integer check (max_commission_paise >= 0), -- per booking cap (optional)
-  deal_rate_bps integer check (deal_rate_bps between 0 and 5000), -- optional; null = same as rate_bps
-  star_host_eligible boolean not null default true,               -- may the Star Host rate lower this agreement?
-  gateway_fees_paid_by text not null default 'platform' check (gateway_fees_paid_by in ('platform','host')),
-  goodwill_credit_charged_to_host boolean not null default true,  -- see G21
-  host_cancel_penalty_paise integer not null default 0,
-  effective_from timestamptz not null,
-  effective_to timestamptz,
-  document_url text,                                              -- signed PDF
-  sent_at timestamptz, accepted_at timestamptz, accepted_by uuid references profiles(id),
-  created_by uuid not null references profiles(id), created_at timestamptz not null default now(),
-  note text,
-  unique (host_id, version),
-  check (model <> 'percent' or rate_bps is not null),
-  check (model <> 'fixed_per_seat' or fixed_paise_per_seat is not null),
-  check (model <> 'percent_plus_fixed' or (rate_bps is not null and fixed_paise_per_seat is not null)),
-  check (model <> 'net_rate_markup' or markup_bps is not null),
-  check (max_commission_paise is null or min_commission_paise is null or max_commission_paise >= min_commission_paise)
-);
-
--- Which listings an agreement covers. No rows = covers all of the host's listings.
-create table agreement_scopes (
-  agreement_id uuid not null references host_commission_agreements(id) on delete cascade,
-  category_id text references categories(id),
-  experience_id uuid references experiences(id),
-  check ((category_id is null) <> (experience_id is null))
-);
-
--- No two ACCEPTED agreements for the same host may overlap in time (G5).
-create extension if not exists btree_gist;
-alter table host_commission_agreements add constraint no_overlap_accepted
-  exclude using gist (host_id with =, tstzrange(effective_from, coalesce(effective_to, 'infinity')) with &&)
-  where (status = 'accepted');
--- In the mock DB, enforce the same rule in the repository and unit-test it.
-
--- Net-rate listings (agencies): host sets the net price, customer price is derived.
-alter table experiences add column net_price_paise integer;     -- set only for net_rate_markup hosts
-
--- Platform rules keep working for hosts without an agreement.
-alter type commission_scope add value 'vendor_type';
-alter type commission_scope add value 'agreement';
-alter table commission_rules add column vendor_type vendor_type;
-
--- Booking snapshot: store exactly what was charged.
-alter table bookings alter column commission_version_id drop not null;
-alter table bookings add column commission_agreement_id uuid references host_commission_agreements(id);
-alter table bookings add column commission_model commission_model not null default 'percent';
-alter table bookings add column commission_fixed_paise_per_seat integer;
-alter table bookings add column commission_gst_paise integer not null default 0;
-alter table bookings add column gateway_fee_paise integer not null default 0;
-alter table bookings add column gateway_fee_paid_by text not null default 'platform';
-alter table bookings add constraint commission_source check (commission_agreement_id is not null or commission_version_id is not null);
-
--- ===== Promos =====
-alter type funded_by add value 'shared';
-alter table promo_codes add column host_share_bps integer check (host_share_bps between 0 and 10000); -- for 'shared'
-alter table promo_codes add column requires_entitlement boolean not null default false;              -- G7
-alter table promo_codes add column reserved_paise integer not null default 0;                        -- running total for budget checks
-alter table promo_codes add column spent_paise integer not null default 0;
-
-create table promo_scopes (                                   -- G11; no rows = city/category columns only
-  promo_code_id uuid not null references promo_codes(id) on delete cascade,
-  host_id uuid references hosts(id),
-  experience_id uuid references experiences(id),
-  check ((host_id is null) <> (experience_id is null))
-);
-
-create table promo_host_optins (                              -- G10
-  promo_code_id uuid not null references promo_codes(id) on delete cascade,
-  host_id uuid not null references hosts(id),
-  accepted_at timestamptz not null default now(),
-  withdrawn_at timestamptz,
-  primary key (promo_code_id, host_id)
-);
-
-create type entitlement_source as enum ('quest','referral','admin','support','campaign');
-create table promo_entitlements (                             -- G7, G12
-  id uuid primary key default gen_random_uuid(),
-  promo_code_id uuid not null references promo_codes(id),
-  user_id uuid not null references profiles(id),
-  source entitlement_source not null, source_ref uuid,
-  uses_left integer not null default 1,
-  expires_at timestamptz,
-  created_at timestamptz not null default now()
-);
-
-create type redemption_status as enum ('reserved','consumed','released');
-alter table promo_redemptions add column status redemption_status not null default 'reserved';
-alter table promo_redemptions add column entitlement_id uuid references promo_entitlements(id);
-alter table promo_redemptions add column reserved_until timestamptz;
-alter table promo_redemptions add column host_funded_paise integer not null default 0;
-alter table promo_redemptions add column platform_funded_paise integer not null default 0;
-alter table promo_redemptions add column released_reason text;
-
--- ===== Referral fraud signals =====
-alter table referrals add column invitee_device_hash text;
-alter table referrals add column blocked_reason text;
-
--- ===== Payments =====
-alter type payment_status add value 'authorized';
-alter type payment_status add value 'late_captured';           -- captured after the hold expired (G14)
-alter table payments add column currency text not null default 'INR';
-alter table payments add column signature_verified boolean not null default false;
-alter table payments add column gateway_fee_paise integer;
-
-create type dispute_status as enum ('open','won','lost','closed');
-create table disputes (                                       -- G19
-  id uuid primary key default gen_random_uuid(),
-  booking_id uuid not null references bookings(id),
-  payment_id uuid references payments(id),
-  kind text not null check (kind in ('chargeback','customer_complaint','host_no_show')),
-  amount_paise integer not null,
-  status dispute_status not null default 'open',
-  opened_at timestamptz not null default now(), closed_at timestamptz, note text
-);
-
--- ===== Host ledger and weekly settlement (G6, G19, G20) =====
-create type ledger_entry_type as enum (
-  'booking_gross','commission','commission_gst','tcs','tds','gateway_fee',
-  'host_funded_discount','refund_reversal','commission_reversal','goodwill_charge',
-  'host_cancel_penalty','chargeback','adjustment','payout');
-create table host_ledger (
-  id uuid primary key default gen_random_uuid(),
-  host_id uuid not null references hosts(id),
-  booking_id uuid references bookings(id),
-  type ledger_entry_type not null,
-  amount_paise integer not null,                -- + owed to host, − owed by host
-  available_at timestamptz not null,            -- when it becomes payable (slot end + payout_release_hours)
-  settlement_id uuid,
-  created_at timestamptz not null default now(),
-  note text
-);
-create type settlement_status as enum ('draft','processing','paid','failed','carried_forward');
-create table settlements (
-  id uuid primary key default gen_random_uuid(),
-  host_id uuid not null references hosts(id),
-  period_end date not null,                     -- the Friday
-  amount_paise integer not null,                -- sum of entries; if negative, nothing is paid and it carries forward
-  status settlement_status not null default 'draft',
-  gateway_transfer_id text, paid_at timestamptz,
-  statement_url text,
-  created_at timestamptz not null default now(),
-  unique (host_id, period_end)
-);
-alter table host_ledger add constraint ledger_settlement_fk foreign key (settlement_id) references settlements(id);
--- The old `payouts` table becomes a view over settlements for the host app. Keep the model for screens that use it.
-
--- ===== Reconciliation (G25) =====
-create table reconciliation_runs (id uuid primary key default gen_random_uuid(), run_date date not null unique, matched integer not null, mismatched integer not null, report jsonb not null, created_at timestamptz not null default now());
-
--- New app_config keys:
--- commission_gst_bps=1800, tcs_bps=50, tds_bps=10, tds_threshold_paise=50000000,
--- promo_reservation_minutes=match seat hold, promo_validate_rate_limit_per_min=10,
--- dispute_window_hours=24, payout_day='FRI', referral_reward_after='check_in',
--- split_unpaid_policy='release_and_platform_absorbs', late_capture_policy='reconfirm_or_refund'
-
-
--- ============================================================
--- 0003_financials_drop_payouts
--- ============================================================
--- =====================================================================
--- 0003_financials_drop_payouts.sql
--- Run after 0001 and 0002, before the RLS migration.
--- 1. Moves the commission and fee snapshot off `bookings` into `booking_financials`,
---    so guests (who can read their own booking row) never see what the host is charged.
--- 2. Drops the legacy per-booking `payouts` table. Host money is tracked by
---    `host_ledger` (every entry) and `settlements` (weekly Friday batches).
--- =====================================================================
-
-create table booking_financials (
-  booking_id uuid primary key references bookings(id) on delete cascade,
-  host_id uuid not null references hosts(id),          -- copied from the booking so hosts can be filtered without a join
-  commission_base_paise integer not null,
-  commission_rate_bps integer not null,
-  commission_rule commission_scope not null,
-  commission_version_id uuid references commission_rules(id),
-  commission_agreement_id uuid references host_commission_agreements(id),
-  commission_model commission_model not null default 'percent',
-  commission_fixed_paise_per_seat integer,
-  commission_paise integer not null,
-  commission_gst_paise integer not null default 0,
-  host_share_paise integer not null,
-  gateway_fee_paise integer not null default 0,
-  gateway_fee_paid_by text not null default 'platform',
-  created_at timestamptz not null default now(),
-  constraint commission_source check (commission_agreement_id is not null or commission_version_id is not null)
-);
-create index booking_financials_host_idx on booking_financials(host_id);
-
--- Copy any existing rows, then remove the columns from bookings.
-insert into booking_financials (booking_id, host_id, commission_base_paise, commission_rate_bps, commission_rule, commission_version_id,
-  commission_agreement_id, commission_model, commission_fixed_paise_per_seat, commission_paise, commission_gst_paise, host_share_paise,
-  gateway_fee_paise, gateway_fee_paid_by)
-select id, host_id, commission_base_paise, commission_rate_bps, commission_rule, commission_version_id,
-  commission_agreement_id, commission_model, commission_fixed_paise_per_seat, commission_paise, commission_gst_paise, host_share_paise,
-  gateway_fee_paise, gateway_fee_paid_by
-from bookings;
-
-alter table bookings
-  drop column commission_base_paise, drop column commission_rate_bps, drop column commission_rule,
-  drop column commission_version_id, drop column commission_agreement_id, drop column commission_model,
-  drop column commission_fixed_paise_per_seat, drop column commission_paise, drop column commission_gst_paise,
-  drop column host_share_paise, drop column gateway_fee_paise, drop column gateway_fee_paid_by;
-
--- Legacy table: nothing references it.
-drop table payouts;
-drop type payout_status;
-
-
--- ============================================================
--- 0004_rls
--- ============================================================
--- =====================================================================
--- 0004_rls.sql  (Elsewhrr)  Row level security, grants and safe views
 --
--- Design: deny by default.
---   1. Row level security is switched on for every table in `public`.
---   2. Table privileges for `anon` and `authenticated` are removed, then
---      granted back one table and (where it matters) one column at a time.
---   3. Policies decide WHICH ROWS. Column grants decide WHICH COLUMNS.
---   4. Money, ledgers, webhooks and all state changes that need business
---      rules are written ONLY by Edge Functions using the service role
---      (which bypasses RLS). No client policy allows them.
---   5. Columns that must stay private are exposed through views
---      (public_profiles, public_hosts, public_reviews, my_referrals,
---      trivia_questions_public, guess_games_public).
+-- PostgreSQL database dump
 --
--- Roles used (Supabase built-ins): anon, authenticated, service_role.
--- App roles (public.user_roles): customer, host, admin, admin_finance, support.
--- =====================================================================
 
--- ---------- 0. Private helper schema (not exposed through the API) ----------
-create schema if not exists private;
-revoke all on schema private from public;
-grant usage on schema private to anon, authenticated, service_role;
+--
+-- Name: private; Type: SCHEMA; Schema: -; Owner: -
+--
 
--- ---------- 1. Helper functions (security definer, so they bypass RLS safely) ----------
-create or replace function private.has_role(r public.user_role)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.user_roles ur where ur.user_id = auth.uid() and ur.role = r)
+CREATE SCHEMA private;
+
+--
+-- Name: public; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA public;
+
+--
+-- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON SCHEMA public IS 'standard public schema';
+
+--
+-- Name: agreement_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.agreement_status AS ENUM (
+    'draft',
+    'sent',
+    'accepted',
+    'superseded',
+    'terminated'
+);
+
+--
+-- Name: area_quest_kind; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.area_quest_kind AS ENUM (
+    'booked',
+    'self_guided',
+    'seasonal',
+    'social'
+);
+
+--
+-- Name: area_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.area_status AS ENUM (
+    'live',
+    'coming_soon'
+);
+
+--
+-- Name: booking_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.booking_status AS ENUM (
+    'pending_payment',
+    'awaiting_friends',
+    'confirmed',
+    'completed',
+    'cancelled_by_user',
+    'cancelled_by_host',
+    'expired'
+);
+
+--
+-- Name: broadcast_channel; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.broadcast_channel AS ENUM (
+    'push',
+    'whatsapp',
+    'email'
+);
+
+--
+-- Name: broadcast_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.broadcast_status AS ENUM (
+    'draft',
+    'scheduled',
+    'sent',
+    'cancelled'
+);
+
+--
+-- Name: commission_model; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.commission_model AS ENUM (
+    'percent',
+    'fixed_per_seat',
+    'percent_plus_fixed',
+    'net_rate_markup'
+);
+
+--
+-- Name: commission_scope; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.commission_scope AS ENUM (
+    'default',
+    'star_host',
+    'deal',
+    'category',
+    'host',
+    'vendor_type',
+    'agreement'
+);
+
+--
+-- Name: conversation_kind; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.conversation_kind AS ENUM (
+    'direct',
+    'support',
+    'trip_group'
+);
+
+--
+-- Name: credit_reason; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.credit_reason AS ENUM (
+    'referral',
+    'host_cancellation',
+    'prize',
+    'refund_return',
+    'booking_use',
+    'expiry',
+    'admin_adjustment',
+    'welcome'
+);
+
+--
+-- Name: deletion_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.deletion_status AS ENUM (
+    'scheduled',
+    'cancelled',
+    'completed'
+);
+
+--
+-- Name: difficulty_level; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.difficulty_level AS ENUM (
+    'easy',
+    'moderate',
+    'hard'
+);
+
+--
+-- Name: discovery_event; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.discovery_event AS ENUM (
+    'impression',
+    'view',
+    'click',
+    'share',
+    'skip',
+    'search_click'
+);
+
+--
+-- Name: dispute_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.dispute_status AS ENUM (
+    'open',
+    'won',
+    'lost',
+    'closed'
+);
+
+--
+-- Name: entitlement_source; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.entitlement_source AS ENUM (
+    'quest',
+    'referral',
+    'admin',
+    'support',
+    'campaign'
+);
+
+--
+-- Name: experience_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.experience_status AS ENUM (
+    'draft',
+    'in_review',
+    'changes_requested',
+    'live',
+    'paused',
+    'rejected',
+    'archived'
+);
+
+--
+-- Name: export_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.export_status AS ENUM (
+    'requested',
+    'processing',
+    'ready',
+    'failed'
+);
+
+--
+-- Name: friend_request_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.friend_request_status AS ENUM (
+    'pending',
+    'accepted',
+    'ignored',
+    'cancelled'
+);
+
+--
+-- Name: funded_by; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.funded_by AS ENUM (
+    'platform',
+    'host',
+    'shared'
+);
+
+--
+-- Name: guest_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.guest_status AS ENUM (
+    'booked',
+    'checked_in',
+    'no_show',
+    'cancelled'
+);
+
+--
+-- Name: host_application_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.host_application_status AS ENUM (
+    'submitted',
+    'trial_scheduled',
+    'approved',
+    'rejected'
+);
+
+--
+-- Name: host_live_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.host_live_status AS ENUM (
+    'on_the_way',
+    'running_late',
+    'at_meeting_point'
+);
+
+--
+-- Name: host_payout_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.host_payout_status AS ENUM (
+    'not_started',
+    'pending',
+    'active',
+    'action_needed'
+);
+
+--
+-- Name: ledger_entry_type; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.ledger_entry_type AS ENUM (
+    'booking_gross',
+    'commission',
+    'commission_gst',
+    'tcs',
+    'tds',
+    'gateway_fee',
+    'host_funded_discount',
+    'refund_reversal',
+    'commission_reversal',
+    'goodwill_charge',
+    'host_cancel_penalty',
+    'chargeback',
+    'adjustment',
+    'payout'
+);
+
+--
+-- Name: legal_doc_type; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.legal_doc_type AS ENUM (
+    'terms',
+    'privacy',
+    'cancellation',
+    'community'
+);
+
+--
+-- Name: listing_review_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.listing_review_status AS ENUM (
+    'pending',
+    'approved',
+    'changes_requested',
+    'rejected'
+);
+
+--
+-- Name: message_sender_type; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.message_sender_type AS ENUM (
+    'user',
+    'host',
+    'agent',
+    'assistant',
+    'system'
+);
+
+--
+-- Name: notification_type; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.notification_type AS ENUM (
+    'trip',
+    'friend',
+    'deal',
+    'quest',
+    'payment',
+    'host',
+    'system'
+);
+
+--
+-- Name: payment_issue_kind; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.payment_issue_kind AS ENUM (
+    'refund_failed',
+    'dispute',
+    'late_payment',
+    'ledger_mismatch'
+);
+
+--
+-- Name: payment_issue_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.payment_issue_status AS ENUM (
+    'open',
+    'waiting',
+    'resolved'
+);
+
+--
+-- Name: payment_method_type; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.payment_method_type AS ENUM (
+    'upi_app',
+    'upi_id',
+    'card',
+    'netbanking',
+    'wallet'
+);
+
+--
+-- Name: payment_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.payment_status AS ENUM (
+    'created',
+    'captured',
+    'failed',
+    'refunded',
+    'partially_refunded',
+    'authorized',
+    'late_captured'
+);
+
+--
+-- Name: payout_batch_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.payout_batch_status AS ENUM (
+    'draft',
+    'approved',
+    'sent'
+);
+
+--
+-- Name: promo_type; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.promo_type AS ENUM (
+    'percent',
+    'fixed'
+);
+
+--
+-- Name: quest_completion_source; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.quest_completion_source AS ENUM (
+    'booking',
+    'check_in',
+    'social'
+);
+
+--
+-- Name: redemption_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.redemption_status AS ENUM (
+    'reserved',
+    'consumed',
+    'released'
+);
+
+--
+-- Name: refund_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.refund_status AS ENUM (
+    'pending',
+    'processed',
+    'failed'
+);
+
+--
+-- Name: report_target; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.report_target AS ENUM (
+    'user',
+    'review',
+    'experience',
+    'message'
+);
+
+--
+-- Name: review_level; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.review_level AS ENUM (
+    'full',
+    'quick',
+    'auto',
+    'spot_check'
+);
+
+--
+-- Name: reward_kind; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.reward_kind AS ENUM (
+    'credits',
+    'xp',
+    'promo'
+);
+
+--
+-- Name: reward_period; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.reward_period AS ENUM (
+    'once',
+    'per_day',
+    'per_week',
+    'per_month',
+    'unlimited'
+);
+
+--
+-- Name: reward_trigger; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.reward_trigger AS ENUM (
+    'area_gold',
+    'level_up',
+    'first_booking',
+    'review_posted',
+    'referral',
+    'streak',
+    'manual'
+);
+
+--
+-- Name: settlement_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.settlement_status AS ENUM (
+    'draft',
+    'processing',
+    'paid',
+    'failed',
+    'carried_forward'
+);
+
+--
+-- Name: share_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.share_status AS ENUM (
+    'pending',
+    'paid',
+    'expired',
+    'refunded'
+);
+
+--
+-- Name: slot_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.slot_status AS ENUM (
+    'open',
+    'full',
+    'cancelled',
+    'completed'
+);
+
+--
+-- Name: sos_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.sos_status AS ENUM (
+    'open',
+    'safe',
+    'closed'
+);
+
+--
+-- Name: stamp_tier; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.stamp_tier AS ENUM (
+    'bronze',
+    'silver',
+    'gold'
+);
+
+--
+-- Name: ticket_priority; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.ticket_priority AS ENUM (
+    'normal',
+    'high',
+    'safety'
+);
+
+--
+-- Name: ticket_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.ticket_status AS ENUM (
+    'open',
+    'waiting_on_user',
+    'waiting_on_agent',
+    'resolved'
+);
+
+--
+-- Name: user_role; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.user_role AS ENUM (
+    'customer',
+    'host',
+    'admin',
+    'admin_finance',
+    'support'
+);
+
+--
+-- Name: vendor_type; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.vendor_type AS ENUM (
+    'individual',
+    'small_business',
+    'agency',
+    'venue',
+    'ngo'
+);
+
+--
+-- Name: xp_source; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.xp_source AS ENUM (
+    'check_in',
+    'review',
+    'trivia',
+    'guess_place',
+    'quest',
+    'referral',
+    'great_guest',
+    'streak'
+);
+
+--
+-- Name: apply_reschedule(uuid, uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.apply_reschedule(p_booking uuid, p_slot uuid, p_actor uuid) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare b public.bookings; n public.slots; o public.slots; diff integer;
+begin
+  select * into b from public.bookings where id = p_booking for update;
+  if not found or b.status <> 'confirmed' then raise exception 'booking cannot be changed' using errcode = '22023'; end if;
+  if p_slot = b.slot_id then raise exception 'same session' using errcode = '22023'; end if;
+  -- lock both sessions in a fixed order so two changes can't deadlock
+  perform 1 from public.slots where id in (b.slot_id, p_slot) order by id for update;
+  select * into o from public.slots where id = b.slot_id;
+  select * into n from public.slots where id = p_slot;
+  if n.experience_id <> b.experience_id or n.status <> 'open' or n.starts_at <= now() then
+    raise exception 'session not available' using errcode = '22023';
+  end if;
+  if n.capacity - n.seats_booked - n.seats_held < b.guests then raise exception 'not enough seats' using errcode = '22023'; end if;
+  diff := (private.slot_seat_price(p_slot) - b.seat_price_paise) * b.guests;
+  update public.slots set seats_booked = seats_booked - b.guests where id = o.id;
+  update public.slots set seats_booked = seats_booked + b.guests where id = n.id;
+  update public.bookings set slot_id = p_slot, updated_at = now() where id = p_booking;
+  insert into public.booking_changes (booking_id, from_slot_id, to_slot_id, price_diff_paise, changed_by, by_host, applied_at)
+  values (p_booking, o.id, n.id, diff, p_actor,
+          exists (select 1 from public.hosts h where h.id = b.host_id and h.user_id = p_actor), now());
+  return diff;
+end $$;
+
+--
+-- Name: broadcast_audience(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.broadcast_audience(p_broadcast uuid) RETURNS TABLE(user_id uuid)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select p.id
+  from public.broadcasts b
+  join public.profiles p on not p.is_deleted and (b.city_id is null or p.home_city_id = b.city_id)
+  join public.notification_preferences np on np.user_id = p.id and np.deals
+  where b.id = p_broadcast
+    and (b.segment -> 'interests' is null or p.interests && array(select jsonb_array_elements_text(b.segment -> 'interests')))
+    and (b.segment ->> 'no_booking_days' is null or not exists (
+          select 1 from public.bookings bk where bk.user_id = p.id
+          and bk.created_at > now() - make_interval(days => (b.segment ->> 'no_booking_days')::int)))
 $$;
 
-create or replace function private.is_admin()
-returns boolean language sql stable security definer set search_path = '' as $$
-  select private.has_role('admin')
+--
+-- Name: can_cancel(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.can_cancel(p_booking uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select b.allow_cancellation and now() <= s.starts_at - make_interval(hours => b.cancellation_hours)
+  from public.bookings b join public.slots s on s.id = b.slot_id where b.id = p_booking
 $$;
 
--- finance = admin or admin_finance
-create or replace function private.is_finance()
-returns boolean language sql stable security definer set search_path = '' as $$
-  select private.has_role('admin') or private.has_role('admin_finance')
+--
+-- Name: can_join_squad(uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.can_join_squad(s uuid, u uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select (u = auth.uid() or exists (
+      select 1 from public.friendships f where (f.user_a = auth.uid() and f.user_b = u) or (f.user_a = u and f.user_b = auth.uid())))
+    and (select count(*) from public.squad_members m where m.squad_id = s) < 10
 $$;
 
--- support = admin or support
-create or replace function private.is_support()
-returns boolean language sql stable security definer set search_path = '' as $$
-  select private.has_role('admin') or private.has_role('support')
+--
+-- Name: can_move(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.can_move(p_booking uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select b.allow_date_change and now() <= s.starts_at - make_interval(hours => b.cancellation_hours)
+  from public.bookings b join public.slots s on s.id = b.slot_id where b.id = p_booking
 $$;
 
--- staff = any of the three
-create or replace function private.is_staff()
-returns boolean language sql stable security definer set search_path = '' as $$
-  select private.has_role('admin') or private.has_role('admin_finance') or private.has_role('support')
-$$;
+--
+-- Name: can_see_agreement(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
 
--- the caller's host id (null when the caller is not a host)
-create or replace function private.my_host_id()
-returns uuid language sql stable security definer set search_path = '' as $$
-  select h.id from public.hosts h where h.user_id = auth.uid() limit 1
-$$;
-
-create or replace function private.experience_is_live(exp uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.experiences e where e.id = exp and e.status = 'live')
-$$;
-
--- has the caller earned this badge? (used to reveal hidden badges to their owner)
-create or replace function private.has_badge(b uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.user_badges ub where ub.badge_id = b and ub.user_id = auth.uid())
-$$;
-
-create or replace function private.owns_experience(exp uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.experiences e where e.id = exp and e.host_id = private.my_host_id())
-$$;
-
--- the host may edit an experience directly only while it is a draft or changes were requested;
--- edits to live listings go through the submit-listing Edge Function (review flow)
-create or replace function private.experience_is_editable(exp uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.experiences e
-    where e.id = exp and e.host_id = private.my_host_id()
-      and e.status in ('draft', 'changes_requested')
-  )
-$$;
-
-create or replace function private.is_booking_owner(b uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.bookings x where x.id = b and x.user_id = auth.uid())
-$$;
-
-create or replace function private.is_booking_host(b uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.bookings x where x.id = b and x.host_id = private.my_host_id())
-$$;
-
-create or replace function private.is_booking_guest(b uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.booking_guests g where g.booking_id = b and g.user_id = auth.uid())
-$$;
-
-create or replace function private.can_see_booking(b uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select private.is_booking_owner(b) or private.is_booking_host(b) or private.is_booking_guest(b) or private.is_staff()
-$$;
-
-create or replace function private.is_squad_owner(s uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.squads q where q.id = s and q.owner_id = auth.uid())
-$$;
-
-create or replace function private.is_squad_member(s uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.squad_members m where m.squad_id = s and m.user_id = auth.uid())
-$$;
-
-create or replace function private.can_see_conversation(c uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.conversations v
-    where v.id = c
-      and (v.user_id = auth.uid()
-           or v.host_id = private.my_host_id()
-           or (v.ticket_id is not null and private.is_support()))
-  )
-$$;
-
--- who may post as which sender type in a conversation
-create or replace function private.message_sender_ok(c uuid, st public.message_sender_type)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.conversations v
-    where v.id = c
-      and ((st = 'user'  and v.user_id = auth.uid())
-        or (st = 'host'  and v.host_id is not null and v.host_id = private.my_host_id())
-        or (st = 'agent' and v.ticket_id is not null and private.is_support()))
-  )
-$$;
-
-create or replace function private.can_see_agreement(a uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
+CREATE FUNCTION private.can_see_agreement(a uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
   select exists (
     select 1 from public.host_commission_agreements g
     where g.id = a
@@ -624,1011 +731,572 @@ returns boolean language sql stable security definer set search_path = '' as $$
   )
 $$;
 
-revoke all on all functions in schema private from public;
-grant execute on all functions in schema private to anon, authenticated, service_role;
+--
+-- Name: can_see_booking(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
 
--- ---------- 2. Row level security on every table + deny-by-default privileges ----------
-do $$
-declare t record;
+CREATE FUNCTION private.can_see_booking(b uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select private.is_booking_owner(b) or private.is_booking_host(b) or private.is_booking_guest(b) or private.is_staff()
+$$;
+
+--
+-- Name: can_see_conversation(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.can_see_conversation(c uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (
+    select 1 from public.conversations v
+    where v.id = c
+      and (v.user_id = auth.uid()
+           or v.host_id = private.my_host_id()
+           or (v.ticket_id is not null and private.is_support())
+           or (v.kind = 'trip_group' and private.is_conversation_member(v.id)))
+  )
+$$;
+
+--
+-- Name: cfg(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.cfg(k text) RETURNS double precision
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select (value ->> k)::double precision from public.app_config where key = 'ranking'
+$$;
+
+--
+-- Name: complete_area_quest(uuid, uuid, public.quest_completion_source, text, boolean, boolean); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.complete_area_quest(p_user uuid, p_quest uuid, p_source public.quest_completion_source, p_photo text DEFAULT NULL::text, p_public boolean DEFAULT false, p_consent boolean DEFAULT false) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare q public.area_quests; a public.areas; rules jsonb; n int; before public.stamp_tier; after public.stamp_tier; promo uuid;
 begin
-  for t in select tablename from pg_tables where schemaname = 'public' loop
-    execute format('alter table public.%I enable row level security', t.tablename);
-  end loop;
-end $$;
-
-revoke all on all tables in schema public from anon, authenticated;
-alter default privileges in schema public revoke all on tables from anon, authenticated;
-
--- =====================================================================
--- 3. REFERENCE AND PUBLIC CONTENT
---    Anyone can read; only admins can change.
--- =====================================================================
-do $$
-declare t text;
-begin
-  foreach t in array array[
-    'app_config','categories','cities','neighbourhoods','exchange_rates','feature_flags',
-    'faq_articles','levels','level_perks','quest_items','story_cards'
-  ] loop
-    execute format('grant select on public.%I to anon, authenticated', t);
-    execute format('create policy %I on public.%I for select to anon, authenticated using (true)', t || '_read', t);
-    execute format('grant insert, update, delete on public.%I to authenticated', t);
-    execute format('create policy %I on public.%I for all to authenticated using (private.is_admin()) with check (private.is_admin())', t || '_admin_write', t);
-  end loop;
-end $$;
-
--- badges: hidden badges are visible only to people who earned them
-grant select on public.badges to anon, authenticated;
-grant insert, update, delete on public.badges to authenticated;
-create policy badges_read on public.badges for select to anon, authenticated
-  using (
-    not is_hidden
-    or private.is_admin()
-    or private.has_badge(id)
-  );
-create policy badges_admin_write on public.badges for all to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-
--- legal documents: only published versions are public
-grant select on public.legal_documents to anon, authenticated;
-grant insert, update, delete on public.legal_documents to authenticated;
-create policy legal_documents_read on public.legal_documents for select to anon, authenticated
-  using ((published_at is not null and published_at <= now()) or private.is_admin());
-create policy legal_documents_admin_write on public.legal_documents for all to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-
--- quests: only active quests are public
-grant select on public.quests to anon, authenticated;
-grant insert, update, delete on public.quests to authenticated;
-create policy quests_read on public.quests for select to anon, authenticated
-  using (is_active or private.is_admin());
-create policy quests_admin_write on public.quests for all to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-
--- trivia and guess games hold the correct answers: admin only on the tables,
--- the app reads the answer-free views defined in section 12
-grant select, insert, update, delete on public.trivia_questions to authenticated;
-create policy trivia_questions_admin on public.trivia_questions for all to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-grant select, insert, update, delete on public.guess_games to authenticated;
-create policy guess_games_admin on public.guess_games for all to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-
--- FAQ votes: your own votes
-grant select, insert, update, delete on public.faq_votes to authenticated;
-create policy faq_votes_own on public.faq_votes for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- =====================================================================
--- 4. USERS, IDENTITY AND PRIVACY
--- =====================================================================
-
--- profiles: private row. Others see only the public_profiles view.
--- Rows are created by the sign-up trigger (service role); clients cannot insert or delete.
--- Clients may change ONLY the listed columns (xp, level, roles, referral code etc. are server-owned).
-grant select on public.profiles to authenticated;
-grant update (full_name, username, avatar_url, about, home_city_id, interests, language_code,
-              display_currency, findable_by_phone, show_on_leaderboards, friends_can_see_trips)
-  on public.profiles to authenticated;
-create policy profiles_read_own on public.profiles for select to authenticated
-  using (id = auth.uid() or private.is_support());
-create policy profiles_update_own on public.profiles for update to authenticated
-  using (id = auth.uid()) with check (id = auth.uid());
-
--- user_roles: read your own roles; nobody but the service role can grant roles
-grant select on public.user_roles to authenticated;
-create policy user_roles_read on public.user_roles for select to authenticated
-  using (user_id = auth.uid() or private.is_admin());
-
--- devices (push tokens)
-grant select, delete on public.devices to authenticated;
-grant insert (user_id, platform, push_token, app_version, last_seen_at) on public.devices to authenticated;
-grant update (push_token, app_version, last_seen_at) on public.devices to authenticated;
-create policy devices_own on public.devices for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- emergency contacts: strictly private to the user
-grant select, delete on public.emergency_contacts to authenticated;
-grant insert (user_id, name, phone_e164, relation, share_trip_plans) on public.emergency_contacts to authenticated;
-grant update (name, phone_e164, relation, share_trip_plans) on public.emergency_contacts to authenticated;
-create policy emergency_contacts_own on public.emergency_contacts for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- notification preferences
-grant select, insert, update on public.notification_preferences to authenticated;
-create policy notification_preferences_own on public.notification_preferences for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- notifications: read, mark as read, delete. Created only by the server.
-grant select, delete on public.notifications to authenticated;
-grant update (read_at) on public.notifications to authenticated;
-create policy notifications_own on public.notifications for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- blocks: you manage the blocks you create
-grant select, delete on public.blocks to authenticated;
-grant insert (blocker_id, blocked_id) on public.blocks to authenticated;
-create policy blocks_own on public.blocks for all to authenticated
-  using (blocker_id = auth.uid()) with check (blocker_id = auth.uid() and blocked_id <> auth.uid());
-
--- reports: file a report, read your own; staff read and update all
-grant select on public.reports to authenticated;
-grant insert (reporter_id, target_type, target_id, reason, details) on public.reports to authenticated;
-grant update (status) on public.reports to authenticated;
-create policy reports_read on public.reports for select to authenticated
-  using (reporter_id = auth.uid() or private.is_support());
-create policy reports_insert on public.reports for insert to authenticated
-  with check (reporter_id = auth.uid());
-create policy reports_staff_update on public.reports for update to authenticated
-  using (private.is_support()) with check (private.is_support());
-
--- DPDP requests: read your own; create them only through the Edge Functions
-grant select on public.data_export_requests to authenticated;
-create policy data_export_requests_read on public.data_export_requests for select to authenticated
-  using (user_id = auth.uid() or private.is_admin());
-grant select on public.deletion_requests to authenticated;
-create policy deletion_requests_read on public.deletion_requests for select to authenticated
-  using (user_id = auth.uid() or private.is_admin());
-
--- consents and legal acceptances: your own records
-grant select on public.consents to authenticated;
-grant insert (user_id, key, granted) on public.consents to authenticated;
-grant update (granted, updated_at) on public.consents to authenticated;
-create policy consents_read on public.consents for select to authenticated
-  using (user_id = auth.uid() or private.is_admin());
-create policy consents_insert on public.consents for insert to authenticated
-  with check (user_id = auth.uid());
-create policy consents_update on public.consents for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
-grant select on public.legal_acceptances to authenticated;
-grant insert (user_id, document_id) on public.legal_acceptances to authenticated;
-create policy legal_acceptances_read on public.legal_acceptances for select to authenticated
-  using (user_id = auth.uid() or private.is_admin());
-create policy legal_acceptances_insert on public.legal_acceptances for insert to authenticated
-  with check (user_id = auth.uid());
-
--- =====================================================================
--- 5. FRIENDS AND SQUADS
---    The friend graph changes only through Edge Functions (send-friend-request etc.).
--- =====================================================================
-grant select on public.friend_requests to authenticated;
-create policy friend_requests_read on public.friend_requests for select to authenticated
-  using (from_user_id = auth.uid() or to_user_id = auth.uid() or private.is_admin());
-
-grant select on public.friendships to authenticated;
-create policy friendships_read on public.friendships for select to authenticated
-  using (user_a = auth.uid() or user_b = auth.uid() or private.is_admin());
-
-grant select, delete on public.squads to authenticated;
-grant insert (name, owner_id, emoji) on public.squads to authenticated;
-grant update (name, emoji) on public.squads to authenticated;
-create policy squads_read on public.squads for select to authenticated
-  using (owner_id = auth.uid() or private.is_squad_member(id));
-create policy squads_insert on public.squads for insert to authenticated
-  with check (owner_id = auth.uid());
-create policy squads_update on public.squads for update to authenticated
-  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
-create policy squads_delete on public.squads for delete to authenticated
-  using (owner_id = auth.uid());
-
-grant select, delete on public.squad_members to authenticated;
-grant insert (squad_id, user_id) on public.squad_members to authenticated;
-create policy squad_members_read on public.squad_members for select to authenticated
-  using (user_id = auth.uid() or private.is_squad_member(squad_id) or private.is_squad_owner(squad_id));
-create policy squad_members_insert on public.squad_members for insert to authenticated
-  with check (private.is_squad_owner(squad_id));
-create policy squad_members_delete on public.squad_members for delete to authenticated
-  using (user_id = auth.uid() or private.is_squad_owner(squad_id));
-
--- =====================================================================
--- 6. HOSTS AND LISTINGS
--- =====================================================================
-
--- hosts: the full row (payout reference, GSTIN, KYC flags) is private to the host and staff.
--- The public sees the public_hosts view. Hosts may edit only the listed columns.
-grant select on public.hosts to authenticated;
-grant update (display_name, bio, city_id, onboarding_steps) on public.hosts to authenticated;
-create policy hosts_read on public.hosts for select to authenticated
-  using (user_id = auth.uid() or private.is_staff());
-create policy hosts_update_own on public.hosts for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- host applications: apply, read your own; decisions are made by admin functions
-grant select on public.host_applications to authenticated;
-grant insert (user_id, business_name, city_id, categories, years_running, instagram_url, website_url, about)
-  on public.host_applications to authenticated;
-create policy host_applications_read on public.host_applications for select to authenticated
-  using (user_id = auth.uid() or private.is_admin());
-create policy host_applications_insert on public.host_applications for insert to authenticated
-  with check (user_id = auth.uid());
-
--- experiences: the public sees live listings; the host sees and edits their own;
--- status, rating and live version are server-owned
-grant select on public.experiences to anon, authenticated;
-grant insert (host_id, city_id, neighbourhood_id, category_id, title, slug, summary, description, inclusions,
-              what_to_bring, tags, duration_minutes, difficulty, min_age, max_group_size, price_paise,
-              meeting_point_name, meeting_lat, meeting_lng, cancellation_hours, beginner_friendly,
-              good_for_solo, is_mystery, net_price_paise)
-  on public.experiences to authenticated;
-grant update (city_id, neighbourhood_id, category_id, title, summary, description, inclusions, what_to_bring,
-              tags, duration_minutes, difficulty, min_age, max_group_size, price_paise, meeting_point_name,
-              meeting_lat, meeting_lng, cancellation_hours, beginner_friendly, good_for_solo, is_mystery,
-              net_price_paise)
-  on public.experiences to authenticated;
-grant delete on public.experiences to authenticated;
-create policy experiences_read on public.experiences for select to anon, authenticated
-  using (status = 'live' or host_id = private.my_host_id() or private.is_staff());
-create policy experiences_insert_own on public.experiences for insert to authenticated
-  with check (host_id = private.my_host_id() and status = 'draft');
-create policy experiences_update_own on public.experiences for update to authenticated
-  using (host_id = private.my_host_id() and status in ('draft', 'changes_requested'))
-  with check (host_id = private.my_host_id() and status in ('draft', 'changes_requested'));
-create policy experiences_delete_own on public.experiences for delete to authenticated
-  using (host_id = private.my_host_id() and status = 'draft');
-create policy experiences_admin_update on public.experiences for update to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-
-grant select on public.experience_versions to authenticated;
-create policy experience_versions_read on public.experience_versions for select to authenticated
-  using (private.owns_experience(experience_id) or private.is_admin());
-
-grant select on public.experience_photos to anon, authenticated;
-grant insert, update, delete on public.experience_photos to authenticated;
-create policy experience_photos_read on public.experience_photos for select to anon, authenticated
-  using (private.experience_is_live(experience_id) or private.owns_experience(experience_id) or private.is_staff());
-create policy experience_photos_write_own on public.experience_photos for all to authenticated
-  using (private.experience_is_editable(experience_id)) with check (private.experience_is_editable(experience_id));
-
-grant select on public.phrases to anon, authenticated;
-grant insert, update, delete on public.phrases to authenticated;
-create policy phrases_read on public.phrases for select to anon, authenticated
-  using (private.experience_is_live(experience_id) or private.owns_experience(experience_id) or private.is_staff());
-create policy phrases_write_own on public.phrases for all to authenticated
-  using (private.experience_is_editable(experience_id)) with check (private.experience_is_editable(experience_id));
-
-grant select on public.listing_reviews to authenticated;
-create policy listing_reviews_read on public.listing_reviews for select to authenticated
-  using (private.owns_experience(experience_id) or private.is_admin());
-
-grant select on public.price_history to authenticated;
-create policy price_history_read on public.price_history for select to authenticated
-  using (private.owns_experience(experience_id) or private.is_admin());
-
-grant select on public.star_host_progress to authenticated;
-create policy star_host_progress_read on public.star_host_progress for select to authenticated
-  using (host_id = private.my_host_id() or private.is_admin());
-
--- slots: the public sees open and full slots of live listings.
--- A host can add slots and change capacity (never below seats already sold or held) and delete slots with no bookings.
--- Cancelling a slot with bookings goes through host-cancel-session.
-grant select on public.slots to anon, authenticated;
-grant insert (experience_id, starts_at, ends_at, capacity, repeat_rule) on public.slots to authenticated;
-grant update (capacity) on public.slots to authenticated;
-grant delete on public.slots to authenticated;
-create policy slots_read on public.slots for select to anon, authenticated
-  using (
-    (private.experience_is_live(experience_id) and status in ('open', 'full'))
-    or private.owns_experience(experience_id)
-    or private.is_staff()
-  );
-create policy slots_insert_own on public.slots for insert to authenticated
-  with check (private.owns_experience(experience_id));
-create policy slots_update_own on public.slots for update to authenticated
-  using (private.owns_experience(experience_id))
-  with check (private.owns_experience(experience_id) and capacity >= seats_booked + seats_held);
-create policy slots_delete_own on public.slots for delete to authenticated
-  using (private.owns_experience(experience_id) and seats_booked = 0 and seats_held = 0);
-
--- deals: public sees active deals on live slots; creation goes through create-deal
-grant select on public.slot_discounts to anon, authenticated;
-create policy slot_discounts_read on public.slot_discounts for select to anon, authenticated
-  using (
-    (is_active and now() between starts_at and ends_at
-       and exists (select 1 from public.slots s where s.id = slot_discounts.slot_id
-                   and private.experience_is_live(s.experience_id)))
-    or exists (select 1 from public.slots s where s.id = slot_discounts.slot_id and private.owns_experience(s.experience_id))
-    or private.is_staff()
-  );
-
--- wishlists
-grant select, delete on public.wishlists to authenticated;
-grant insert (user_id, experience_id) on public.wishlists to authenticated;
-create policy wishlists_own on public.wishlists for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- =====================================================================
--- 7. BOOKINGS AND PAYMENTS
---    Every write here is done by Edge Functions with the service role.
--- =====================================================================
-grant select on public.bookings to authenticated;
-create policy bookings_read on public.bookings for select to authenticated
-  using (user_id = auth.uid() or host_id = private.my_host_id() or private.is_booking_guest(id) or private.is_staff());
-
-grant select on public.booking_guests to authenticated;
-create policy booking_guests_read on public.booking_guests for select to authenticated
-  using (user_id = auth.uid() or private.can_see_booking(booking_id));
-
--- payments contain gateway ids and fees: guest (own bookings) and staff only, never the host
-grant select on public.payments to authenticated;
-create policy payments_read on public.payments for select to authenticated
-  using (private.is_booking_owner(booking_id) or private.is_staff());
-
-grant select on public.payment_shares to authenticated;
-create policy payment_shares_read on public.payment_shares for select to authenticated
-  using (payer_user_id = auth.uid() or private.is_booking_owner(booking_id) or private.is_staff());
-
-grant select on public.refunds to authenticated;
-create policy refunds_read on public.refunds for select to authenticated
-  using (private.is_booking_owner(booking_id) or private.is_booking_host(booking_id) or private.is_staff());
-
--- saved payment methods are gateway tokens: read, relabel, set default, delete. Added only via the server.
-grant select, delete on public.payment_methods to authenticated;
-grant update (label, is_default) on public.payment_methods to authenticated;
-create policy payment_methods_own on public.payment_methods for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- webhook events: raw gateway payloads. Finance and admin may read; nobody writes except the service role.
-grant select on public.webhook_events to authenticated;
-create policy webhook_events_read on public.webhook_events for select to authenticated
-  using (private.is_finance());
-
--- Commission and fee snapshot of each booking. Guests (and their friends) never see it.
--- The host sees what they were charged; finance and admin see all.
-grant select on public.booking_financials to authenticated;
-create policy booking_financials_read on public.booking_financials for select to authenticated
-  using (host_id = private.my_host_id() or private.is_finance());
-
--- =====================================================================
--- 8. COMMISSION, LEDGER AND SETTLEMENT
--- =====================================================================
--- a host sees the global and category rules plus their own, never another host's negotiated rule
-grant select on public.commission_rules to authenticated;
-create policy commission_rules_read on public.commission_rules for select to authenticated
-  using (host_id is null or host_id = private.my_host_id() or private.is_finance());
-
-grant select on public.commission_notices to authenticated;
-create policy commission_notices_read on public.commission_notices for select to authenticated
-  using (host_id = private.my_host_id() or private.is_finance());
-
--- agreements: the host sees theirs once sent (never drafts); finance and admin see all
-grant select on public.host_commission_agreements to authenticated;
-create policy host_commission_agreements_read on public.host_commission_agreements for select to authenticated
-  using (private.is_finance() or (host_id = private.my_host_id() and status <> 'draft'));
-
-grant select on public.agreement_scopes to authenticated;
-create policy agreement_scopes_read on public.agreement_scopes for select to authenticated
-  using (private.can_see_agreement(agreement_id));
-
-grant select on public.host_ledger to authenticated;
-create policy host_ledger_read on public.host_ledger for select to authenticated
-  using (host_id = private.my_host_id() or private.is_finance());
-
-grant select on public.settlements to authenticated;
-create policy settlements_read on public.settlements for select to authenticated
-  using (host_id = private.my_host_id() or private.is_finance());
-
-grant select on public.disputes to authenticated;
-create policy disputes_read on public.disputes for select to authenticated
-  using (private.is_booking_host(booking_id) or private.is_staff());
-
-grant select on public.reconciliation_runs to authenticated;
-create policy reconciliation_runs_read on public.reconciliation_runs for select to authenticated
-  using (private.is_finance());
-
--- =====================================================================
--- 9. PROMOS, CREDITS AND REFERRALS
--- =====================================================================
--- promo codes: public codes (no entitlement needed, active, in date), codes you hold an entitlement for,
--- hosts see active campaigns to opt in, finance and admin see all
-grant select on public.promo_codes to authenticated;
-grant insert, update, delete on public.promo_codes to authenticated;
-create policy promo_codes_read on public.promo_codes for select to authenticated
-  using (
-    private.is_finance()
-    or (is_active and not requires_entitlement
-        and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at >= now()))
-    or exists (select 1 from public.promo_entitlements pe where pe.promo_code_id = promo_codes.id and pe.user_id = auth.uid())
-    or (is_active and private.my_host_id() is not null)
-  );
-create policy promo_codes_admin_write on public.promo_codes for all to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-
-grant select on public.promo_scopes to authenticated;
-grant insert, update, delete on public.promo_scopes to authenticated;
-create policy promo_scopes_read on public.promo_scopes for select to authenticated
-  using (host_id = private.my_host_id() or private.is_finance());
-create policy promo_scopes_admin_write on public.promo_scopes for all to authenticated
-  using (private.is_admin()) with check (private.is_admin());
-
--- host opt-ins change through optin-promo / optout-promo
-grant select on public.promo_host_optins to authenticated;
-create policy promo_host_optins_read on public.promo_host_optins for select to authenticated
-  using (host_id = private.my_host_id() or private.is_finance());
-
-grant select on public.promo_entitlements to authenticated;
-create policy promo_entitlements_read on public.promo_entitlements for select to authenticated
-  using (user_id = auth.uid() or private.is_finance());
-
-grant select on public.promo_redemptions to authenticated;
-create policy promo_redemptions_read on public.promo_redemptions for select to authenticated
-  using (user_id = auth.uid() or private.is_finance());
-
-grant select on public.credit_ledger to authenticated;
-create policy credit_ledger_read on public.credit_ledger for select to authenticated
-  using (user_id = auth.uid() or private.is_finance());
-
--- referrals hold the invitee's phone and device hashes: never readable by the client.
--- The referrer uses the my_referrals view; finance and admin may read the table.
-grant select on public.referrals to authenticated;
-create policy referrals_read_staff on public.referrals for select to authenticated
-  using (private.is_finance());
-
--- =====================================================================
--- 10. GAMIFICATION (all progress is written by the server)
--- =====================================================================
-grant select on public.xp_events to authenticated;
-create policy xp_events_read on public.xp_events for select to authenticated using (user_id = auth.uid());
-
-grant select on public.streaks to authenticated;
-create policy streaks_read on public.streaks for select to authenticated using (user_id = auth.uid());
-
-grant select on public.user_badges to authenticated;
-grant update (seen_celebration) on public.user_badges to authenticated;
-create policy user_badges_read on public.user_badges for select to authenticated using (user_id = auth.uid());
-create policy user_badges_update on public.user_badges for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
-grant select on public.user_neighbourhoods to authenticated;
-create policy user_neighbourhoods_read on public.user_neighbourhoods for select to authenticated using (user_id = auth.uid());
-
-grant select on public.user_quest_progress to authenticated;
-create policy user_quest_progress_read on public.user_quest_progress for select to authenticated using (user_id = auth.uid());
-
-grant select on public.user_story_cards to authenticated;
-create policy user_story_cards_read on public.user_story_cards for select to authenticated using (user_id = auth.uid());
-
--- answers are checked by submit-trivia / submit-guess; clients can only read their own attempts
-grant select on public.trivia_attempts to authenticated;
-create policy trivia_attempts_read on public.trivia_attempts for select to authenticated using (user_id = auth.uid());
-grant select on public.guess_attempts to authenticated;
-create policy guess_attempts_read on public.guess_attempts for select to authenticated using (user_id = auth.uid());
-
--- Great Guest award: a host can award a guest of one of their own bookings
-grant select on public.great_guest_awards to authenticated;
-grant insert (booking_guest_id, host_id) on public.great_guest_awards to authenticated;
-create policy great_guest_awards_read on public.great_guest_awards for select to authenticated
-  using (host_id = private.my_host_id()
-         or exists (select 1 from public.booking_guests g where g.id = great_guest_awards.booking_guest_id and g.user_id = auth.uid())
-         or private.is_admin());
-create policy great_guest_awards_insert on public.great_guest_awards for insert to authenticated
-  with check (
-    host_id = private.my_host_id()
-    and exists (select 1 from public.booking_guests g
-                join public.bookings b on b.id = g.booking_id
-                where g.id = booking_guest_id and b.host_id = private.my_host_id())
-  );
-
--- =====================================================================
--- 11. REVIEWS, MESSAGING AND SUPPORT
--- =====================================================================
--- reviews: the table shows the author's identity, so the public reads the public_reviews view.
--- Only someone with a completed booking can review it. Host replies are written by an Edge Function.
-grant select, delete on public.reviews to authenticated;
-grant insert (booking_id, experience_id, user_id, rating, tags, body, photo_urls, show_name) on public.reviews to authenticated;
-grant update (rating, tags, body, photo_urls, show_name) on public.reviews to authenticated;
-create policy reviews_read on public.reviews for select to authenticated
-  using (user_id = auth.uid() or private.owns_experience(experience_id) or private.is_staff());
-create policy reviews_insert on public.reviews for insert to authenticated
-  with check (
-    user_id = auth.uid()
-    and exists (select 1 from public.bookings b
-                where b.id = booking_id and b.user_id = auth.uid() and b.status = 'completed')
-  );
-create policy reviews_update_own on public.reviews for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy reviews_delete_own on public.reviews for delete to authenticated
-  using (user_id = auth.uid());
-
-grant select, delete on public.review_votes to authenticated;
-grant insert (review_id, user_id) on public.review_votes to authenticated;
-create policy review_votes_own on public.review_votes for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- support tickets: users open and read their own; support and admin work them
-grant select on public.support_tickets to authenticated;
-grant insert (user_id, booking_id, topic) on public.support_tickets to authenticated;
-grant update (status, priority, assigned_to, resolved_at) on public.support_tickets to authenticated;
-create policy support_tickets_read on public.support_tickets for select to authenticated
-  using (user_id = auth.uid() or private.is_support());
-create policy support_tickets_insert on public.support_tickets for insert to authenticated
-  with check (user_id = auth.uid());
-create policy support_tickets_staff_update on public.support_tickets for update to authenticated
-  using (private.is_support()) with check (private.is_support());
-
--- conversations: between a guest and the host of a booking, or a guest and support (ticket)
-grant select on public.conversations to authenticated;
-grant insert (booking_id, host_id, user_id, ticket_id) on public.conversations to authenticated;
-create policy conversations_read on public.conversations for select to authenticated
-  using (user_id = auth.uid() or host_id = private.my_host_id() or (ticket_id is not null and private.is_support()));
-create policy conversations_insert on public.conversations for insert to authenticated
-  with check (
-    user_id = auth.uid()
-    and (booking_id is null or private.is_booking_owner(booking_id))
-  );
-
--- messages: participants only. Clients cannot set the moderation flags (is_flagged, flag_reason).
-grant select on public.messages to authenticated;
-grant insert (conversation_id, sender_type, sender_id, body, attachment_url) on public.messages to authenticated;
-grant update (read_at) on public.messages to authenticated;
-create policy messages_read on public.messages for select to authenticated
-  using (private.can_see_conversation(conversation_id));
-create policy messages_insert on public.messages for insert to authenticated
-  with check (
-    sender_id = auth.uid()
-    and private.message_sender_ok(conversation_id, sender_type)
-  );
-create policy messages_mark_read on public.messages for update to authenticated
-  using (private.can_see_conversation(conversation_id) and sender_id is distinct from auth.uid())
-  with check (private.can_see_conversation(conversation_id));
-
--- admin audit log: admins read; only the server writes
-grant select on public.admin_audit_log to authenticated;
-create policy admin_audit_log_read on public.admin_audit_log for select to authenticated
-  using (private.is_admin());
-
--- =====================================================================
--- 12. SAFE VIEWS (run with the view owner's rights; each one filters itself)
--- =====================================================================
-create or replace view public.public_profiles with (security_invoker = false) as
-  select p.id, p.full_name, p.username, p.avatar_url, p.about, p.home_city_id, p.level_id,
-         case when p.show_on_leaderboards then p.xp end as xp
-  from public.profiles p
-  where not p.is_deleted;
-grant select on public.public_profiles to authenticated;
-
-create or replace view public.public_hosts with (security_invoker = false) as
-  select h.id, h.display_name, h.bio, h.city_id, h.is_star_host, h.star_host_since,
-         h.rating_avg, h.rating_count, h.response_minutes_avg, h.guests_hosted
-  from public.hosts h;
-grant select on public.public_hosts to anon, authenticated;
-
-create or replace view public.public_reviews with (security_invoker = false) as
-  select r.id, r.experience_id, r.rating, r.tags, r.body, r.photo_urls,
-         r.host_reply, r.host_replied_at, r.helpful_count, r.created_at,
-         case when r.show_name then p.full_name end as reviewer_name,
-         case when r.show_name then p.avatar_url end as reviewer_avatar_url
-  from public.reviews r
-  join public.profiles p on p.id = r.user_id
-  join public.experiences e on e.id = r.experience_id and e.status = 'live';
-grant select on public.public_reviews to anon, authenticated;
-
-create or replace view public.my_referrals with (security_invoker = false) as
-  select r.id, r.status, r.reward_paise, r.reminded_at, r.created_at
-  from public.referrals r
-  where r.referrer_id = auth.uid();
-grant select on public.my_referrals to authenticated;
-
-create or replace view public.trivia_questions_public with (security_invoker = false) as
-  select t.id, t.experience_id, t.question, t.options, t.xp from public.trivia_questions t;
-grant select on public.trivia_questions_public to authenticated;
-
-create or replace view public.guess_games_public with (security_invoker = false) as
-  select g.id, g.city_id, g.image_url, g.clues, g.prize_credit_paise, g.week_start from public.guess_games g;
-grant select on public.guess_games_public to authenticated;
-
--- =====================================================================
--- 13. SAFETY NET: fail the migration if any table was left without RLS
--- =====================================================================
-do $$
-declare missing text;
-begin
-  select string_agg(c.relname, ', ') into missing
-  from pg_class c join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
-  if missing is not null then
-    raise exception 'RLS is not enabled on: %', missing;
+  select * into q from public.area_quests where id = p_quest and is_live;
+  if not found then return jsonb_build_object('result', 'not_found'); end if;
+  select * into a from public.areas where id = q.area_id;
+  if a.status <> 'live' then return jsonb_build_object('result', 'not_open'); end if;
+  if q.season_months is not null and not (extract(month from now() at time zone 'Asia/Kolkata')::int = any (q.season_months)) then
+    return jsonb_build_object('result', 'out_of_season');
   end if;
+  -- one at a time per person and area, so two check-ins can't both issue the gold reward
+  perform pg_advisory_xact_lock(hashtextextended(p_user::text || q.area_id::text, 0));
+  insert into public.user_area_quest_completions (user_id, quest_id, source, photo_path, photo_public, people_consent)
+  values (p_user, p_quest, p_source, p_photo, coalesce(p_public and p_consent and p_photo is not null, false), coalesce(p_consent, false))
+  on conflict do nothing;
+  if not found then return jsonb_build_object('result', 'already_done'); end if;
+
+  select value into rules from public.app_config where key = 'passport_rules';
+  -- retired quests still count for the people who did them
+  select count(*) into n from public.user_area_quest_completions c join public.area_quests aq on aq.id = c.quest_id
+  where c.user_id = p_user and aq.area_id = q.area_id;
+  select tier into before from public.user_area_stamps where user_id = p_user and area_id = q.area_id;
+  after := case when before = 'gold' or n >= (rules ->> 'gold_at')::int then 'gold'
+                when n >= (rules ->> 'silver_at')::int then 'silver'
+                when n >= (rules ->> 'bronze_at')::int then 'bronze' end;
+  if after is not null and after is distinct from before then
+    if after = 'gold' then
+      insert into public.promo_codes (code, title, description, type, amount_off_paise, per_user_limit, total_limit, requires_entitlement, starts_at, ends_at)
+      values ('GOLD' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)), a.name || ' gold reward',
+              'For completing ' || a.name || ' in your Passport. Works on any experience.', 'fixed',
+              (rules #>> '{gold_reward,amount_paise}')::int, 1, 1, true, now(), now() + make_interval(days => (rules #>> '{gold_reward,valid_days}')::int))
+      returning id into promo;
+      insert into public.promo_entitlements (promo_code_id, user_id, source, source_ref, expires_at)
+      select promo, p_user, 'quest', q.area_id, pc.ends_at from public.promo_codes pc where pc.id = promo;
+    end if;
+    insert into public.user_area_stamps (user_id, area_id, tier, gold_at, reward_promo_id)
+    values (p_user, q.area_id, after, case when after = 'gold' then now() end, promo)
+    on conflict (user_id, area_id) do update set tier = excluded.tier, gold_at = excluded.gold_at, reward_promo_id = excluded.reward_promo_id;
+  end if;
+  return jsonb_build_object('result', 'ok', 'completed', n, 'tier', after, 'tier_up', after is distinct from before);
 end $$;
 
+--
+-- Name: conversation_kind_default(); Type: FUNCTION; Schema: private; Owner: -
+--
 
--- ============================================================
--- 0005_storage
--- ============================================================
--- =====================================================================
--- 0005_storage.sql  Supabase Storage buckets and access rules
--- Run after 0004_rls.sql. Supabase already enables RLS on storage.objects.
--- Path convention: the FIRST folder of every file name decides who owns it.
---   avatars/<user_id>/...            experience-photos/<host_id>/...
---   review-photos/<user_id>/...      chat-attachments/<conversation_id>/...
---   host-kyc/<user_id>/...           agreements/<host_id>/...
---   statements/<host_id>/...         invoices/<user_id>/...
---   exports/<user_id>/...            content-assets/...  (admin only, public read)
--- The service role (Edge Functions) bypasses all of this.
--- =====================================================================
+CREATE FUNCTION private.conversation_kind_default() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  if new.ticket_id is not null and new.kind = 'direct' then new.kind := 'support'; end if;
+  return new;
+end $$;
 
--- Buckets: public ones are readable by URL without signing in. Private ones need a signed URL or a signed-in read.
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
-  ('avatars',            'avatars',            true,   2097152, array['image/jpeg','image/png','image/webp']),
-  ('experience-photos',  'experience-photos',  true,   8388608, array['image/jpeg','image/png','image/webp']),
-  ('review-photos',      'review-photos',      true,   5242880, array['image/jpeg','image/png','image/webp']),
-  ('content-assets',     'content-assets',     true,  10485760, array['image/jpeg','image/png','image/webp','image/svg+xml','audio/mpeg','audio/mp4']),
-  ('chat-attachments',   'chat-attachments',   false,  5242880, array['image/jpeg','image/png','image/webp','application/pdf']),
-  ('host-kyc',           'host-kyc',           false, 10485760, array['image/jpeg','image/png','application/pdf']),
-  ('agreements',         'agreements',         false, 10485760, array['application/pdf']),
-  ('statements',         'statements',         false, 10485760, array['application/pdf','text/csv']),
-  ('invoices',           'invoices',           false,  5242880, array['application/pdf']),
-  ('exports',            'exports',            false, 52428800, array['application/zip','application/json'])
-on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
-  allowed_mime_types = excluded.allowed_mime_types;
+--
+-- Name: direct_chat_blocked(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
 
--- Safe uuid parse: returns null for a folder that is not a uuid, so the policy simply says no.
-create or replace function private.try_uuid(t text)
-returns uuid language plpgsql immutable set search_path = '' as $$
-begin return t::uuid; exception when others then return null; end $$;
+CREATE FUNCTION private.direct_chat_blocked(c uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (
+    select 1 from public.conversations v join public.hosts h on h.id = v.host_id
+    where v.id = c and v.kind = 'direct' and private.is_blocked_between(v.user_id, h.user_id))
+$$;
 
--- Is the first folder of this file name the caller's own user id?
-create or replace function private.folder_is_me(name text)
-returns boolean language sql stable security definer set search_path = '' as $$
+--
+-- Name: ensure_trip_group(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.ensure_trip_group(p_slot uuid) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare s record; cid uuid;
+begin
+  select sl.id, sl.starts_at, sl.ends_at, e.host_id, e.title into s
+  from public.slots sl join public.experiences e on e.id = sl.experience_id where sl.id = p_slot;
+  if not found then return null; end if;
+  insert into public.conversations (kind, slot_id, host_id, title, opens_at, closes_at)
+  values ('trip_group', s.id, s.host_id, s.title || ' group',
+          ((s.starts_at at time zone 'Asia/Kolkata')::date - 1 + time '18:00') at time zone 'Asia/Kolkata', s.ends_at + interval '1 day')
+  on conflict (slot_id) where kind = 'trip_group' do nothing;
+  select id into cid from public.conversations where slot_id = s.id and kind = 'trip_group';
+  insert into public.conversation_members (conversation_id, user_id)
+  select cid, g.uid from (
+    select b.user_id uid from public.bookings b where b.slot_id = s.id and b.status in ('confirmed','completed')
+    union
+    select bg.user_id from public.booking_guests bg join public.bookings b on b.id = bg.booking_id
+    where b.slot_id = s.id and b.status in ('confirmed','completed') and bg.user_id is not null) g
+  on conflict do nothing;
+  return cid;
+end $$;
+
+--
+-- Name: experience_is_editable(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.experience_is_editable(exp uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (
+    select 1 from public.experiences e
+    where e.id = exp and e.host_id = private.my_host_id()
+      and e.status in ('draft', 'changes_requested')
+  )
+$$;
+
+--
+-- Name: experience_is_live(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.experience_is_live(exp uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.experiences e where e.id = exp and e.status = 'live'
+                 and (not e.is_mystery or private.mystery_revealed(e.id)))
+$$;
+
+--
+-- Name: folder_is_me(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.folder_is_me(name text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
   select (storage.foldername(name))[1] = auth.uid()::text
 $$;
 
--- Is the first folder of this file name the caller's own host id?
-create or replace function private.folder_is_my_host(name text)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select private.my_host_id() is not null and (storage.foldername(name))[1] = private.my_host_id()::text
-$$;
+--
+-- Name: folder_is_my_conversation(text); Type: FUNCTION; Schema: private; Owner: -
+--
 
--- Is the first folder a conversation the caller can see?
-create or replace function private.folder_is_my_conversation(name text)
-returns boolean language sql stable security definer set search_path = '' as $$
+CREATE FUNCTION private.folder_is_my_conversation(name text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
   select private.try_uuid((storage.foldername(name))[1]) is not null
      and private.can_see_conversation(private.try_uuid((storage.foldername(name))[1]))
 $$;
 
--- ---- public buckets: anyone reads (the bucket is public), owners write their own folder -------------
-create policy st_avatars_read on storage.objects for select to anon, authenticated using (bucket_id = 'avatars');
-create policy st_avatars_write on storage.objects for insert to authenticated
-  with check (bucket_id = 'avatars' and private.folder_is_me(name));
-create policy st_avatars_update on storage.objects for update to authenticated
-  using (bucket_id = 'avatars' and private.folder_is_me(name))
-  with check (bucket_id = 'avatars' and private.folder_is_me(name));
-create policy st_avatars_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'avatars' and private.folder_is_me(name));
-
-create policy st_review_photos_read on storage.objects for select to anon, authenticated using (bucket_id = 'review-photos');
-create policy st_review_photos_write on storage.objects for insert to authenticated
-  with check (bucket_id = 'review-photos' and private.folder_is_me(name));
-create policy st_review_photos_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'review-photos' and private.folder_is_me(name));
-
--- Listing photos: the host uploads into their own folder; admin can manage all.
-create policy st_experience_photos_read on storage.objects for select to anon, authenticated using (bucket_id = 'experience-photos');
-create policy st_experience_photos_write on storage.objects for insert to authenticated
-  with check (bucket_id = 'experience-photos' and (private.folder_is_my_host(name) or private.is_admin()));
-create policy st_experience_photos_update on storage.objects for update to authenticated
-  using (bucket_id = 'experience-photos' and (private.folder_is_my_host(name) or private.is_admin()))
-  with check (bucket_id = 'experience-photos' and (private.folder_is_my_host(name) or private.is_admin()));
-create policy st_experience_photos_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'experience-photos' and (private.folder_is_my_host(name) or private.is_admin()));
-
--- Quiz, story, phrase and badge art: admin writes, everyone reads.
-create policy st_content_assets_read on storage.objects for select to anon, authenticated using (bucket_id = 'content-assets');
-create policy st_content_assets_admin on storage.objects for all to authenticated
-  using (bucket_id = 'content-assets' and private.is_admin())
-  with check (bucket_id = 'content-assets' and private.is_admin());
-
--- ---- private buckets ----------------------------------------------------------------------------
--- Chat attachments: both sides of a conversation (and support for ticket chats) can read and add. No edits or deletes.
-create policy st_chat_read on storage.objects for select to authenticated
-  using (bucket_id = 'chat-attachments' and private.folder_is_my_conversation(name));
-create policy st_chat_write on storage.objects for insert to authenticated
-  with check (bucket_id = 'chat-attachments' and private.folder_is_my_conversation(name));
-
--- Host KYC documents: the applicant uploads and can read their own. Support and admin read (not finance). Nobody edits or deletes from the app,
--- so a document cannot be swapped after review (a new upload is a new file name).
-create policy st_kyc_read on storage.objects for select to authenticated
-  using (bucket_id = 'host-kyc' and (private.folder_is_me(name) or private.is_support()));
-create policy st_kyc_write on storage.objects for insert to authenticated
-  with check (bucket_id = 'host-kyc' and private.folder_is_me(name));
-
--- Signed agreement PDFs: the host reads their own, finance reads all. Written by the server only.
-create policy st_agreements_read on storage.objects for select to authenticated
-  using (bucket_id = 'agreements' and (private.folder_is_my_host(name) or private.is_finance()));
-
--- Settlement statements: same rule as agreements.
-create policy st_statements_read on storage.objects for select to authenticated
-  using (bucket_id = 'statements' and (private.folder_is_my_host(name) or private.is_finance()));
-
--- Guest GST invoices: the booking owner reads their own, support and admin read all. Written by the server only.
-create policy st_invoices_read on storage.objects for select to authenticated
-  using (bucket_id = 'invoices' and (private.folder_is_me(name) or private.is_support()));
-
--- Data exports: only the person who asked. Written by the server only.
-create policy st_exports_read on storage.objects for select to authenticated
-  using (bucket_id = 'exports' and private.folder_is_me(name));
-
-
--- ============================================================
--- 0006_discovery
--- ============================================================
--- =====================================================================
--- 0006_discovery.sql  Discovery, ranking, personalisation, pagination,
---                     rule-based quests and reward rules
--- Run after 0005_storage.sql. Designed for 10,000+ live activities.
 --
--- What it adds
---   1. Search: full-text index on listings + typo-tolerant title search (pg_trgm)
---   2. experience_scores: an hourly score per listing (quality, demand, reliability,
---      freshness, availability) refreshed by refresh_experience_scores()
---   3. user_events + user_category_affinity: what each user views, saves, books,
---      turned into a per-category interest score by refresh_user_affinity()
---   4. collections (admin-curated rows)
---   5. Rule-based quests ("any 3 food walks in South Mumbai") and auto-drafted quests
---   6. reward_rules + reward_grants: reward budgets and per-user limits
---   7. discover(), home_feed(): ranked, personalised, cursor-paginated lists
--- Tuning lives in app_config key 'ranking' (weights), editable by admin.
--- =====================================================================
+-- Name: folder_is_my_host(text); Type: FUNCTION; Schema: private; Owner: -
+--
 
-create schema if not exists extensions;
-create extension if not exists pg_trgm with schema extensions;
-
--- ---------------------------------------------------------------------
--- 1. Search indexes
--- ---------------------------------------------------------------------
--- array_to_string is not marked immutable; for text[] it is safe, so wrap it for the generated column.
-create or replace function private.tags_text(t text[]) returns text language sql immutable parallel safe set search_path = ''
-  as $$ select coalesce(array_to_string(t, ' '), '') $$;
-
--- 'simple' config: no English stemming, so Hindi/Marathi words and place names match as typed.
-alter table experiences add column search_tsv tsvector generated always as (
-  setweight(to_tsvector('simple'::regconfig, coalesce(title, '')), 'A') ||
-  setweight(to_tsvector('simple'::regconfig, private.tags_text(tags)), 'B') ||
-  setweight(to_tsvector('simple'::regconfig, coalesce(summary, '')), 'C') ||
-  setweight(to_tsvector('simple'::regconfig, coalesce(meeting_point_name, '')), 'C') ||
-  setweight(to_tsvector('simple'::regconfig, coalesce(description, '')), 'D')
-) stored;
-create index experiences_search_idx on experiences using gin (search_tsv);
-create index experiences_title_trgm_idx on experiences using gin (lower(title) extensions.gin_trgm_ops);
-create index experiences_live_idx on experiences (city_id, category_id) where status = 'live';
-create index experiences_geo_idx on experiences (meeting_lat, meeting_lng) where status = 'live';
-create index slots_upcoming_idx on slots (experience_id, starts_at) where status = 'open';
-
--- ---------------------------------------------------------------------
--- 2. Ranking settings (admin can tune without a release)
--- ---------------------------------------------------------------------
-insert into app_config (key, value) values ('ranking', jsonb_build_object(
-  'w_quality', 0.30, 'w_demand', 0.25, 'w_reliability', 0.15, 'w_freshness', 0.15, 'w_availability', 0.15,
-  'star_host_boost', 0.05,
-  'w_interest', 0.25, 'w_affinity', 0.30, 'w_distance', 0.20, 'w_text', 1.50,
-  'rating_prior_mean', 4.3, 'rating_prior_weight', 10,
-  'new_listing_boost_days', 30,
-  'max_per_host_per_page', 2, 'host_repeat_penalty', 0.15,
-  'category_free_slots', 6, 'category_repeat_penalty', 0.03,
-  'near_me_km', 15, 'page_size_default', 20, 'page_size_max', 50
-)) on conflict (key) do nothing;
-
--- ---------------------------------------------------------------------
--- 3. Per-listing scores (no client access; read through discover())
--- ---------------------------------------------------------------------
-create table experience_scores (
-  experience_id uuid primary key references experiences(id) on delete cascade,
-  quality real not null default 0,        -- 0..1, rating adjusted for how many reviews it has
-  demand real not null default 0,         -- 0..1, recent bookings, saves and views vs the busiest listing
-  reliability real not null default 0,    -- 0..1, host cancellations and reply speed
-  freshness real not null default 0,      -- 0..1, temporary boost for new listings
-  availability real not null default 0,   -- 0..1, open seats in the next 14 days
-  base_score real not null default 0,     -- weighted sum, same for every user
-  bookings_30d integer not null default 0,
-  views_7d integer not null default 0,
-  saves_30d integer not null default 0,
-  next_slot_at timestamptz,
-  seats_left_14d integer not null default 0,
-  from_price_paise integer,               -- lowest price incl. live deals
-  has_deal boolean not null default false,
-  deal_ends_at timestamptz,
-  computed_at timestamptz not null default now()
-);
-create index experience_scores_base_idx on experience_scores (base_score desc, experience_id);
-
--- ---------------------------------------------------------------------
--- 4. Behaviour tracking and interest scores
--- ---------------------------------------------------------------------
-create type discovery_event as enum ('impression','view','click','share','skip','search_click');
-
--- Append-only. Bookings and saves are not logged here: they are read from bookings and wishlists.
--- Partition by month (or archive rows older than 180 days) once it passes a few million rows.
-create table user_events (
-  id bigint generated always as identity primary key,
-  user_id uuid not null default auth.uid() references profiles(id) on delete cascade,
-  experience_id uuid not null references experiences(id) on delete cascade,
-  event_type discovery_event not null,
-  rail text,                       -- which row or screen it came from: for_you, trending, search …
-  query text,                      -- search text, only for search_click
-  created_at timestamptz not null default now(),
-  constraint user_events_query_len check (query is null or length(query) <= 120)
-);
-create index user_events_exp_idx on user_events (experience_id, created_at desc);
-create index user_events_user_idx on user_events (user_id, created_at desc);
-
-create table user_category_affinity (
-  user_id uuid not null references profiles(id) on delete cascade,
-  category_id text not null references categories(id),
-  score real not null,             -- 0..1, the user's strongest category = 1
-  updated_at timestamptz not null default now(),
-  primary key (user_id, category_id)
-);
-
--- ---------------------------------------------------------------------
--- 5. Curated rows
--- ---------------------------------------------------------------------
-create table collections (
-  id uuid primary key default gen_random_uuid(),
-  city_id uuid not null references cities(id),
-  title text not null,                       -- e.g. "Monsoon treks"
-  subtitle text,
-  slug text not null unique,
-  starts_at timestamptz not null default now(),
-  ends_at timestamptz,
-  sort_order integer not null default 0,     -- lower = higher on the home page
-  pinned boolean not null default false,     -- pinned rows sit above the personalised rows
-  is_active boolean not null default true,
-  created_by uuid references profiles(id),
-  created_at timestamptz not null default now()
-);
-create table collection_items (
-  collection_id uuid not null references collections(id) on delete cascade,
-  experience_id uuid not null references experiences(id) on delete cascade,
-  sort_order integer not null default 0,
-  primary key (collection_id, experience_id)
-);
-
--- ---------------------------------------------------------------------
--- 6. Rule-based quests
--- ---------------------------------------------------------------------
--- 'curated' quests keep using quest_items. 'rule' quests match any live listing that fits,
--- so new listings join quests automatically. Auto-drafted quests stay inactive until an admin approves.
-create type quest_kind as enum ('curated','rule');
-alter table quests
-  add column kind quest_kind not null default 'curated',
-  add column match_category_ids text[],          -- null = any category
-  add column match_neighbourhood_ids uuid[],     -- null = anywhere in the city
-  add column match_tags text[],                  -- listing must have at least one of these tags
-  add column match_min_rating numeric(2,1),
-  add column match_max_price_paise integer,
-  add column is_auto boolean not null default false,
-  add column approved_by uuid references profiles(id),
-  add column approved_at timestamptz,
-  add constraint quest_rule_has_criteria check (kind = 'curated' or
-    match_category_ids is not null or match_neighbourhood_ids is not null or match_tags is not null),
-  add constraint quest_rule_count check (kind = 'curated' or (rule = 'any_n' and required_count >= 1));
-
--- Does this listing count toward this quest?
-create or replace function private.experience_matches_quest(q public.quests, e public.experiences)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select q.is_active
-     and (q.starts_at is null or q.starts_at <= now())
-     and (q.ends_at is null or q.ends_at > now())
-     and e.city_id = q.city_id
-     and case when q.kind = 'curated' then
-           exists (select 1 from public.quest_items qi where qi.quest_id = q.id and qi.experience_id = e.id)
-         else
-           (q.match_category_ids is null or e.category_id = any (q.match_category_ids))
-           and (q.match_neighbourhood_ids is null or e.neighbourhood_id = any (q.match_neighbourhood_ids))
-           and (q.match_tags is null or e.tags && q.match_tags)
-           and (q.match_min_rating is null or coalesce(e.rating_avg, 0) >= q.match_min_rating)
-           and (q.match_max_price_paise is null or e.price_paise <= q.match_max_price_paise)
-         end
+CREATE FUNCTION private.folder_is_my_host(name text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select private.my_host_id() is not null and (storage.foldername(name))[1] = private.my_host_id()::text
 $$;
 
--- Every (quest, listing) pair for a city in one set-based query (used by the quest row of the feed).
-create or replace function private.quest_matches(p_city uuid)
-returns table (quest_id uuid, experience_id uuid) language sql stable security definer set search_path = '' as $$
-  select q.id, qi.experience_id
-  from public.quests q join public.quest_items qi on qi.quest_id = q.id
-  join public.experiences e on e.id = qi.experience_id and e.status = 'live'
-  where q.kind = 'curated' and q.is_active and (p_city is null or q.city_id = p_city)
-    and (q.starts_at is null or q.starts_at <= now()) and (q.ends_at is null or q.ends_at > now())
-  union all
-  select q.id, e.id
-  from public.quests q join public.experiences e on e.city_id = q.city_id and e.status = 'live'
-  where q.kind = 'rule' and q.is_active and (p_city is null or q.city_id = p_city)
-    and (q.starts_at is null or q.starts_at <= now()) and (q.ends_at is null or q.ends_at > now())
-    and (q.match_category_ids is null or e.category_id = any (q.match_category_ids))
-    and (q.match_neighbourhood_ids is null or e.neighbourhood_id = any (q.match_neighbourhood_ids))
-    and (q.match_tags is null or e.tags && q.match_tags)
-    and (q.match_min_rating is null or coalesce(e.rating_avg, 0) >= q.match_min_rating)
-    and (q.match_max_price_paise is null or e.price_paise <= q.match_max_price_paise)
-$$;
+--
+-- Name: handle_new_user(); Type: FUNCTION; Schema: private; Owner: -
+--
 
--- Quests a listing counts toward, with the caller's progress (for "Counts toward your quest" on cards)
-create or replace function public.quests_for_experience(p_experience uuid)
-returns table (quest_id uuid, name text, required integer, done integer, xp_reward integer)
-language sql stable security definer set search_path = '' as $$
-  select q.id, q.name,
-         case when q.rule = 'all' and q.kind = 'curated'
-              then (select count(*)::int from public.quest_items qi where qi.quest_id = q.id)
-              else q.required_count end,
-         coalesce(cardinality(p.completed_experience_ids), 0),
-         q.xp_reward
-  from public.experiences e
-  join public.quests q on private.experience_matches_quest(q, e)
-  left join public.user_quest_progress p on p.quest_id = q.id and p.user_id = auth.uid()
-  where e.id = p_experience and e.status = 'live'
-    and (p.completed_at is null)
-  order by q.ends_at nulls last
-  limit 3
-$$;
-
--- p_badge: the badge these quests award (e.g. a generic "Neighbourhood explorer" badge).
--- Draft one quest per (neighbourhood, category) that has at least p_min live listings and no quest yet.
--- Drafts are inactive; an admin reviews and switches them on in the Quest builder.
-create or replace function public.draft_auto_quests(p_city uuid, p_badge uuid, p_min integer default 5, p_days integer default 90)
-returns integer language plpgsql security definer set search_path = '' as $$
-declare n integer;
+CREATE FUNCTION private.handle_new_user() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare base text; uname text; n int := 0;
 begin
-  if not (private.is_admin() or auth.role() = 'service_role') then
-    raise exception 'not allowed' using errcode = '42501';
-  end if;
-  insert into public.quests (name, city_id, description, rule, required_count, badge_id, starts_at, ends_at, xp_reward, kind,
-                             match_category_ids, match_neighbourhood_ids, is_auto, is_active)
-  select c.name || ' in ' || nb.name, p_city,
-         'Try ' || least(3, count(*))::text || ' ' || lower(c.name) || ' experiences in ' || nb.name || '.',
-         'any_n', least(3, count(*))::int, p_badge, now(), now() + make_interval(days => p_days), 150, 'rule',
-         array[c.id], array[nb.id], true, false
-  from public.experiences e
-  join public.categories c on c.id = e.category_id
-  join public.neighbourhoods nb on nb.id = e.neighbourhood_id
-  where e.city_id = p_city and e.status = 'live'
-    and not exists (select 1 from public.quests q where q.kind = 'rule' and q.city_id = p_city
-                    and q.match_category_ids = array[c.id] and q.match_neighbourhood_ids = array[nb.id])
-  group by c.id, c.name, nb.id, nb.name
-  having count(*) >= p_min;
-  get diagnostics n = row_count;
-  return n;
+  base := 'user' || substr(replace(new.id::text, '-', ''), 1, 8);
+  uname := base;
+  while exists (select 1 from public.profiles where username = uname) loop
+    n := n + 1; uname := base || n::text;
+  end loop;
+  insert into public.profiles (id, full_name, username, phone_e164, email, referral_code)
+  values (new.id, '', uname, new.phone, new.email, upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)))
+  on conflict (id) do nothing;
+  insert into public.user_roles (user_id, role) values (new.id, 'customer') on conflict do nothing;
+  -- marketing (deal alerts, WhatsApp offers) stays off until the user says yes in Profile setup or Settings
+  insert into public.notification_preferences (user_id, deals, whatsapp_offers) values (new.id, false, false) on conflict do nothing;
+  return new;
 end $$;
 
--- ---------------------------------------------------------------------
--- 7. Reward rules, budgets and per-user limits
--- ---------------------------------------------------------------------
-create type reward_trigger as enum ('quest_complete','level_up','first_booking','review_posted','referral','streak','manual');
-create type reward_kind as enum ('credits','xp','badge','promo');
-create type reward_period as enum ('once','per_day','per_week','per_month','unlimited');
+--
+-- Name: has_gold(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
 
-create table reward_rules (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  trigger reward_trigger not null,
-  quest_id uuid references quests(id),            -- only for quest_complete; null = any quest
-  kind reward_kind not null,
-  amount integer,                                 -- paise for credits, points for xp
-  badge_id uuid references badges(id),
-  promo_code_id uuid references promo_codes(id),
-  per_user_limit integer not null default 1,      -- grants per user per period
-  period reward_period not null default 'once',
-  monthly_budget_paise bigint,                    -- cap on credits granted per calendar month; null = no cap
-  credit_expiry_days integer default 90,
-  is_active boolean not null default true,
-  created_by uuid references profiles(id),
-  created_at timestamptz not null default now(),
-  constraint reward_amount check ((kind in ('credits','xp') and amount > 0) or (kind = 'badge' and badge_id is not null)
-                                  or (kind = 'promo' and promo_code_id is not null))
-);
+CREATE FUNCTION private.has_gold(p_area uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.user_area_stamps where area_id = p_area and user_id = auth.uid() and tier = 'gold')
+$$;
 
-create table reward_grants (
-  id uuid primary key default gen_random_uuid(),
-  rule_id uuid not null references reward_rules(id),
-  user_id uuid not null references profiles(id),
-  source_id uuid,                     -- the quest, booking or review that earned it
-  amount integer,
-  granted_at timestamptz not null default now(),
-  unique (rule_id, user_id, source_id)
-);
-create index reward_grants_rule_month_idx on reward_grants (rule_id, granted_at);
+--
+-- Name: has_role(public.user_role); Type: FUNCTION; Schema: private; Owner: -
+--
 
--- Server-only: may this rule pay this user now? Checks the per-user limit and the monthly budget.
-create or replace function private.reward_allowed(p_rule uuid, p_user uuid)
-returns boolean language plpgsql stable security definer set search_path = '' as $$
+CREATE FUNCTION private.has_role(r public.user_role) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.user_roles ur where ur.user_id = auth.uid() and ur.role = r)
+$$;
+
+--
+-- Name: haversine_km(numeric, numeric, numeric, numeric); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.haversine_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric) RETURNS double precision
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    AS $$
+  select 6371 * 2 * pg_catalog.asin(pg_catalog.sqrt(
+    pg_catalog.power(pg_catalog.sin(pg_catalog.radians((lat2 - lat1)::float8) / 2), 2) +
+    pg_catalog.cos(pg_catalog.radians(lat1::float8)) * pg_catalog.cos(pg_catalog.radians(lat2::float8))
+    * pg_catalog.power(pg_catalog.sin(pg_catalog.radians((lng2 - lng1)::float8) / 2), 2)))
+$$;
+
+--
+-- Name: is_admin(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_admin() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select private.has_role('admin')
+$$;
+
+--
+-- Name: is_blocked_between(uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_blocked_between(a uuid, b uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select a is not null and b is not null and a <> b and exists (
+    select 1 from public.blocks k
+    where (k.blocker_id = a and k.blocked_id = b) or (k.blocker_id = b and k.blocked_id = a))
+$$;
+
+--
+-- Name: is_booking_guest(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_booking_guest(b uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.booking_guests g where g.booking_id = b and g.user_id = auth.uid())
+$$;
+
+--
+-- Name: is_booking_host(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_booking_host(b uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.bookings x where x.id = b and x.host_id = private.my_host_id())
+$$;
+
+--
+-- Name: is_booking_owner(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_booking_owner(b uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.bookings x where x.id = b and x.user_id = auth.uid())
+$$;
+
+--
+-- Name: is_conversation_member(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_conversation_member(c uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.conversation_members m where m.conversation_id = c and m.user_id = auth.uid() and m.left_at is null)
+$$;
+
+--
+-- Name: is_finance(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_finance() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select private.has_role('admin') or private.has_role('admin_finance')
+$$;
+
+--
+-- Name: is_new_guest(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_new_guest(p_user uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select not exists (select 1 from public.bookings where user_id = p_user and status in ('confirmed','completed','awaiting_friends'))
+     and not exists (select 1 from public.booking_guests where user_id = p_user and status = 'checked_in')
+     and not exists (select 1 from public.xp_events where user_id = p_user and source = 'check_in')
+$$;
+
+--
+-- Name: is_squad_member(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_squad_member(s uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.squad_members m where m.squad_id = s and m.user_id = auth.uid())
+$$;
+
+--
+-- Name: is_squad_owner(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_squad_owner(s uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.squads q where q.id = s and q.owner_id = auth.uid())
+$$;
+
+--
+-- Name: is_staff(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_staff() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select private.has_role('admin') or private.has_role('admin_finance') or private.has_role('support')
+$$;
+
+--
+-- Name: is_support(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.is_support() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select private.has_role('admin') or private.has_role('support')
+$$;
+
+--
+-- Name: message_sender_ok(uuid, public.message_sender_type); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.message_sender_ok(c uuid, st public.message_sender_type) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (
+    select 1 from public.conversations v
+    where v.id = c
+      and ((v.kind = 'direct' and st = 'user' and v.user_id = auth.uid())
+        or (v.kind = 'direct' and st = 'host' and v.host_id = private.my_host_id())
+        or (v.kind = 'support' and st = 'user' and v.user_id = auth.uid())
+        or (v.kind = 'support' and st = 'agent' and private.is_support())
+        or (v.kind = 'trip_group' and now() >= v.opens_at and now() < v.closes_at
+            and ((st = 'user' and private.is_conversation_member(v.id))
+              or (st = 'host' and v.host_id = private.my_host_id()))))
+  )
+$$;
+
+--
+-- Name: my_host_id(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.my_host_id() RETURNS uuid
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select h.id from public.hosts h where h.user_id = auth.uid() limit 1
+$$;
+
+--
+-- Name: mystery_revealed(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.mystery_revealed(exp uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (
+    select 1 from public.bookings b join public.slots s on s.id = b.slot_id
+    where b.experience_id = exp and b.status in ('confirmed', 'completed') and now() >= s.starts_at - interval '24 hours'
+      and (b.user_id = auth.uid()
+           or exists (select 1 from public.booking_guests g where g.booking_id = b.id and g.user_id = auth.uid())))
+$$;
+
+--
+-- Name: on_area_hold_change(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.on_area_hold_change() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.sync_area_status(new.id);
+  return null;
+end $$;
+
+--
+-- Name: on_area_quest_change(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.on_area_quest_change() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if tg_op <> 'INSERT' then perform private.sync_area_status(old.area_id); end if;
+  if tg_op <> 'DELETE' then perform private.sync_area_status(new.area_id); end if;
+  return null;
+end $$;
+
+--
+-- Name: on_block(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.on_block() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  delete from public.friendships
+  where (user_a = new.blocker_id and user_b = new.blocked_id) or (user_a = new.blocked_id and user_b = new.blocker_id);
+  update public.friend_requests set status = 'cancelled'
+  where status = 'pending'
+    and ((from_user_id = new.blocker_id and to_user_id = new.blocked_id) or (from_user_id = new.blocked_id and to_user_id = new.blocker_id));
+  return new;
+end $$;
+
+--
+-- Name: on_guest_checked_in(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.on_guest_checked_in() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare exp uuid; area uuid; r record;
+begin
+  if new.user_id is null or new.status <> 'checked_in' or old.status = 'checked_in' then return new; end if;
+  select b.experience_id, nb.area_id into exp, area
+  from public.bookings b join public.experiences e on e.id = b.experience_id
+  left join public.neighbourhoods nb on nb.id = e.neighbourhood_id where b.id = new.booking_id;
+  for r in select id from public.area_quests where experience_id = exp and is_live and kind in ('booked','seasonal') loop
+    perform private.complete_area_quest(new.user_id, r.id, 'booking');
+  end loop;
+  -- Social: 3 or more friends attended on the same booking. Checked for everyone
+  -- already in, because the last friend to arrive completes it for the others.
+  if area is not null then
+    for r in
+      select me.user_id, aq.id quest from public.booking_guests me join public.area_quests aq on aq.area_id = area and aq.kind = 'social' and aq.is_live
+      where me.booking_id = new.booking_id and me.status = 'checked_in' and me.user_id is not null
+        and (select count(distinct o.user_id) from public.booking_guests o
+             join public.friendships f on (f.user_a = me.user_id and f.user_b = o.user_id) or (f.user_b = me.user_id and f.user_a = o.user_id)
+             where o.booking_id = new.booking_id and o.status = 'checked_in') >= 3
+    loop
+      perform private.complete_area_quest(r.user_id, r.quest, 'social');
+    end loop;
+  end if;
+  return new;
+end $$;
+
+--
+-- Name: on_passport_rules_change(); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.on_passport_rules_change() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform private.sync_area_status(null);
+  return null;
+end $$;
+
+--
+-- Name: owns_experience(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.owns_experience(exp uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select exists (select 1 from public.experiences e where e.id = exp and e.host_id = private.my_host_id())
+$$;
+
+--
+-- Name: referral_config(text, integer); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.referral_config(p_key text, p_default integer) RETURNS integer
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select coalesce((select (value #>> '{}')::integer from public.app_config where key = p_key), p_default)
+$$;
+
+--
+-- Name: reward_allowed(uuid, uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.reward_allowed(p_rule uuid, p_user uuid) RETURNS boolean
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
 declare r public.reward_rules; used integer; spent bigint; since timestamptz;
 begin
   select * into r from public.reward_rules where id = p_rule and is_active;
@@ -1647,137 +1315,146 @@ begin
   return true;
 end $$;
 
--- ---------------------------------------------------------------------
--- 8. Score refresh jobs (pg_cron: scores hourly, affinity nightly)
--- ---------------------------------------------------------------------
--- No SET clause on purpose: it lets Postgres inline this into the ranking query (built-in functions only).
-create or replace function private.haversine_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric)
-returns double precision language sql immutable parallel safe as $$
-  select 6371 * 2 * pg_catalog.asin(pg_catalog.sqrt(
-    pg_catalog.power(pg_catalog.sin(pg_catalog.radians((lat2 - lat1)::float8) / 2), 2) +
-    pg_catalog.cos(pg_catalog.radians(lat1::float8)) * pg_catalog.cos(pg_catalog.radians(lat2::float8))
-    * pg_catalog.power(pg_catalog.sin(pg_catalog.radians((lng2 - lng1)::float8) / 2), 2)))
-$$;
+--
+-- Name: reward_referrer(); Type: FUNCTION; Schema: private; Owner: -
+--
 
-create or replace function private.cfg(k text)
-returns double precision language sql stable security definer set search_path = '' as $$
-  select (value ->> k)::double precision from public.app_config where key = 'ranking'
-$$;
-
-create or replace function public.refresh_experience_scores()
-returns integer language plpgsql security definer set search_path = '' as $$
-declare n integer; m double precision := private.cfg('rating_prior_mean'); c double precision := private.cfg('rating_prior_weight');
-        fresh_days double precision := private.cfg('new_listing_boost_days');
-        wq double precision := private.cfg('w_quality'); wd double precision := private.cfg('w_demand');
-        wr double precision := private.cfg('w_reliability'); wf double precision := private.cfg('w_freshness');
-        wa double precision := private.cfg('w_availability'); ws double precision := private.cfg('star_host_boost');
+CREATE FUNCTION private.reward_referrer() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare r public.referrals;
 begin
-  with live as (
-    select e.id, e.host_id, e.created_at, e.price_paise, coalesce(e.rating_avg, 0)::float8 r, coalesce(e.rating_count, 0) rc
-    from public.experiences e where e.status = 'live'
-  ), b as (
-    select experience_id, count(*) n from public.bookings
-    where status in ('confirmed','completed') and created_at > now() - interval '30 days' group by 1
-  ), v as (
-    select experience_id, count(*) n from public.user_events
-    where event_type in ('view','click','search_click') and created_at > now() - interval '7 days' group by 1
-  ), s as (
-    select experience_id, count(*) n from public.wishlists where created_at > now() - interval '30 days' group by 1
-  ), sl as (
-    select s.experience_id, min(s.starts_at) next_at,
-           sum(greatest(s.capacity - s.seats_booked - s.seats_held, 0)) seats
-    from public.slots s where s.status = 'open' and s.starts_at > now() and s.starts_at < now() + interval '14 days'
-    group by 1
-  ), d as (
-    select s.experience_id, min(sd.deal_price_paise) price, min(sd.ends_at) ends
-    from public.slot_discounts sd join public.slots s on s.id = sd.slot_id
-    where sd.is_active and now() between sd.starts_at and sd.ends_at and s.status = 'open' and s.starts_at > now()
-    group by 1
-  ), raw as (
-    select l.id,
-      greatest(0, least(1, (((c * m + l.r * l.rc) / (c + l.rc)) - 3.0) / 2.0)) quality,
-      ln(1 + coalesce(b.n, 0)) * 3 + ln(1 + coalesce(s.n, 0)) * 1.5 + ln(1 + coalesce(v.n, 0)) demand_raw,
-      greatest(0, least(1, 1 - coalesce(h.cancellation_rate_bps, 0) / 2000.0))
-        * case when coalesce(h.response_minutes_avg, 60) <= 60 then 1 when h.response_minutes_avg <= 240 then 0.85 else 0.7 end reliability,
-      greatest(0, 1 - extract(epoch from now() - l.created_at) / 86400 / fresh_days) freshness,
-      least(1, coalesce(sl.seats, 0) / 8.0) availability,
-      coalesce(h.is_star_host, false) star,
-      coalesce(b.n, 0) b30, coalesce(v.n, 0) v7, coalesce(s.n, 0) s30, sl.next_at, coalesce(sl.seats, 0) seats,
-      least(l.price_paise, coalesce(d.price, l.price_paise)) from_price, d.price is not null has_deal, d.ends
-    from live l
-    join public.hosts h on h.id = l.host_id
-    left join b on b.experience_id = l.id left join v on v.experience_id = l.id left join s on s.experience_id = l.id
-    left join sl on sl.experience_id = l.id left join d on d.experience_id = l.id
-  ), norm as (
-    select r.*, case when max(demand_raw) over () > 0 then demand_raw / max(demand_raw) over () else 0 end demand
-    from raw r
-  )
-  insert into public.experience_scores as es (experience_id, quality, demand, reliability, freshness, availability, base_score,
-    bookings_30d, views_7d, saves_30d, next_slot_at, seats_left_14d, from_price_paise, has_deal, deal_ends_at, computed_at)
-  select id, quality, demand, reliability, freshness, availability,
-    wq * quality + wd * demand + wr * reliability + wf * freshness + wa * availability + case when star then ws else 0 end,
-    b30, v7, s30, next_at, seats, from_price, has_deal, ends, now()
-  from norm
-  on conflict (experience_id) do update set quality = excluded.quality, demand = excluded.demand,
-    reliability = excluded.reliability, freshness = excluded.freshness, availability = excluded.availability,
-    base_score = excluded.base_score, bookings_30d = excluded.bookings_30d, views_7d = excluded.views_7d,
-    saves_30d = excluded.saves_30d, next_slot_at = excluded.next_slot_at, seats_left_14d = excluded.seats_left_14d,
-    from_price_paise = excluded.from_price_paise, has_deal = excluded.has_deal, deal_ends_at = excluded.deal_ends_at,
-    computed_at = excluded.computed_at;
-  get diagnostics n = row_count;
-  delete from public.experience_scores es where not exists
-    (select 1 from public.experiences e where e.id = es.experience_id and e.status = 'live');
-  return n;
+  if new.user_id is null or new.status <> 'checked_in' or old.status = 'checked_in' then return new; end if;
+  update public.referrals set status = 'rewarded'
+  where invitee_id = new.user_id and status = 'joined' and blocked_reason is null returning * into r;
+  if not found then return new; end if;
+  insert into public.credit_ledger (user_id, amount_paise, reason, expires_at)
+  values (r.referrer_id, r.reward_paise, 'referral', now() + make_interval(days => private.referral_config('referral_credit_days', 90)));
+  insert into public.notifications (user_id, type, title, body, deep_link)
+  values (r.referrer_id, 'friend', 'You earned ₹' || (r.reward_paise / 100)::text, 'Your friend finished their first trip. The credit is ready to use.', '/account/credits');
+  return new;
 end $$;
 
--- Interest per category from the last 90 days, newer actions count more (30-day half-life feel).
-create or replace function public.refresh_user_affinity()
-returns integer language plpgsql security definer set search_path = '' as $$
-declare n integer;
+--
+-- Name: slot_seat_price(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.slot_seat_price(p_slot uuid) RETURNS integer
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select coalesce(
+    (select min(sd.deal_price_paise) from public.slot_discounts sd where sd.slot_id = p_slot and sd.is_active and now() between sd.starts_at and sd.ends_at),
+    (select e.price_paise from public.slots s join public.experiences e on e.id = s.experience_id where s.id = p_slot))
+$$;
+
+--
+-- Name: sync_area_status(uuid); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.sync_area_status(p_area uuid) RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  update public.areas a set status = s.next
+  from (
+    select x.id, case when not x.is_held_back
+        and (select count(*) from public.area_quests q where q.area_id = x.id and q.is_live and q.kind <> 'seasonal')
+            >= (select (value ->> 'min_non_seasonal_to_go_live')::int from public.app_config where key = 'passport_rules')
+      then 'live'::public.area_status else 'coming_soon'::public.area_status end as next
+    from public.areas x where p_area is null or x.id = p_area
+  ) s
+  where a.id = s.id and a.status is distinct from s.next
+$$;
+
+--
+-- Name: tags_text(text[]); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.tags_text(t text[]) RETURNS text
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO ''
+    AS $$ select coalesce(array_to_string(t, ' '), '') $$;
+
+--
+-- Name: try_uuid(text); Type: FUNCTION; Schema: private; Owner: -
+--
+
+CREATE FUNCTION private.try_uuid(t text) RETURNS uuid
+    LANGUAGE plpgsql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+begin return t::uuid; exception when others then return null; end $$;
+
+--
+-- Name: approve_payout_batch(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.approve_payout_batch(p_batch uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare b public.payout_batches;
 begin
-  with sig as (
-    select ue.user_id, e.category_id,
-      case ue.event_type when 'impression' then 0.1 when 'view' then 1 when 'click' then 1.5 when 'search_click' then 2
-                         when 'share' then 3 when 'skip' then -0.5 end
-      * exp(-extract(epoch from now() - ue.created_at) / 86400 / 30) w
-    from public.user_events ue join public.experiences e on e.id = ue.experience_id
-    where ue.created_at > now() - interval '90 days'
-    union all
-    select w.user_id, e.category_id, 4 * exp(-extract(epoch from now() - w.created_at) / 86400 / 30)
-    from public.wishlists w join public.experiences e on e.id = w.experience_id
-    where w.created_at > now() - interval '90 days'
-    union all
-    select bk.user_id, e.category_id, 8 * exp(-extract(epoch from now() - bk.created_at) / 86400 / 60)
-    from public.bookings bk join public.experiences e on e.id = bk.experience_id
-    where bk.status in ('confirmed','completed') and bk.created_at > now() - interval '180 days'
-  ), agg as (
-    select user_id, category_id, greatest(sum(w), 0) s from sig group by 1, 2
-  ), nrm as (
-    select user_id, category_id, case when max(s) over (partition by user_id) > 0
-           then s / max(s) over (partition by user_id) else 0 end score from agg
-  )
-  insert into public.user_category_affinity (user_id, category_id, score, updated_at)
-  select user_id, category_id, score, now() from nrm where score > 0
-  on conflict (user_id, category_id) do update set score = excluded.score, updated_at = excluded.updated_at;
-  get diagnostics n = row_count;
-  delete from public.user_category_affinity where updated_at < now() - interval '1 hour';
-  return n;
+  if not private.is_finance() then raise exception 'finance only' using errcode = '42501'; end if;
+  select * into b from public.payout_batches where id = p_batch for update;
+  if not found or b.status <> 'draft' then raise exception 'batch is not waiting for approval' using errcode = '22023'; end if;
+  if b.prepared_by = auth.uid() then raise exception 'a second person must approve' using errcode = '42501'; end if;
+  update public.payout_batches set status = 'approved', approved_by = auth.uid(), approved_at = now() where id = p_batch;
+  insert into public.admin_audit_log (admin_id, action, target_type, target_id, before, after)
+  values (auth.uid(), 'approve_payout_batch', 'payout_batch', p_batch::text, jsonb_build_object('status', 'draft'),
+          jsonb_build_object('status', 'approved', 'period_end', b.period_end));
 end $$;
 
--- ---------------------------------------------------------------------
--- 9. discover(): one ranked, personalised, cursor-paginated list
--- ---------------------------------------------------------------------
--- p_rail: for_you | near_weekend | trending | deals | new | quest | friends | collection | search | category
--- p_filters (all optional): {"category_ids":[], "neighbourhood_ids":[], "min_price_paise":0, "max_price_paise":0,
---   "date_from":"2026-12-19", "date_to":"2026-12-21", "difficulty":["easy"], "good_for_solo":true,
---   "beginner_friendly":true, "max_km":10, "collection_id":"…", "quest_id":"…"}
--- p_cursor: next_cursor from the previous page (null for page 1). Pages never repeat or skip items
--- while scores are unchanged; scores refresh hourly, so a long scroll can see small shifts.
--- Returns {"items":[…], "next_cursor": text|null}
-create or replace function public.discover(
-  p_rail text default 'for_you', p_city uuid default null, p_lat numeric default null, p_lng numeric default null,
-  p_query text default null, p_filters jsonb default '{}'::jsonb, p_cursor text default null, p_limit integer default null)
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
+--
+-- Name: area_for_experience(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.area_for_experience(p_experience uuid) RETURNS TABLE(area_id uuid, name text, required integer, done integer)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select a.id, a.name, (select (value ->> 'gold_at')::int from public.app_config where key = 'passport_rules'),
+         (select count(*)::int from public.user_area_quest_completions c join public.area_quests x on x.id = c.quest_id
+          where x.area_id = a.id and c.user_id = auth.uid())
+  from public.area_quests q join public.areas a on a.id = q.area_id and a.status = 'live'
+  where q.experience_id = p_experience and q.is_live order by q.sort_order limit 1
+$$;
+
+--
+-- Name: complete_onboarding(text, text[], uuid, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.complete_onboarding(p_name text, p_interests text[], p_city uuid, p_deal_alerts boolean DEFAULT false) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  if coalesce(length(btrim(p_name)), 0) < 1 or length(p_name) > 60 then raise exception 'name is required' using errcode = '22023'; end if;
+  if cardinality(coalesce(p_interests, '{}')) > 12 then raise exception 'too many interests' using errcode = '22023'; end if;
+  if p_interests is not null and exists (select 1 from unnest(p_interests) i where i not in (select id from public.categories)) then
+    raise exception 'unknown interest' using errcode = '22023';
+  end if;
+  update public.profiles set full_name = btrim(p_name), interests = coalesce(p_interests, '{}'), home_city_id = p_city,
+         onboarded_at = coalesce(onboarded_at, now()), updated_at = now()
+  where id = auth.uid();
+  insert into public.notification_preferences (user_id, deals) values (auth.uid(), coalesce(p_deal_alerts, false))
+  on conflict (user_id) do update set deals = excluded.deals;
+  -- record the choice (DPDP: consent must be specific and provable)
+  insert into public.consents (user_id, key, granted, updated_at) values (auth.uid(), 'marketing', coalesce(p_deal_alerts, false), now())
+  on conflict (user_id, key) do update set granted = excluded.granted, updated_at = now();
+end $$;
+
+--
+-- Name: discover(text, uuid, numeric, numeric, text, jsonb, text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.discover(p_rail text DEFAULT 'for_you'::text, p_city uuid DEFAULT NULL::uuid, p_lat numeric DEFAULT NULL::numeric, p_lng numeric DEFAULT NULL::numeric, p_query text DEFAULT NULL::text, p_filters jsonb DEFAULT '{}'::jsonb, p_cursor text DEFAULT NULL::text, p_limit integer DEFAULT NULL::integer) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
 declare
   uid uuid := auth.uid();
   lim integer := least(coalesce(p_limit, private.cfg('page_size_default')::int), private.cfg('page_size_max')::int);
@@ -1860,10 +1537,10 @@ begin
              join public.collections co on co.id = ci.collection_id
              where co.id = (p_filters ->> 'collection_id')::uuid and co.is_active
                and co.starts_at <= now() and (co.ends_at is null or co.ends_at > now())))
-      and (p_rail <> 'quest' or e.id in (select qm.experience_id from private.quest_matches(p_city) qm
-             where (p_filters ->> 'quest_id' is null or qm.quest_id = (p_filters ->> 'quest_id')::uuid)
-               and (uid is null or not exists (select 1 from public.user_quest_progress up where up.quest_id = qm.quest_id
-                    and up.user_id = uid and (up.completed_at is not null or qm.experience_id = any (up.completed_experience_ids))))))
+      and (p_rail <> 'quest' or e.id in (select aq.experience_id from public.area_quests aq
+             join public.areas ar on ar.id = aq.area_id and ar.status = 'live'
+             where aq.is_live and aq.experience_id is not null and (p_filters ->> 'area_id' is null or ar.id = (p_filters ->> 'area_id')::uuid)
+               and (uid is null or not exists (select 1 from public.user_area_quest_completions c where c.quest_id = aq.id and c.user_id = uid))))
       and (p_rail <> 'friends' or (uid is not null and e.id in (select fb.experience_id from public.bookings fb
              join public.friendships f on (f.user_a = uid and f.user_b = fb.user_id) or (f.user_b = uid and f.user_a = fb.user_id)
              join public.profiles fp on fp.id = fb.user_id and fp.friends_can_see_trips
@@ -1906,8 +1583,8 @@ begin
       'good_for_solo', p.good_for_solo, 'next_slot_at', p.next_slot_at, 'seats_left_14d', p.seats_left_14d,
       'distance_km', round(p.km::numeric, 1), 'host_name', p.host_name, 'is_star_host', p.is_star_host,
       'cover_url', (select ph.url from public.experience_photos ph where ph.experience_id = p.id order by ph.sort_order limit 1),
-      'quest', (select jsonb_build_object('id', qf.quest_id, 'name', qf.name, 'done', qf.done, 'required', qf.required)
-                from public.quests_for_experience(p.id) qf limit 1),
+      'quest', (select jsonb_build_object('area_id', qf.area_id, 'name', qf.name, 'done', qf.done, 'required', qf.required)
+                from public.area_for_experience(p.id) qf limit 1),
       'reason', case when p.text_rank > 0 then 'Matches your search'
                      when p.interest = 1 then 'Matches your interests'
                      when p.affinity >= 0.5 then 'Because you liked similar trips'
@@ -1923,12 +1600,14 @@ begin
   return jsonb_build_object('rail', p_rail, 'items', coalesce(res, '[]'::jsonb), 'next_cursor', nxt);
 end $$;
 
--- ---------------------------------------------------------------------
--- 10. home_feed(): the first page of every row, in order, empty rows dropped
--- ---------------------------------------------------------------------
-create or replace function public.home_feed(p_city uuid, p_lat numeric default null, p_lng numeric default null,
-                                            p_per_row integer default 10)
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
+--
+-- Name: home_feed(uuid, numeric, numeric, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.home_feed(p_city uuid, p_lat numeric DEFAULT NULL::numeric, p_lng numeric DEFAULT NULL::numeric, p_per_row integer DEFAULT 10) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
 declare rows jsonb := '[]'::jsonb; r jsonb; col record; uid uuid := auth.uid(); personal boolean;
 begin
   personal := uid is not null and (
@@ -1970,164 +1649,65 @@ begin
   return jsonb_build_object('rows', rows, 'personalised', personal, 'generated_at', now());
 end $$;
 
--- ---------------------------------------------------------------------
--- 11. Access rules for everything above (deny by default, as in 0004)
--- ---------------------------------------------------------------------
-alter table experience_scores enable row level security;
-alter table user_events enable row level security;
-alter table user_category_affinity enable row level security;
-alter table collections enable row level security;
-alter table collection_items enable row level security;
-alter table reward_rules enable row level security;
-alter table reward_grants enable row level security;
-revoke all on experience_scores, user_events, user_category_affinity, collections, collection_items,
-              reward_rules, reward_grants from anon, authenticated;
-
--- scores: staff only (the app reads them through discover())
-grant select on experience_scores to authenticated;
-create policy experience_scores_staff on experience_scores for select to authenticated using (private.is_staff());
-
--- events: a signed-in user adds their own; nobody edits; staff read
-grant insert (experience_id, event_type, rail, query) on user_events to authenticated;
-grant select on user_events to authenticated;
-create policy user_events_insert on user_events for insert to authenticated
-  with check (user_id = auth.uid() and (event_type = 'search_click' or query is null));
-create policy user_events_staff_read on user_events for select to authenticated using (private.is_staff());
-
--- interest scores: the user sees their own (for "why am I seeing this" and privacy export); staff read
-grant select on user_category_affinity to authenticated;
-create policy affinity_read on user_category_affinity for select to authenticated
-  using (user_id = auth.uid() or private.is_staff());
-
--- collections: everyone reads active ones; admin writes
-grant select on collections, collection_items to anon, authenticated;
-grant insert, update, delete on collections, collection_items to authenticated;
-create policy collections_read on collections for select to anon, authenticated
-  using ((is_active and starts_at <= now() and (ends_at is null or ends_at > now())) or private.is_admin());
-create policy collections_admin on collections for all to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy collection_items_read on collection_items for select to anon, authenticated
-  using (exists (select 1 from collections c where c.id = collection_id
-         and ((c.is_active and c.starts_at <= now() and (c.ends_at is null or c.ends_at > now())) or private.is_admin())));
-create policy collection_items_admin on collection_items for all to authenticated using (private.is_admin()) with check (private.is_admin());
-
--- reward rules: admin writes, finance and support read; grants: own read, written by the server only
-grant select, insert, update, delete on reward_rules to authenticated;
-create policy reward_rules_read on reward_rules for select to authenticated using (private.is_staff());
-create policy reward_rules_admin_ins on reward_rules for insert to authenticated with check (private.is_admin());
-create policy reward_rules_admin_upd on reward_rules for update to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy reward_rules_admin_del on reward_rules for delete to authenticated using (private.is_admin());
-grant select on reward_grants to authenticated;
-create policy reward_grants_read on reward_grants for select to authenticated using (user_id = auth.uid() or private.is_staff());
-
--- new quest columns: admin writes already covered by quests_admin_write (0004)
-
--- functions: lock down, then open what the app calls
-revoke all on function public.refresh_experience_scores(), public.refresh_user_affinity() from public, anon, authenticated;
-revoke all on function public.discover(text, uuid, numeric, numeric, text, jsonb, text, integer) from public;
-revoke all on function public.home_feed(uuid, numeric, numeric, integer) from public;
-revoke all on function public.quests_for_experience(uuid) from public;
-revoke all on function public.draft_auto_quests(uuid, uuid, integer, integer) from public, anon;
-revoke all on function private.reward_allowed(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.discover(text, uuid, numeric, numeric, text, jsonb, text, integer) to anon, authenticated;
-grant execute on function public.home_feed(uuid, numeric, numeric, integer) to anon, authenticated;
-grant execute on function public.quests_for_experience(uuid) to anon, authenticated;
-grant execute on function public.draft_auto_quests(uuid, uuid, integer, integer) to authenticated;   -- the function itself checks admin
-grant execute on function private.haversine_km(numeric, numeric, numeric, numeric), private.cfg(text), private.quest_matches(uuid),
-                         private.experience_matches_quest(public.quests, public.experiences) to anon, authenticated;
-
--- ---------------------------------------------------------------------
--- 12. Schedules (Supabase: enable pg_cron first; skipped where pg_cron is absent)
--- ---------------------------------------------------------------------
-do $$ begin
-  if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('refresh-experience-scores', '7 * * * *', 'select public.refresh_experience_scores()');
-    perform cron.schedule('refresh-user-affinity', '23 2 * * *', 'select public.refresh_user_affinity()');
-    perform cron.schedule('trim-user-events', '41 3 * * *', $c$delete from public.user_events where created_at < now() - interval '180 days'$c$);
-  end if;
-end $$;
-
--- safety net: every public table still has RLS on
-do $$ declare t text; begin
-  for t in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-           where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity loop
-    raise exception 'RLS is off on public.%', t;
-  end loop;
-end $$;
-
-
--- ============================================================
--- 0007_flow_fixes
--- ============================================================
--- =====================================================================
--- 0007_flow_fixes.sql  Backend pieces found missing in the app-flow review
--- Run after 0006_discovery.sql.
 --
---  1. Sign-up: a trigger on auth.users creates the profile, the customer role and
---     notification settings; complete_onboarding() and my_session_state() tell the
---     app whether to show Profile setup (new user) or Home (returning user).
---  2. Blocking is enforced: friendships and requests end, direct chats close,
---     messages from blocked people are hidden, profiles hide each other.
---  3. Trip group chats ("Koli walk group"): members, open and close times.
---  4. Change date: reschedule_options() for the app, apply_reschedule() for the server.
---  5. SOS alerts: raise_sos(), update_sos_location(), mark_sos_safe().
---  7. Host side: session cancellation reasons, listing draft step, payout status,
---     review replies (editable for 48 hours).
---  8. Admin side: payout batches that need a second finance approval, and
---     broadcasts that cannot be scheduled in quiet hours.
--- =====================================================================
+-- Name: host_reply_review(uuid, text); Type: FUNCTION; Schema: public; Owner: -
+--
 
--- ---------------------------------------------------------------------
--- 1. Sign-up and onboarding
--- ---------------------------------------------------------------------
-alter table profiles add column onboarded_at timestamptz;
-update profiles set onboarded_at = created_at where onboarded_at is null;   -- existing users are onboarded
-
--- Supabase calls this for every new auth user (phone OTP sign-up).
-create or replace function private.handle_new_user()
-returns trigger language plpgsql security definer set search_path = '' as $$
-declare base text; uname text; n int := 0;
+CREATE FUNCTION public.host_reply_review(p_review uuid, p_reply text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare r record;
 begin
-  base := 'user' || substr(replace(new.id::text, '-', ''), 1, 8);
-  uname := base;
-  while exists (select 1 from public.profiles where username = uname) loop
-    n := n + 1; uname := base || n::text;
-  end loop;
-  insert into public.profiles (id, full_name, username, phone_e164, email, referral_code)
-  values (new.id, '', uname, new.phone, new.email, upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)))
-  on conflict (id) do nothing;
-  insert into public.user_roles (user_id, role) values (new.id, 'customer') on conflict do nothing;
-  -- marketing (deal alerts, WhatsApp offers) stays off until the user says yes in Profile setup or Settings
-  insert into public.notification_preferences (user_id, deals, whatsapp_offers) values (new.id, false, false) on conflict do nothing;
-  return new;
-end $$;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function private.handle_new_user();
-
--- Profile setup screen: name, interests, city and the "Trip reminders and deals" choice in one call.
-create or replace function public.complete_onboarding(p_name text, p_interests text[], p_city uuid, p_deal_alerts boolean default false)
-returns void language plpgsql security definer set search_path = '' as $$
-begin
-  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
-  if coalesce(length(btrim(p_name)), 0) < 1 or length(p_name) > 60 then raise exception 'name is required' using errcode = '22023'; end if;
-  if cardinality(coalesce(p_interests, '{}')) > 12 then raise exception 'too many interests' using errcode = '22023'; end if;
-  if p_interests is not null and exists (select 1 from unnest(p_interests) i where i not in (select id from public.categories)) then
-    raise exception 'unknown interest' using errcode = '22023';
+  select rv.id, rv.host_replied_at, e.host_id into r
+  from public.reviews rv join public.experiences e on e.id = rv.experience_id where rv.id = p_review;
+  if not found or r.host_id is distinct from private.my_host_id() then raise exception 'not your review' using errcode = '42501'; end if;
+  if coalesce(length(btrim(p_reply)), 0) = 0 or length(p_reply) > 1000 then raise exception 'reply must be 1 to 1000 characters' using errcode = '22023'; end if;
+  if r.host_replied_at is not null and r.host_replied_at < now() - interval '48 hours' then
+    raise exception 'replies can be edited for 48 hours' using errcode = '42501';
   end if;
-  update public.profiles set full_name = btrim(p_name), interests = coalesce(p_interests, '{}'), home_city_id = p_city,
-         onboarded_at = coalesce(onboarded_at, now()), updated_at = now()
-  where id = auth.uid();
-  insert into public.notification_preferences (user_id, deals) values (auth.uid(), coalesce(p_deal_alerts, false))
-  on conflict (user_id) do update set deals = excluded.deals;
-  -- record the choice (DPDP: consent must be specific and provable)
-  insert into public.consents (user_id, key, granted, updated_at) values (auth.uid(), 'marketing', coalesce(p_deal_alerts, false), now())
-  on conflict (user_id, key) do update set granted = excluded.granted, updated_at = now();
+  update public.reviews set host_reply = btrim(p_reply), host_replied_at = coalesce(host_replied_at, now()), updated_at = now() where id = p_review;
 end $$;
 
--- After OTP the app calls this to pick the first screen.
-create or replace function public.my_session_state()
-returns jsonb language sql stable security definer set search_path = '' as $$
+--
+-- Name: mark_sos_safe(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.mark_sos_safe(p_alert uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  update public.sos_alerts set status = 'safe', share_until = now(), resolved_at = now(), resolved_by = auth.uid(), updated_at = now()
+  where id = p_alert and (user_id = auth.uid() or private.is_support()) and status = 'open';
+  if not found then raise exception 'no open alert' using errcode = '22023'; end if;
+end $$;
+
+--
+-- Name: my_referral_state(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.my_referral_state() RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'can_redeem', auth.uid() is not null and r.id is null and private.is_new_guest(auth.uid()),
+    'joined_with', split_part(p.full_name, ' ', 1),
+    'reward_paise', r.reward_paise)
+  from (select 1) one
+  left join public.referrals r on r.invitee_id = auth.uid()
+  left join public.profiles p on p.id = r.referrer_id
+$$;
+
+--
+-- Name: my_session_state(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.my_session_state() RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
   select jsonb_build_object(
     'signed_in', auth.uid() is not null,
     'onboarded', coalesce((select p.onboarded_at is not null from public.profiles p where p.id = auth.uid()), false),
@@ -2138,188 +1718,272 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'host_id', private.my_host_id())
 $$;
 
--- ---------------------------------------------------------------------
--- 2. Blocking
--- ---------------------------------------------------------------------
-create or replace function private.is_blocked_between(a uuid, b uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select a is not null and b is not null and a <> b and exists (
-    select 1 from public.blocks k
-    where (k.blocker_id = a and k.blocked_id = b) or (k.blocker_id = b and k.blocked_id = a))
+--
+-- Name: passport_area(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.passport_area(p_area uuid) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object('id', a.id, 'slug', a.slug, 'name', a.name, 'region_label', a.region_label, 'description', a.description,
+    'status', case when private.has_gold(a.id) then 'live' else a.status::text end,
+    'completed', (select count(*) from public.user_area_quest_completions c join public.area_quests x on x.id = c.quest_id where x.area_id = a.id and c.user_id = auth.uid()),
+    'tier', (select s.tier from public.user_area_stamps s where s.area_id = a.id and s.user_id = auth.uid()),
+    'quests', case when a.status = 'live' or private.has_gold(a.id) then coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'kind', q.kind, 'title', q.title, 'meta', q.meta,
+        'experience_slug', e.slug, 'lat', q.lat, 'lng', q.lng, 'radius_m', q.radius_m, 'season_months', q.season_months, 'sort', q.sort_order,
+        'completed_at', c.completed_at, 'photo_path', c.photo_path) order by q.sort_order)
+      from public.area_quests q left join public.experiences e on e.id = q.experience_id
+      left join public.user_area_quest_completions c on c.quest_id = q.id and c.user_id = auth.uid()
+      where q.area_id = a.id and q.is_live), '[]'::jsonb) else '[]'::jsonb end)
+  from public.areas a where a.id = p_area
 $$;
 
--- Blocking someone ends the friendship and any pending request between you.
-create or replace function private.on_block()
-returns trigger language plpgsql security definer set search_path = '' as $$
+--
+-- Name: passport_check_in(uuid, uuid, numeric, numeric, numeric, boolean, text, boolean, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.passport_check_in(p_user uuid, p_quest uuid, p_lat numeric, p_lng numeric, p_accuracy_m numeric, p_mocked boolean, p_photo text, p_public boolean DEFAULT false, p_consent boolean DEFAULT false) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare q public.area_quests; metres double precision; res jsonb;
 begin
-  delete from public.friendships
-  where (user_a = new.blocker_id and user_b = new.blocked_id) or (user_a = new.blocked_id and user_b = new.blocker_id);
-  update public.friend_requests set status = 'cancelled'
-  where status = 'pending'
-    and ((from_user_id = new.blocker_id and to_user_id = new.blocked_id) or (from_user_id = new.blocked_id and to_user_id = new.blocker_id));
-  return new;
+  perform pg_advisory_xact_lock(hashtextextended('check_in' || p_user::text, 0));
+  if (select count(*) from public.passport_check_in_attempts where user_id = p_user and created_at > now() - interval '10 minutes') >= 10 then
+    return jsonb_build_object('result', 'rate_limited');
+  end if;
+  select * into q from public.area_quests where id = p_quest and is_live and lat is not null and experience_id is null and kind in ('self_guided','seasonal');
+  if not found then return jsonb_build_object('result', 'not_found'); end if;
+  if coalesce(p_mocked, false) then res := jsonb_build_object('result', 'mocked');
+  elsif p_accuracy_m is null or p_accuracy_m < 0 or p_accuracy_m > 100 then res := jsonb_build_object('result', 'low_accuracy');
+  else
+    metres := private.haversine_km(q.lat, q.lng, p_lat, p_lng) * 1000;
+    if metres is null or metres > q.radius_m then res := jsonb_build_object('result', 'too_far', 'distance_m', round(metres::numeric));
+    elsif p_photo is null or split_part(p_photo, '/', 1) <> p_user::text then res := jsonb_build_object('result', 'photo_needed');
+    else res := private.complete_area_quest(p_user, p_quest, 'check_in', p_photo, p_public, p_consent);
+    end if;
+  end if;
+  insert into public.passport_check_in_attempts (user_id, quest_id, result) values (p_user, p_quest, res ->> 'result');
+  return res;
 end $$;
-create trigger blocks_side_effects after insert on blocks for each row execute function private.on_block();
-alter table blocks add constraint blocks_not_self check (blocker_id <> blocked_id);
 
--- Profiles of people on either side of a block are hidden from each other.
-create or replace view public.public_profiles with (security_invoker = false) as
-  select p.id, p.full_name, p.username, p.avatar_url, p.about, p.home_city_id, p.level_id,
-         case when p.show_on_leaderboards then p.xp end as xp
-  from public.profiles p
-  where not p.is_deleted and not private.is_blocked_between(auth.uid(), p.id);
+--
+-- Name: passport_city(text); Type: FUNCTION; Schema: public; Owner: -
+--
 
--- ---------------------------------------------------------------------
--- 3. Trip group chats
--- ---------------------------------------------------------------------
-create type conversation_kind as enum ('direct','support','trip_group');
-alter table conversations
-  add column kind conversation_kind not null default 'direct',
-  add column slot_id uuid references slots(id),
-  add column title text,
-  add column opens_at timestamptz,
-  add column closes_at timestamptz,
-  alter column user_id drop not null;
-update conversations set kind = 'support' where ticket_id is not null;
-alter table conversations
-  add constraint conversation_kind_shape check (
-    (kind = 'direct' and user_id is not null and host_id is not null)
-    or (kind = 'support' and user_id is not null and ticket_id is not null)
-    or (kind = 'trip_group' and slot_id is not null and opens_at is not null and closes_at > opens_at));
--- Code written before 0007 creates support chats without a kind: infer it.
-create or replace function private.conversation_kind_default()
-returns trigger language plpgsql set search_path = '' as $$
-begin
-  if new.ticket_id is not null and new.kind = 'direct' then new.kind := 'support'; end if;
-  return new;
-end $$;
-create trigger conversations_kind_default before insert on conversations for each row execute function private.conversation_kind_default();
-create unique index one_group_per_slot on conversations (slot_id) where kind = 'trip_group';
-
-create table conversation_members (
-  conversation_id uuid not null references conversations(id) on delete cascade,
-  user_id uuid not null references profiles(id) on delete cascade,
-  muted boolean not null default false,
-  joined_at timestamptz not null default now(),
-  left_at timestamptz,
-  primary key (conversation_id, user_id)
-);
-
-create or replace function private.is_conversation_member(c uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.conversation_members m where m.conversation_id = c and m.user_id = auth.uid() and m.left_at is null)
-$$;
-
-create or replace function private.can_see_conversation(c uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.conversations v
-    where v.id = c
-      and (v.user_id = auth.uid()
-           or v.host_id = private.my_host_id()
-           or (v.ticket_id is not null and private.is_support())
-           or (v.kind = 'trip_group' and private.is_conversation_member(v.id)))
+CREATE FUNCTION public.passport_city(p_city text) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  with mine as (
+    select aq.area_id, count(*)::int n, max(c.completed_at) last_at
+    from public.user_area_quest_completions c join public.area_quests aq on aq.id = c.quest_id where c.user_id = auth.uid() group by 1
+  ), rows as (
+    select a.*, coalesce(m.n, 0) done, m.last_at, s.tier from public.areas a join public.cities ci on ci.id = a.city_id and ci.slug = p_city
+    left join mine m on m.area_id = a.id left join public.user_area_stamps s on s.area_id = a.id and s.user_id = auth.uid()
   )
+  select jsonb_build_object(
+    'city', p_city,
+    'rules', (select value from public.app_config where key = 'passport_rules'),
+    'areas', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'slug', slug, 'status', case when tier = 'gold' then 'live' else status::text end, 'completed', done, 'tier', tier) order by sort_order) from rows), '[]'::jsonb),
+    'recent_area_ids', coalesce((select jsonb_agg(slug order by last_at desc) from
+        (select slug, last_at from rows where status = 'live' and done > 0 and tier is distinct from 'gold' order by last_at desc limit 3) t), '[]'::jsonb))
 $$;
 
--- Who may post, as what. Group chats accept posts only while open.
-create or replace function private.message_sender_ok(c uuid, st public.message_sender_type)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.conversations v
-    where v.id = c
-      and ((v.kind = 'direct' and st = 'user' and v.user_id = auth.uid())
-        or (v.kind = 'direct' and st = 'host' and v.host_id = private.my_host_id())
-        or (v.kind = 'support' and st = 'user' and v.user_id = auth.uid())
-        or (v.kind = 'support' and st = 'agent' and private.is_support())
-        or (v.kind = 'trip_group' and now() >= v.opens_at and now() < v.closes_at
-            and ((st = 'user' and private.is_conversation_member(v.id))
-              or (st = 'host' and v.host_id = private.my_host_id()))))
-  )
-$$;
+--
+-- Name: raise_sos(uuid, numeric, numeric, integer, boolean, boolean, uuid[]); Type: FUNCTION; Schema: public; Owner: -
+--
 
--- In a direct chat, nobody can write across a block.
-create or replace function private.direct_chat_blocked(c uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.conversations v join public.hosts h on h.id = v.host_id
-    where v.id = c and v.kind = 'direct' and private.is_blocked_between(v.user_id, h.user_id))
-$$;
-
-drop policy conversations_read on conversations;
-create policy conversations_read on conversations for select to authenticated using (private.can_see_conversation(id));
-drop policy messages_read on messages;
-create policy messages_read on messages for select to authenticated
-  using (private.can_see_conversation(conversation_id) and not private.is_blocked_between(auth.uid(), sender_id));
-drop policy messages_insert on messages;
-create policy messages_insert on messages for insert to authenticated
-  with check (sender_id = auth.uid() and private.message_sender_ok(conversation_id, sender_type)
-              and not private.direct_chat_blocked(conversation_id));
-
-alter table conversation_members enable row level security;
-revoke all on conversation_members from anon, authenticated;
-grant select on conversation_members to authenticated;
-grant update (muted) on conversation_members to authenticated;
-create policy members_read on conversation_members for select to authenticated using (private.can_see_conversation(conversation_id));
-create policy members_mute on conversation_members for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- Server job: open a group the evening before (6 pm IST), close it a day after the slot ends.
-create or replace function private.ensure_trip_group(p_slot uuid)
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare s record; cid uuid;
+CREATE FUNCTION public.raise_sos(p_booking uuid, p_lat numeric, p_lng numeric, p_accuracy integer DEFAULT NULL::integer, p_notify_contacts boolean DEFAULT true, p_notify_team boolean DEFAULT true, p_contacts uuid[] DEFAULT '{}'::uuid[]) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare aid uuid; tid uuid;
 begin
-  select sl.id, sl.starts_at, sl.ends_at, e.host_id, e.title into s
-  from public.slots sl join public.experiences e on e.id = sl.experience_id where sl.id = p_slot;
-  if not found then return null; end if;
-  insert into public.conversations (kind, slot_id, host_id, title, opens_at, closes_at)
-  values ('trip_group', s.id, s.host_id, s.title || ' group',
-          ((s.starts_at at time zone 'Asia/Kolkata')::date - 1 + time '18:00') at time zone 'Asia/Kolkata', s.ends_at + interval '1 day')
-  on conflict (slot_id) where kind = 'trip_group' do nothing;
-  select id into cid from public.conversations where slot_id = s.id and kind = 'trip_group';
-  insert into public.conversation_members (conversation_id, user_id)
-  select cid, g.uid from (
-    select b.user_id uid from public.bookings b where b.slot_id = s.id and b.status in ('confirmed','completed')
-    union
-    select bg.user_id from public.booking_guests bg join public.bookings b on b.id = bg.booking_id
-    where b.slot_id = s.id and b.status in ('confirmed','completed') and bg.user_id is not null) g
-  on conflict do nothing;
-  return cid;
+  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  if p_booking is not null and not private.can_see_booking(p_booking) then raise exception 'not your booking' using errcode = '42501'; end if;
+  if (select count(*) from public.sos_alerts where user_id = auth.uid() and created_at > now() - interval '10 minutes') >= 3 then
+    raise exception 'too many alerts, call 112' using errcode = '54000';
+  end if;
+  if p_notify_team then
+    insert into public.support_tickets (user_id, booking_id, topic, priority) values (auth.uid(), p_booking, 'SOS alert', 'safety') returning id into tid;
+  end if;
+  insert into public.sos_alerts (user_id, booking_id, lat, lng, accuracy_m, notify_contacts, notify_team, ticket_id, contact_ids)
+  values (auth.uid(), p_booking, p_lat, p_lng, p_accuracy, p_notify_contacts, p_notify_team, tid,
+          -- only the person's own contacts
+          coalesce((select array_agg(c.id) from public.emergency_contacts c where c.user_id = auth.uid() and c.id = any (p_contacts)), '{}')) returning id into aid;
+  return aid;
 end $$;
 
--- ---------------------------------------------------------------------
--- 4. Change date (reschedule)
--- ---------------------------------------------------------------------
-create table booking_changes (
-  id uuid primary key default gen_random_uuid(),
-  booking_id uuid not null references bookings(id) on delete cascade,
-  from_slot_id uuid not null references slots(id),
-  to_slot_id uuid not null references slots(id),
-  price_diff_paise integer not null,          -- positive: guest pays more; negative: refunded
-  changed_by uuid references profiles(id),
-  created_at timestamptz not null default now()
-);
-create index booking_changes_booking_idx on booking_changes (booking_id);
-insert into app_config (key, value) values ('max_date_changes_per_booking', '2') on conflict (key) do nothing;
+--
+-- Name: redeem_referral_code(text); Type: FUNCTION; Schema: public; Owner: -
+--
 
-create or replace function private.slot_seat_price(p_slot uuid)
-returns integer language sql stable security definer set search_path = '' as $$
-  select coalesce(
-    (select min(sd.deal_price_paise) from public.slot_discounts sd where sd.slot_id = p_slot and sd.is_active and now() between sd.starts_at and sd.ends_at),
-    (select e.price_paise from public.slots s join public.experiences e on e.id = s.experience_id where s.id = p_slot))
-$$;
+CREATE FUNCTION public.redeem_referral_code(p_code text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  me uuid := auth.uid();
+  code text := upper(btrim(coalesce(p_code, '')));
+  friend public.profiles;
+  reward integer := private.referral_config('referral_reward_paise', 20000);
+begin
+  if me is null then raise exception 'sign in first' using errcode = '42501'; end if;
+  -- one attempt at a time per person
+  perform 1 from public.profiles where id = me for update;
+  if exists (select 1 from public.referrals where invitee_id = me) then
+    raise exception 'code already used' using errcode = '22023', hint = 'referral_used';
+  end if;
+  if not private.is_new_guest(me) then
+    raise exception 'only before the first booking' using errcode = '22023', hint = 'referral_not_new';
+  end if;
+  select * into friend from public.profiles where upper(referral_code) = code and not is_deleted;
+  if friend.id = me then
+    raise exception 'that is your own code' using errcode = '22023', hint = 'referral_own';
+  end if;
+  if friend.id is null or exists (
+       select 1 from public.blocks b
+       where (b.blocker_id = me and b.blocked_id = friend.id) or (b.blocker_id = friend.id and b.blocked_id = me)) then
+    raise exception 'unknown code' using errcode = '22023', hint = 'referral_unknown';
+  end if;
 
--- For the Change date screen: open sessions of the same experience with room for the whole booking.
-create or replace function public.reschedule_options(p_booking uuid)
-returns table (slot_id uuid, starts_at timestamptz, seats_left integer, seat_price_paise integer, price_diff_paise integer)
-language plpgsql stable security definer set search_path = '' as $$
+  insert into public.referrals (referrer_id, invitee_id, status, reward_paise) values (friend.id, me, 'joined', reward);
+  insert into public.credit_ledger (user_id, amount_paise, reason, note, expires_at)
+  values (me, reward, 'referral', split_part(friend.full_name, ' ', 1) || '''s invite code',
+          now() + make_interval(days => private.referral_config('referral_credit_days', 90)));
+  insert into public.notifications (user_id, type, title, body, deep_link)
+  values (friend.id, 'friend', 'A friend joined with your code', 'You get your reward after their first trip.', '/social/invite');
+  return jsonb_build_object('reward_paise', reward, 'joined_with', split_part(friend.full_name, ' ', 1));
+end $$;
+
+--
+-- Name: refresh_experience_scores(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.refresh_experience_scores() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare n integer; m double precision := private.cfg('rating_prior_mean'); c double precision := private.cfg('rating_prior_weight');
+        fresh_days double precision := private.cfg('new_listing_boost_days');
+        wq double precision := private.cfg('w_quality'); wd double precision := private.cfg('w_demand');
+        wr double precision := private.cfg('w_reliability'); wf double precision := private.cfg('w_freshness');
+        wa double precision := private.cfg('w_availability'); ws double precision := private.cfg('star_host_boost');
+begin
+  with live as (
+    select e.id, e.host_id, e.created_at, e.price_paise, coalesce(e.rating_avg, 0)::float8 r, coalesce(e.rating_count, 0) rc
+    from public.experiences e where e.status = 'live' and not e.is_mystery
+  ), b as (
+    select experience_id, count(*) n from public.bookings
+    where status in ('confirmed','completed') and created_at > now() - interval '30 days' group by 1
+  ), v as (
+    select experience_id, count(*) n from public.user_events
+    where event_type in ('view','click','search_click') and created_at > now() - interval '7 days' group by 1
+  ), s as (
+    select experience_id, count(*) n from public.wishlists where created_at > now() - interval '30 days' group by 1
+  ), sl as (
+    select s.experience_id, min(s.starts_at) next_at,
+           sum(greatest(s.capacity - s.seats_booked - s.seats_held, 0)) seats
+    from public.slots s where s.status = 'open' and s.starts_at > now() and s.starts_at < now() + interval '14 days'
+    group by 1
+  ), d as (
+    select s.experience_id, min(sd.deal_price_paise) price, min(sd.ends_at) ends
+    from public.slot_discounts sd join public.slots s on s.id = sd.slot_id
+    where sd.is_active and now() between sd.starts_at and sd.ends_at and s.status = 'open' and s.starts_at > now()
+    group by 1
+  ), raw as (
+    select l.id,
+      greatest(0, least(1, (((c * m + l.r * l.rc) / (c + l.rc)) - 3.0) / 2.0)) quality,
+      ln(1 + coalesce(b.n, 0)) * 3 + ln(1 + coalesce(s.n, 0)) * 1.5 + ln(1 + coalesce(v.n, 0)) demand_raw,
+      greatest(0, least(1, 1 - coalesce(h.cancellation_rate_bps, 0) / 2000.0))
+        * case when coalesce(h.response_minutes_avg, 60) <= 60 then 1 when h.response_minutes_avg <= 240 then 0.85 else 0.7 end reliability,
+      greatest(0, 1 - extract(epoch from now() - l.created_at) / 86400 / fresh_days) freshness,
+      least(1, coalesce(sl.seats, 0) / 8.0) availability,
+      coalesce(h.is_star_host, false) star,
+      coalesce(b.n, 0) b30, coalesce(v.n, 0) v7, coalesce(s.n, 0) s30, sl.next_at, coalesce(sl.seats, 0) seats,
+      least(l.price_paise, coalesce(d.price, l.price_paise)) from_price, d.price is not null has_deal, d.ends
+    from live l
+    join public.hosts h on h.id = l.host_id
+    left join b on b.experience_id = l.id left join v on v.experience_id = l.id left join s on s.experience_id = l.id
+    left join sl on sl.experience_id = l.id left join d on d.experience_id = l.id
+  ), norm as (
+    select r.*, case when max(demand_raw) over () > 0 then demand_raw / max(demand_raw) over () else 0 end demand
+    from raw r
+  )
+  insert into public.experience_scores as es (experience_id, quality, demand, reliability, freshness, availability, base_score,
+    bookings_30d, views_7d, saves_30d, next_slot_at, seats_left_14d, from_price_paise, has_deal, deal_ends_at, computed_at)
+  select id, quality, demand, reliability, freshness, availability,
+    wq * quality + wd * demand + wr * reliability + wf * freshness + wa * availability + case when star then ws else 0 end,
+    b30, v7, s30, next_at, seats, from_price, has_deal, ends, now()
+  from norm
+  on conflict (experience_id) do update set quality = excluded.quality, demand = excluded.demand,
+    reliability = excluded.reliability, freshness = excluded.freshness, availability = excluded.availability,
+    base_score = excluded.base_score, bookings_30d = excluded.bookings_30d, views_7d = excluded.views_7d,
+    saves_30d = excluded.saves_30d, next_slot_at = excluded.next_slot_at, seats_left_14d = excluded.seats_left_14d,
+    from_price_paise = excluded.from_price_paise, has_deal = excluded.has_deal, deal_ends_at = excluded.deal_ends_at,
+    computed_at = excluded.computed_at;
+  get diagnostics n = row_count;
+  delete from public.experience_scores es where not exists
+    (select 1 from public.experiences e where e.id = es.experience_id and e.status = 'live' and not e.is_mystery);
+  return n;
+end $$;
+
+--
+-- Name: refresh_user_affinity(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.refresh_user_affinity() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare n integer;
+begin
+  with sig as (
+    select ue.user_id, e.category_id,
+      case ue.event_type when 'impression' then 0.1 when 'view' then 1 when 'click' then 1.5 when 'search_click' then 2
+                         when 'share' then 3 when 'skip' then -0.5 end
+      * exp(-extract(epoch from now() - ue.created_at) / 86400 / 30) w
+    from public.user_events ue join public.experiences e on e.id = ue.experience_id
+    where ue.created_at > now() - interval '90 days'
+    union all
+    select w.user_id, e.category_id, 4 * exp(-extract(epoch from now() - w.created_at) / 86400 / 30)
+    from public.wishlists w join public.experiences e on e.id = w.experience_id
+    where w.created_at > now() - interval '90 days'
+    union all
+    select bk.user_id, e.category_id, 8 * exp(-extract(epoch from now() - bk.created_at) / 86400 / 60)
+    from public.bookings bk join public.experiences e on e.id = bk.experience_id
+    where bk.status in ('confirmed','completed') and bk.created_at > now() - interval '180 days'
+  ), agg as (
+    select user_id, category_id, greatest(sum(w), 0) s from sig group by 1, 2
+  ), nrm as (
+    select user_id, category_id, case when max(s) over (partition by user_id) > 0
+           then s / max(s) over (partition by user_id) else 0 end score from agg
+  )
+  insert into public.user_category_affinity (user_id, category_id, score, updated_at)
+  select user_id, category_id, score, now() from nrm where score > 0
+  on conflict (user_id, category_id) do update set score = excluded.score, updated_at = excluded.updated_at;
+  get diagnostics n = row_count;
+  delete from public.user_category_affinity where updated_at < now() - interval '1 hour';
+  return n;
+end $$;
+
+--
+-- Name: reschedule_options(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reschedule_options(p_booking uuid) RETURNS TABLE(slot_id uuid, starts_at timestamp with time zone, seats_left integer, seat_price_paise integer, price_diff_paise integer)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
 declare b record;
 begin
-  select bk.*, s.starts_at cur_start, e.cancellation_hours into b
-  from public.bookings bk join public.slots s on s.id = bk.slot_id join public.experiences e on e.id = bk.experience_id
+  select bk.* into b from public.bookings bk
   where bk.id = p_booking;
   if not found or b.user_id <> auth.uid() then raise exception 'not your booking' using errcode = '42501'; end if;
-  if b.status <> 'confirmed' or now() > b.cur_start - make_interval(hours => b.cancellation_hours)
-     or (select count(*) from public.booking_changes c where c.booking_id = p_booking)
+  if b.status <> 'confirmed' or not private.can_move(p_booking)
+     or (select count(*) from public.booking_changes c where c.booking_id = p_booking and c.applied_at is not null and not c.by_host)
         >= coalesce((select (value #>> '{}')::int from public.app_config where key = 'max_date_changes_per_booking'), 2) then
     return;   -- no free change possible: the screen shows "Contact the host"
   end if;
@@ -2333,227 +1997,7356 @@ begin
     limit 20;
 end $$;
 
--- Server only (Edge Function "change-date"): moves the seats in one transaction. The function
--- then charges or refunds price_diff_paise through Razorpay and writes the ledger.
-create or replace function private.apply_reschedule(p_booking uuid, p_slot uuid, p_actor uuid)
-returns integer language plpgsql security definer set search_path = '' as $$
-declare b public.bookings; n public.slots; o public.slots; diff integer;
+--
+-- Name: set_host_status(uuid, public.host_live_status); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_host_status(p_slot uuid, p_status public.host_live_status) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
 begin
-  select * into b from public.bookings where id = p_booking for update;
-  if not found or b.status <> 'confirmed' then raise exception 'booking cannot be changed' using errcode = '22023'; end if;
-  if p_slot = b.slot_id then raise exception 'same session' using errcode = '22023'; end if;
-  -- lock both sessions in a fixed order so two changes can't deadlock
-  perform 1 from public.slots where id in (b.slot_id, p_slot) order by id for update;
-  select * into o from public.slots where id = b.slot_id;
-  select * into n from public.slots where id = p_slot;
-  if n.experience_id <> b.experience_id or n.status <> 'open' or n.starts_at <= now() then
-    raise exception 'session not available' using errcode = '22023';
-  end if;
-  if n.capacity - n.seats_booked - n.seats_held < b.guests then raise exception 'not enough seats' using errcode = '22023'; end if;
-  diff := (private.slot_seat_price(p_slot) - b.seat_price_paise) * b.guests;
-  update public.slots set seats_booked = seats_booked - b.guests where id = o.id;
-  update public.slots set seats_booked = seats_booked + b.guests where id = n.id;
-  update public.bookings set slot_id = p_slot, updated_at = now() where id = p_booking;
-  insert into public.booking_changes (booking_id, from_slot_id, to_slot_id, price_diff_paise, changed_by)
-  values (p_booking, o.id, n.id, diff, p_actor);
-  return diff;
+  update public.slots s set host_status = p_status, host_status_at = now()
+  where s.id = p_slot and private.owns_experience(s.experience_id) and s.status in ('open', 'full')
+    and now() >= s.starts_at - interval '3 hours' and now() < s.ends_at;
+  if not found then raise exception 'not your session, or more than 3 hours before it starts' using errcode = '42501'; end if;
 end $$;
 
-alter table booking_changes enable row level security;
-revoke all on booking_changes from anon, authenticated;
-grant select on booking_changes to authenticated;
-create policy booking_changes_read on booking_changes for select to authenticated using (private.can_see_booking(booking_id));
+--
+-- Name: update_sos_location(uuid, numeric, numeric, integer); Type: FUNCTION; Schema: public; Owner: -
+--
 
--- ---------------------------------------------------------------------
--- 5. SOS alerts
--- ---------------------------------------------------------------------
-create type sos_status as enum ('open','safe','closed');
-create table sos_alerts (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references profiles(id) on delete cascade,
-  booking_id uuid references bookings(id),
-  lat numeric, lng numeric, accuracy_m integer,
-  notify_contacts boolean not null default true,
-  notify_team boolean not null default true,
-  share_until timestamptz not null default now() + interval '2 hours',
-  status sos_status not null default 'open',
-  ticket_id uuid references support_tickets(id),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  resolved_at timestamptz,
-  resolved_by uuid references profiles(id)
-);
-create index sos_open_idx on sos_alerts (status, created_at) where status = 'open';
-
--- The app calls this; an Edge Function picks up new rows and sends the SMS to emergency contacts.
-create or replace function public.raise_sos(p_booking uuid, p_lat numeric, p_lng numeric, p_accuracy integer default null,
-                                            p_notify_contacts boolean default true, p_notify_team boolean default true)
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare aid uuid; tid uuid;
-begin
-  if auth.uid() is null then raise exception 'sign in first' using errcode = '42501'; end if;
-  if p_booking is not null and not private.can_see_booking(p_booking) then raise exception 'not your booking' using errcode = '42501'; end if;
-  if (select count(*) from public.sos_alerts where user_id = auth.uid() and created_at > now() - interval '10 minutes') >= 3 then
-    raise exception 'too many alerts, call 112' using errcode = '54000';
-  end if;
-  if p_notify_team then
-    insert into public.support_tickets (user_id, booking_id, topic, priority) values (auth.uid(), p_booking, 'SOS alert', 'safety') returning id into tid;
-  end if;
-  insert into public.sos_alerts (user_id, booking_id, lat, lng, accuracy_m, notify_contacts, notify_team, ticket_id)
-  values (auth.uid(), p_booking, p_lat, p_lng, p_accuracy, p_notify_contacts, p_notify_team, tid) returning id into aid;
-  return aid;
-end $$;
-
-create or replace function public.update_sos_location(p_alert uuid, p_lat numeric, p_lng numeric, p_accuracy integer default null)
-returns void language plpgsql security definer set search_path = '' as $$
+CREATE FUNCTION public.update_sos_location(p_alert uuid, p_lat numeric, p_lng numeric, p_accuracy integer DEFAULT NULL::integer) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
 begin
   update public.sos_alerts set lat = p_lat, lng = p_lng, accuracy_m = p_accuracy, updated_at = now()
   where id = p_alert and user_id = auth.uid() and status = 'open' and now() < share_until;
   if not found then raise exception 'alert is closed' using errcode = '22023'; end if;
 end $$;
 
-create or replace function public.mark_sos_safe(p_alert uuid)
-returns void language plpgsql security definer set search_path = '' as $$
-begin
-  update public.sos_alerts set status = 'safe', share_until = now(), resolved_at = now(), resolved_by = auth.uid(), updated_at = now()
-  where id = p_alert and (user_id = auth.uid() or private.is_support()) and status = 'open';
-  if not found then raise exception 'no open alert' using errcode = '22023'; end if;
-end $$;
+--
+-- Name: admin_audit_log; Type: TABLE; Schema: public; Owner: -
+--
 
-alter table sos_alerts enable row level security;
-revoke all on sos_alerts from anon, authenticated;
-grant select on sos_alerts to authenticated;
-create policy sos_read on sos_alerts for select to authenticated using (user_id = auth.uid() or private.is_support());
-
--- ---------------------------------------------------------------------
--- 7. Host side
--- ---------------------------------------------------------------------
-create type host_payout_status as enum ('not_started','pending','active','action_needed');
-alter table hosts add column payout_status host_payout_status not null default 'not_started';
-update hosts set payout_status = 'active' where payout_account_ref is not null;
-
-alter table slots
-  add column cancelled_at timestamptz,
-  add column cancel_reason text,
-  add column cancellation_excused boolean not null default false;   -- set by admin for an official weather warning
-
-alter table experiences add column draft_step smallint not null default 1 check (draft_step between 1 and 4);
-grant update (draft_step) on experiences to authenticated;   -- row policy still limits it to the host's own drafts
-
--- One public reply per review; the host can edit it for 48 hours after first posting.
-create or replace function public.host_reply_review(p_review uuid, p_reply text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare r record;
-begin
-  select rv.id, rv.host_replied_at, e.host_id into r
-  from public.reviews rv join public.experiences e on e.id = rv.experience_id where rv.id = p_review;
-  if not found or r.host_id is distinct from private.my_host_id() then raise exception 'not your review' using errcode = '42501'; end if;
-  if coalesce(length(btrim(p_reply)), 0) = 0 or length(p_reply) > 1000 then raise exception 'reply must be 1 to 1000 characters' using errcode = '22023'; end if;
-  if r.host_replied_at is not null and r.host_replied_at < now() - interval '48 hours' then
-    raise exception 'replies can be edited for 48 hours' using errcode = '42501';
-  end if;
-  update public.reviews set host_reply = btrim(p_reply), host_replied_at = coalesce(host_replied_at, now()), updated_at = now() where id = p_review;
-end $$;
-
--- ---------------------------------------------------------------------
--- 8. Admin side
--- ---------------------------------------------------------------------
-create type payout_batch_status as enum ('draft','approved','sent');
-create table payout_batches (
-  id uuid primary key default gen_random_uuid(),
-  period_end date not null unique,
-  status payout_batch_status not null default 'draft',
-  prepared_by uuid not null references profiles(id),
-  approved_by uuid references profiles(id),
-  approved_at timestamptz,
-  sent_at timestamptz,
-  created_at timestamptz not null default now(),
-  constraint four_eyes check (approved_by is null or approved_by <> prepared_by)
+CREATE TABLE public.admin_audit_log (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    admin_id uuid NOT NULL,
+    action text NOT NULL,
+    target_type text NOT NULL,
+    target_id text NOT NULL,
+    before jsonb,
+    after jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
-alter table settlements add column batch_id uuid references payout_batches(id);
 
--- A second finance person approves; the server then sends the Razorpay Route transfers.
-create or replace function public.approve_payout_batch(p_batch uuid)
-returns void language plpgsql security definer set search_path = '' as $$
-declare b public.payout_batches;
-begin
-  if not private.is_finance() then raise exception 'finance only' using errcode = '42501'; end if;
-  select * into b from public.payout_batches where id = p_batch for update;
-  if not found or b.status <> 'draft' then raise exception 'batch is not waiting for approval' using errcode = '22023'; end if;
-  if b.prepared_by = auth.uid() then raise exception 'a second person must approve' using errcode = '42501'; end if;
-  update public.payout_batches set status = 'approved', approved_by = auth.uid(), approved_at = now() where id = p_batch;
-  insert into public.admin_audit_log (admin_id, action, target_type, target_id, before, after)
-  values (auth.uid(), 'approve_payout_batch', 'payout_batch', p_batch::text, jsonb_build_object('status', 'draft'),
-          jsonb_build_object('status', 'approved', 'period_end', b.period_end));
-end $$;
+--
+-- Name: agreement_scopes; Type: TABLE; Schema: public; Owner: -
+--
 
-alter table payout_batches enable row level security;
-revoke all on payout_batches from anon, authenticated;
-grant select on payout_batches to authenticated;
-create policy payout_batches_read on payout_batches for select to authenticated using (private.is_finance());
-
-create type broadcast_channel as enum ('push','whatsapp','email');
-create type broadcast_status as enum ('draft','scheduled','sent','cancelled');
-create table broadcasts (
-  id uuid primary key default gen_random_uuid(),
-  city_id uuid references cities(id),
-  title text not null check (length(title) <= 60),
-  body text not null check (length(body) <= 200),
-  channel broadcast_channel not null default 'push',
-  segment jsonb not null default '{}',          -- {"interests":["treks"],"no_booking_days":14}
-  open_target text,                              -- deals | collection:<id>
-  scheduled_at timestamptz not null,
-  status broadcast_status not null default 'draft',
-  reach integer, opened integer, bookings integer,
-  created_by uuid references profiles(id),
-  created_at timestamptz not null default now(),
-  -- no marketing between 9 pm and 9 am India time
-  constraint broadcast_quiet_hours check (extract(hour from scheduled_at at time zone 'Asia/Kolkata') between 9 and 20)
+CREATE TABLE public.agreement_scopes (
+    agreement_id uuid NOT NULL,
+    category_id text,
+    experience_id uuid,
+    CONSTRAINT agreement_scopes_check CHECK (((category_id IS NULL) <> (experience_id IS NULL)))
 );
-alter table broadcasts enable row level security;
-revoke all on broadcasts from anon, authenticated;
-grant select, insert, update, delete on broadcasts to authenticated;
-create policy broadcasts_read on broadcasts for select to authenticated using (private.is_staff());
-create policy broadcasts_admin_ins on broadcasts for insert to authenticated with check (private.is_admin());
-create policy broadcasts_admin_upd on broadcasts for update to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy broadcasts_admin_del on broadcasts for delete to authenticated using (private.is_admin() and status in ('draft','scheduled'));
 
--- Who a broadcast reaches: only people who left deal alerts on (server use).
-create or replace function private.broadcast_audience(p_broadcast uuid)
-returns table (user_id uuid) language sql stable security definer set search_path = '' as $$
-  select p.id
-  from public.broadcasts b
-  join public.profiles p on not p.is_deleted and (b.city_id is null or p.home_city_id = b.city_id)
-  join public.notification_preferences np on np.user_id = p.id and np.deals
-  where b.id = p_broadcast
-    and (b.segment -> 'interests' is null or p.interests && array(select jsonb_array_elements_text(b.segment -> 'interests')))
-    and (b.segment ->> 'no_booking_days' is null or not exists (
-          select 1 from public.bookings bk where bk.user_id = p.id
-          and bk.created_at > now() - make_interval(days => (b.segment ->> 'no_booking_days')::int)))
-$$;
+--
+-- Name: app_config; Type: TABLE; Schema: public; Owner: -
+--
 
--- ---------------------------------------------------------------------
--- Function access
--- ---------------------------------------------------------------------
-revoke all on function public.complete_onboarding(text, text[], uuid, boolean), public.my_session_state(),
-  public.reschedule_options(uuid), public.raise_sos(uuid, numeric, numeric, integer, boolean, boolean),
-  public.update_sos_location(uuid, numeric, numeric, integer), public.mark_sos_safe(uuid),
-  public.host_reply_review(uuid, text), public.approve_payout_batch(uuid) from public, anon;
-grant execute on function public.complete_onboarding(text, text[], uuid, boolean), public.my_session_state(),
-  public.reschedule_options(uuid), public.raise_sos(uuid, numeric, numeric, integer, boolean, boolean),
-  public.update_sos_location(uuid, numeric, numeric, integer), public.mark_sos_safe(uuid),
-  public.host_reply_review(uuid, text), public.approve_payout_batch(uuid) to authenticated;
-grant execute on function public.my_session_state() to anon;
--- server-only helpers: never callable from the app
-revoke all on function private.apply_reschedule(uuid, uuid, uuid),
-  private.ensure_trip_group(uuid), private.broadcast_audience(uuid), private.handle_new_user() from public, anon, authenticated;
-grant execute on function private.is_blocked_between(uuid, uuid), private.is_conversation_member(uuid),
-  private.direct_chat_blocked(uuid), private.slot_seat_price(uuid) to anon, authenticated;
+CREATE TABLE public.app_config (
+    key text NOT NULL,
+    value jsonb NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
 
--- safety net
-do $$ declare t text; begin
-  for t in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-           where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity loop
-    raise exception 'RLS is off on public.%', t;
-  end loop;
-end $$;
+--
+-- Name: area_quests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.area_quests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    area_id uuid NOT NULL,
+    kind public.area_quest_kind NOT NULL,
+    title text NOT NULL,
+    meta text DEFAULT ''::text NOT NULL,
+    experience_id uuid,
+    lat numeric,
+    lng numeric,
+    radius_m integer DEFAULT 150 NOT NULL,
+    season_months integer[],
+    sort_order integer NOT NULL,
+    is_live boolean DEFAULT true NOT NULL,
+    CONSTRAINT area_quests_radius_m_check CHECK (((radius_m >= 50) AND (radius_m <= 1000))),
+    CONSTRAINT quest_place CHECK (((lat IS NULL) = (lng IS NULL))),
+    CONSTRAINT quest_season CHECK ((((kind = 'seasonal'::public.area_quest_kind) = (season_months IS NOT NULL)) AND ((season_months IS NULL) OR ((cardinality(season_months) > 0) AND (season_months <@ ARRAY[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]))))),
+    CONSTRAINT quest_self_guided CHECK (((kind <> 'self_guided'::public.area_quest_kind) OR (lat IS NOT NULL)))
+);
+
+--
+-- Name: areas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.areas (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    city_id uuid NOT NULL,
+    slug text NOT NULL,
+    name text NOT NULL,
+    short_name text NOT NULL,
+    region_label text,
+    description text,
+    status public.area_status DEFAULT 'coming_soon'::public.area_status NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    map_version integer DEFAULT 1 NOT NULL,
+    is_held_back boolean DEFAULT false NOT NULL,
+    lat numeric,
+    lng numeric,
+    CONSTRAINT area_place CHECK (((lat IS NULL) = (lng IS NULL))),
+    CONSTRAINT areas_lat_check CHECK (((lat >= ('-90'::integer)::numeric) AND (lat <= (90)::numeric))),
+    CONSTRAINT areas_lng_check CHECK (((lng >= ('-180'::integer)::numeric) AND (lng <= (180)::numeric)))
+);
+
+--
+-- Name: blocks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.blocks (
+    blocker_id uuid NOT NULL,
+    blocked_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT blocks_not_self CHECK ((blocker_id <> blocked_id))
+);
+
+--
+-- Name: booking_changes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.booking_changes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    from_slot_id uuid NOT NULL,
+    to_slot_id uuid NOT NULL,
+    price_diff_paise integer NOT NULL,
+    changed_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    by_host boolean DEFAULT false NOT NULL,
+    payment_id uuid,
+    hold_expires_at timestamp with time zone,
+    applied_at timestamp with time zone
+);
+
+--
+-- Name: booking_financials; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.booking_financials (
+    booking_id uuid NOT NULL,
+    host_id uuid NOT NULL,
+    commission_base_paise integer NOT NULL,
+    commission_rate_bps integer NOT NULL,
+    commission_rule public.commission_scope NOT NULL,
+    commission_version_id uuid,
+    commission_agreement_id uuid,
+    commission_model public.commission_model DEFAULT 'percent'::public.commission_model NOT NULL,
+    commission_fixed_paise_per_seat integer,
+    commission_paise integer NOT NULL,
+    commission_gst_paise integer DEFAULT 0 NOT NULL,
+    host_share_paise integer NOT NULL,
+    gateway_fee_paise integer DEFAULT 0 NOT NULL,
+    gateway_fee_paid_by text DEFAULT 'platform'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    via_host_link boolean DEFAULT false NOT NULL,
+    CONSTRAINT commission_source CHECK (((commission_agreement_id IS NOT NULL) OR (commission_version_id IS NOT NULL)))
+);
+
+--
+-- Name: booking_guests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.booking_guests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    user_id uuid,
+    name text NOT NULL,
+    is_organiser boolean DEFAULT false NOT NULL,
+    note text,
+    status public.guest_status DEFAULT 'booked'::public.guest_status NOT NULL,
+    checked_in_at timestamp with time zone,
+    qr_token text NOT NULL
+);
+
+--
+-- Name: bookings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bookings (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    code text NOT NULL,
+    user_id uuid NOT NULL,
+    slot_id uuid NOT NULL,
+    experience_id uuid NOT NULL,
+    host_id uuid NOT NULL,
+    guests integer NOT NULL,
+    seat_price_paise integer NOT NULL,
+    is_deal boolean DEFAULT false NOT NULL,
+    subtotal_paise integer NOT NULL,
+    promo_code_id uuid,
+    promo_discount_paise integer DEFAULT 0 NOT NULL,
+    promo_funded_by public.funded_by,
+    total_paise integer NOT NULL,
+    credits_used_paise integer DEFAULT 0 NOT NULL,
+    is_split boolean DEFAULT false NOT NULL,
+    hold_expires_at timestamp with time zone,
+    status public.booking_status DEFAULT 'pending_payment'::public.booking_status NOT NULL,
+    cancelled_at timestamp with time zone,
+    cancel_reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    cancellation_hours integer DEFAULT 24 NOT NULL,
+    allow_cancellation boolean DEFAULT true NOT NULL,
+    allow_date_change boolean DEFAULT true NOT NULL,
+    whatsapp_reminder boolean DEFAULT false NOT NULL,
+    CONSTRAINT bookings_guests_check CHECK (((guests >= 1) AND (guests <= 20)))
+);
+
+--
+-- Name: broadcasts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.broadcasts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    city_id uuid,
+    title text NOT NULL,
+    body text NOT NULL,
+    channel public.broadcast_channel DEFAULT 'push'::public.broadcast_channel NOT NULL,
+    segment jsonb DEFAULT '{}'::jsonb NOT NULL,
+    open_target text,
+    scheduled_at timestamp with time zone NOT NULL,
+    status public.broadcast_status DEFAULT 'draft'::public.broadcast_status NOT NULL,
+    reach integer,
+    opened integer,
+    bookings integer,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT broadcast_quiet_hours CHECK (((EXTRACT(hour FROM (scheduled_at AT TIME ZONE 'Asia/Kolkata'::text)) >= (9)::numeric) AND (EXTRACT(hour FROM (scheduled_at AT TIME ZONE 'Asia/Kolkata'::text)) <= (20)::numeric))),
+    CONSTRAINT broadcasts_body_check CHECK ((length(body) <= 200)),
+    CONSTRAINT broadcasts_title_check CHECK ((length(title) <= 60))
+);
+
+--
+-- Name: categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.categories (
+    id text NOT NULL,
+    name text NOT NULL,
+    icon text NOT NULL,
+    min_price_paise integer DEFAULT 0 NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL
+);
+
+--
+-- Name: cities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cities (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    slug text NOT NULL,
+    state text NOT NULL,
+    lat numeric NOT NULL,
+    lng numeric NOT NULL,
+    is_live boolean DEFAULT true NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL
+);
+
+--
+-- Name: city_votes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.city_votes (
+    user_id uuid NOT NULL,
+    city_name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT city_votes_city_name_check CHECK (((length(city_name) >= 2) AND (length(city_name) <= 60)))
+);
+
+--
+-- Name: collection_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.collection_items (
+    collection_id uuid NOT NULL,
+    experience_id uuid NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL
+);
+
+--
+-- Name: collections; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.collections (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    city_id uuid NOT NULL,
+    title text NOT NULL,
+    subtitle text,
+    slug text NOT NULL,
+    starts_at timestamp with time zone DEFAULT now() NOT NULL,
+    ends_at timestamp with time zone,
+    sort_order integer DEFAULT 0 NOT NULL,
+    pinned boolean DEFAULT false NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: commission_notices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.commission_notices (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    rule_id uuid NOT NULL,
+    host_id uuid NOT NULL,
+    old_rate_bps integer NOT NULL,
+    new_rate_bps integer NOT NULL,
+    effective_from timestamp with time zone NOT NULL,
+    notified_at timestamp with time zone,
+    cancelled_at timestamp with time zone
+);
+
+--
+-- Name: commission_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.commission_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    scope public.commission_scope NOT NULL,
+    category_id text,
+    host_id uuid,
+    rate_bps integer NOT NULL,
+    reason text,
+    version integer NOT NULL,
+    effective_from timestamp with time zone NOT NULL,
+    effective_to timestamp with time zone,
+    created_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    vendor_type public.vendor_type,
+    CONSTRAINT commission_rules_rate_bps_check CHECK (((rate_bps >= 0) AND (rate_bps <= 5000)))
+);
+
+--
+-- Name: consents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.consents (
+    user_id uuid NOT NULL,
+    key text NOT NULL,
+    granted boolean NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: conversation_members; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.conversation_members (
+    conversation_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    muted boolean DEFAULT false NOT NULL,
+    joined_at timestamp with time zone DEFAULT now() NOT NULL,
+    left_at timestamp with time zone,
+    last_read_at timestamp with time zone
+);
+
+--
+-- Name: conversations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.conversations (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid,
+    host_id uuid,
+    user_id uuid,
+    ticket_id uuid,
+    last_message_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    kind public.conversation_kind DEFAULT 'direct'::public.conversation_kind NOT NULL,
+    slot_id uuid,
+    title text,
+    opens_at timestamp with time zone,
+    closes_at timestamp with time zone,
+    CONSTRAINT conversation_kind_shape CHECK ((((kind = 'direct'::public.conversation_kind) AND (user_id IS NOT NULL) AND (host_id IS NOT NULL)) OR ((kind = 'support'::public.conversation_kind) AND (user_id IS NOT NULL) AND (ticket_id IS NOT NULL)) OR ((kind = 'trip_group'::public.conversation_kind) AND (slot_id IS NOT NULL) AND (opens_at IS NOT NULL) AND (closes_at > opens_at))))
+);
+
+--
+-- Name: credit_ledger; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.credit_ledger (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    amount_paise integer NOT NULL,
+    reason public.credit_reason NOT NULL,
+    booking_id uuid,
+    note text,
+    expires_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: data_export_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.data_export_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    status public.export_status DEFAULT 'requested'::public.export_status NOT NULL,
+    file_url text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    completed_at timestamp with time zone
+);
+
+--
+-- Name: deletion_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.deletion_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    status public.deletion_status DEFAULT 'scheduled'::public.deletion_status NOT NULL,
+    reason text,
+    scheduled_for timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: devices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.devices (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    platform text NOT NULL,
+    push_token text NOT NULL,
+    app_version text,
+    last_seen_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: disputes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.disputes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    payment_id uuid,
+    kind text NOT NULL,
+    amount_paise integer NOT NULL,
+    status public.dispute_status DEFAULT 'open'::public.dispute_status NOT NULL,
+    opened_at timestamp with time zone DEFAULT now() NOT NULL,
+    closed_at timestamp with time zone,
+    note text,
+    CONSTRAINT disputes_kind_check CHECK ((kind = ANY (ARRAY['chargeback'::text, 'customer_complaint'::text, 'host_no_show'::text])))
+);
+
+--
+-- Name: emergency_contacts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.emergency_contacts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    name text NOT NULL,
+    phone_e164 text NOT NULL,
+    relation text,
+    share_trip_plans boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: exchange_rates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exchange_rates (
+    currency text NOT NULL,
+    inr_per_unit numeric NOT NULL,
+    updated_at timestamp with time zone NOT NULL
+);
+
+--
+-- Name: experience_photos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.experience_photos (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    experience_id uuid NOT NULL,
+    url text NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    alt text
+);
+
+--
+-- Name: experience_scores; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.experience_scores (
+    experience_id uuid NOT NULL,
+    quality real DEFAULT 0 NOT NULL,
+    demand real DEFAULT 0 NOT NULL,
+    reliability real DEFAULT 0 NOT NULL,
+    freshness real DEFAULT 0 NOT NULL,
+    availability real DEFAULT 0 NOT NULL,
+    base_score real DEFAULT 0 NOT NULL,
+    bookings_30d integer DEFAULT 0 NOT NULL,
+    views_7d integer DEFAULT 0 NOT NULL,
+    saves_30d integer DEFAULT 0 NOT NULL,
+    next_slot_at timestamp with time zone,
+    seats_left_14d integer DEFAULT 0 NOT NULL,
+    from_price_paise integer,
+    has_deal boolean DEFAULT false NOT NULL,
+    deal_ends_at timestamp with time zone,
+    computed_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: experience_versions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.experience_versions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    experience_id uuid NOT NULL,
+    version integer NOT NULL,
+    snapshot jsonb NOT NULL,
+    change_kind text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: experiences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.experiences (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    host_id uuid NOT NULL,
+    city_id uuid NOT NULL,
+    neighbourhood_id uuid,
+    category_id text NOT NULL,
+    title text NOT NULL,
+    slug text NOT NULL,
+    summary text NOT NULL,
+    description text NOT NULL,
+    inclusions text[] DEFAULT '{}'::text[] NOT NULL,
+    what_to_bring text[] DEFAULT '{}'::text[] NOT NULL,
+    tags text[] DEFAULT '{}'::text[] NOT NULL,
+    duration_minutes integer NOT NULL,
+    difficulty public.difficulty_level DEFAULT 'easy'::public.difficulty_level NOT NULL,
+    min_age integer,
+    max_group_size integer NOT NULL,
+    price_paise integer NOT NULL,
+    meeting_point_name text NOT NULL,
+    meeting_lat numeric NOT NULL,
+    meeting_lng numeric NOT NULL,
+    cancellation_hours integer DEFAULT 24 NOT NULL,
+    beginner_friendly boolean DEFAULT true NOT NULL,
+    good_for_solo boolean DEFAULT false NOT NULL,
+    is_mystery boolean DEFAULT false NOT NULL,
+    status public.experience_status DEFAULT 'draft'::public.experience_status NOT NULL,
+    live_version_id uuid,
+    rating_avg numeric DEFAULT 0 NOT NULL,
+    rating_count integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    net_price_paise integer,
+    search_tsv tsvector GENERATED ALWAYS AS (((((setweight(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)), 'A'::"char") || setweight(to_tsvector('simple'::regconfig, private.tags_text(tags)), 'B'::"char")) || setweight(to_tsvector('simple'::regconfig, COALESCE(summary, ''::text)), 'C'::"char")) || setweight(to_tsvector('simple'::regconfig, COALESCE(meeting_point_name, ''::text)), 'C'::"char")) || setweight(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)), 'D'::"char"))) STORED,
+    draft_step smallint DEFAULT 1 NOT NULL,
+    allow_cancellation boolean DEFAULT true NOT NULL,
+    allow_date_change boolean DEFAULT true NOT NULL,
+    safety_notes text,
+    solo_safety_notes text,
+    rain_plan text,
+    CONSTRAINT experiences_draft_step_check CHECK (((draft_step >= 1) AND (draft_step <= 4)))
+);
+
+--
+-- Name: faq_articles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.faq_articles (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    topic text NOT NULL,
+    title text NOT NULL,
+    body_md text NOT NULL,
+    action_label text,
+    action_deep_link text,
+    related_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    is_popular boolean DEFAULT false NOT NULL,
+    helpful_yes integer DEFAULT 0 NOT NULL,
+    helpful_no integer DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: faq_votes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.faq_votes (
+    article_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    helpful boolean NOT NULL
+);
+
+--
+-- Name: feature_flags; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.feature_flags (
+    key text NOT NULL,
+    enabled boolean NOT NULL,
+    description text
+);
+
+--
+-- Name: friend_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.friend_requests (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    from_user_id uuid NOT NULL,
+    to_user_id uuid NOT NULL,
+    status public.friend_request_status DEFAULT 'pending'::public.friend_request_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: friendships; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.friendships (
+    user_a uuid NOT NULL,
+    user_b uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT friendships_check CHECK ((user_a < user_b))
+);
+
+--
+-- Name: great_guest_awards; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.great_guest_awards (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_guest_id uuid NOT NULL,
+    host_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: host_applications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.host_applications (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    business_name text NOT NULL,
+    city_id uuid NOT NULL,
+    categories text[] NOT NULL,
+    years_running integer DEFAULT 0 NOT NULL,
+    instagram_url text,
+    website_url text,
+    about text NOT NULL,
+    status public.host_application_status DEFAULT 'submitted'::public.host_application_status NOT NULL,
+    trial_visit_at timestamp with time zone,
+    admin_note text,
+    decided_by uuid,
+    decided_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: host_commission_agreements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.host_commission_agreements (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    host_id uuid NOT NULL,
+    version integer NOT NULL,
+    status public.agreement_status DEFAULT 'draft'::public.agreement_status NOT NULL,
+    model public.commission_model NOT NULL,
+    rate_bps integer,
+    fixed_paise_per_seat integer,
+    markup_bps integer,
+    min_commission_paise integer,
+    max_commission_paise integer,
+    deal_rate_bps integer,
+    star_host_eligible boolean DEFAULT true NOT NULL,
+    gateway_fees_paid_by text DEFAULT 'platform'::text NOT NULL,
+    goodwill_credit_charged_to_host boolean DEFAULT true NOT NULL,
+    host_cancel_penalty_paise integer DEFAULT 0 NOT NULL,
+    effective_from timestamp with time zone NOT NULL,
+    effective_to timestamp with time zone,
+    document_url text,
+    sent_at timestamp with time zone,
+    accepted_at timestamp with time zone,
+    accepted_by uuid,
+    created_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    note text,
+    CONSTRAINT host_commission_agreements_check CHECK (((model <> 'percent'::public.commission_model) OR (rate_bps IS NOT NULL))),
+    CONSTRAINT host_commission_agreements_check1 CHECK (((model <> 'fixed_per_seat'::public.commission_model) OR (fixed_paise_per_seat IS NOT NULL))),
+    CONSTRAINT host_commission_agreements_check2 CHECK (((model <> 'percent_plus_fixed'::public.commission_model) OR ((rate_bps IS NOT NULL) AND (fixed_paise_per_seat IS NOT NULL)))),
+    CONSTRAINT host_commission_agreements_check3 CHECK (((model <> 'net_rate_markup'::public.commission_model) OR (markup_bps IS NOT NULL))),
+    CONSTRAINT host_commission_agreements_check4 CHECK (((max_commission_paise IS NULL) OR (min_commission_paise IS NULL) OR (max_commission_paise >= min_commission_paise))),
+    CONSTRAINT host_commission_agreements_deal_rate_bps_check CHECK (((deal_rate_bps >= 0) AND (deal_rate_bps <= 5000))),
+    CONSTRAINT host_commission_agreements_fixed_paise_per_seat_check CHECK ((fixed_paise_per_seat >= 0)),
+    CONSTRAINT host_commission_agreements_gateway_fees_paid_by_check CHECK ((gateway_fees_paid_by = ANY (ARRAY['platform'::text, 'host'::text]))),
+    CONSTRAINT host_commission_agreements_markup_bps_check CHECK (((markup_bps >= 0) AND (markup_bps <= 10000))),
+    CONSTRAINT host_commission_agreements_max_commission_paise_check CHECK ((max_commission_paise >= 0)),
+    CONSTRAINT host_commission_agreements_min_commission_paise_check CHECK ((min_commission_paise >= 0)),
+    CONSTRAINT host_commission_agreements_rate_bps_check CHECK (((rate_bps >= 0) AND (rate_bps <= 5000)))
+);
+
+--
+-- Name: host_ledger; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.host_ledger (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    host_id uuid NOT NULL,
+    booking_id uuid,
+    type public.ledger_entry_type NOT NULL,
+    amount_paise integer NOT NULL,
+    available_at timestamp with time zone NOT NULL,
+    settlement_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    note text
+);
+
+--
+-- Name: hosts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hosts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    display_name text NOT NULL,
+    bio text,
+    city_id uuid NOT NULL,
+    is_star_host boolean DEFAULT false NOT NULL,
+    star_host_since timestamp with time zone,
+    rating_avg numeric DEFAULT 0 NOT NULL,
+    rating_count integer DEFAULT 0 NOT NULL,
+    response_minutes_avg integer,
+    cancellation_rate_bps integer DEFAULT 0 NOT NULL,
+    guests_hosted integer DEFAULT 0 NOT NULL,
+    payout_account_ref text,
+    onboarding_steps jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    vendor_type public.vendor_type DEFAULT 'individual'::public.vendor_type NOT NULL,
+    gst_registered boolean DEFAULT false NOT NULL,
+    gstin text,
+    pan_verified boolean DEFAULT false NOT NULL,
+    payout_status public.host_payout_status DEFAULT 'not_started'::public.host_payout_status NOT NULL
+);
+
+--
+-- Name: legal_acceptances; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.legal_acceptances (
+    user_id uuid NOT NULL,
+    document_id uuid NOT NULL,
+    accepted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: legal_documents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.legal_documents (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    type public.legal_doc_type NOT NULL,
+    version integer NOT NULL,
+    title text NOT NULL,
+    body_md text NOT NULL,
+    published_at timestamp with time zone NOT NULL
+);
+
+--
+-- Name: level_perks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.level_perks (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    level_id integer NOT NULL,
+    title text NOT NULL,
+    description text NOT NULL
+);
+
+--
+-- Name: levels; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.levels (
+    id integer NOT NULL,
+    name text NOT NULL,
+    min_xp integer NOT NULL
+);
+
+--
+-- Name: listing_reviews; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.listing_reviews (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    experience_id uuid NOT NULL,
+    version_id uuid NOT NULL,
+    level public.review_level NOT NULL,
+    status public.listing_review_status DEFAULT 'pending'::public.listing_review_status NOT NULL,
+    ai_flags jsonb DEFAULT '[]'::jsonb NOT NULL,
+    requested_changes jsonb DEFAULT '[]'::jsonb NOT NULL,
+    reviewer_id uuid,
+    decided_at timestamp with time zone,
+    reject_reason text,
+    submitted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: messages; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.messages (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    conversation_id uuid NOT NULL,
+    sender_type public.message_sender_type NOT NULL,
+    sender_id uuid,
+    body text NOT NULL,
+    attachment_url text,
+    is_flagged boolean DEFAULT false NOT NULL,
+    flag_reason text,
+    read_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: referrals; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.referrals (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    referrer_id uuid NOT NULL,
+    invitee_phone_hash text,
+    invitee_id uuid,
+    status text DEFAULT 'invited'::text NOT NULL,
+    reward_paise integer DEFAULT 20000 NOT NULL,
+    reminded_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    invitee_device_hash text,
+    blocked_reason text
+);
+
+--
+-- Name: my_referrals; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.my_referrals WITH (security_invoker='false') AS
+ SELECT id,
+    status,
+    reward_paise,
+    reminded_at,
+    created_at
+   FROM public.referrals r
+  WHERE (referrer_id = auth.uid());
+
+--
+-- Name: neighbourhoods; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.neighbourhoods (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    city_id uuid NOT NULL,
+    name text NOT NULL,
+    polygon jsonb NOT NULL,
+    area_id uuid
+);
+
+--
+-- Name: notification_preferences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notification_preferences (
+    user_id uuid NOT NULL,
+    trip_reminders boolean DEFAULT true NOT NULL,
+    deals boolean DEFAULT true NOT NULL,
+    friend_activity boolean DEFAULT true NOT NULL,
+    quest_updates boolean DEFAULT true NOT NULL,
+    whatsapp_offers boolean DEFAULT false NOT NULL,
+    host_updates boolean DEFAULT true NOT NULL
+);
+
+--
+-- Name: notifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notifications (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    type public.notification_type NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    deep_link text NOT NULL,
+    image_url text,
+    read_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: passport_check_in_attempts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.passport_check_in_attempts (
+    id bigint NOT NULL,
+    user_id uuid NOT NULL,
+    quest_id uuid NOT NULL,
+    result text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: passport_check_in_attempts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.passport_check_in_attempts ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.passport_check_in_attempts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: passport_reminders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.passport_reminders (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    area_id uuid,
+    quest_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    sent_at timestamp with time zone,
+    CONSTRAINT reminder_one_target CHECK ((num_nonnulls(area_id, quest_id) = 1))
+);
+
+--
+-- Name: payment_issues; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_issues (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    kind public.payment_issue_kind NOT NULL,
+    booking_id uuid,
+    refund_id uuid,
+    title text NOT NULL,
+    amount_paise integer NOT NULL,
+    detail text NOT NULL,
+    respond_by timestamp with time zone,
+    status public.payment_issue_status DEFAULT 'open'::public.payment_issue_status NOT NULL,
+    resolution text,
+    resolved_by uuid,
+    resolved_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: payment_methods; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_methods (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    type public.payment_method_type NOT NULL,
+    label text NOT NULL,
+    gateway_token text NOT NULL,
+    card_brand text,
+    card_last4 text,
+    card_expiry text,
+    upi_handle text,
+    is_default boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: payment_shares; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payment_shares (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    payer_user_id uuid,
+    payer_name text NOT NULL,
+    amount_paise integer NOT NULL,
+    credits_used_paise integer DEFAULT 0 NOT NULL,
+    status public.share_status DEFAULT 'pending'::public.share_status NOT NULL,
+    payment_link_url text,
+    paid_at timestamp with time zone,
+    reminder_sent_at timestamp with time zone
+);
+
+--
+-- Name: payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    share_id uuid,
+    gateway text DEFAULT 'razorpay'::text NOT NULL,
+    gateway_order_id text NOT NULL,
+    gateway_payment_id text,
+    method public.payment_method_type,
+    amount_paise integer NOT NULL,
+    status public.payment_status DEFAULT 'created'::public.payment_status NOT NULL,
+    failure_reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    captured_at timestamp with time zone,
+    currency text DEFAULT 'INR'::text NOT NULL,
+    signature_verified boolean DEFAULT false NOT NULL,
+    gateway_fee_paise integer,
+    gateway_tax_paise integer,
+    CONSTRAINT payments_gateway_tax_paise_check CHECK ((gateway_tax_paise >= 0))
+);
+
+--
+-- Name: payout_batches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payout_batches (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    period_end date NOT NULL,
+    status public.payout_batch_status DEFAULT 'draft'::public.payout_batch_status NOT NULL,
+    prepared_by uuid NOT NULL,
+    approved_by uuid,
+    approved_at timestamp with time zone,
+    sent_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT four_eyes CHECK (((approved_by IS NULL) OR (approved_by <> prepared_by)))
+);
+
+--
+-- Name: price_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.price_history (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    experience_id uuid NOT NULL,
+    price_paise integer NOT NULL,
+    effective_from timestamp with time zone NOT NULL
+);
+
+--
+-- Name: profiles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.profiles (
+    id uuid NOT NULL,
+    full_name text NOT NULL,
+    username text NOT NULL,
+    phone_e164 text,
+    email text,
+    avatar_url text,
+    about text,
+    home_city_id uuid,
+    interests text[] DEFAULT '{}'::text[] NOT NULL,
+    language_code text DEFAULT 'en'::text NOT NULL,
+    display_currency text DEFAULT 'INR'::text NOT NULL,
+    xp integer DEFAULT 0 NOT NULL,
+    level_id integer DEFAULT 1 NOT NULL,
+    referral_code text NOT NULL,
+    findable_by_phone boolean DEFAULT true NOT NULL,
+    show_on_leaderboards boolean DEFAULT true NOT NULL,
+    friends_can_see_trips boolean DEFAULT true NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    onboarded_at timestamp with time zone,
+    joined_via_host_id uuid,
+    host_link_opened_at timestamp with time zone
+);
+
+--
+-- Name: promo_codes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.promo_codes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    code text NOT NULL,
+    title text NOT NULL,
+    description text,
+    type public.promo_type NOT NULL,
+    percent_off integer,
+    max_discount_paise integer,
+    amount_off_paise integer,
+    min_order_paise integer DEFAULT 0 NOT NULL,
+    min_guests integer DEFAULT 1 NOT NULL,
+    first_booking_only boolean DEFAULT false NOT NULL,
+    stacks_with_deals boolean DEFAULT false NOT NULL,
+    city_id uuid,
+    category_id text,
+    per_user_limit integer DEFAULT 1 NOT NULL,
+    total_limit integer,
+    used_count integer DEFAULT 0 NOT NULL,
+    funded_by public.funded_by DEFAULT 'platform'::public.funded_by NOT NULL,
+    budget_paise integer,
+    starts_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    host_share_bps integer,
+    requires_entitlement boolean DEFAULT false NOT NULL,
+    reserved_paise integer DEFAULT 0 NOT NULL,
+    spent_paise integer DEFAULT 0 NOT NULL,
+    deleted_at timestamp with time zone,
+    CONSTRAINT promo_codes_host_share_bps_check CHECK (((host_share_bps >= 0) AND (host_share_bps <= 10000))),
+    CONSTRAINT promo_deleted_is_off CHECK (((deleted_at IS NULL) OR (NOT is_active)))
+);
+
+--
+-- Name: promo_entitlements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.promo_entitlements (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    promo_code_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    source public.entitlement_source NOT NULL,
+    source_ref uuid,
+    uses_left integer DEFAULT 1 NOT NULL,
+    expires_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: promo_host_optins; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.promo_host_optins (
+    promo_code_id uuid NOT NULL,
+    host_id uuid NOT NULL,
+    accepted_at timestamp with time zone DEFAULT now() NOT NULL,
+    withdrawn_at timestamp with time zone
+);
+
+--
+-- Name: promo_redemptions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.promo_redemptions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    promo_code_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    booking_id uuid NOT NULL,
+    discount_paise integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    status public.redemption_status DEFAULT 'reserved'::public.redemption_status NOT NULL,
+    entitlement_id uuid,
+    reserved_until timestamp with time zone,
+    host_funded_paise integer DEFAULT 0 NOT NULL,
+    platform_funded_paise integer DEFAULT 0 NOT NULL,
+    released_reason text
+);
+
+--
+-- Name: promo_scopes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.promo_scopes (
+    promo_code_id uuid NOT NULL,
+    host_id uuid,
+    experience_id uuid,
+    CONSTRAINT promo_scopes_check CHECK (((host_id IS NULL) <> (experience_id IS NULL)))
+);
+
+--
+-- Name: public_hosts; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.public_hosts WITH (security_invoker='false') AS
+ SELECT id,
+    display_name,
+    bio,
+    city_id,
+    is_star_host,
+    star_host_since,
+    rating_avg,
+    rating_count,
+    response_minutes_avg,
+    guests_hosted
+   FROM public.hosts h;
+
+--
+-- Name: public_profiles; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.public_profiles WITH (security_invoker='false') AS
+ SELECT id,
+    full_name,
+    username,
+    avatar_url,
+    about,
+    home_city_id,
+    level_id,
+        CASE
+            WHEN show_on_leaderboards THEN xp
+            ELSE NULL::integer
+        END AS xp
+   FROM public.profiles p
+  WHERE ((NOT is_deleted) AND (NOT private.is_blocked_between(auth.uid(), id)));
+
+--
+-- Name: reviews; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reviews (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    experience_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    rating integer NOT NULL,
+    tags text[] DEFAULT '{}'::text[] NOT NULL,
+    body text,
+    photo_urls text[] DEFAULT '{}'::text[] NOT NULL,
+    show_name boolean DEFAULT true NOT NULL,
+    host_reply text,
+    host_replied_at timestamp with time zone,
+    helpful_count integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT reviews_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
+);
+
+--
+-- Name: public_reviews; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.public_reviews WITH (security_invoker='false') AS
+ SELECT r.id,
+    r.experience_id,
+    r.rating,
+    r.tags,
+    r.body,
+    r.photo_urls,
+    r.host_reply,
+    r.host_replied_at,
+    r.helpful_count,
+    r.created_at,
+        CASE
+            WHEN r.show_name THEN p.full_name
+            ELSE NULL::text
+        END AS reviewer_name,
+        CASE
+            WHEN r.show_name THEN p.avatar_url
+            ELSE NULL::text
+        END AS reviewer_avatar_url
+   FROM ((public.reviews r
+     JOIN public.profiles p ON ((p.id = r.user_id)))
+     JOIN public.experiences e ON (((e.id = r.experience_id) AND (e.status = 'live'::public.experience_status))));
+
+--
+-- Name: reconciliation_runs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reconciliation_runs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    run_date date NOT NULL,
+    matched integer NOT NULL,
+    mismatched integer NOT NULL,
+    report jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: refunds; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.refunds (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    booking_id uuid NOT NULL,
+    payment_id uuid,
+    amount_paise integer NOT NULL,
+    credits_returned_paise integer DEFAULT 0 NOT NULL,
+    reason text NOT NULL,
+    status public.refund_status DEFAULT 'pending'::public.refund_status NOT NULL,
+    gateway_refund_id text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    processed_at timestamp with time zone
+);
+
+--
+-- Name: reports; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reports (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    reporter_id uuid NOT NULL,
+    target_type public.report_target NOT NULL,
+    target_id uuid NOT NULL,
+    reason text NOT NULL,
+    details text,
+    status text DEFAULT 'open'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: review_votes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.review_votes (
+    review_id uuid NOT NULL,
+    user_id uuid NOT NULL
+);
+
+--
+-- Name: reward_grants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reward_grants (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    rule_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    source_id uuid,
+    amount integer,
+    granted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: reward_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reward_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    trigger public.reward_trigger NOT NULL,
+    kind public.reward_kind NOT NULL,
+    amount integer,
+    promo_code_id uuid,
+    per_user_limit integer DEFAULT 1 NOT NULL,
+    period public.reward_period DEFAULT 'once'::public.reward_period NOT NULL,
+    monthly_budget_paise bigint,
+    credit_expiry_days integer DEFAULT 90,
+    is_active boolean DEFAULT true NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT reward_amount CHECK ((((kind = ANY (ARRAY['credits'::public.reward_kind, 'xp'::public.reward_kind])) AND (amount > 0)) OR ((kind = 'promo'::public.reward_kind) AND (promo_code_id IS NOT NULL))))
+);
+
+--
+-- Name: settlements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.settlements (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    host_id uuid NOT NULL,
+    period_end date NOT NULL,
+    amount_paise integer NOT NULL,
+    status public.settlement_status DEFAULT 'draft'::public.settlement_status NOT NULL,
+    gateway_transfer_id text,
+    paid_at timestamp with time zone,
+    statement_url text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    batch_id uuid
+);
+
+--
+-- Name: slot_discounts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.slot_discounts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    slot_id uuid NOT NULL,
+    percent_off integer NOT NULL,
+    reference_price_paise integer NOT NULL,
+    deal_price_paise integer NOT NULL,
+    starts_at timestamp with time zone DEFAULT now() NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    created_by uuid NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    CONSTRAINT slot_discounts_percent_off_check CHECK (((percent_off >= 5) AND (percent_off <= 40)))
+);
+
+--
+-- Name: slots; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.slots (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    experience_id uuid NOT NULL,
+    starts_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    capacity integer NOT NULL,
+    seats_booked integer DEFAULT 0 NOT NULL,
+    seats_held integer DEFAULT 0 NOT NULL,
+    status public.slot_status DEFAULT 'open'::public.slot_status NOT NULL,
+    repeat_rule text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    cancelled_at timestamp with time zone,
+    cancel_reason text,
+    cancellation_excused boolean DEFAULT false NOT NULL,
+    host_status public.host_live_status,
+    host_status_at timestamp with time zone
+);
+
+--
+-- Name: sos_alerts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sos_alerts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    booking_id uuid,
+    lat numeric,
+    lng numeric,
+    accuracy_m integer,
+    notify_contacts boolean DEFAULT true NOT NULL,
+    notify_team boolean DEFAULT true NOT NULL,
+    share_until timestamp with time zone DEFAULT (now() + '02:00:00'::interval) NOT NULL,
+    status public.sos_status DEFAULT 'open'::public.sos_status NOT NULL,
+    ticket_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    resolved_at timestamp with time zone,
+    resolved_by uuid,
+    contact_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL
+);
+
+--
+-- Name: squad_members; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.squad_members (
+    squad_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    joined_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: squads; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.squads (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    owner_id uuid NOT NULL,
+    emoji text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: star_host_progress; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.star_host_progress (
+    host_id uuid NOT NULL,
+    rating_avg numeric NOT NULL,
+    cancellation_rate_bps integer NOT NULL,
+    reply_minutes_avg integer NOT NULL,
+    guests_hosted integer NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: streaks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.streaks (
+    user_id uuid NOT NULL,
+    current_months integer DEFAULT 0 NOT NULL,
+    best_months integer DEFAULT 0 NOT NULL,
+    last_month date,
+    freezes_left integer DEFAULT 1 NOT NULL
+);
+
+--
+-- Name: support_tickets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.support_tickets (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    booking_id uuid,
+    topic text NOT NULL,
+    priority public.ticket_priority DEFAULT 'normal'::public.ticket_priority NOT NULL,
+    status public.ticket_status DEFAULT 'open'::public.ticket_status NOT NULL,
+    assigned_to uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    resolved_at timestamp with time zone
+);
+
+--
+-- Name: swipe_skips; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.swipe_skips (
+    user_id uuid NOT NULL,
+    experience_id uuid NOT NULL,
+    skipped_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: trivia_attempts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.trivia_attempts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    question_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    chosen_index integer NOT NULL,
+    is_correct boolean NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: trivia_questions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.trivia_questions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    experience_id uuid NOT NULL,
+    question text NOT NULL,
+    options text[] NOT NULL,
+    correct_index integer NOT NULL,
+    explanation text NOT NULL,
+    xp integer DEFAULT 10 NOT NULL
+);
+
+--
+-- Name: trivia_questions_public; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.trivia_questions_public WITH (security_invoker='false') AS
+ SELECT id,
+    experience_id,
+    question,
+    options,
+    xp
+   FROM public.trivia_questions t;
+
+--
+-- Name: user_area_quest_completions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_area_quest_completions (
+    user_id uuid NOT NULL,
+    quest_id uuid NOT NULL,
+    completed_at timestamp with time zone DEFAULT now() NOT NULL,
+    source public.quest_completion_source NOT NULL,
+    photo_path text,
+    photo_public boolean DEFAULT false NOT NULL,
+    people_consent boolean DEFAULT false NOT NULL,
+    CONSTRAINT public_photo_needs_consent CHECK (((NOT photo_public) OR (people_consent AND (photo_path IS NOT NULL))))
+);
+
+--
+-- Name: user_area_stamps; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_area_stamps (
+    user_id uuid NOT NULL,
+    area_id uuid NOT NULL,
+    tier public.stamp_tier NOT NULL,
+    gold_at timestamp with time zone,
+    reward_promo_id uuid,
+    seen_celebration boolean DEFAULT false NOT NULL,
+    CONSTRAINT gold_has_date CHECK (((tier = 'gold'::public.stamp_tier) = (gold_at IS NOT NULL)))
+);
+
+--
+-- Name: user_category_affinity; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_category_affinity (
+    user_id uuid NOT NULL,
+    category_id text NOT NULL,
+    score real NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: user_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_events (
+    id bigint NOT NULL,
+    user_id uuid DEFAULT auth.uid() NOT NULL,
+    experience_id uuid NOT NULL,
+    event_type public.discovery_event NOT NULL,
+    rail text,
+    query text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT user_events_query_len CHECK (((query IS NULL) OR (length(query) <= 120)))
+);
+
+--
+-- Name: user_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_events ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.user_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: user_roles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_roles (
+    user_id uuid NOT NULL,
+    role public.user_role NOT NULL,
+    granted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: webhook_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.webhook_events (
+    id text NOT NULL,
+    type text NOT NULL,
+    payload jsonb NOT NULL,
+    processed_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: weekend_drops; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.weekend_drops (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    city_id uuid NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    deep_link text NOT NULL,
+    category_ids text[] DEFAULT '{}'::text[] NOT NULL,
+    skip_recent_bookers boolean DEFAULT false NOT NULL,
+    send_at timestamp with time zone NOT NULL,
+    sent_at timestamp with time zone,
+    recipients integer,
+    created_by uuid DEFAULT auth.uid(),
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: wishlists; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.wishlists (
+    user_id uuid NOT NULL,
+    experience_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: xp_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.xp_events (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    source public.xp_source NOT NULL,
+    amount integer NOT NULL,
+    ref_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--
+-- Name: admin_audit_log admin_audit_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_audit_log
+    ADD CONSTRAINT admin_audit_log_pkey PRIMARY KEY (id);
+
+--
+-- Name: app_config app_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_config
+    ADD CONSTRAINT app_config_pkey PRIMARY KEY (key);
+
+--
+-- Name: area_quests area_quests_area_id_sort_order_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.area_quests
+    ADD CONSTRAINT area_quests_area_id_sort_order_key UNIQUE (area_id, sort_order);
+
+--
+-- Name: area_quests area_quests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.area_quests
+    ADD CONSTRAINT area_quests_pkey PRIMARY KEY (id);
+
+--
+-- Name: areas areas_city_id_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.areas
+    ADD CONSTRAINT areas_city_id_slug_key UNIQUE (city_id, slug);
+
+--
+-- Name: areas areas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.areas
+    ADD CONSTRAINT areas_pkey PRIMARY KEY (id);
+
+--
+-- Name: blocks blocks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blocks
+    ADD CONSTRAINT blocks_pkey PRIMARY KEY (blocker_id, blocked_id);
+
+--
+-- Name: booking_changes booking_changes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_changes
+    ADD CONSTRAINT booking_changes_pkey PRIMARY KEY (id);
+
+--
+-- Name: booking_financials booking_financials_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_financials
+    ADD CONSTRAINT booking_financials_pkey PRIMARY KEY (booking_id);
+
+--
+-- Name: booking_guests booking_guests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_guests
+    ADD CONSTRAINT booking_guests_pkey PRIMARY KEY (id);
+
+--
+-- Name: booking_guests booking_guests_qr_token_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_guests
+    ADD CONSTRAINT booking_guests_qr_token_key UNIQUE (qr_token);
+
+--
+-- Name: bookings bookings_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bookings
+    ADD CONSTRAINT bookings_code_key UNIQUE (code);
+
+--
+-- Name: bookings bookings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bookings
+    ADD CONSTRAINT bookings_pkey PRIMARY KEY (id);
+
+--
+-- Name: broadcasts broadcasts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcasts
+    ADD CONSTRAINT broadcasts_pkey PRIMARY KEY (id);
+
+--
+-- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.categories
+    ADD CONSTRAINT categories_pkey PRIMARY KEY (id);
+
+--
+-- Name: cities cities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cities
+    ADD CONSTRAINT cities_pkey PRIMARY KEY (id);
+
+--
+-- Name: cities cities_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cities
+    ADD CONSTRAINT cities_slug_key UNIQUE (slug);
+
+--
+-- Name: city_votes city_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.city_votes
+    ADD CONSTRAINT city_votes_pkey PRIMARY KEY (user_id);
+
+--
+-- Name: collection_items collection_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.collection_items
+    ADD CONSTRAINT collection_items_pkey PRIMARY KEY (collection_id, experience_id);
+
+--
+-- Name: collections collections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.collections
+    ADD CONSTRAINT collections_pkey PRIMARY KEY (id);
+
+--
+-- Name: collections collections_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.collections
+    ADD CONSTRAINT collections_slug_key UNIQUE (slug);
+
+--
+-- Name: commission_notices commission_notices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.commission_notices
+    ADD CONSTRAINT commission_notices_pkey PRIMARY KEY (id);
+
+--
+-- Name: commission_rules commission_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.commission_rules
+    ADD CONSTRAINT commission_rules_pkey PRIMARY KEY (id);
+
+--
+-- Name: consents consents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consents
+    ADD CONSTRAINT consents_pkey PRIMARY KEY (user_id, key);
+
+--
+-- Name: conversation_members conversation_members_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversation_members
+    ADD CONSTRAINT conversation_members_pkey PRIMARY KEY (conversation_id, user_id);
+
+--
+-- Name: conversations conversations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT conversations_pkey PRIMARY KEY (id);
+
+--
+-- Name: credit_ledger credit_ledger_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.credit_ledger
+    ADD CONSTRAINT credit_ledger_pkey PRIMARY KEY (id);
+
+--
+-- Name: data_export_requests data_export_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_export_requests
+    ADD CONSTRAINT data_export_requests_pkey PRIMARY KEY (id);
+
+--
+-- Name: deletion_requests deletion_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deletion_requests
+    ADD CONSTRAINT deletion_requests_pkey PRIMARY KEY (id);
+
+--
+-- Name: devices devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devices
+    ADD CONSTRAINT devices_pkey PRIMARY KEY (id);
+
+--
+-- Name: disputes disputes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.disputes
+    ADD CONSTRAINT disputes_pkey PRIMARY KEY (id);
+
+--
+-- Name: emergency_contacts emergency_contacts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.emergency_contacts
+    ADD CONSTRAINT emergency_contacts_pkey PRIMARY KEY (id);
+
+--
+-- Name: exchange_rates exchange_rates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchange_rates
+    ADD CONSTRAINT exchange_rates_pkey PRIMARY KEY (currency);
+
+--
+-- Name: experience_photos experience_photos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experience_photos
+    ADD CONSTRAINT experience_photos_pkey PRIMARY KEY (id);
+
+--
+-- Name: experience_scores experience_scores_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experience_scores
+    ADD CONSTRAINT experience_scores_pkey PRIMARY KEY (experience_id);
+
+--
+-- Name: experience_versions experience_versions_experience_id_version_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experience_versions
+    ADD CONSTRAINT experience_versions_experience_id_version_key UNIQUE (experience_id, version);
+
+--
+-- Name: experience_versions experience_versions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experience_versions
+    ADD CONSTRAINT experience_versions_pkey PRIMARY KEY (id);
+
+--
+-- Name: experiences experiences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experiences
+    ADD CONSTRAINT experiences_pkey PRIMARY KEY (id);
+
+--
+-- Name: experiences experiences_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experiences
+    ADD CONSTRAINT experiences_slug_key UNIQUE (slug);
+
+--
+-- Name: faq_articles faq_articles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faq_articles
+    ADD CONSTRAINT faq_articles_pkey PRIMARY KEY (id);
+
+--
+-- Name: faq_votes faq_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faq_votes
+    ADD CONSTRAINT faq_votes_pkey PRIMARY KEY (article_id, user_id);
+
+--
+-- Name: feature_flags feature_flags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feature_flags
+    ADD CONSTRAINT feature_flags_pkey PRIMARY KEY (key);
+
+--
+-- Name: friend_requests friend_requests_from_user_id_to_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.friend_requests
+    ADD CONSTRAINT friend_requests_from_user_id_to_user_id_key UNIQUE (from_user_id, to_user_id);
+
+--
+-- Name: friend_requests friend_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.friend_requests
+    ADD CONSTRAINT friend_requests_pkey PRIMARY KEY (id);
+
+--
+-- Name: friendships friendships_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.friendships
+    ADD CONSTRAINT friendships_pkey PRIMARY KEY (user_a, user_b);
+
+--
+-- Name: great_guest_awards great_guest_awards_booking_guest_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.great_guest_awards
+    ADD CONSTRAINT great_guest_awards_booking_guest_id_key UNIQUE (booking_guest_id);
+
+--
+-- Name: great_guest_awards great_guest_awards_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.great_guest_awards
+    ADD CONSTRAINT great_guest_awards_pkey PRIMARY KEY (id);
+
+--
+-- Name: host_applications host_applications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_applications
+    ADD CONSTRAINT host_applications_pkey PRIMARY KEY (id);
+
+--
+-- Name: host_commission_agreements host_commission_agreements_host_id_version_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_commission_agreements
+    ADD CONSTRAINT host_commission_agreements_host_id_version_key UNIQUE (host_id, version);
+
+--
+-- Name: host_commission_agreements host_commission_agreements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_commission_agreements
+    ADD CONSTRAINT host_commission_agreements_pkey PRIMARY KEY (id);
+
+--
+-- Name: host_ledger host_ledger_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_ledger
+    ADD CONSTRAINT host_ledger_pkey PRIMARY KEY (id);
+
+--
+-- Name: hosts hosts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hosts
+    ADD CONSTRAINT hosts_pkey PRIMARY KEY (id);
+
+--
+-- Name: hosts hosts_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hosts
+    ADD CONSTRAINT hosts_user_id_key UNIQUE (user_id);
+
+--
+-- Name: legal_acceptances legal_acceptances_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.legal_acceptances
+    ADD CONSTRAINT legal_acceptances_pkey PRIMARY KEY (user_id, document_id);
+
+--
+-- Name: legal_documents legal_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.legal_documents
+    ADD CONSTRAINT legal_documents_pkey PRIMARY KEY (id);
+
+--
+-- Name: legal_documents legal_documents_type_version_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.legal_documents
+    ADD CONSTRAINT legal_documents_type_version_key UNIQUE (type, version);
+
+--
+-- Name: level_perks level_perks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.level_perks
+    ADD CONSTRAINT level_perks_pkey PRIMARY KEY (id);
+
+--
+-- Name: levels levels_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.levels
+    ADD CONSTRAINT levels_pkey PRIMARY KEY (id);
+
+--
+-- Name: listing_reviews listing_reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.listing_reviews
+    ADD CONSTRAINT listing_reviews_pkey PRIMARY KEY (id);
+
+--
+-- Name: messages messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT messages_pkey PRIMARY KEY (id);
+
+--
+-- Name: neighbourhoods neighbourhoods_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.neighbourhoods
+    ADD CONSTRAINT neighbourhoods_pkey PRIMARY KEY (id);
+
+--
+-- Name: host_commission_agreements no_overlap_accepted; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_commission_agreements
+    ADD CONSTRAINT no_overlap_accepted EXCLUDE USING gist (host_id WITH =, tstzrange(effective_from, COALESCE(effective_to, 'infinity'::timestamp with time zone)) WITH &&) WHERE ((status = 'accepted'::public.agreement_status));
+
+--
+-- Name: notification_preferences notification_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_preferences
+    ADD CONSTRAINT notification_preferences_pkey PRIMARY KEY (user_id);
+
+--
+-- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
+
+--
+-- Name: passport_check_in_attempts passport_check_in_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_check_in_attempts
+    ADD CONSTRAINT passport_check_in_attempts_pkey PRIMARY KEY (id);
+
+--
+-- Name: passport_reminders passport_reminders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_reminders
+    ADD CONSTRAINT passport_reminders_pkey PRIMARY KEY (id);
+
+--
+-- Name: passport_reminders passport_reminders_user_id_area_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_reminders
+    ADD CONSTRAINT passport_reminders_user_id_area_id_key UNIQUE (user_id, area_id);
+
+--
+-- Name: passport_reminders passport_reminders_user_id_quest_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_reminders
+    ADD CONSTRAINT passport_reminders_user_id_quest_id_key UNIQUE (user_id, quest_id);
+
+--
+-- Name: payment_issues payment_issues_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_issues
+    ADD CONSTRAINT payment_issues_pkey PRIMARY KEY (id);
+
+--
+-- Name: payment_methods payment_methods_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_methods
+    ADD CONSTRAINT payment_methods_pkey PRIMARY KEY (id);
+
+--
+-- Name: payment_shares payment_shares_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_shares
+    ADD CONSTRAINT payment_shares_pkey PRIMARY KEY (id);
+
+--
+-- Name: payments payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payments
+    ADD CONSTRAINT payments_pkey PRIMARY KEY (id);
+
+--
+-- Name: payout_batches payout_batches_period_end_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_batches
+    ADD CONSTRAINT payout_batches_period_end_key UNIQUE (period_end);
+
+--
+-- Name: payout_batches payout_batches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_batches
+    ADD CONSTRAINT payout_batches_pkey PRIMARY KEY (id);
+
+--
+-- Name: price_history price_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_history
+    ADD CONSTRAINT price_history_pkey PRIMARY KEY (id);
+
+--
+-- Name: profiles profiles_phone_e164_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profiles
+    ADD CONSTRAINT profiles_phone_e164_key UNIQUE (phone_e164);
+
+--
+-- Name: profiles profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profiles
+    ADD CONSTRAINT profiles_pkey PRIMARY KEY (id);
+
+--
+-- Name: profiles profiles_referral_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profiles
+    ADD CONSTRAINT profiles_referral_code_key UNIQUE (referral_code);
+
+--
+-- Name: profiles profiles_username_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profiles
+    ADD CONSTRAINT profiles_username_key UNIQUE (username);
+
+--
+-- Name: promo_codes promo_codes_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_codes
+    ADD CONSTRAINT promo_codes_code_key UNIQUE (code);
+
+--
+-- Name: promo_codes promo_codes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_codes
+    ADD CONSTRAINT promo_codes_pkey PRIMARY KEY (id);
+
+--
+-- Name: promo_entitlements promo_entitlements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_entitlements
+    ADD CONSTRAINT promo_entitlements_pkey PRIMARY KEY (id);
+
+--
+-- Name: promo_host_optins promo_host_optins_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_host_optins
+    ADD CONSTRAINT promo_host_optins_pkey PRIMARY KEY (promo_code_id, host_id);
+
+--
+-- Name: promo_redemptions promo_redemptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_redemptions
+    ADD CONSTRAINT promo_redemptions_pkey PRIMARY KEY (id);
+
+--
+-- Name: reconciliation_runs reconciliation_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reconciliation_runs
+    ADD CONSTRAINT reconciliation_runs_pkey PRIMARY KEY (id);
+
+--
+-- Name: reconciliation_runs reconciliation_runs_run_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reconciliation_runs
+    ADD CONSTRAINT reconciliation_runs_run_date_key UNIQUE (run_date);
+
+--
+-- Name: referrals referrals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.referrals
+    ADD CONSTRAINT referrals_pkey PRIMARY KEY (id);
+
+--
+-- Name: refunds refunds_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.refunds
+    ADD CONSTRAINT refunds_pkey PRIMARY KEY (id);
+
+--
+-- Name: reports reports_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reports
+    ADD CONSTRAINT reports_pkey PRIMARY KEY (id);
+
+--
+-- Name: review_votes review_votes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_votes
+    ADD CONSTRAINT review_votes_pkey PRIMARY KEY (review_id, user_id);
+
+--
+-- Name: reviews reviews_booking_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_booking_id_key UNIQUE (booking_id);
+
+--
+-- Name: reviews reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_pkey PRIMARY KEY (id);
+
+--
+-- Name: reward_grants reward_grants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reward_grants
+    ADD CONSTRAINT reward_grants_pkey PRIMARY KEY (id);
+
+--
+-- Name: reward_grants reward_grants_rule_id_user_id_source_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reward_grants
+    ADD CONSTRAINT reward_grants_rule_id_user_id_source_id_key UNIQUE (rule_id, user_id, source_id);
+
+--
+-- Name: reward_rules reward_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reward_rules
+    ADD CONSTRAINT reward_rules_pkey PRIMARY KEY (id);
+
+--
+-- Name: settlements settlements_host_id_period_end_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.settlements
+    ADD CONSTRAINT settlements_host_id_period_end_key UNIQUE (host_id, period_end);
+
+--
+-- Name: settlements settlements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.settlements
+    ADD CONSTRAINT settlements_pkey PRIMARY KEY (id);
+
+--
+-- Name: slot_discounts slot_discounts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.slot_discounts
+    ADD CONSTRAINT slot_discounts_pkey PRIMARY KEY (id);
+
+--
+-- Name: slots slots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.slots
+    ADD CONSTRAINT slots_pkey PRIMARY KEY (id);
+
+--
+-- Name: sos_alerts sos_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sos_alerts
+    ADD CONSTRAINT sos_alerts_pkey PRIMARY KEY (id);
+
+--
+-- Name: squad_members squad_members_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.squad_members
+    ADD CONSTRAINT squad_members_pkey PRIMARY KEY (squad_id, user_id);
+
+--
+-- Name: squads squads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.squads
+    ADD CONSTRAINT squads_pkey PRIMARY KEY (id);
+
+--
+-- Name: star_host_progress star_host_progress_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.star_host_progress
+    ADD CONSTRAINT star_host_progress_pkey PRIMARY KEY (host_id);
+
+--
+-- Name: streaks streaks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.streaks
+    ADD CONSTRAINT streaks_pkey PRIMARY KEY (user_id);
+
+--
+-- Name: support_tickets support_tickets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_tickets
+    ADD CONSTRAINT support_tickets_pkey PRIMARY KEY (id);
+
+--
+-- Name: swipe_skips swipe_skips_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.swipe_skips
+    ADD CONSTRAINT swipe_skips_pkey PRIMARY KEY (user_id, experience_id);
+
+--
+-- Name: trivia_attempts trivia_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.trivia_attempts
+    ADD CONSTRAINT trivia_attempts_pkey PRIMARY KEY (id);
+
+--
+-- Name: trivia_attempts trivia_attempts_question_id_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.trivia_attempts
+    ADD CONSTRAINT trivia_attempts_question_id_user_id_key UNIQUE (question_id, user_id);
+
+--
+-- Name: trivia_questions trivia_questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.trivia_questions
+    ADD CONSTRAINT trivia_questions_pkey PRIMARY KEY (id);
+
+--
+-- Name: user_area_quest_completions user_area_quest_completions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_area_quest_completions
+    ADD CONSTRAINT user_area_quest_completions_pkey PRIMARY KEY (user_id, quest_id);
+
+--
+-- Name: user_area_stamps user_area_stamps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_area_stamps
+    ADD CONSTRAINT user_area_stamps_pkey PRIMARY KEY (user_id, area_id);
+
+--
+-- Name: user_category_affinity user_category_affinity_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_category_affinity
+    ADD CONSTRAINT user_category_affinity_pkey PRIMARY KEY (user_id, category_id);
+
+--
+-- Name: user_events user_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_events
+    ADD CONSTRAINT user_events_pkey PRIMARY KEY (id);
+
+--
+-- Name: user_roles user_roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_roles
+    ADD CONSTRAINT user_roles_pkey PRIMARY KEY (user_id, role);
+
+--
+-- Name: webhook_events webhook_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.webhook_events
+    ADD CONSTRAINT webhook_events_pkey PRIMARY KEY (id);
+
+--
+-- Name: weekend_drops weekend_drops_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekend_drops
+    ADD CONSTRAINT weekend_drops_pkey PRIMARY KEY (id);
+
+--
+-- Name: wishlists wishlists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.wishlists
+    ADD CONSTRAINT wishlists_pkey PRIMARY KEY (user_id, experience_id);
+
+--
+-- Name: xp_events xp_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.xp_events
+    ADD CONSTRAINT xp_events_pkey PRIMARY KEY (id);
+
+--
+-- Name: area_quests_experience_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX area_quests_experience_idx ON public.area_quests USING btree (experience_id) WHERE is_live;
+
+--
+-- Name: booking_changes_booking_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX booking_changes_booking_idx ON public.booking_changes USING btree (booking_id);
+
+--
+-- Name: booking_changes_payment_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX booking_changes_payment_idx ON public.booking_changes USING btree (payment_id);
+
+--
+-- Name: booking_financials_host_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX booking_financials_host_idx ON public.booking_financials USING btree (host_id);
+
+--
+-- Name: bookings_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bookings_created_idx ON public.bookings USING btree (created_at DESC, id);
+
+--
+-- Name: bookings_experience_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bookings_experience_idx ON public.bookings USING btree (experience_id, created_at DESC);
+
+--
+-- Name: bookings_host_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bookings_host_idx ON public.bookings USING btree (host_id, created_at DESC);
+
+--
+-- Name: bookings_slot_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bookings_slot_idx ON public.bookings USING btree (slot_id);
+
+--
+-- Name: bookings_status_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bookings_status_idx ON public.bookings USING btree (status, created_at DESC);
+
+--
+-- Name: bookings_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX bookings_user_idx ON public.bookings USING btree (user_id, created_at DESC);
+
+--
+-- Name: check_in_attempts_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX check_in_attempts_user_idx ON public.passport_check_in_attempts USING btree (user_id, created_at);
+
+--
+-- Name: deletion_requests_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX deletion_requests_created_idx ON public.deletion_requests USING btree (created_at DESC);
+
+--
+-- Name: experience_scores_base_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX experience_scores_base_idx ON public.experience_scores USING btree (base_score DESC, experience_id);
+
+--
+-- Name: experiences_geo_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX experiences_geo_idx ON public.experiences USING btree (meeting_lat, meeting_lng) WHERE (status = 'live'::public.experience_status);
+
+--
+-- Name: experiences_live_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX experiences_live_idx ON public.experiences USING btree (city_id, category_id) WHERE (status = 'live'::public.experience_status);
+
+--
+-- Name: experiences_search_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX experiences_search_idx ON public.experiences USING gin (search_tsv);
+
+--
+-- Name: experiences_title_trgm_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX experiences_title_trgm_idx ON public.experiences USING gin (lower(title) extensions.gin_trgm_ops);
+
+--
+-- Name: host_ledger_host_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX host_ledger_host_idx ON public.host_ledger USING btree (host_id, available_at);
+
+--
+-- Name: host_ledger_settlement_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX host_ledger_settlement_idx ON public.host_ledger USING btree (settlement_id);
+
+--
+-- Name: listing_reviews_decided_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX listing_reviews_decided_idx ON public.listing_reviews USING btree (decided_at DESC) WHERE (decided_at IS NOT NULL);
+
+--
+-- Name: listing_reviews_experience_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX listing_reviews_experience_idx ON public.listing_reviews USING btree (experience_id);
+
+--
+-- Name: listing_reviews_waiting_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX listing_reviews_waiting_idx ON public.listing_reviews USING btree (submitted_at) WHERE (status = 'pending'::public.listing_review_status);
+
+--
+-- Name: neighbourhoods_area_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX neighbourhoods_area_idx ON public.neighbourhoods USING btree (area_id);
+
+--
+-- Name: one_group_per_slot; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX one_group_per_slot ON public.conversations USING btree (slot_id) WHERE (kind = 'trip_group'::public.conversation_kind);
+
+--
+-- Name: payment_issues_booking_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payment_issues_booking_idx ON public.payment_issues USING btree (booking_id);
+
+--
+-- Name: payment_issues_open_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payment_issues_open_idx ON public.payment_issues USING btree (created_at) WHERE (status <> 'resolved'::public.payment_issue_status);
+
+--
+-- Name: payment_issues_refund_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payment_issues_refund_idx ON public.payment_issues USING btree (refund_id);
+
+--
+-- Name: payments_booking_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payments_booking_idx ON public.payments USING btree (booking_id);
+
+--
+-- Name: referrals_one_per_invitee; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX referrals_one_per_invitee ON public.referrals USING btree (invitee_id) WHERE (invitee_id IS NOT NULL);
+
+--
+-- Name: refunds_booking_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX refunds_booking_idx ON public.refunds USING btree (booking_id);
+
+--
+-- Name: reports_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX reports_created_idx ON public.reports USING btree (status, created_at DESC);
+
+--
+-- Name: reward_grants_rule_month_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX reward_grants_rule_month_idx ON public.reward_grants USING btree (rule_id, granted_at);
+
+--
+-- Name: settlements_paid_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX settlements_paid_idx ON public.settlements USING btree (paid_at DESC) WHERE (paid_at IS NOT NULL);
+
+--
+-- Name: settlements_status_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX settlements_status_idx ON public.settlements USING btree (status, period_end DESC);
+
+--
+-- Name: slots_starts_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX slots_starts_idx ON public.slots USING btree (starts_at);
+
+--
+-- Name: slots_upcoming_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX slots_upcoming_idx ON public.slots USING btree (experience_id, starts_at) WHERE (status = 'open'::public.slot_status);
+
+--
+-- Name: sos_open_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sos_open_idx ON public.sos_alerts USING btree (status, created_at) WHERE (status = 'open'::public.sos_status);
+
+--
+-- Name: squad_members_one_squad; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX squad_members_one_squad ON public.squad_members USING btree (user_id);
+
+--
+-- Name: user_events_exp_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX user_events_exp_idx ON public.user_events USING btree (experience_id, created_at DESC);
+
+--
+-- Name: user_events_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX user_events_user_idx ON public.user_events USING btree (user_id, created_at DESC);
+
+--
+-- Name: weekend_drops_city_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX weekend_drops_city_idx ON public.weekend_drops USING btree (city_id, send_at);
+
+--
+-- Name: area_quests area_quests_sync; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER area_quests_sync AFTER INSERT OR DELETE OR UPDATE ON public.area_quests FOR EACH ROW EXECUTE FUNCTION private.on_area_quest_change();
+
+--
+-- Name: areas areas_sync; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER areas_sync AFTER INSERT OR UPDATE OF is_held_back ON public.areas FOR EACH ROW EXECUTE FUNCTION private.on_area_hold_change();
+
+--
+-- Name: blocks blocks_side_effects; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER blocks_side_effects AFTER INSERT ON public.blocks FOR EACH ROW EXECUTE FUNCTION private.on_block();
+
+--
+-- Name: conversations conversations_kind_default; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER conversations_kind_default BEFORE INSERT ON public.conversations FOR EACH ROW EXECUTE FUNCTION private.conversation_kind_default();
+
+--
+-- Name: booking_guests passport_on_check_in; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER passport_on_check_in AFTER UPDATE OF status ON public.booking_guests FOR EACH ROW EXECUTE FUNCTION private.on_guest_checked_in();
+
+--
+-- Name: app_config passport_rules_sync; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER passport_rules_sync AFTER UPDATE ON public.app_config FOR EACH ROW WHEN ((new.key = 'passport_rules'::text)) EXECUTE FUNCTION private.on_passport_rules_change();
+
+--
+-- Name: booking_guests referral_on_check_in; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER referral_on_check_in AFTER UPDATE OF status ON public.booking_guests FOR EACH ROW EXECUTE FUNCTION private.reward_referrer();
+
+--
+-- Name: admin_audit_log admin_audit_log_admin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_audit_log
+    ADD CONSTRAINT admin_audit_log_admin_id_fkey FOREIGN KEY (admin_id) REFERENCES public.profiles(id);
+
+--
+-- Name: agreement_scopes agreement_scopes_agreement_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agreement_scopes
+    ADD CONSTRAINT agreement_scopes_agreement_id_fkey FOREIGN KEY (agreement_id) REFERENCES public.host_commission_agreements(id) ON DELETE CASCADE;
+
+--
+-- Name: agreement_scopes agreement_scopes_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agreement_scopes
+    ADD CONSTRAINT agreement_scopes_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id);
+
+--
+-- Name: agreement_scopes agreement_scopes_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agreement_scopes
+    ADD CONSTRAINT agreement_scopes_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id);
+
+--
+-- Name: area_quests area_quests_area_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.area_quests
+    ADD CONSTRAINT area_quests_area_id_fkey FOREIGN KEY (area_id) REFERENCES public.areas(id);
+
+--
+-- Name: area_quests area_quests_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.area_quests
+    ADD CONSTRAINT area_quests_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id);
+
+--
+-- Name: areas areas_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.areas
+    ADD CONSTRAINT areas_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: blocks blocks_blocked_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blocks
+    ADD CONSTRAINT blocks_blocked_id_fkey FOREIGN KEY (blocked_id) REFERENCES public.profiles(id);
+
+--
+-- Name: blocks blocks_blocker_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.blocks
+    ADD CONSTRAINT blocks_blocker_id_fkey FOREIGN KEY (blocker_id) REFERENCES public.profiles(id);
+
+--
+-- Name: booking_changes booking_changes_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_changes
+    ADD CONSTRAINT booking_changes_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+
+--
+-- Name: booking_changes booking_changes_changed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_changes
+    ADD CONSTRAINT booking_changes_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.profiles(id);
+
+--
+-- Name: booking_changes booking_changes_from_slot_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_changes
+    ADD CONSTRAINT booking_changes_from_slot_id_fkey FOREIGN KEY (from_slot_id) REFERENCES public.slots(id);
+
+--
+-- Name: booking_changes booking_changes_payment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_changes
+    ADD CONSTRAINT booking_changes_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id);
+
+--
+-- Name: booking_changes booking_changes_to_slot_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_changes
+    ADD CONSTRAINT booking_changes_to_slot_id_fkey FOREIGN KEY (to_slot_id) REFERENCES public.slots(id);
+
+--
+-- Name: booking_financials booking_financials_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_financials
+    ADD CONSTRAINT booking_financials_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+
+--
+-- Name: booking_financials booking_financials_commission_agreement_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_financials
+    ADD CONSTRAINT booking_financials_commission_agreement_id_fkey FOREIGN KEY (commission_agreement_id) REFERENCES public.host_commission_agreements(id);
+
+--
+-- Name: booking_financials booking_financials_commission_version_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_financials
+    ADD CONSTRAINT booking_financials_commission_version_id_fkey FOREIGN KEY (commission_version_id) REFERENCES public.commission_rules(id);
+
+--
+-- Name: booking_financials booking_financials_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_financials
+    ADD CONSTRAINT booking_financials_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: booking_guests booking_guests_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_guests
+    ADD CONSTRAINT booking_guests_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+
+--
+-- Name: booking_guests booking_guests_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.booking_guests
+    ADD CONSTRAINT booking_guests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: bookings bookings_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bookings
+    ADD CONSTRAINT bookings_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id);
+
+--
+-- Name: bookings bookings_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bookings
+    ADD CONSTRAINT bookings_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: bookings bookings_promo_code_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bookings
+    ADD CONSTRAINT bookings_promo_code_id_fkey FOREIGN KEY (promo_code_id) REFERENCES public.promo_codes(id);
+
+--
+-- Name: bookings bookings_slot_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bookings
+    ADD CONSTRAINT bookings_slot_id_fkey FOREIGN KEY (slot_id) REFERENCES public.slots(id);
+
+--
+-- Name: bookings bookings_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bookings
+    ADD CONSTRAINT bookings_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: broadcasts broadcasts_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcasts
+    ADD CONSTRAINT broadcasts_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: broadcasts broadcasts_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.broadcasts
+    ADD CONSTRAINT broadcasts_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+
+--
+-- Name: city_votes city_votes_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.city_votes
+    ADD CONSTRAINT city_votes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: collection_items collection_items_collection_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.collection_items
+    ADD CONSTRAINT collection_items_collection_id_fkey FOREIGN KEY (collection_id) REFERENCES public.collections(id) ON DELETE CASCADE;
+
+--
+-- Name: collection_items collection_items_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.collection_items
+    ADD CONSTRAINT collection_items_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: collections collections_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.collections
+    ADD CONSTRAINT collections_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: collections collections_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.collections
+    ADD CONSTRAINT collections_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+
+--
+-- Name: commission_notices commission_notices_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.commission_notices
+    ADD CONSTRAINT commission_notices_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: commission_notices commission_notices_rule_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.commission_notices
+    ADD CONSTRAINT commission_notices_rule_id_fkey FOREIGN KEY (rule_id) REFERENCES public.commission_rules(id);
+
+--
+-- Name: commission_rules commission_rules_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.commission_rules
+    ADD CONSTRAINT commission_rules_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id);
+
+--
+-- Name: commission_rules commission_rules_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.commission_rules
+    ADD CONSTRAINT commission_rules_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+
+--
+-- Name: commission_rules commission_rules_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.commission_rules
+    ADD CONSTRAINT commission_rules_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: consents consents_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consents
+    ADD CONSTRAINT consents_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: conversations conv_ticket_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT conv_ticket_fk FOREIGN KEY (ticket_id) REFERENCES public.support_tickets(id);
+
+--
+-- Name: conversation_members conversation_members_conversation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversation_members
+    ADD CONSTRAINT conversation_members_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id) ON DELETE CASCADE;
+
+--
+-- Name: conversation_members conversation_members_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversation_members
+    ADD CONSTRAINT conversation_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: conversations conversations_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT conversations_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: conversations conversations_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT conversations_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: conversations conversations_slot_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT conversations_slot_id_fkey FOREIGN KEY (slot_id) REFERENCES public.slots(id);
+
+--
+-- Name: conversations conversations_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.conversations
+    ADD CONSTRAINT conversations_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: credit_ledger credit_ledger_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.credit_ledger
+    ADD CONSTRAINT credit_ledger_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: credit_ledger credit_ledger_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.credit_ledger
+    ADD CONSTRAINT credit_ledger_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: data_export_requests data_export_requests_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.data_export_requests
+    ADD CONSTRAINT data_export_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: deletion_requests deletion_requests_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deletion_requests
+    ADD CONSTRAINT deletion_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: devices devices_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devices
+    ADD CONSTRAINT devices_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: disputes disputes_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.disputes
+    ADD CONSTRAINT disputes_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: disputes disputes_payment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.disputes
+    ADD CONSTRAINT disputes_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id);
+
+--
+-- Name: emergency_contacts emergency_contacts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.emergency_contacts
+    ADD CONSTRAINT emergency_contacts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: experience_photos experience_photos_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experience_photos
+    ADD CONSTRAINT experience_photos_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: experience_scores experience_scores_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experience_scores
+    ADD CONSTRAINT experience_scores_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: experience_versions experience_versions_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experience_versions
+    ADD CONSTRAINT experience_versions_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: experiences experiences_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experiences
+    ADD CONSTRAINT experiences_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id);
+
+--
+-- Name: experiences experiences_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experiences
+    ADD CONSTRAINT experiences_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: experiences experiences_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experiences
+    ADD CONSTRAINT experiences_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: experiences experiences_neighbourhood_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.experiences
+    ADD CONSTRAINT experiences_neighbourhood_id_fkey FOREIGN KEY (neighbourhood_id) REFERENCES public.neighbourhoods(id);
+
+--
+-- Name: faq_votes faq_votes_article_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faq_votes
+    ADD CONSTRAINT faq_votes_article_id_fkey FOREIGN KEY (article_id) REFERENCES public.faq_articles(id);
+
+--
+-- Name: faq_votes faq_votes_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faq_votes
+    ADD CONSTRAINT faq_votes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: friend_requests friend_requests_from_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.friend_requests
+    ADD CONSTRAINT friend_requests_from_user_id_fkey FOREIGN KEY (from_user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: friend_requests friend_requests_to_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.friend_requests
+    ADD CONSTRAINT friend_requests_to_user_id_fkey FOREIGN KEY (to_user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: friendships friendships_user_a_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.friendships
+    ADD CONSTRAINT friendships_user_a_fkey FOREIGN KEY (user_a) REFERENCES public.profiles(id);
+
+--
+-- Name: friendships friendships_user_b_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.friendships
+    ADD CONSTRAINT friendships_user_b_fkey FOREIGN KEY (user_b) REFERENCES public.profiles(id);
+
+--
+-- Name: great_guest_awards great_guest_awards_booking_guest_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.great_guest_awards
+    ADD CONSTRAINT great_guest_awards_booking_guest_id_fkey FOREIGN KEY (booking_guest_id) REFERENCES public.booking_guests(id);
+
+--
+-- Name: great_guest_awards great_guest_awards_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.great_guest_awards
+    ADD CONSTRAINT great_guest_awards_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: host_applications host_applications_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_applications
+    ADD CONSTRAINT host_applications_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: host_applications host_applications_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_applications
+    ADD CONSTRAINT host_applications_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.profiles(id);
+
+--
+-- Name: host_applications host_applications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_applications
+    ADD CONSTRAINT host_applications_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: host_commission_agreements host_commission_agreements_accepted_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_commission_agreements
+    ADD CONSTRAINT host_commission_agreements_accepted_by_fkey FOREIGN KEY (accepted_by) REFERENCES public.profiles(id);
+
+--
+-- Name: host_commission_agreements host_commission_agreements_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_commission_agreements
+    ADD CONSTRAINT host_commission_agreements_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+
+--
+-- Name: host_commission_agreements host_commission_agreements_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_commission_agreements
+    ADD CONSTRAINT host_commission_agreements_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: host_ledger host_ledger_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_ledger
+    ADD CONSTRAINT host_ledger_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: host_ledger host_ledger_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_ledger
+    ADD CONSTRAINT host_ledger_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: hosts hosts_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hosts
+    ADD CONSTRAINT hosts_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: hosts hosts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hosts
+    ADD CONSTRAINT hosts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: host_ledger ledger_settlement_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.host_ledger
+    ADD CONSTRAINT ledger_settlement_fk FOREIGN KEY (settlement_id) REFERENCES public.settlements(id);
+
+--
+-- Name: legal_acceptances legal_acceptances_document_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.legal_acceptances
+    ADD CONSTRAINT legal_acceptances_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.legal_documents(id);
+
+--
+-- Name: legal_acceptances legal_acceptances_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.legal_acceptances
+    ADD CONSTRAINT legal_acceptances_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: level_perks level_perks_level_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.level_perks
+    ADD CONSTRAINT level_perks_level_id_fkey FOREIGN KEY (level_id) REFERENCES public.levels(id);
+
+--
+-- Name: listing_reviews listing_reviews_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.listing_reviews
+    ADD CONSTRAINT listing_reviews_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id);
+
+--
+-- Name: listing_reviews listing_reviews_reviewer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.listing_reviews
+    ADD CONSTRAINT listing_reviews_reviewer_id_fkey FOREIGN KEY (reviewer_id) REFERENCES public.profiles(id);
+
+--
+-- Name: listing_reviews listing_reviews_version_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.listing_reviews
+    ADD CONSTRAINT listing_reviews_version_id_fkey FOREIGN KEY (version_id) REFERENCES public.experience_versions(id);
+
+--
+-- Name: messages messages_conversation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.messages
+    ADD CONSTRAINT messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.conversations(id) ON DELETE CASCADE;
+
+--
+-- Name: neighbourhoods neighbourhoods_area_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.neighbourhoods
+    ADD CONSTRAINT neighbourhoods_area_id_fkey FOREIGN KEY (area_id) REFERENCES public.areas(id);
+
+--
+-- Name: neighbourhoods neighbourhoods_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.neighbourhoods
+    ADD CONSTRAINT neighbourhoods_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: notification_preferences notification_preferences_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_preferences
+    ADD CONSTRAINT notification_preferences_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: notifications notifications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: passport_check_in_attempts passport_check_in_attempts_quest_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_check_in_attempts
+    ADD CONSTRAINT passport_check_in_attempts_quest_id_fkey FOREIGN KEY (quest_id) REFERENCES public.area_quests(id);
+
+--
+-- Name: passport_check_in_attempts passport_check_in_attempts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_check_in_attempts
+    ADD CONSTRAINT passport_check_in_attempts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: passport_reminders passport_reminders_area_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_reminders
+    ADD CONSTRAINT passport_reminders_area_id_fkey FOREIGN KEY (area_id) REFERENCES public.areas(id);
+
+--
+-- Name: passport_reminders passport_reminders_quest_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_reminders
+    ADD CONSTRAINT passport_reminders_quest_id_fkey FOREIGN KEY (quest_id) REFERENCES public.area_quests(id);
+
+--
+-- Name: passport_reminders passport_reminders_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.passport_reminders
+    ADD CONSTRAINT passport_reminders_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: payment_issues payment_issues_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_issues
+    ADD CONSTRAINT payment_issues_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: payment_issues payment_issues_refund_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_issues
+    ADD CONSTRAINT payment_issues_refund_id_fkey FOREIGN KEY (refund_id) REFERENCES public.refunds(id);
+
+--
+-- Name: payment_issues payment_issues_resolved_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_issues
+    ADD CONSTRAINT payment_issues_resolved_by_fkey FOREIGN KEY (resolved_by) REFERENCES public.profiles(id);
+
+--
+-- Name: payment_methods payment_methods_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_methods
+    ADD CONSTRAINT payment_methods_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: payment_shares payment_shares_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_shares
+    ADD CONSTRAINT payment_shares_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE;
+
+--
+-- Name: payment_shares payment_shares_payer_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payment_shares
+    ADD CONSTRAINT payment_shares_payer_user_id_fkey FOREIGN KEY (payer_user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: payments payments_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payments
+    ADD CONSTRAINT payments_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: payments payments_share_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payments
+    ADD CONSTRAINT payments_share_id_fkey FOREIGN KEY (share_id) REFERENCES public.payment_shares(id);
+
+--
+-- Name: payout_batches payout_batches_approved_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_batches
+    ADD CONSTRAINT payout_batches_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(id);
+
+--
+-- Name: payout_batches payout_batches_prepared_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_batches
+    ADD CONSTRAINT payout_batches_prepared_by_fkey FOREIGN KEY (prepared_by) REFERENCES public.profiles(id);
+
+--
+-- Name: price_history price_history_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_history
+    ADD CONSTRAINT price_history_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: profiles profiles_home_city_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profiles
+    ADD CONSTRAINT profiles_home_city_fk FOREIGN KEY (home_city_id) REFERENCES public.cities(id);
+
+--
+-- Name: profiles profiles_joined_via_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profiles
+    ADD CONSTRAINT profiles_joined_via_host_id_fkey FOREIGN KEY (joined_via_host_id) REFERENCES public.hosts(id) ON DELETE SET NULL;
+
+--
+-- Name: promo_codes promo_codes_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_codes
+    ADD CONSTRAINT promo_codes_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id);
+
+--
+-- Name: promo_codes promo_codes_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_codes
+    ADD CONSTRAINT promo_codes_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: promo_entitlements promo_entitlements_promo_code_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_entitlements
+    ADD CONSTRAINT promo_entitlements_promo_code_id_fkey FOREIGN KEY (promo_code_id) REFERENCES public.promo_codes(id);
+
+--
+-- Name: promo_entitlements promo_entitlements_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_entitlements
+    ADD CONSTRAINT promo_entitlements_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: promo_host_optins promo_host_optins_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_host_optins
+    ADD CONSTRAINT promo_host_optins_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: promo_host_optins promo_host_optins_promo_code_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_host_optins
+    ADD CONSTRAINT promo_host_optins_promo_code_id_fkey FOREIGN KEY (promo_code_id) REFERENCES public.promo_codes(id) ON DELETE CASCADE;
+
+--
+-- Name: promo_redemptions promo_redemptions_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_redemptions
+    ADD CONSTRAINT promo_redemptions_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: promo_redemptions promo_redemptions_entitlement_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_redemptions
+    ADD CONSTRAINT promo_redemptions_entitlement_id_fkey FOREIGN KEY (entitlement_id) REFERENCES public.promo_entitlements(id);
+
+--
+-- Name: promo_redemptions promo_redemptions_promo_code_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_redemptions
+    ADD CONSTRAINT promo_redemptions_promo_code_id_fkey FOREIGN KEY (promo_code_id) REFERENCES public.promo_codes(id);
+
+--
+-- Name: promo_redemptions promo_redemptions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_redemptions
+    ADD CONSTRAINT promo_redemptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: promo_scopes promo_scopes_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_scopes
+    ADD CONSTRAINT promo_scopes_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id);
+
+--
+-- Name: promo_scopes promo_scopes_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_scopes
+    ADD CONSTRAINT promo_scopes_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: promo_scopes promo_scopes_promo_code_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.promo_scopes
+    ADD CONSTRAINT promo_scopes_promo_code_id_fkey FOREIGN KEY (promo_code_id) REFERENCES public.promo_codes(id) ON DELETE CASCADE;
+
+--
+-- Name: referrals referrals_invitee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.referrals
+    ADD CONSTRAINT referrals_invitee_id_fkey FOREIGN KEY (invitee_id) REFERENCES public.profiles(id);
+
+--
+-- Name: referrals referrals_referrer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.referrals
+    ADD CONSTRAINT referrals_referrer_id_fkey FOREIGN KEY (referrer_id) REFERENCES public.profiles(id);
+
+--
+-- Name: refunds refunds_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.refunds
+    ADD CONSTRAINT refunds_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: refunds refunds_payment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.refunds
+    ADD CONSTRAINT refunds_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id);
+
+--
+-- Name: reports reports_reporter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reports
+    ADD CONSTRAINT reports_reporter_id_fkey FOREIGN KEY (reporter_id) REFERENCES public.profiles(id);
+
+--
+-- Name: review_votes review_votes_review_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_votes
+    ADD CONSTRAINT review_votes_review_id_fkey FOREIGN KEY (review_id) REFERENCES public.reviews(id) ON DELETE CASCADE;
+
+--
+-- Name: review_votes review_votes_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_votes
+    ADD CONSTRAINT review_votes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: reviews reviews_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: reviews reviews_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id);
+
+--
+-- Name: reviews reviews_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reviews
+    ADD CONSTRAINT reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: reward_grants reward_grants_rule_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reward_grants
+    ADD CONSTRAINT reward_grants_rule_id_fkey FOREIGN KEY (rule_id) REFERENCES public.reward_rules(id);
+
+--
+-- Name: reward_grants reward_grants_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reward_grants
+    ADD CONSTRAINT reward_grants_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: reward_rules reward_rules_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reward_rules
+    ADD CONSTRAINT reward_rules_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+
+--
+-- Name: reward_rules reward_rules_promo_code_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reward_rules
+    ADD CONSTRAINT reward_rules_promo_code_id_fkey FOREIGN KEY (promo_code_id) REFERENCES public.promo_codes(id);
+
+--
+-- Name: settlements settlements_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.settlements
+    ADD CONSTRAINT settlements_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.payout_batches(id);
+
+--
+-- Name: settlements settlements_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.settlements
+    ADD CONSTRAINT settlements_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: slot_discounts slot_discounts_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.slot_discounts
+    ADD CONSTRAINT slot_discounts_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+
+--
+-- Name: slot_discounts slot_discounts_slot_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.slot_discounts
+    ADD CONSTRAINT slot_discounts_slot_id_fkey FOREIGN KEY (slot_id) REFERENCES public.slots(id) ON DELETE CASCADE;
+
+--
+-- Name: slots slots_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.slots
+    ADD CONSTRAINT slots_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: sos_alerts sos_alerts_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sos_alerts
+    ADD CONSTRAINT sos_alerts_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: sos_alerts sos_alerts_resolved_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sos_alerts
+    ADD CONSTRAINT sos_alerts_resolved_by_fkey FOREIGN KEY (resolved_by) REFERENCES public.profiles(id);
+
+--
+-- Name: sos_alerts sos_alerts_ticket_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sos_alerts
+    ADD CONSTRAINT sos_alerts_ticket_id_fkey FOREIGN KEY (ticket_id) REFERENCES public.support_tickets(id);
+
+--
+-- Name: sos_alerts sos_alerts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sos_alerts
+    ADD CONSTRAINT sos_alerts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: squad_members squad_members_squad_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.squad_members
+    ADD CONSTRAINT squad_members_squad_id_fkey FOREIGN KEY (squad_id) REFERENCES public.squads(id) ON DELETE CASCADE;
+
+--
+-- Name: squad_members squad_members_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.squad_members
+    ADD CONSTRAINT squad_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: squads squads_owner_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.squads
+    ADD CONSTRAINT squads_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.profiles(id);
+
+--
+-- Name: star_host_progress star_host_progress_host_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.star_host_progress
+    ADD CONSTRAINT star_host_progress_host_id_fkey FOREIGN KEY (host_id) REFERENCES public.hosts(id);
+
+--
+-- Name: streaks streaks_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.streaks
+    ADD CONSTRAINT streaks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: support_tickets support_tickets_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_tickets
+    ADD CONSTRAINT support_tickets_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES public.profiles(id);
+
+--
+-- Name: support_tickets support_tickets_booking_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_tickets
+    ADD CONSTRAINT support_tickets_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id);
+
+--
+-- Name: support_tickets support_tickets_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.support_tickets
+    ADD CONSTRAINT support_tickets_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: swipe_skips swipe_skips_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.swipe_skips
+    ADD CONSTRAINT swipe_skips_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: swipe_skips swipe_skips_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.swipe_skips
+    ADD CONSTRAINT swipe_skips_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: trivia_attempts trivia_attempts_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.trivia_attempts
+    ADD CONSTRAINT trivia_attempts_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.trivia_questions(id);
+
+--
+-- Name: trivia_attempts trivia_attempts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.trivia_attempts
+    ADD CONSTRAINT trivia_attempts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: trivia_questions trivia_questions_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.trivia_questions
+    ADD CONSTRAINT trivia_questions_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id);
+
+--
+-- Name: user_area_quest_completions user_area_quest_completions_quest_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_area_quest_completions
+    ADD CONSTRAINT user_area_quest_completions_quest_id_fkey FOREIGN KEY (quest_id) REFERENCES public.area_quests(id);
+
+--
+-- Name: user_area_quest_completions user_area_quest_completions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_area_quest_completions
+    ADD CONSTRAINT user_area_quest_completions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: user_area_stamps user_area_stamps_area_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_area_stamps
+    ADD CONSTRAINT user_area_stamps_area_id_fkey FOREIGN KEY (area_id) REFERENCES public.areas(id);
+
+--
+-- Name: user_area_stamps user_area_stamps_reward_promo_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_area_stamps
+    ADD CONSTRAINT user_area_stamps_reward_promo_id_fkey FOREIGN KEY (reward_promo_id) REFERENCES public.promo_codes(id);
+
+--
+-- Name: user_area_stamps user_area_stamps_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_area_stamps
+    ADD CONSTRAINT user_area_stamps_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: user_category_affinity user_category_affinity_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_category_affinity
+    ADD CONSTRAINT user_category_affinity_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.categories(id);
+
+--
+-- Name: user_category_affinity user_category_affinity_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_category_affinity
+    ADD CONSTRAINT user_category_affinity_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: user_events user_events_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_events
+    ADD CONSTRAINT user_events_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: user_events user_events_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_events
+    ADD CONSTRAINT user_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: user_roles user_roles_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_roles
+    ADD CONSTRAINT user_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: weekend_drops weekend_drops_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekend_drops
+    ADD CONSTRAINT weekend_drops_city_id_fkey FOREIGN KEY (city_id) REFERENCES public.cities(id);
+
+--
+-- Name: weekend_drops weekend_drops_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekend_drops
+    ADD CONSTRAINT weekend_drops_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id);
+
+--
+-- Name: wishlists wishlists_experience_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.wishlists
+    ADD CONSTRAINT wishlists_experience_id_fkey FOREIGN KEY (experience_id) REFERENCES public.experiences(id) ON DELETE CASCADE;
+
+--
+-- Name: wishlists wishlists_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.wishlists
+    ADD CONSTRAINT wishlists_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: xp_events xp_events_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.xp_events
+    ADD CONSTRAINT xp_events_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+--
+-- Name: admin_audit_log; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: admin_audit_log admin_audit_log_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY admin_audit_log_read ON public.admin_audit_log FOR SELECT TO authenticated USING (private.is_admin());
+
+--
+-- Name: user_category_affinity affinity_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY affinity_read ON public.user_category_affinity FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_staff()));
+
+--
+-- Name: agreement_scopes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.agreement_scopes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: agreement_scopes agreement_scopes_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY agreement_scopes_read ON public.agreement_scopes FOR SELECT TO authenticated USING (private.can_see_agreement(agreement_id));
+
+--
+-- Name: app_config; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.app_config ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: app_config app_config_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY app_config_admin_write ON public.app_config TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: app_config app_config_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY app_config_read ON public.app_config FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: area_quests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.area_quests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: area_quests area_quests_admin; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY area_quests_admin ON public.area_quests TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: area_quests area_quests_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY area_quests_read ON public.area_quests FOR SELECT TO anon, authenticated USING ((is_live OR private.is_admin()));
+
+--
+-- Name: areas; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.areas ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: areas areas_admin; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY areas_admin ON public.areas TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: areas areas_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY areas_read ON public.areas FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: blocks; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: blocks blocks_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY blocks_own ON public.blocks TO authenticated USING ((blocker_id = auth.uid())) WITH CHECK (((blocker_id = auth.uid()) AND (blocked_id <> auth.uid())));
+
+--
+-- Name: booking_changes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.booking_changes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: booking_changes booking_changes_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY booking_changes_read ON public.booking_changes FOR SELECT TO authenticated USING (private.can_see_booking(booking_id));
+
+--
+-- Name: booking_financials; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.booking_financials ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: booking_financials booking_financials_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY booking_financials_read ON public.booking_financials FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR private.is_finance()));
+
+--
+-- Name: booking_guests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.booking_guests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: booking_guests booking_guests_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY booking_guests_read ON public.booking_guests FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.can_see_booking(booking_id)));
+
+--
+-- Name: bookings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: bookings bookings_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY bookings_read ON public.bookings FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR (host_id = private.my_host_id()) OR private.is_booking_guest(id) OR private.is_staff()));
+
+--
+-- Name: broadcasts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.broadcasts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: broadcasts broadcasts_admin_del; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY broadcasts_admin_del ON public.broadcasts FOR DELETE TO authenticated USING ((private.is_admin() AND (status = ANY (ARRAY['draft'::public.broadcast_status, 'scheduled'::public.broadcast_status]))));
+
+--
+-- Name: broadcasts broadcasts_admin_ins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY broadcasts_admin_ins ON public.broadcasts FOR INSERT TO authenticated WITH CHECK (private.is_admin());
+
+--
+-- Name: broadcasts broadcasts_admin_upd; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY broadcasts_admin_upd ON public.broadcasts FOR UPDATE TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: broadcasts broadcasts_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY broadcasts_read ON public.broadcasts FOR SELECT TO authenticated USING (private.is_staff());
+
+--
+-- Name: categories; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: categories categories_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY categories_admin_write ON public.categories TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: categories categories_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY categories_read ON public.categories FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: cities; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.cities ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: cities cities_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cities_admin_write ON public.cities TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: cities cities_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cities_read ON public.cities FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: city_votes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.city_votes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: city_votes city_votes_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY city_votes_own ON public.city_votes TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: collection_items; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.collection_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: collection_items collection_items_admin; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY collection_items_admin ON public.collection_items TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: collection_items collection_items_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY collection_items_read ON public.collection_items FOR SELECT TO anon, authenticated USING ((EXISTS ( SELECT 1
+   FROM public.collections c
+  WHERE ((c.id = collection_items.collection_id) AND ((c.is_active AND (c.starts_at <= now()) AND ((c.ends_at IS NULL) OR (c.ends_at > now()))) OR private.is_admin())))));
+
+--
+-- Name: collections; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.collections ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: collections collections_admin; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY collections_admin ON public.collections TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: collections collections_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY collections_read ON public.collections FOR SELECT TO anon, authenticated USING (((is_active AND (starts_at <= now()) AND ((ends_at IS NULL) OR (ends_at > now()))) OR private.is_admin()));
+
+--
+-- Name: commission_notices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.commission_notices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: commission_notices commission_notices_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY commission_notices_read ON public.commission_notices FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR private.is_finance()));
+
+--
+-- Name: commission_rules; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.commission_rules ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: commission_rules commission_rules_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY commission_rules_read ON public.commission_rules FOR SELECT TO authenticated USING (((host_id IS NULL) OR (host_id = private.my_host_id()) OR private.is_finance()));
+
+--
+-- Name: user_area_quest_completions completions_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY completions_read ON public.user_area_quest_completions FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+--
+-- Name: consents; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.consents ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: consents consents_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY consents_insert ON public.consents FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: consents consents_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY consents_read ON public.consents FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: consents consents_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY consents_update ON public.consents FOR UPDATE TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: conversation_members; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.conversation_members ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conversations; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conversations conversations_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY conversations_insert ON public.conversations FOR INSERT TO authenticated WITH CHECK (((user_id = auth.uid()) AND ((booking_id IS NULL) OR private.is_booking_owner(booking_id))));
+
+--
+-- Name: conversations conversations_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY conversations_read ON public.conversations FOR SELECT TO authenticated USING (private.can_see_conversation(id));
+
+--
+-- Name: credit_ledger; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.credit_ledger ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: credit_ledger credit_ledger_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY credit_ledger_read ON public.credit_ledger FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_finance()));
+
+--
+-- Name: data_export_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.data_export_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: data_export_requests data_export_requests_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY data_export_requests_read ON public.data_export_requests FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: deletion_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.deletion_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: deletion_requests deletion_requests_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY deletion_requests_read ON public.deletion_requests FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: devices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.devices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: devices devices_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY devices_own ON public.devices TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: disputes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.disputes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: disputes disputes_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY disputes_read ON public.disputes FOR SELECT TO authenticated USING ((private.is_booking_host(booking_id) OR private.is_staff()));
+
+--
+-- Name: emergency_contacts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.emergency_contacts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: emergency_contacts emergency_contacts_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY emergency_contacts_own ON public.emergency_contacts TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: exchange_rates; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.exchange_rates ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: exchange_rates exchange_rates_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY exchange_rates_admin_write ON public.exchange_rates TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: exchange_rates exchange_rates_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY exchange_rates_read ON public.exchange_rates FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: experience_photos; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.experience_photos ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: experience_photos experience_photos_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experience_photos_read ON public.experience_photos FOR SELECT TO anon, authenticated USING ((private.experience_is_live(experience_id) OR private.owns_experience(experience_id) OR private.is_staff()));
+
+--
+-- Name: experience_photos experience_photos_write_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experience_photos_write_own ON public.experience_photos TO authenticated USING (private.experience_is_editable(experience_id)) WITH CHECK (private.experience_is_editable(experience_id));
+
+--
+-- Name: experience_scores; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.experience_scores ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: experience_scores experience_scores_staff; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experience_scores_staff ON public.experience_scores FOR SELECT TO authenticated USING (private.is_staff());
+
+--
+-- Name: experience_versions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.experience_versions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: experience_versions experience_versions_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experience_versions_read ON public.experience_versions FOR SELECT TO authenticated USING ((private.owns_experience(experience_id) OR private.is_admin()));
+
+--
+-- Name: experiences; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: experiences experiences_admin_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experiences_admin_update ON public.experiences FOR UPDATE TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: experiences experiences_delete_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experiences_delete_own ON public.experiences FOR DELETE TO authenticated USING (((host_id = private.my_host_id()) AND (status = 'draft'::public.experience_status)));
+
+--
+-- Name: experiences experiences_insert_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experiences_insert_own ON public.experiences FOR INSERT TO authenticated WITH CHECK (((host_id = private.my_host_id()) AND (status = 'draft'::public.experience_status)));
+
+--
+-- Name: experiences experiences_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experiences_read ON public.experiences FOR SELECT TO anon, authenticated USING ((((status = 'live'::public.experience_status) AND ((NOT is_mystery) OR private.mystery_revealed(id))) OR (host_id = private.my_host_id()) OR private.is_staff()));
+
+--
+-- Name: experiences experiences_update_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY experiences_update_own ON public.experiences FOR UPDATE TO authenticated USING (((host_id = private.my_host_id()) AND (status = ANY (ARRAY['draft'::public.experience_status, 'changes_requested'::public.experience_status])))) WITH CHECK (((host_id = private.my_host_id()) AND (status = ANY (ARRAY['draft'::public.experience_status, 'changes_requested'::public.experience_status]))));
+
+--
+-- Name: faq_articles; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.faq_articles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: faq_articles faq_articles_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY faq_articles_admin_write ON public.faq_articles TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: faq_articles faq_articles_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY faq_articles_read ON public.faq_articles FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: faq_votes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.faq_votes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: faq_votes faq_votes_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY faq_votes_own ON public.faq_votes TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: feature_flags; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.feature_flags ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: feature_flags feature_flags_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY feature_flags_admin_write ON public.feature_flags TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: feature_flags feature_flags_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY feature_flags_read ON public.feature_flags FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: friend_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.friend_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: friend_requests friend_requests_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY friend_requests_read ON public.friend_requests FOR SELECT TO authenticated USING (((from_user_id = auth.uid()) OR (to_user_id = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: friendships; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.friendships ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: friendships friendships_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY friendships_read ON public.friendships FOR SELECT TO authenticated USING (((user_a = auth.uid()) OR (user_b = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: great_guest_awards; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.great_guest_awards ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: great_guest_awards great_guest_awards_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY great_guest_awards_insert ON public.great_guest_awards FOR INSERT TO authenticated WITH CHECK (((host_id = private.my_host_id()) AND (EXISTS ( SELECT 1
+   FROM (public.booking_guests g
+     JOIN public.bookings b ON ((b.id = g.booking_id)))
+  WHERE ((g.id = great_guest_awards.booking_guest_id) AND (b.host_id = private.my_host_id()))))));
+
+--
+-- Name: great_guest_awards great_guest_awards_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY great_guest_awards_read ON public.great_guest_awards FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR (EXISTS ( SELECT 1
+   FROM public.booking_guests g
+  WHERE ((g.id = great_guest_awards.booking_guest_id) AND (g.user_id = auth.uid())))) OR private.is_admin()));
+
+--
+-- Name: host_applications; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.host_applications ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: host_applications host_applications_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY host_applications_insert ON public.host_applications FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: host_applications host_applications_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY host_applications_read ON public.host_applications FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: host_commission_agreements; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.host_commission_agreements ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: host_commission_agreements host_commission_agreements_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY host_commission_agreements_read ON public.host_commission_agreements FOR SELECT TO authenticated USING ((private.is_finance() OR ((host_id = private.my_host_id()) AND (status <> 'draft'::public.agreement_status))));
+
+--
+-- Name: host_ledger; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.host_ledger ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: host_ledger host_ledger_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY host_ledger_read ON public.host_ledger FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR private.is_finance()));
+
+--
+-- Name: hosts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.hosts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: hosts hosts_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY hosts_read ON public.hosts FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_staff()));
+
+--
+-- Name: hosts hosts_update_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY hosts_update_own ON public.hosts FOR UPDATE TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: legal_acceptances; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.legal_acceptances ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: legal_acceptances legal_acceptances_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY legal_acceptances_insert ON public.legal_acceptances FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: legal_acceptances legal_acceptances_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY legal_acceptances_read ON public.legal_acceptances FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: legal_documents; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.legal_documents ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: legal_documents legal_documents_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY legal_documents_admin_write ON public.legal_documents TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: legal_documents legal_documents_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY legal_documents_read ON public.legal_documents FOR SELECT TO anon, authenticated USING ((((published_at IS NOT NULL) AND (published_at <= now())) OR private.is_admin()));
+
+--
+-- Name: level_perks; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.level_perks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: level_perks level_perks_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY level_perks_admin_write ON public.level_perks TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: level_perks level_perks_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY level_perks_read ON public.level_perks FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: levels; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.levels ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: levels levels_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY levels_admin_write ON public.levels TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: levels levels_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY levels_read ON public.levels FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: listing_reviews; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.listing_reviews ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: listing_reviews listing_reviews_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY listing_reviews_read ON public.listing_reviews FOR SELECT TO authenticated USING ((private.owns_experience(experience_id) OR private.is_admin()));
+
+--
+-- Name: conversation_members members_mute; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY members_mute ON public.conversation_members FOR UPDATE TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: conversation_members members_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY members_read ON public.conversation_members FOR SELECT TO authenticated USING (private.can_see_conversation(conversation_id));
+
+--
+-- Name: messages; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: messages messages_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY messages_insert ON public.messages FOR INSERT TO authenticated WITH CHECK (((sender_id = auth.uid()) AND private.message_sender_ok(conversation_id, sender_type) AND (NOT private.direct_chat_blocked(conversation_id))));
+
+--
+-- Name: messages messages_mark_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY messages_mark_read ON public.messages FOR UPDATE TO authenticated USING ((private.can_see_conversation(conversation_id) AND (sender_id IS DISTINCT FROM auth.uid()))) WITH CHECK (private.can_see_conversation(conversation_id));
+
+--
+-- Name: messages messages_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY messages_read ON public.messages FOR SELECT TO authenticated USING ((private.can_see_conversation(conversation_id) AND (NOT private.is_blocked_between(auth.uid(), sender_id))));
+
+--
+-- Name: neighbourhoods; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.neighbourhoods ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: neighbourhoods neighbourhoods_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY neighbourhoods_admin_write ON public.neighbourhoods TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: neighbourhoods neighbourhoods_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY neighbourhoods_read ON public.neighbourhoods FOR SELECT TO anon, authenticated USING (true);
+
+--
+-- Name: notification_preferences; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notification_preferences ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notification_preferences notification_preferences_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY notification_preferences_own ON public.notification_preferences TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: notifications; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: notifications notifications_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY notifications_own ON public.notifications TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: swipe_skips own skips; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own skips" ON public.swipe_skips TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
+
+--
+-- Name: passport_check_in_attempts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.passport_check_in_attempts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: passport_reminders; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.passport_reminders ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payment_issues; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payment_issues ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payment_issues payment_issues_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY payment_issues_read ON public.payment_issues FOR SELECT TO authenticated USING (private.is_finance());
+
+--
+-- Name: payment_methods; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payment_methods ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payment_methods payment_methods_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY payment_methods_own ON public.payment_methods TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: payment_shares; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payment_shares ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payment_shares payment_shares_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY payment_shares_read ON public.payment_shares FOR SELECT TO authenticated USING (((payer_user_id = auth.uid()) OR private.is_booking_owner(booking_id) OR private.is_staff()));
+
+--
+-- Name: payments; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payments payments_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY payments_read ON public.payments FOR SELECT TO authenticated USING ((private.is_booking_owner(booking_id) OR private.is_staff()));
+
+--
+-- Name: payout_batches; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.payout_batches ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: payout_batches payout_batches_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY payout_batches_read ON public.payout_batches FOR SELECT TO authenticated USING (private.is_finance());
+
+--
+-- Name: price_history; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.price_history ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: price_history price_history_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY price_history_read ON public.price_history FOR SELECT TO authenticated USING ((private.owns_experience(experience_id) OR private.is_admin()));
+
+--
+-- Name: profiles; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: profiles profiles_read_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY profiles_read_own ON public.profiles FOR SELECT TO authenticated USING (((id = auth.uid()) OR private.is_support()));
+
+--
+-- Name: profiles profiles_update_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY profiles_update_own ON public.profiles FOR UPDATE TO authenticated USING ((id = auth.uid())) WITH CHECK ((id = auth.uid()));
+
+--
+-- Name: promo_codes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.promo_codes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: promo_codes promo_codes_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY promo_codes_admin_write ON public.promo_codes TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: promo_codes promo_codes_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY promo_codes_read ON public.promo_codes FOR SELECT TO authenticated USING ((private.is_finance() OR (is_active AND (NOT requires_entitlement) AND ((starts_at IS NULL) OR (starts_at <= now())) AND ((ends_at IS NULL) OR (ends_at >= now()))) OR (EXISTS ( SELECT 1
+   FROM public.promo_entitlements pe
+  WHERE ((pe.promo_code_id = promo_codes.id) AND (pe.user_id = auth.uid())))) OR (is_active AND (private.my_host_id() IS NOT NULL))));
+
+--
+-- Name: promo_entitlements; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.promo_entitlements ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: promo_entitlements promo_entitlements_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY promo_entitlements_read ON public.promo_entitlements FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_finance()));
+
+--
+-- Name: promo_host_optins; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.promo_host_optins ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: promo_host_optins promo_host_optins_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY promo_host_optins_read ON public.promo_host_optins FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR private.is_finance()));
+
+--
+-- Name: promo_redemptions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.promo_redemptions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: promo_redemptions promo_redemptions_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY promo_redemptions_read ON public.promo_redemptions FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_finance()));
+
+--
+-- Name: promo_scopes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.promo_scopes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: promo_scopes promo_scopes_admin_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY promo_scopes_admin_write ON public.promo_scopes TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: promo_scopes promo_scopes_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY promo_scopes_read ON public.promo_scopes FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR private.is_finance()));
+
+--
+-- Name: reconciliation_runs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.reconciliation_runs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: reconciliation_runs reconciliation_runs_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reconciliation_runs_read ON public.reconciliation_runs FOR SELECT TO authenticated USING (private.is_finance());
+
+--
+-- Name: referrals; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.referrals ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: referrals referrals_read_staff; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY referrals_read_staff ON public.referrals FOR SELECT TO authenticated USING (private.is_finance());
+
+--
+-- Name: refunds; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.refunds ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: refunds refunds_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY refunds_read ON public.refunds FOR SELECT TO authenticated USING ((private.is_booking_owner(booking_id) OR private.is_booking_host(booking_id) OR private.is_staff()));
+
+--
+-- Name: passport_reminders reminders_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reminders_own ON public.passport_reminders TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: reports; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: reports reports_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reports_insert ON public.reports FOR INSERT TO authenticated WITH CHECK ((reporter_id = auth.uid()));
+
+--
+-- Name: reports reports_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reports_read ON public.reports FOR SELECT TO authenticated USING (((reporter_id = auth.uid()) OR private.is_support()));
+
+--
+-- Name: reports reports_staff_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reports_staff_update ON public.reports FOR UPDATE TO authenticated USING (private.is_support()) WITH CHECK (private.is_support());
+
+--
+-- Name: review_votes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.review_votes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: review_votes review_votes_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY review_votes_own ON public.review_votes TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: reviews; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: reviews reviews_delete_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reviews_delete_own ON public.reviews FOR DELETE TO authenticated USING ((user_id = auth.uid()));
+
+--
+-- Name: reviews reviews_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reviews_insert ON public.reviews FOR INSERT TO authenticated WITH CHECK (((user_id = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM public.bookings b
+  WHERE ((b.id = reviews.booking_id) AND (b.user_id = auth.uid()) AND (b.status = 'completed'::public.booking_status))))));
+
+--
+-- Name: reviews reviews_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reviews_read ON public.reviews FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.owns_experience(experience_id) OR private.is_staff()));
+
+--
+-- Name: reviews reviews_update_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reviews_update_own ON public.reviews FOR UPDATE TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: reward_grants; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.reward_grants ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: reward_grants reward_grants_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reward_grants_read ON public.reward_grants FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_staff()));
+
+--
+-- Name: reward_rules; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.reward_rules ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: reward_rules reward_rules_admin_del; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reward_rules_admin_del ON public.reward_rules FOR DELETE TO authenticated USING (private.is_admin());
+
+--
+-- Name: reward_rules reward_rules_admin_ins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reward_rules_admin_ins ON public.reward_rules FOR INSERT TO authenticated WITH CHECK (private.is_admin());
+
+--
+-- Name: reward_rules reward_rules_admin_upd; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reward_rules_admin_upd ON public.reward_rules FOR UPDATE TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: reward_rules reward_rules_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY reward_rules_read ON public.reward_rules FOR SELECT TO authenticated USING (private.is_staff());
+
+--
+-- Name: settlements; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.settlements ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: settlements settlements_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY settlements_read ON public.settlements FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR private.is_finance()));
+
+--
+-- Name: slot_discounts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.slot_discounts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: slot_discounts slot_discounts_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY slot_discounts_read ON public.slot_discounts FOR SELECT TO anon, authenticated USING (((is_active AND ((now() >= starts_at) AND (now() <= ends_at)) AND (EXISTS ( SELECT 1
+   FROM public.slots s
+  WHERE ((s.id = slot_discounts.slot_id) AND private.experience_is_live(s.experience_id))))) OR (EXISTS ( SELECT 1
+   FROM public.slots s
+  WHERE ((s.id = slot_discounts.slot_id) AND private.owns_experience(s.experience_id)))) OR private.is_staff()));
+
+--
+-- Name: slots; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.slots ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: slots slots_delete_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY slots_delete_own ON public.slots FOR DELETE TO authenticated USING ((private.owns_experience(experience_id) AND (seats_booked = 0) AND (seats_held = 0)));
+
+--
+-- Name: slots slots_insert_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY slots_insert_own ON public.slots FOR INSERT TO authenticated WITH CHECK (private.owns_experience(experience_id));
+
+--
+-- Name: slots slots_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY slots_read ON public.slots FOR SELECT TO anon, authenticated USING (((private.experience_is_live(experience_id) AND (status = ANY (ARRAY['open'::public.slot_status, 'full'::public.slot_status]))) OR private.owns_experience(experience_id) OR private.is_staff()));
+
+--
+-- Name: slots slots_update_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY slots_update_own ON public.slots FOR UPDATE TO authenticated USING (private.owns_experience(experience_id)) WITH CHECK ((private.owns_experience(experience_id) AND (capacity >= (seats_booked + seats_held))));
+
+--
+-- Name: sos_alerts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sos_alerts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: sos_alerts sos_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sos_read ON public.sos_alerts FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_support()));
+
+--
+-- Name: squad_members; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.squad_members ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: squad_members squad_members_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY squad_members_delete ON public.squad_members FOR DELETE TO authenticated USING (((user_id = auth.uid()) OR private.is_squad_owner(squad_id)));
+
+--
+-- Name: squad_members squad_members_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY squad_members_insert ON public.squad_members FOR INSERT TO authenticated WITH CHECK ((private.is_squad_owner(squad_id) AND private.can_join_squad(squad_id, user_id)));
+
+--
+-- Name: squad_members squad_members_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY squad_members_read ON public.squad_members FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_squad_member(squad_id) OR private.is_squad_owner(squad_id)));
+
+--
+-- Name: squads; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.squads ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: squads squads_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY squads_delete ON public.squads FOR DELETE TO authenticated USING ((owner_id = auth.uid()));
+
+--
+-- Name: squads squads_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY squads_insert ON public.squads FOR INSERT TO authenticated WITH CHECK ((owner_id = auth.uid()));
+
+--
+-- Name: squads squads_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY squads_read ON public.squads FOR SELECT TO authenticated USING (((owner_id = auth.uid()) OR private.is_squad_member(id)));
+
+--
+-- Name: squads squads_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY squads_update ON public.squads FOR UPDATE TO authenticated USING ((owner_id = auth.uid())) WITH CHECK ((owner_id = auth.uid()));
+
+--
+-- Name: user_area_stamps stamps_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY stamps_read ON public.user_area_stamps FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+--
+-- Name: user_area_stamps stamps_seen; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY stamps_seen ON public.user_area_stamps FOR UPDATE TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: star_host_progress; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.star_host_progress ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: star_host_progress star_host_progress_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY star_host_progress_read ON public.star_host_progress FOR SELECT TO authenticated USING (((host_id = private.my_host_id()) OR private.is_admin()));
+
+--
+-- Name: streaks; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.streaks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: streaks streaks_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY streaks_read ON public.streaks FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+--
+-- Name: support_tickets; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: support_tickets support_tickets_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY support_tickets_insert ON public.support_tickets FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: support_tickets support_tickets_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY support_tickets_read ON public.support_tickets FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_support()));
+
+--
+-- Name: support_tickets support_tickets_staff_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY support_tickets_staff_update ON public.support_tickets FOR UPDATE TO authenticated USING (private.is_support()) WITH CHECK (private.is_support());
+
+--
+-- Name: swipe_skips; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.swipe_skips ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: trivia_attempts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.trivia_attempts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: trivia_attempts trivia_attempts_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY trivia_attempts_read ON public.trivia_attempts FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+--
+-- Name: trivia_questions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.trivia_questions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: trivia_questions trivia_questions_admin; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY trivia_questions_admin ON public.trivia_questions TO authenticated USING (private.is_admin()) WITH CHECK (private.is_admin());
+
+--
+-- Name: user_area_quest_completions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_area_quest_completions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_area_stamps; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_area_stamps ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_category_affinity; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_category_affinity ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_events user_events_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY user_events_insert ON public.user_events FOR INSERT TO authenticated WITH CHECK (((user_id = auth.uid()) AND ((event_type = 'search_click'::public.discovery_event) OR (query IS NULL))));
+
+--
+-- Name: user_events user_events_staff_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY user_events_staff_read ON public.user_events FOR SELECT TO authenticated USING (private.is_staff());
+
+--
+-- Name: user_roles; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: user_roles user_roles_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY user_roles_read ON public.user_roles FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR private.is_admin()));
+
+--
+-- Name: webhook_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.webhook_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: webhook_events webhook_events_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY webhook_events_read ON public.webhook_events FOR SELECT TO authenticated USING (private.is_finance());
+
+--
+-- Name: weekend_drops; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.weekend_drops ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: weekend_drops weekend_drops_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY weekend_drops_delete ON public.weekend_drops FOR DELETE TO authenticated USING ((private.is_admin() AND (sent_at IS NULL)));
+
+--
+-- Name: weekend_drops weekend_drops_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY weekend_drops_insert ON public.weekend_drops FOR INSERT TO authenticated WITH CHECK (private.is_admin());
+
+--
+-- Name: weekend_drops weekend_drops_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY weekend_drops_read ON public.weekend_drops FOR SELECT TO authenticated USING (private.is_staff());
+
+--
+-- Name: wishlists; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.wishlists ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: wishlists wishlists_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY wishlists_own ON public.wishlists TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+--
+-- Name: xp_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.xp_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: xp_events xp_events_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY xp_events_read ON public.xp_events FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+--
+-- Name: SCHEMA private; Type: ACL; Schema: -; Owner: -
+--
+
+GRANT USAGE ON SCHEMA private TO anon;
+GRANT USAGE ON SCHEMA private TO authenticated;
+GRANT USAGE ON SCHEMA private TO service_role;
+
+--
+-- Name: SCHEMA public; Type: ACL; Schema: -; Owner: -
+--
+
+GRANT USAGE ON SCHEMA public TO anon;
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT USAGE ON SCHEMA public TO service_role;
+
+--
+-- Name: FUNCTION apply_reschedule(p_booking uuid, p_slot uuid, p_actor uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.apply_reschedule(p_booking uuid, p_slot uuid, p_actor uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION broadcast_audience(p_broadcast uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.broadcast_audience(p_broadcast uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION can_cancel(p_booking uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_cancel(p_booking uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION can_join_squad(s uuid, u uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_join_squad(s uuid, u uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.can_join_squad(s uuid, u uuid) TO authenticated;
+
+--
+-- Name: FUNCTION can_move(p_booking uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_move(p_booking uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION can_see_agreement(a uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_see_agreement(a uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.can_see_agreement(a uuid) TO anon;
+GRANT ALL ON FUNCTION private.can_see_agreement(a uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.can_see_agreement(a uuid) TO service_role;
+
+--
+-- Name: FUNCTION can_see_booking(b uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_see_booking(b uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.can_see_booking(b uuid) TO anon;
+GRANT ALL ON FUNCTION private.can_see_booking(b uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.can_see_booking(b uuid) TO service_role;
+
+--
+-- Name: FUNCTION can_see_conversation(c uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.can_see_conversation(c uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.can_see_conversation(c uuid) TO anon;
+GRANT ALL ON FUNCTION private.can_see_conversation(c uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.can_see_conversation(c uuid) TO service_role;
+
+--
+-- Name: FUNCTION cfg(k text); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.cfg(k text) TO anon;
+GRANT ALL ON FUNCTION private.cfg(k text) TO authenticated;
+
+--
+-- Name: FUNCTION complete_area_quest(p_user uuid, p_quest uuid, p_source public.quest_completion_source, p_photo text, p_public boolean, p_consent boolean); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.complete_area_quest(p_user uuid, p_quest uuid, p_source public.quest_completion_source, p_photo text, p_public boolean, p_consent boolean) FROM PUBLIC;
+
+--
+-- Name: FUNCTION direct_chat_blocked(c uuid); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.direct_chat_blocked(c uuid) TO anon;
+GRANT ALL ON FUNCTION private.direct_chat_blocked(c uuid) TO authenticated;
+
+--
+-- Name: FUNCTION ensure_trip_group(p_slot uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.ensure_trip_group(p_slot uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION experience_is_editable(exp uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.experience_is_editable(exp uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.experience_is_editable(exp uuid) TO anon;
+GRANT ALL ON FUNCTION private.experience_is_editable(exp uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.experience_is_editable(exp uuid) TO service_role;
+
+--
+-- Name: FUNCTION experience_is_live(exp uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.experience_is_live(exp uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.experience_is_live(exp uuid) TO anon;
+GRANT ALL ON FUNCTION private.experience_is_live(exp uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.experience_is_live(exp uuid) TO service_role;
+
+--
+-- Name: FUNCTION handle_new_user(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.handle_new_user() FROM PUBLIC;
+
+--
+-- Name: FUNCTION has_role(r public.user_role); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.has_role(r public.user_role) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.has_role(r public.user_role) TO anon;
+GRANT ALL ON FUNCTION private.has_role(r public.user_role) TO authenticated;
+GRANT ALL ON FUNCTION private.has_role(r public.user_role) TO service_role;
+
+--
+-- Name: FUNCTION haversine_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.haversine_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric) TO anon;
+GRANT ALL ON FUNCTION private.haversine_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric) TO authenticated;
+
+--
+-- Name: FUNCTION is_admin(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_admin() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_admin() TO anon;
+GRANT ALL ON FUNCTION private.is_admin() TO authenticated;
+GRANT ALL ON FUNCTION private.is_admin() TO service_role;
+
+--
+-- Name: FUNCTION is_blocked_between(a uuid, b uuid); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.is_blocked_between(a uuid, b uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_blocked_between(a uuid, b uuid) TO authenticated;
+
+--
+-- Name: FUNCTION is_booking_guest(b uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_booking_guest(b uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_booking_guest(b uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_booking_guest(b uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.is_booking_guest(b uuid) TO service_role;
+
+--
+-- Name: FUNCTION is_booking_host(b uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_booking_host(b uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_booking_host(b uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_booking_host(b uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.is_booking_host(b uuid) TO service_role;
+
+--
+-- Name: FUNCTION is_booking_owner(b uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_booking_owner(b uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_booking_owner(b uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_booking_owner(b uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.is_booking_owner(b uuid) TO service_role;
+
+--
+-- Name: FUNCTION is_conversation_member(c uuid); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.is_conversation_member(c uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_conversation_member(c uuid) TO authenticated;
+
+--
+-- Name: FUNCTION is_finance(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_finance() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_finance() TO anon;
+GRANT ALL ON FUNCTION private.is_finance() TO authenticated;
+GRANT ALL ON FUNCTION private.is_finance() TO service_role;
+
+--
+-- Name: FUNCTION is_new_guest(p_user uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_new_guest(p_user uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION is_squad_member(s uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_squad_member(s uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_squad_member(s uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_squad_member(s uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.is_squad_member(s uuid) TO service_role;
+
+--
+-- Name: FUNCTION is_squad_owner(s uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_squad_owner(s uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_squad_owner(s uuid) TO anon;
+GRANT ALL ON FUNCTION private.is_squad_owner(s uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.is_squad_owner(s uuid) TO service_role;
+
+--
+-- Name: FUNCTION is_staff(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_staff() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_staff() TO anon;
+GRANT ALL ON FUNCTION private.is_staff() TO authenticated;
+GRANT ALL ON FUNCTION private.is_staff() TO service_role;
+
+--
+-- Name: FUNCTION is_support(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.is_support() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.is_support() TO anon;
+GRANT ALL ON FUNCTION private.is_support() TO authenticated;
+GRANT ALL ON FUNCTION private.is_support() TO service_role;
+
+--
+-- Name: FUNCTION message_sender_ok(c uuid, st public.message_sender_type); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.message_sender_ok(c uuid, st public.message_sender_type) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.message_sender_ok(c uuid, st public.message_sender_type) TO anon;
+GRANT ALL ON FUNCTION private.message_sender_ok(c uuid, st public.message_sender_type) TO authenticated;
+GRANT ALL ON FUNCTION private.message_sender_ok(c uuid, st public.message_sender_type) TO service_role;
+
+--
+-- Name: FUNCTION my_host_id(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.my_host_id() FROM PUBLIC;
+GRANT ALL ON FUNCTION private.my_host_id() TO anon;
+GRANT ALL ON FUNCTION private.my_host_id() TO authenticated;
+GRANT ALL ON FUNCTION private.my_host_id() TO service_role;
+
+--
+-- Name: FUNCTION mystery_revealed(exp uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.mystery_revealed(exp uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.mystery_revealed(exp uuid) TO anon;
+GRANT ALL ON FUNCTION private.mystery_revealed(exp uuid) TO authenticated;
+
+--
+-- Name: FUNCTION on_guest_checked_in(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.on_guest_checked_in() FROM PUBLIC;
+
+--
+-- Name: FUNCTION owns_experience(exp uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.owns_experience(exp uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION private.owns_experience(exp uuid) TO anon;
+GRANT ALL ON FUNCTION private.owns_experience(exp uuid) TO authenticated;
+GRANT ALL ON FUNCTION private.owns_experience(exp uuid) TO service_role;
+
+--
+-- Name: FUNCTION referral_config(p_key text, p_default integer); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.referral_config(p_key text, p_default integer) FROM PUBLIC;
+
+--
+-- Name: FUNCTION reward_allowed(p_rule uuid, p_user uuid); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.reward_allowed(p_rule uuid, p_user uuid) FROM PUBLIC;
+
+--
+-- Name: FUNCTION reward_referrer(); Type: ACL; Schema: private; Owner: -
+--
+
+REVOKE ALL ON FUNCTION private.reward_referrer() FROM PUBLIC;
+
+--
+-- Name: FUNCTION slot_seat_price(p_slot uuid); Type: ACL; Schema: private; Owner: -
+--
+
+GRANT ALL ON FUNCTION private.slot_seat_price(p_slot uuid) TO anon;
+GRANT ALL ON FUNCTION private.slot_seat_price(p_slot uuid) TO authenticated;
+
+--
+-- Name: FUNCTION approve_payout_batch(p_batch uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.approve_payout_batch(p_batch uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.approve_payout_batch(p_batch uuid) TO authenticated;
+
+--
+-- Name: FUNCTION area_for_experience(p_experience uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.area_for_experience(p_experience uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.area_for_experience(p_experience uuid) TO anon;
+GRANT ALL ON FUNCTION public.area_for_experience(p_experience uuid) TO authenticated;
+
+--
+-- Name: FUNCTION complete_onboarding(p_name text, p_interests text[], p_city uuid, p_deal_alerts boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.complete_onboarding(p_name text, p_interests text[], p_city uuid, p_deal_alerts boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.complete_onboarding(p_name text, p_interests text[], p_city uuid, p_deal_alerts boolean) TO authenticated;
+
+--
+-- Name: FUNCTION discover(p_rail text, p_city uuid, p_lat numeric, p_lng numeric, p_query text, p_filters jsonb, p_cursor text, p_limit integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.discover(p_rail text, p_city uuid, p_lat numeric, p_lng numeric, p_query text, p_filters jsonb, p_cursor text, p_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.discover(p_rail text, p_city uuid, p_lat numeric, p_lng numeric, p_query text, p_filters jsonb, p_cursor text, p_limit integer) TO anon;
+GRANT ALL ON FUNCTION public.discover(p_rail text, p_city uuid, p_lat numeric, p_lng numeric, p_query text, p_filters jsonb, p_cursor text, p_limit integer) TO authenticated;
+
+--
+-- Name: FUNCTION home_feed(p_city uuid, p_lat numeric, p_lng numeric, p_per_row integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.home_feed(p_city uuid, p_lat numeric, p_lng numeric, p_per_row integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.home_feed(p_city uuid, p_lat numeric, p_lng numeric, p_per_row integer) TO anon;
+GRANT ALL ON FUNCTION public.home_feed(p_city uuid, p_lat numeric, p_lng numeric, p_per_row integer) TO authenticated;
+
+--
+-- Name: FUNCTION host_reply_review(p_review uuid, p_reply text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.host_reply_review(p_review uuid, p_reply text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.host_reply_review(p_review uuid, p_reply text) TO authenticated;
+
+--
+-- Name: FUNCTION mark_sos_safe(p_alert uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.mark_sos_safe(p_alert uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.mark_sos_safe(p_alert uuid) TO authenticated;
+
+--
+-- Name: FUNCTION my_referral_state(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.my_referral_state() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.my_referral_state() TO authenticated;
+
+--
+-- Name: FUNCTION my_session_state(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.my_session_state() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.my_session_state() TO authenticated;
+GRANT ALL ON FUNCTION public.my_session_state() TO anon;
+
+--
+-- Name: FUNCTION passport_area(p_area uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.passport_area(p_area uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.passport_area(p_area uuid) TO anon;
+GRANT ALL ON FUNCTION public.passport_area(p_area uuid) TO authenticated;
+
+--
+-- Name: FUNCTION passport_check_in(p_user uuid, p_quest uuid, p_lat numeric, p_lng numeric, p_accuracy_m numeric, p_mocked boolean, p_photo text, p_public boolean, p_consent boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.passport_check_in(p_user uuid, p_quest uuid, p_lat numeric, p_lng numeric, p_accuracy_m numeric, p_mocked boolean, p_photo text, p_public boolean, p_consent boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.passport_check_in(p_user uuid, p_quest uuid, p_lat numeric, p_lng numeric, p_accuracy_m numeric, p_mocked boolean, p_photo text, p_public boolean, p_consent boolean) TO service_role;
+
+--
+-- Name: FUNCTION passport_city(p_city text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.passport_city(p_city text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.passport_city(p_city text) TO anon;
+GRANT ALL ON FUNCTION public.passport_city(p_city text) TO authenticated;
+
+--
+-- Name: FUNCTION raise_sos(p_booking uuid, p_lat numeric, p_lng numeric, p_accuracy integer, p_notify_contacts boolean, p_notify_team boolean, p_contacts uuid[]); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.raise_sos(p_booking uuid, p_lat numeric, p_lng numeric, p_accuracy integer, p_notify_contacts boolean, p_notify_team boolean, p_contacts uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.raise_sos(p_booking uuid, p_lat numeric, p_lng numeric, p_accuracy integer, p_notify_contacts boolean, p_notify_team boolean, p_contacts uuid[]) TO authenticated;
+
+--
+-- Name: FUNCTION redeem_referral_code(p_code text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.redeem_referral_code(p_code text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.redeem_referral_code(p_code text) TO authenticated;
+
+--
+-- Name: FUNCTION refresh_experience_scores(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.refresh_experience_scores() FROM PUBLIC;
+
+--
+-- Name: FUNCTION refresh_user_affinity(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.refresh_user_affinity() FROM PUBLIC;
+
+--
+-- Name: FUNCTION reschedule_options(p_booking uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.reschedule_options(p_booking uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.reschedule_options(p_booking uuid) TO authenticated;
+
+--
+-- Name: FUNCTION set_host_status(p_slot uuid, p_status public.host_live_status); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.set_host_status(p_slot uuid, p_status public.host_live_status) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_host_status(p_slot uuid, p_status public.host_live_status) TO authenticated;
+
+--
+-- Name: FUNCTION update_sos_location(p_alert uuid, p_lat numeric, p_lng numeric, p_accuracy integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.update_sos_location(p_alert uuid, p_lat numeric, p_lng numeric, p_accuracy integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.update_sos_location(p_alert uuid, p_lat numeric, p_lng numeric, p_accuracy integer) TO authenticated;
+
+--
+-- Name: TABLE admin_audit_log; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.admin_audit_log TO authenticated;
+
+--
+-- Name: TABLE agreement_scopes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.agreement_scopes TO authenticated;
+
+--
+-- Name: TABLE app_config; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.app_config TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.app_config TO authenticated;
+
+--
+-- Name: TABLE area_quests; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.area_quests TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.area_quests TO authenticated;
+
+--
+-- Name: TABLE areas; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.areas TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.areas TO authenticated;
+
+--
+-- Name: TABLE blocks; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.blocks TO authenticated;
+
+--
+-- Name: COLUMN blocks.blocker_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(blocker_id) ON TABLE public.blocks TO authenticated;
+
+--
+-- Name: COLUMN blocks.blocked_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(blocked_id) ON TABLE public.blocks TO authenticated;
+
+--
+-- Name: TABLE booking_changes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.booking_changes TO authenticated;
+
+--
+-- Name: TABLE booking_financials; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.booking_financials TO authenticated;
+
+--
+-- Name: TABLE booking_guests; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.booking_guests TO authenticated;
+
+--
+-- Name: TABLE bookings; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.bookings TO authenticated;
+
+--
+-- Name: TABLE broadcasts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.broadcasts TO authenticated;
+
+--
+-- Name: TABLE categories; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.categories TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.categories TO authenticated;
+
+--
+-- Name: TABLE cities; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.cities TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.cities TO authenticated;
+
+--
+-- Name: TABLE city_votes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE public.city_votes TO authenticated;
+
+--
+-- Name: COLUMN city_votes.city_name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(city_name) ON TABLE public.city_votes TO authenticated;
+
+--
+-- Name: TABLE collection_items; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.collection_items TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.collection_items TO authenticated;
+
+--
+-- Name: TABLE collections; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.collections TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.collections TO authenticated;
+
+--
+-- Name: TABLE commission_notices; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.commission_notices TO authenticated;
+
+--
+-- Name: TABLE commission_rules; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.commission_rules TO authenticated;
+
+--
+-- Name: TABLE consents; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.consents TO authenticated;
+
+--
+-- Name: COLUMN consents.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.consents TO authenticated;
+
+--
+-- Name: COLUMN consents.key; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(key) ON TABLE public.consents TO authenticated;
+
+--
+-- Name: COLUMN consents.granted; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(granted),UPDATE(granted) ON TABLE public.consents TO authenticated;
+
+--
+-- Name: COLUMN consents.updated_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(updated_at) ON TABLE public.consents TO authenticated;
+
+--
+-- Name: TABLE conversation_members; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.conversation_members TO authenticated;
+
+--
+-- Name: COLUMN conversation_members.muted; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(muted) ON TABLE public.conversation_members TO authenticated;
+
+--
+-- Name: COLUMN conversation_members.last_read_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(last_read_at) ON TABLE public.conversation_members TO authenticated;
+
+--
+-- Name: TABLE conversations; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.conversations TO authenticated;
+
+--
+-- Name: COLUMN conversations.booking_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(booking_id) ON TABLE public.conversations TO authenticated;
+
+--
+-- Name: COLUMN conversations.host_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(host_id) ON TABLE public.conversations TO authenticated;
+
+--
+-- Name: COLUMN conversations.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.conversations TO authenticated;
+
+--
+-- Name: COLUMN conversations.ticket_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(ticket_id) ON TABLE public.conversations TO authenticated;
+
+--
+-- Name: TABLE credit_ledger; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.credit_ledger TO authenticated;
+
+--
+-- Name: TABLE data_export_requests; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.data_export_requests TO authenticated;
+
+--
+-- Name: TABLE deletion_requests; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.deletion_requests TO authenticated;
+
+--
+-- Name: TABLE devices; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.devices TO authenticated;
+
+--
+-- Name: COLUMN devices.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.devices TO authenticated;
+
+--
+-- Name: COLUMN devices.platform; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(platform) ON TABLE public.devices TO authenticated;
+
+--
+-- Name: COLUMN devices.push_token; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(push_token),UPDATE(push_token) ON TABLE public.devices TO authenticated;
+
+--
+-- Name: COLUMN devices.app_version; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(app_version),UPDATE(app_version) ON TABLE public.devices TO authenticated;
+
+--
+-- Name: COLUMN devices.last_seen_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(last_seen_at),UPDATE(last_seen_at) ON TABLE public.devices TO authenticated;
+
+--
+-- Name: TABLE disputes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.disputes TO authenticated;
+
+--
+-- Name: TABLE emergency_contacts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.emergency_contacts TO authenticated;
+
+--
+-- Name: COLUMN emergency_contacts.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.emergency_contacts TO authenticated;
+
+--
+-- Name: COLUMN emergency_contacts.name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(name),UPDATE(name) ON TABLE public.emergency_contacts TO authenticated;
+
+--
+-- Name: COLUMN emergency_contacts.phone_e164; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(phone_e164),UPDATE(phone_e164) ON TABLE public.emergency_contacts TO authenticated;
+
+--
+-- Name: COLUMN emergency_contacts.relation; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(relation),UPDATE(relation) ON TABLE public.emergency_contacts TO authenticated;
+
+--
+-- Name: COLUMN emergency_contacts.share_trip_plans; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(share_trip_plans),UPDATE(share_trip_plans) ON TABLE public.emergency_contacts TO authenticated;
+
+--
+-- Name: TABLE exchange_rates; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.exchange_rates TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.exchange_rates TO authenticated;
+
+--
+-- Name: TABLE experience_photos; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.experience_photos TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.experience_photos TO authenticated;
+
+--
+-- Name: TABLE experience_scores; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.experience_scores TO authenticated;
+
+--
+-- Name: TABLE experience_versions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.experience_versions TO authenticated;
+
+--
+-- Name: TABLE experiences; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.experiences TO anon;
+GRANT SELECT,DELETE ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.host_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(host_id) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.city_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(city_id),UPDATE(city_id) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.neighbourhood_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(neighbourhood_id),UPDATE(neighbourhood_id) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.category_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(category_id),UPDATE(category_id) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.title; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(title),UPDATE(title) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.slug; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(slug) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.summary; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(summary),UPDATE(summary) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.description; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(description),UPDATE(description) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.inclusions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(inclusions),UPDATE(inclusions) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.what_to_bring; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(what_to_bring),UPDATE(what_to_bring) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.tags; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(tags),UPDATE(tags) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.duration_minutes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(duration_minutes),UPDATE(duration_minutes) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.difficulty; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(difficulty),UPDATE(difficulty) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.min_age; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(min_age),UPDATE(min_age) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.max_group_size; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(max_group_size),UPDATE(max_group_size) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.price_paise; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(price_paise),UPDATE(price_paise) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.meeting_point_name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(meeting_point_name),UPDATE(meeting_point_name) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.meeting_lat; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(meeting_lat),UPDATE(meeting_lat) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.meeting_lng; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(meeting_lng),UPDATE(meeting_lng) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.cancellation_hours; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(cancellation_hours),UPDATE(cancellation_hours) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.beginner_friendly; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(beginner_friendly),UPDATE(beginner_friendly) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.good_for_solo; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(good_for_solo),UPDATE(good_for_solo) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.is_mystery; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(is_mystery),UPDATE(is_mystery) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.net_price_paise; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(net_price_paise),UPDATE(net_price_paise) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.draft_step; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(draft_step) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.allow_cancellation; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(allow_cancellation),UPDATE(allow_cancellation) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.allow_date_change; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(allow_date_change),UPDATE(allow_date_change) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.safety_notes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(safety_notes),UPDATE(safety_notes) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.solo_safety_notes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(solo_safety_notes),UPDATE(solo_safety_notes) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: COLUMN experiences.rain_plan; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(rain_plan),UPDATE(rain_plan) ON TABLE public.experiences TO authenticated;
+
+--
+-- Name: TABLE faq_articles; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.faq_articles TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.faq_articles TO authenticated;
+
+--
+-- Name: TABLE faq_votes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.faq_votes TO authenticated;
+
+--
+-- Name: TABLE feature_flags; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.feature_flags TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.feature_flags TO authenticated;
+
+--
+-- Name: TABLE friend_requests; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.friend_requests TO authenticated;
+
+--
+-- Name: TABLE friendships; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.friendships TO authenticated;
+
+--
+-- Name: TABLE great_guest_awards; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.great_guest_awards TO authenticated;
+
+--
+-- Name: COLUMN great_guest_awards.booking_guest_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(booking_guest_id) ON TABLE public.great_guest_awards TO authenticated;
+
+--
+-- Name: COLUMN great_guest_awards.host_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(host_id) ON TABLE public.great_guest_awards TO authenticated;
+
+--
+-- Name: TABLE host_applications; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.business_name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(business_name) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.city_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(city_id) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.categories; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(categories) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.years_running; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(years_running) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.instagram_url; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(instagram_url) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.website_url; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(website_url) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: COLUMN host_applications.about; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(about) ON TABLE public.host_applications TO authenticated;
+
+--
+-- Name: TABLE host_commission_agreements; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.host_commission_agreements TO authenticated;
+
+--
+-- Name: TABLE host_ledger; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.host_ledger TO authenticated;
+
+--
+-- Name: TABLE hosts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.hosts TO authenticated;
+
+--
+-- Name: COLUMN hosts.display_name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(display_name) ON TABLE public.hosts TO authenticated;
+
+--
+-- Name: COLUMN hosts.bio; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(bio) ON TABLE public.hosts TO authenticated;
+
+--
+-- Name: COLUMN hosts.city_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(city_id) ON TABLE public.hosts TO authenticated;
+
+--
+-- Name: COLUMN hosts.onboarding_steps; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(onboarding_steps) ON TABLE public.hosts TO authenticated;
+
+--
+-- Name: TABLE legal_acceptances; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.legal_acceptances TO authenticated;
+
+--
+-- Name: COLUMN legal_acceptances.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.legal_acceptances TO authenticated;
+
+--
+-- Name: COLUMN legal_acceptances.document_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(document_id) ON TABLE public.legal_acceptances TO authenticated;
+
+--
+-- Name: TABLE legal_documents; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.legal_documents TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.legal_documents TO authenticated;
+
+--
+-- Name: TABLE level_perks; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.level_perks TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.level_perks TO authenticated;
+
+--
+-- Name: TABLE levels; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.levels TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.levels TO authenticated;
+
+--
+-- Name: TABLE listing_reviews; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.listing_reviews TO authenticated;
+
+--
+-- Name: TABLE messages; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.messages TO authenticated;
+
+--
+-- Name: COLUMN messages.conversation_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(conversation_id) ON TABLE public.messages TO authenticated;
+
+--
+-- Name: COLUMN messages.sender_type; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(sender_type) ON TABLE public.messages TO authenticated;
+
+--
+-- Name: COLUMN messages.sender_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(sender_id) ON TABLE public.messages TO authenticated;
+
+--
+-- Name: COLUMN messages.body; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(body) ON TABLE public.messages TO authenticated;
+
+--
+-- Name: COLUMN messages.attachment_url; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(attachment_url) ON TABLE public.messages TO authenticated;
+
+--
+-- Name: COLUMN messages.read_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(read_at) ON TABLE public.messages TO authenticated;
+
+--
+-- Name: TABLE referrals; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.referrals TO authenticated;
+
+--
+-- Name: TABLE my_referrals; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.my_referrals TO authenticated;
+
+--
+-- Name: TABLE neighbourhoods; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.neighbourhoods TO anon;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.neighbourhoods TO authenticated;
+
+--
+-- Name: TABLE notification_preferences; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE public.notification_preferences TO authenticated;
+
+--
+-- Name: TABLE notifications; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.notifications TO authenticated;
+
+--
+-- Name: COLUMN notifications.read_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(read_at) ON TABLE public.notifications TO authenticated;
+
+--
+-- Name: TABLE passport_reminders; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.passport_reminders TO authenticated;
+
+--
+-- Name: COLUMN passport_reminders.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.passport_reminders TO authenticated;
+
+--
+-- Name: COLUMN passport_reminders.area_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(area_id) ON TABLE public.passport_reminders TO authenticated;
+
+--
+-- Name: COLUMN passport_reminders.quest_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(quest_id) ON TABLE public.passport_reminders TO authenticated;
+
+--
+-- Name: TABLE payment_issues; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.payment_issues TO authenticated;
+
+--
+-- Name: TABLE payment_methods; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.payment_methods TO authenticated;
+
+--
+-- Name: COLUMN payment_methods.label; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(label) ON TABLE public.payment_methods TO authenticated;
+
+--
+-- Name: COLUMN payment_methods.is_default; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(is_default) ON TABLE public.payment_methods TO authenticated;
+
+--
+-- Name: TABLE payment_shares; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.payment_shares TO authenticated;
+
+--
+-- Name: TABLE payments; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.payments TO authenticated;
+
+--
+-- Name: TABLE payout_batches; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.payout_batches TO authenticated;
+
+--
+-- Name: TABLE price_history; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.price_history TO authenticated;
+
+--
+-- Name: TABLE profiles; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.full_name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(full_name) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.username; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(username) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.avatar_url; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(avatar_url) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.about; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(about) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.home_city_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(home_city_id) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.interests; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(interests) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.language_code; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(language_code) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.display_currency; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(display_currency) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.findable_by_phone; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(findable_by_phone) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.show_on_leaderboards; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(show_on_leaderboards) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: COLUMN profiles.friends_can_see_trips; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(friends_can_see_trips) ON TABLE public.profiles TO authenticated;
+
+--
+-- Name: TABLE promo_codes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.promo_codes TO authenticated;
+
+--
+-- Name: TABLE promo_entitlements; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.promo_entitlements TO authenticated;
+
+--
+-- Name: TABLE promo_host_optins; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.promo_host_optins TO authenticated;
+
+--
+-- Name: TABLE promo_redemptions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.promo_redemptions TO authenticated;
+
+--
+-- Name: TABLE promo_scopes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.promo_scopes TO authenticated;
+
+--
+-- Name: TABLE public_hosts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.public_hosts TO anon;
+GRANT SELECT ON TABLE public.public_hosts TO authenticated;
+
+--
+-- Name: TABLE public_profiles; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.public_profiles TO authenticated;
+
+--
+-- Name: TABLE reviews; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.booking_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(booking_id) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.experience_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(experience_id) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.rating; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(rating),UPDATE(rating) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.tags; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(tags),UPDATE(tags) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.body; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(body),UPDATE(body) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.photo_urls; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(photo_urls),UPDATE(photo_urls) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: COLUMN reviews.show_name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(show_name),UPDATE(show_name) ON TABLE public.reviews TO authenticated;
+
+--
+-- Name: TABLE public_reviews; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.public_reviews TO anon;
+GRANT SELECT ON TABLE public.public_reviews TO authenticated;
+
+--
+-- Name: TABLE reconciliation_runs; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.reconciliation_runs TO authenticated;
+
+--
+-- Name: TABLE refunds; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.refunds TO authenticated;
+
+--
+-- Name: TABLE reports; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.reports TO authenticated;
+
+--
+-- Name: COLUMN reports.reporter_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(reporter_id) ON TABLE public.reports TO authenticated;
+
+--
+-- Name: COLUMN reports.target_type; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(target_type) ON TABLE public.reports TO authenticated;
+
+--
+-- Name: COLUMN reports.target_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(target_id) ON TABLE public.reports TO authenticated;
+
+--
+-- Name: COLUMN reports.reason; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(reason) ON TABLE public.reports TO authenticated;
+
+--
+-- Name: COLUMN reports.details; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(details) ON TABLE public.reports TO authenticated;
+
+--
+-- Name: COLUMN reports.status; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(status) ON TABLE public.reports TO authenticated;
+
+--
+-- Name: TABLE review_votes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.review_votes TO authenticated;
+
+--
+-- Name: COLUMN review_votes.review_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(review_id) ON TABLE public.review_votes TO authenticated;
+
+--
+-- Name: COLUMN review_votes.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.review_votes TO authenticated;
+
+--
+-- Name: TABLE reward_grants; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.reward_grants TO authenticated;
+
+--
+-- Name: TABLE reward_rules; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.reward_rules TO authenticated;
+
+--
+-- Name: TABLE settlements; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.settlements TO authenticated;
+
+--
+-- Name: TABLE slot_discounts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.slot_discounts TO anon;
+GRANT SELECT ON TABLE public.slot_discounts TO authenticated;
+
+--
+-- Name: TABLE slots; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.slots TO anon;
+GRANT SELECT,DELETE ON TABLE public.slots TO authenticated;
+
+--
+-- Name: COLUMN slots.experience_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(experience_id) ON TABLE public.slots TO authenticated;
+
+--
+-- Name: COLUMN slots.starts_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(starts_at) ON TABLE public.slots TO authenticated;
+
+--
+-- Name: COLUMN slots.ends_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(ends_at) ON TABLE public.slots TO authenticated;
+
+--
+-- Name: COLUMN slots.capacity; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(capacity),UPDATE(capacity) ON TABLE public.slots TO authenticated;
+
+--
+-- Name: COLUMN slots.repeat_rule; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(repeat_rule) ON TABLE public.slots TO authenticated;
+
+--
+-- Name: TABLE sos_alerts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.sos_alerts TO authenticated;
+
+--
+-- Name: TABLE squad_members; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.squad_members TO authenticated;
+
+--
+-- Name: COLUMN squad_members.squad_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(squad_id) ON TABLE public.squad_members TO authenticated;
+
+--
+-- Name: COLUMN squad_members.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.squad_members TO authenticated;
+
+--
+-- Name: TABLE squads; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.squads TO authenticated;
+
+--
+-- Name: COLUMN squads.name; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(name),UPDATE(name) ON TABLE public.squads TO authenticated;
+
+--
+-- Name: COLUMN squads.owner_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(owner_id) ON TABLE public.squads TO authenticated;
+
+--
+-- Name: COLUMN squads.emoji; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(emoji),UPDATE(emoji) ON TABLE public.squads TO authenticated;
+
+--
+-- Name: TABLE star_host_progress; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.star_host_progress TO authenticated;
+
+--
+-- Name: TABLE streaks; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.streaks TO authenticated;
+
+--
+-- Name: TABLE support_tickets; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: COLUMN support_tickets.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: COLUMN support_tickets.booking_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(booking_id) ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: COLUMN support_tickets.topic; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(topic) ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: COLUMN support_tickets.priority; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(priority) ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: COLUMN support_tickets.status; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(status) ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: COLUMN support_tickets.assigned_to; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(assigned_to) ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: COLUMN support_tickets.resolved_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(resolved_at) ON TABLE public.support_tickets TO authenticated;
+
+--
+-- Name: TABLE swipe_skips; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.swipe_skips TO authenticated;
+
+--
+-- Name: TABLE trivia_attempts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.trivia_attempts TO authenticated;
+
+--
+-- Name: TABLE trivia_questions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.trivia_questions TO authenticated;
+
+--
+-- Name: TABLE trivia_questions_public; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.trivia_questions_public TO authenticated;
+
+--
+-- Name: TABLE user_area_quest_completions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.user_area_quest_completions TO authenticated;
+
+--
+-- Name: TABLE user_area_stamps; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.user_area_stamps TO authenticated;
+
+--
+-- Name: COLUMN user_area_stamps.seen_celebration; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(seen_celebration) ON TABLE public.user_area_stamps TO authenticated;
+
+--
+-- Name: TABLE user_category_affinity; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.user_category_affinity TO authenticated;
+
+--
+-- Name: TABLE user_events; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.user_events TO authenticated;
+
+--
+-- Name: COLUMN user_events.experience_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(experience_id) ON TABLE public.user_events TO authenticated;
+
+--
+-- Name: COLUMN user_events.event_type; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(event_type) ON TABLE public.user_events TO authenticated;
+
+--
+-- Name: COLUMN user_events.rail; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(rail) ON TABLE public.user_events TO authenticated;
+
+--
+-- Name: COLUMN user_events.query; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(query) ON TABLE public.user_events TO authenticated;
+
+--
+-- Name: TABLE user_roles; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.user_roles TO authenticated;
+
+--
+-- Name: TABLE webhook_events; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.webhook_events TO authenticated;
+
+--
+-- Name: TABLE weekend_drops; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: COLUMN weekend_drops.city_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(city_id) ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: COLUMN weekend_drops.title; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(title) ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: COLUMN weekend_drops.body; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(body) ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: COLUMN weekend_drops.deep_link; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(deep_link) ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: COLUMN weekend_drops.category_ids; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(category_ids) ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: COLUMN weekend_drops.skip_recent_bookers; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(skip_recent_bookers) ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: COLUMN weekend_drops.send_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(send_at) ON TABLE public.weekend_drops TO authenticated;
+
+--
+-- Name: TABLE wishlists; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,DELETE ON TABLE public.wishlists TO authenticated;
+
+--
+-- Name: COLUMN wishlists.user_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(user_id) ON TABLE public.wishlists TO authenticated;
+
+--
+-- Name: COLUMN wishlists.experience_id; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT(experience_id) ON TABLE public.wishlists TO authenticated;
+
+--
+-- Name: TABLE xp_events; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.xp_events TO authenticated;
+
+--
+-- PostgreSQL database dump complete
+--
+

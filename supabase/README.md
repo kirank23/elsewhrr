@@ -1,5 +1,9 @@
 # Database
 
+Handing this to a developer: start with [HANDOFF.md](HANDOFF.md).
+
+Setting up the Supabase project: follow [SETUP.md](SETUP.md).
+
 `migrations/` is the one set of database files. Apply them in number order; there is no `0012` (see below).
 Turn on `pg_cron` first, so `0006` can set up its hourly and nightly jobs.
 Run the checks with `tests/run.sh` against a throwaway Postgres 17 (set `PGHOST` and `PGUSER`).
@@ -18,7 +22,7 @@ There were two: a short one the app's models came from, with no access rules, an
 - Not carried over: commission columns on `bookings` (kept in `booking_financials`, which guests can't read) and the `payouts` table
   (replaced by `host_ledger`, `settlements` and `payout_batches`). The app's `Booking` and `Payout` models must be mapped when it is connected.
 - `docs/05 Backend/app_model_schema.sql` is the old short file. It only feeds `tool/gen_models.py`; never apply it.
-- `docs/05 Backend/Elsewhrr_schema.sql` is an older combined copy. The numbered files here win.
+- `docs/05 Backend/Elsewhrr_schema.sql` shows the result of all the files here in one place. It's for reading; never apply it.
 
 ## Not applied: `0012_booking_retention`
 

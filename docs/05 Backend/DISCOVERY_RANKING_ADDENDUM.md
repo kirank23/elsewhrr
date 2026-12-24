@@ -1,5 +1,9 @@
 # Elsewhrr discovery, ranking and quests at scale
 
+> **Changed since this was written.** Migration `0008` replaced quests and badges with Passport areas, so ignore everything here about `quests`, `quest_items`,
+> `quest_matches()`, `quests_for_experience()` and `draft_auto_quests()`. `0015` removed sponsored listings, and `0017` keeps mystery listings out of every list.
+> The current `discover()` is in `0015`. Ranking, pagination, event logging and reward limits still apply.
+
 Addendum to `BACKEND_RAZORPAY_BUILD_PROMPT.md` and `BACKEND_DATA_SPEC.md`. Migration: `0006_discovery.sql` (runs after `0005_storage.sql`). Tests: `disc_test.sql` with `disc_test_data.sql` (10,000 activities), 90 checks, all passing.
 
 The home page is a set of rows, each ranked for the person looking at it. Every list in the app (rows, "See all", search, category pages) comes from one database function, `discover()`, with cursor pagination. Quests match listings by rules, so new listings join quests automatically. Rewards have per-user limits and monthly budgets.

@@ -1,6 +1,8 @@
 # Elsewhrr backend data specification
 
-For the developer building the backend. Database: **PostgreSQL (Supabase, Mumbai region)**. This file describes **95 tables, 842 columns and 49 enum types**, generated from the real schema after loading it into a clean PostgreSQL 16 database without errors. The runnable SQL is in `Elsewhrr_schema.sql` (run it as one file; it holds `0001_init` followed by `0002_payments_commission`).
+For the developer building the backend. Start with `supabase/HANDOFF.md`; this file is the reference. Database: **PostgreSQL 17 (Supabase, Mumbai region)**.
+It covers **94 tables, 821 columns and 52 enum types**. The table and enum sections were generated on 24 Dec 2026 from a clean database with migrations `0001` to `0020` applied.
+`Elsewhrr_schema.sql` shows the same database as one file, for reading only. To build a database, apply the numbered files in `supabase/migrations`.
 
 ## Conventions
 
@@ -8,20 +10,20 @@ For the developer building the backend. Database: **PostgreSQL (Supabase, Mumbai
 - Primary keys are `uuid` (`gen_random_uuid()`), timestamps are `timestamptz` in UTC.
 - Postgres enums are listed in the last section; the app mirrors them as Dart enums.
 - **Row level security is written** in `0004_rls.sql` (see the Row level security section). It is switched on for every table, and the app role has no access unless a policy and grant allow it.
-- **Order of migrations** (files and later changes: `supabase/README.md`): `0001_init`, `0002_payments_commission`, `0003_financials_drop_payouts`, `0004_rls`, `0005_storage`, `0006_discovery`, `0007_flow_fixes`; later, `0013_remove_waitlist` removes the waitlist and `0014_referral_codes` adds friends' codes, and `0015_remove_sponsored` removes paid placements. The old per-booking `payouts` table is gone. Host money lives in `host_ledger` (every entry) and `settlements` (weekly Friday batches).
+- **Order of migrations:** by number, `0001_0002_schema` to `0020_host_links`. There is no separate `0002`, and `0012` is left out on purpose. What each one does: `supabase/HANDOFF.md`. The old `payouts` table is dropped in `0003`.
 - **Commission is not on `bookings`.** The commission and gateway-fee snapshot of each booking is in `booking_financials` (one row per booking), readable by the host and finance only, never by guests.
 - No card numbers, bank account numbers, PAN or Aadhaar are stored. Payment methods hold a gateway token, brand and last four digits only. `payout_account_ref` holds a Razorpay linked-account id only.
 - Notes such as `G7` or `see G21` refer to gap numbers in `PAYMENTS_COMMISSION_ADDENDUM.md`.
-- Seed data (cities, categories, levels, badges, quests, sample listings) comes from the Flutter mock seed. Export it as SQL `insert` files when the backend is ready; it is not part of this file.
+- Seed data (cities, categories, levels, areas, area quests, sample listings) comes from the Flutter mock seed. Export it as SQL `insert` files when the backend is ready; it is not part of this file.
 
 ## How big each table gets (planning tiers, not measurements)
 
-| Tier | Meaning | Tables |
-| --- | --- | --- |
-| Reference | Tens to thousands of rows, rarely changes | 19 |
-| Grows with users and listings | One or a few rows per user, host or listing | 51 |
-| Grows with bookings and activity | At least one row per booking or action | 16 |
-| Append-only, grows fastest | Insert-only logs; plan monthly partitioning or archiving once past a few million rows | 11 |
+| Tier | Meaning |
+| --- | --- |
+| Reference | Tens to thousands of rows, rarely changes |
+| Grows with users and listings | One or a few rows per user, host or listing |
+| Grows with bookings and activity | At least one row per booking or action |
+| Append-only, grows fastest | Insert-only logs; plan monthly partitioning or archiving once past a few million rows |
 
 Use keyset pagination on the large tables and index every foreign key and common filter.
 
@@ -32,22 +34,23 @@ Use keyset pagination on the large tables and index every foreign key and common
 | Platform, config and legal | `app_config`, `feature_flags`, `cities`, `categories`, `neighbourhoods`, `exchange_rates`, `legal_documents`, `legal_acceptances`, `consents`, `faq_articles`, `faq_votes` |
 | Users, identity and privacy | `profiles`, `user_roles`, `devices`, `emergency_contacts`, `notification_preferences`, `notifications`, `blocks`, `reports`, `data_export_requests`, `deletion_requests` |
 | Friends and squads | `friend_requests`, `friendships`, `squads`, `squad_members` |
-| Hosts and listings | `hosts`, `host_applications`, `experiences`, `experience_versions`, `experience_photos`, `listing_reviews`, `slots`, `slot_discounts`, `phrases`, `price_history`, `star_host_progress` |
-| Bookings and payments | `bookings`, `booking_guests`, `payments`, `payment_shares`, `payment_methods`, `refunds`, `webhook_events`, `booking_financials` |
+| Hosts and listings | `hosts`, `host_applications`, `experiences`, `experience_versions`, `experience_photos`, `listing_reviews`, `slots`, `slot_discounts`, `price_history`, `star_host_progress` |
+| Bookings and payments | `bookings`, `booking_guests`, `payments`, `payment_shares`, `payment_methods`, `refunds`, `webhook_events`, `booking_financials`, `payment_issues` |
 | Commission, ledger and settlement | `commission_rules`, `commission_notices`, `host_commission_agreements`, `agreement_scopes`, `host_ledger`, `settlements`, `disputes`, `reconciliation_runs` |
 | Promos, credits and referrals | `promo_codes`, `promo_scopes`, `promo_host_optins`, `promo_entitlements`, `promo_redemptions`, `credit_ledger`, `referrals` |
-| Gamification and rewards | `levels`, `level_perks`, `xp_events`, `streaks`, `quests`, `quest_items`, `user_quest_progress`, `badges`, `user_badges`, `user_neighbourhoods`, `story_cards`, `user_story_cards`, `trivia_questions`, `trivia_attempts`, `guess_games`, `guess_attempts`, `great_guest_awards` |
+| Gamification and rewards | `levels`, `level_perks`, `xp_events`, `streaks`, `trivia_questions`, `trivia_attempts`, `great_guest_awards` |
+| Passport areas | `areas`, `area_quests`, `user_area_quest_completions`, `user_area_stamps`, `passport_check_in_attempts`, `passport_reminders`, `city_votes` |
 | Reviews, wishlists and messaging | `reviews`, `review_votes`, `wishlists`, `conversations`, `messages` |
-| Support and admin | `support_tickets`, `admin_audit_log`, `payout_batches`, `broadcasts` |
+| Support and admin | `support_tickets`, `admin_audit_log`, `payout_batches`, `broadcasts`, `weekend_drops` |
 | Safety, chats and changes | `sos_alerts`, `conversation_members`, `booking_changes` |
-| Discovery, ranking and rewards | `experience_scores`, `user_events`, `user_category_affinity`, `collections`, `collection_items`, `reward_rules`, `reward_grants` |
+| Discovery, ranking and rewards | `experience_scores`, `user_events`, `user_category_affinity`, `collections`, `collection_items`, `reward_rules`, `reward_grants`, `swipe_skips` |
 
 ## Platform, config and legal
 
 ### `app_config`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: app_config_admin_write (all), app_config_read (select)
 
@@ -60,7 +63,7 @@ Policies: app_config_admin_write (all), app_config_read (select)
 ### `feature_flags`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: feature_flags_admin_write (all), feature_flags_read (select)
 
@@ -73,7 +76,7 @@ Policies: feature_flags_admin_write (all), feature_flags_read (select)
 ### `cities`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: cities_admin_write (all), cities_read (select)
 
@@ -93,7 +96,7 @@ Policies: cities_admin_write (all), cities_read (select)
 ### `categories`
 Size tier: Reference. ids: walks, treks, food, workshops, camping, water, nightlife, wellness
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: categories_admin_write (all), categories_read (select)
 
@@ -108,7 +111,7 @@ Policies: categories_admin_write (all), categories_read (select)
 ### `neighbourhoods`
 Size tier: Reference. [[x,y],...] normalised 0..1 for the stylised map
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: neighbourhoods_admin_write (all), neighbourhoods_read (select)
 
@@ -118,11 +121,12 @@ Policies: neighbourhoods_admin_write (all), neighbourhoods_read (select)
 | `city_id` | uuid | no |  | references cities.id |
 | `name` | text | no |  |  |
 | `polygon` | jsonb | no |  |  |
+| `area_id` | uuid | yes |  | references areas.id |
 
 ### `exchange_rates`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: exchange_rates_admin_write (all), exchange_rates_read (select)
 
@@ -135,7 +139,7 @@ Policies: exchange_rates_admin_write (all), exchange_rates_read (select)
 ### `legal_documents`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: legal_documents_admin_write (all), legal_documents_read (select)
 
@@ -153,38 +157,38 @@ Policies: legal_documents_admin_write (all), legal_documents_read (select)
 ### `legal_acceptances`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, document_id).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, document_id); the policies below decide which rows and who.
 
 Policies: legal_acceptances_insert (insert), legal_acceptances_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
-| `document_id` | uuid | no |  | primary key; references legal_documents.id |
+| `user_id` | uuid | no |  | references profiles.id |
+| `document_id` | uuid | no |  | references legal_documents.id |
 | `accepted_at` | timestamp with time zone | no | `now()` |  |
 
-- Composite primary key: document_id, user_id
+- Composite primary key: (user_id, document_id)
 
 ### `consents`
 Size tier: Grows with users and listings. keys: personalised_recs, analytics, marketing
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, key, granted), update only (granted, updated_at).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, key, granted), update only (granted, updated_at); the policies below decide which rows and who.
 
 Policies: consents_insert (insert), consents_read (select), consents_update (update)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
-| `key` | text | no |  | primary key |
+| `user_id` | uuid | no |  | references profiles.id |
+| `key` | text | no |  |  |
 | `granted` | boolean | no |  |  |
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 
-- Composite primary key: key, user_id
+- Composite primary key: (user_id, key)
 
 ### `faq_articles`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: faq_articles_admin_write (all), faq_articles_read (select)
 
@@ -205,24 +209,24 @@ Policies: faq_articles_admin_write (all), faq_articles_read (select)
 ### `faq_votes`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: faq_votes_own (all)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `article_id` | uuid | no |  | primary key; references faq_articles.id |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
+| `article_id` | uuid | no |  | references faq_articles.id |
+| `user_id` | uuid | no |  | references profiles.id |
 | `helpful` | boolean | no |  |  |
 
-- Composite primary key: article_id, user_id
+- Composite primary key: (article_id, user_id)
 
 ## Users, identity and privacy
 
 ### `profiles`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (full_name, username, avatar_url, about, home_city_id, interests, language_code, display_currency, findable_by_phone, show_on_leaderboards, friends_can_see_trips).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (full_name, username, avatar_url, about, home_city_id, interests, language_code, display_currency, findable_by_phone, show_on_leaderboards, friends_can_see_trips); the policies below decide which rows and who.
 
 Policies: profiles_read_own (select), profiles_update_own (update)
 
@@ -249,12 +253,12 @@ Policies: profiles_read_own (select), profiles_update_own (update)
 | `created_at` | timestamp with time zone | no | `now()` |  |
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 | `onboarded_at` | timestamp with time zone | yes |  |  |
-
-- Unique: (username)
-
-- Unique: (referral_code)
+| `joined_via_host_id` | uuid | yes |  | references hosts.id on delete set null; the host whose own link brought this person; set once by the server at sign-up (0020) |
+| `host_link_opened_at` | timestamp with time zone | yes |  | the 7 days count from here (0020) |
 
 - Unique: (phone_e164)
+- Unique: (referral_code)
+- Unique: (username)
 
 ### `user_roles`
 Size tier: Grows with users and listings.
@@ -265,16 +269,16 @@ Policies: user_roles_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id on delete cascade |
-| `role` | user_role | no |  | primary key |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `role` | user_role | no |  |  |
 | `granted_at` | timestamp with time zone | no | `now()` |  |
 
-- Composite primary key: role, user_id
+- Composite primary key: (user_id, role)
 
 ### `devices`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, platform, push_token, app_version, last_seen_at), update only (push_token, app_version, last_seen_at), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, platform, push_token, app_version, last_seen_at), update only (push_token, app_version, last_seen_at), delete; the policies below decide which rows and who.
 
 Policies: devices_own (all)
 
@@ -290,7 +294,7 @@ Policies: devices_own (all)
 ### `emergency_contacts`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, name, phone_e164, relation, share_trip_plans), update only (name, phone_e164, relation, share_trip_plans), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, name, phone_e164, relation, share_trip_plans), update only (name, phone_e164, relation, share_trip_plans), delete; the policies below decide which rows and who.
 
 Policies: emergency_contacts_own (all)
 
@@ -307,7 +311,7 @@ Policies: emergency_contacts_own (all)
 ### `notification_preferences`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update; the policies below decide which rows and who.
 
 Policies: notification_preferences_own (all)
 
@@ -324,7 +328,7 @@ Policies: notification_preferences_own (all)
 ### `notifications`
 Size tier: Append-only, grows fastest.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (read_at), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (read_at), delete; the policies below decide which rows and who.
 
 Policies: notifications_own (all)
 
@@ -343,24 +347,23 @@ Policies: notifications_own (all)
 ### `blocks`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (blocker_id, blocked_id), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (blocker_id, blocked_id), delete; the policies below decide which rows and who.
 
 Policies: blocks_own (all)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `blocker_id` | uuid | no |  | primary key; references profiles.id |
-| `blocked_id` | uuid | no |  | primary key; references profiles.id |
+| `blocker_id` | uuid | no |  | references profiles.id |
+| `blocked_id` | uuid | no |  | references profiles.id |
 | `created_at` | timestamp with time zone | no | `now()` |  |
 
 - Check: `((blocker_id <> blocked_id))`
-
-- Composite primary key: blocked_id, blocker_id
+- Composite primary key: (blocker_id, blocked_id)
 
 ### `reports`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (reporter_id, target_type, target_id, reason, details), update only (status).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (reporter_id, target_type, target_id, reason, details), update only (status); the policies below decide which rows and who.
 
 Policies: reports_insert (insert), reports_read (select), reports_staff_update (update)
 
@@ -435,18 +438,17 @@ Policies: friendships_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `user_a` | uuid | no |  | primary key; references profiles.id |
-| `user_b` | uuid | no |  | primary key; references profiles.id |
+| `user_a` | uuid | no |  | references profiles.id |
+| `user_b` | uuid | no |  | references profiles.id |
 | `created_at` | timestamp with time zone | no | `now()` |  |
 
 - Check: `((user_a < user_b))`
-
-- Composite primary key: user_a, user_b
+- Composite primary key: (user_a, user_b)
 
 ### `squads`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (name, owner_id, emoji), update only (name, emoji), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (name, owner_id, emoji), update only (name, emoji), delete; the policies below decide which rows and who.
 
 Policies: squads_delete (delete), squads_insert (insert), squads_read (select), squads_update (update)
 
@@ -461,24 +463,24 @@ Policies: squads_delete (delete), squads_insert (insert), squads_read (select), 
 ### `squad_members`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (squad_id, user_id), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (squad_id, user_id), delete; the policies below decide which rows and who.
 
 Policies: squad_members_delete (delete), squad_members_insert (insert), squad_members_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `squad_id` | uuid | no |  | primary key; references squads.id on delete cascade |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
+| `squad_id` | uuid | no |  | references squads.id on delete cascade |
+| `user_id` | uuid | no |  | references profiles.id |
 | `joined_at` | timestamp with time zone | no | `now()` |  |
 
-- Composite primary key: squad_id, user_id
+- Composite primary key: (squad_id, user_id)
 
 ## Hosts and listings
 
 ### `hosts`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (display_name, bio, city_id, onboarding_steps).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (display_name, bio, city_id, onboarding_steps); the policies below decide which rows and who.
 
 Policies: hosts_read (select), hosts_update_own (update)
 
@@ -510,7 +512,7 @@ Policies: hosts_read (select), hosts_update_own (update)
 ### `host_applications`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, business_name, city_id, categories, years_running, instagram_url, website_url, about).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, business_name, city_id, categories, years_running, instagram_url, website_url, about); the policies below decide which rows and who.
 
 Policies: host_applications_insert (insert), host_applications_read (select)
 
@@ -535,7 +537,7 @@ Policies: host_applications_insert (insert), host_applications_read (select)
 ### `experiences`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert only (host_id, city_id, neighbourhood_id, category_id, title, slug, summary, description, inclusions, what_to_bring, tags, duration_minutes, difficulty, min_age, max_group_size, price_paise, meeting_point_name, meeting_lat, meeting_lng, cancellation_hours, beginner_friendly, good_for_solo, is_mystery, net_price_paise), update only (city_id, neighbourhood_id, category_id, title, summary, description, inclusions, what_to_bring, tags, duration_minutes, difficulty, min_age, max_group_size, price_paise, meeting_point_name, meeting_lat, meeting_lng, cancellation_hours, beginner_friendly, good_for_solo, is_mystery, net_price_paise, draft_step), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert only (host_id, city_id, neighbourhood_id, category_id, title, slug, summary, description, inclusions, what_to_bring, tags, duration_minutes, difficulty, min_age, max_group_size, price_paise, meeting_point_name, meeting_lat, meeting_lng, cancellation_hours, beginner_friendly, good_for_solo, is_mystery, net_price_paise, allow_cancellation, allow_date_change, safety_notes, solo_safety_notes, rain_plan), update only (city_id, neighbourhood_id, category_id, title, summary, description, inclusions, what_to_bring, tags, duration_minutes, difficulty, min_age, max_group_size, price_paise, meeting_point_name, meeting_lat, meeting_lng, cancellation_hours, beginner_friendly, good_for_solo, is_mystery, net_price_paise, draft_step, allow_cancellation, allow_date_change, safety_notes, solo_safety_notes, rain_plan), delete; the policies below decide which rows and who.
 
 Policies: experiences_admin_update (update), experiences_delete_own (delete), experiences_insert_own (insert), experiences_read (select), experiences_update_own (update)
 
@@ -572,12 +574,16 @@ Policies: experiences_admin_update (update), experiences_delete_own (delete), ex
 | `created_at` | timestamp with time zone | no | `now()` |  |
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 | `net_price_paise` | integer | yes |  |  |
-| `search_tsv` | tsvector | yes |  |  |
+| `search_tsv` | tsvector | yes | `((((setweight(to_tsvector('simple'::regconfig, COALESCE(title, ''::text)), 'A'::"char") \|\| setweight(to_tsvector('simple'::regconfig, private.tags_text(tags)), 'B'::"char")) \|\| setweight(to_tsvector('simple'::regconfig, COALESCE(summary, ''::text)), 'C'::"char")) \|\| setweight(to_tsvector('simple'::regconfig, COALESCE(meeting_point_name, ''::text)), 'C'::"char")) \|\| setweight(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)), 'D'::"char"))` |  |
 | `draft_step` | smallint | no | `1` |  |
-
-- Unique: (slug)
+| `allow_cancellation` | boolean | no | `true` |  |
+| `allow_date_change` | boolean | no | `true` |  |
+| `safety_notes` | text | yes |  |  |
+| `solo_safety_notes` | text | yes |  | for women and solo guests |
+| `rain_plan` | text | yes |  |  |
 
 - Check: `(((draft_step >= 1) AND (draft_step <= 4)))`
+- Unique: (slug)
 
 ### `experience_versions`
 Size tier: Grows with users and listings. change_kind: new | big_edit | small_edit
@@ -600,7 +606,7 @@ Policies: experience_versions_read (select)
 ### `experience_photos`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: experience_photos_read (select), experience_photos_write_own (all)
 
@@ -636,7 +642,7 @@ Policies: listing_reviews_read (select)
 ### `slots`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert only (experience_id, starts_at, ends_at, capacity, repeat_rule), update only (capacity), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert only (experience_id, starts_at, ends_at, capacity, repeat_rule), update only (capacity), delete; the policies below decide which rows and who.
 
 Policies: slots_delete_own (delete), slots_insert_own (insert), slots_read (select), slots_update_own (update)
 
@@ -655,6 +661,8 @@ Policies: slots_delete_own (delete), slots_insert_own (insert), slots_read (sele
 | `cancelled_at` | timestamp with time zone | yes |  |  |
 | `cancel_reason` | text | yes |  |  |
 | `cancellation_excused` | boolean | no | `false` |  |
+| `host_status` | host_live_status | yes |  | trip day only; written through set_host_status() |
+| `host_status_at` | timestamp with time zone | yes |  |  |
 
 ### `slot_discounts`
 Size tier: Grows with users and listings.
@@ -676,22 +684,6 @@ Policies: slot_discounts_read (select)
 | `is_active` | boolean | no | `true` |  |
 
 - Check: `(((percent_off >= 5) AND (percent_off <= 40)))`
-
-### `phrases`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
-
-Policies: phrases_read (select), phrases_write_own (all)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `experience_id` | uuid | no |  | references experiences.id |
-| `phrase` | text | no |  |  |
-| `language` | text | no |  |  |
-| `meaning` | text | no |  |  |
-| `audio_url` | text | yes |  |  |
 
 ### `price_history`
 Size tier: Append-only, grows fastest.
@@ -756,9 +748,12 @@ Policies: bookings_read (select)
 | `cancel_reason` | text | yes |  |  |
 | `created_at` | timestamp with time zone | no | `now()` |  |
 | `updated_at` | timestamp with time zone | no | `now()` |  |
+| `cancellation_hours` | integer | no | `24` | copied from the listing when booked |
+| `allow_cancellation` | boolean | no | `true` | copied from the listing when booked |
+| `allow_date_change` | boolean | no | `true` | copied from the listing when booked |
+| `whatsapp_reminder` | boolean | no | `false` | the guest asked for a WhatsApp reminder |
 
 - Unique: (code)
-
 - Check: `(((guests >= 1) AND (guests <= 20)))`
 
 ### `booking_guests`
@@ -805,7 +800,10 @@ Policies: payments_read (select)
 | `captured_at` | timestamp with time zone | yes |  |  |
 | `currency` | text | no | `'INR'::text` |  |
 | `signature_verified` | boolean | no | `false` |  |
-| `gateway_fee_paise` | integer | yes |  |  |
+| `gateway_fee_paise` | integer | yes |  | Razorpay's `fee`, which already includes `tax` |
+| `gateway_tax_paise` | integer | yes |  | the GST inside gateway_fee_paise, from Razorpay's `tax` (0020) |
+
+- Check: `((gateway_tax_paise >= 0))`
 
 ### `payment_shares`
 Size tier: Grows with bookings and activity.
@@ -830,7 +828,7 @@ Policies: payment_shares_read (select)
 ### `payment_methods`
 Size tier: Grows with users and listings. token reference only, never full card numbers
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (label, is_default), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (label, is_default), delete; the policies below decide which rows and who.
 
 Policies: payment_methods_own (all)
 
@@ -906,8 +904,32 @@ Policies: booking_financials_read (select)
 | `gateway_fee_paise` | integer | no | `0` |  |
 | `gateway_fee_paid_by` | text | no | `'platform'::text` |  |
 | `created_at` | timestamp with time zone | no | `now()` |  |
+| `via_host_link` | boolean | no | `false` | from the host's own link: the host pays only Razorpay's fee (0020) |
 
 - Check: `(((commission_agreement_id IS NOT NULL) OR (commission_version_id IS NOT NULL)))`
+
+### `payment_issues`
+Size tier: Grows with bookings and activity.
+
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy); all writes: server functions only.
+
+Policies: payment_issues_read (select)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | uuid | no | `gen_random_uuid()` | primary key |
+| `kind` | payment_issue_kind | no |  |  |
+| `booking_id` | uuid | yes |  | references bookings.id |
+| `refund_id` | uuid | yes |  | references refunds.id |
+| `title` | text | no |  |  |
+| `amount_paise` | integer | no |  |  |
+| `detail` | text | no |  |  |
+| `respond_by` | timestamp with time zone | yes |  | deadline, e.g. for a dispute |
+| `status` | payment_issue_status | no | `'open'::payment_issue_status` |  |
+| `resolution` | text | yes |  |  |
+| `resolved_by` | uuid | yes |  | references profiles.id |
+| `resolved_at` | timestamp with time zone | yes |  |  |
+| `created_at` | timestamp with time zone | no | `now()` |  |
 
 ## Commission, ledger and settlement
 
@@ -987,33 +1009,20 @@ Policies: host_commission_agreements_read (select)
 | `created_at` | timestamp with time zone | no | `now()` |  |
 | `note` | text | yes |  |  |
 
-- Unique: (host_id, version)
-
-- Check: `(((max_commission_paise IS NULL) OR (min_commission_paise IS NULL) OR (max_commission_paise >= min_commission_paise)))`
-
-- Check: `((min_commission_paise >= 0))`
-
-- Check: `((max_commission_paise >= 0))`
-
-- Check: `(((markup_bps >= 0) AND (markup_bps <= 10000)))`
-
-- Check: `((fixed_paise_per_seat >= 0))`
-
-- Check: `(((rate_bps >= 0) AND (rate_bps <= 5000)))`
-
-- Check: `(((model <> 'net_rate_markup'::commission_model) OR (markup_bps IS NOT NULL)))`
-
-- Check: `(((model <> 'percent_plus_fixed'::commission_model) OR ((rate_bps IS NOT NULL) AND (fixed_paise_per_seat IS NOT NULL))))`
-
-- Check: `(((model <> 'fixed_per_seat'::commission_model) OR (fixed_paise_per_seat IS NOT NULL)))`
-
 - Check: `(((model <> 'percent'::commission_model) OR (rate_bps IS NOT NULL)))`
-
-- Check: `((gateway_fees_paid_by = ANY (ARRAY['platform'::text, 'host'::text])))`
-
+- Check: `(((model <> 'fixed_per_seat'::commission_model) OR (fixed_paise_per_seat IS NOT NULL)))`
+- Check: `(((model <> 'percent_plus_fixed'::commission_model) OR ((rate_bps IS NOT NULL) AND (fixed_paise_per_seat IS NOT NULL))))`
+- Check: `(((model <> 'net_rate_markup'::commission_model) OR (markup_bps IS NOT NULL)))`
+- Check: `(((max_commission_paise IS NULL) OR (min_commission_paise IS NULL) OR (max_commission_paise >= min_commission_paise)))`
 - Check: `(((deal_rate_bps >= 0) AND (deal_rate_bps <= 5000)))`
-
-- Exclusion constraint (no overlapping rows): EXCLUDE USING gist (host_id WITH =, tstzrange(effective_from, COALESCE(effective_to, 'infinity'::timestamp with time zone)) WITH &&) WHERE ((status = 'accepted'::agreement_status))
+- Check: `((fixed_paise_per_seat >= 0))`
+- Check: `((gateway_fees_paid_by = ANY (ARRAY['platform'::text, 'host'::text])))`
+- Unique: (host_id, version)
+- Check: `(((markup_bps >= 0) AND (markup_bps <= 10000)))`
+- Check: `((max_commission_paise >= 0))`
+- Check: `((min_commission_paise >= 0))`
+- Check: `(((rate_bps >= 0) AND (rate_bps <= 5000)))`
+- Exclusion constraint (no overlapping rows): `EXCLUDE USING gist (host_id WITH =, tstzrange(effective_from, COALESCE(effective_to, 'infinity'::timestamp with time zone)) WITH &&) WHERE ((status = 'accepted'::agreement_status))`
 
 ### `agreement_scopes`
 Size tier: Grows with users and listings.
@@ -1115,7 +1124,7 @@ Policies: reconciliation_runs_read (select)
 ### `promo_codes`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: promo_codes_admin_write (all), promo_codes_read (select)
 
@@ -1135,7 +1144,6 @@ Policies: promo_codes_admin_write (all), promo_codes_read (select)
 | `stacks_with_deals` | boolean | no | `false` |  |
 | `city_id` | uuid | yes |  | references cities.id |
 | `category_id` | text | yes |  | references categories.id |
-| `quest_id` | uuid | yes |  | references quests.id |
 | `per_user_limit` | integer | no | `1` |  |
 | `total_limit` | integer | yes |  |  |
 | `used_count` | integer | no | `0` |  |
@@ -1148,15 +1156,16 @@ Policies: promo_codes_admin_write (all), promo_codes_read (select)
 | `requires_entitlement` | boolean | no | `false` |  |
 | `reserved_paise` | integer | no | `0` |  |
 | `spent_paise` | integer | no | `0` |  |
+| `deleted_at` | timestamp with time zone | yes |  | deleted by an admin: hidden and off, row kept for past bookings (0019) |
 
 - Unique: (code)
-
 - Check: `(((host_share_bps >= 0) AND (host_share_bps <= 10000)))`
+- Check: `(((deleted_at IS NULL) OR (NOT is_active)))`
 
 ### `promo_scopes`
 Size tier: Grows with users and listings. G11; no rows = city/category columns only
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: promo_scopes_admin_write (all), promo_scopes_read (select)
 
@@ -1177,12 +1186,12 @@ Policies: promo_host_optins_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `promo_code_id` | uuid | no |  | primary key; references promo_codes.id on delete cascade |
-| `host_id` | uuid | no |  | primary key; references hosts.id |
+| `promo_code_id` | uuid | no |  | references promo_codes.id on delete cascade |
+| `host_id` | uuid | no |  | references hosts.id |
 | `accepted_at` | timestamp with time zone | no | `now()` |  |
 | `withdrawn_at` | timestamp with time zone | yes |  |  |
 
-- Composite primary key: host_id, promo_code_id
+- Composite primary key: (promo_code_id, host_id)
 
 ### `promo_entitlements`
 Size tier: Grows with users and listings. G7, G12
@@ -1261,14 +1270,13 @@ Policies: referrals_read_staff (select)
 | `created_at` | timestamp with time zone | no | `now()` |  |
 | `invitee_device_hash` | text | yes |  |  |
 | `blocked_reason` | text | yes |  |  |
-- Unique: (invitee_id), so a guest uses one code
 
 ## Gamification and rewards
 
 ### `levels`
 Size tier: Reference. 1 Newbie 0, 2 Wanderer 300, 3 Explorer 900, 4 Local Legend 2000, 5 City Insider 4000
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: levels_admin_write (all), levels_read (select)
 
@@ -1281,7 +1289,7 @@ Policies: levels_admin_write (all), levels_read (select)
 ### `level_perks`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: level_perks_admin_write (all), level_perks_read (select)
 
@@ -1323,159 +1331,10 @@ Policies: streaks_read (select)
 | `last_month` | date | yes |  |  |
 | `freezes_left` | integer | no | `1` |  |
 
-### `quests`
-Size tier: Reference.
-
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
-
-Policies: quests_admin_write (all), quests_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `name` | text | no |  |  |
-| `city_id` | uuid | no |  | references cities.id |
-| `description` | text | no |  |  |
-| `rule` | quest_rule | no | `'all'::quest_rule` |  |
-| `required_count` | integer | no |  |  |
-| `badge_id` | uuid | no |  | references badges.id |
-| `reward_promo_id` | uuid | yes |  | references promo_codes.id |
-| `xp_reward` | integer | no | `200` |  |
-| `starts_at` | timestamp with time zone | no |  |  |
-| `ends_at` | timestamp with time zone | no |  |  |
-| `is_active` | boolean | no | `true` |  |
-| `kind` | quest_kind | no | `'curated'::quest_kind` |  |
-| `match_category_ids` | text[] | yes |  |  |
-| `match_neighbourhood_ids` | uuid[] | yes |  |  |
-| `match_tags` | text[] | yes |  |  |
-| `match_min_rating` | numeric | yes |  |  |
-| `match_max_price_paise` | integer | yes |  |  |
-| `is_auto` | boolean | no | `false` |  |
-| `approved_by` | uuid | yes |  | references profiles.id |
-| `approved_at` | timestamp with time zone | yes |  |  |
-
-- Check: `(((kind = 'curated'::quest_kind) OR (match_category_ids IS NOT NULL) OR (match_neighbourhood_ids IS NOT NULL) OR (match_tags IS NOT NULL)))`
-
-- Check: `(((kind = 'curated'::quest_kind) OR ((rule = 'any_n'::quest_rule) AND (required_count >= 1))))`
-
-### `quest_items`
-Size tier: Reference.
-
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
-
-Policies: quest_items_admin_write (all), quest_items_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `quest_id` | uuid | no |  | primary key; references quests.id on delete cascade |
-| `experience_id` | uuid | no |  | primary key; references experiences.id |
-| `sort_order` | integer | no | `0` |  |
-
-- Composite primary key: experience_id, quest_id
-
-### `user_quest_progress`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy); all writes: server functions only.
-
-Policies: user_quest_progress_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
-| `quest_id` | uuid | no |  | primary key; references quests.id |
-| `completed_experience_ids` | uuid[] | no | `'{}'::uuid[]` |  |
-| `completed_at` | timestamp with time zone | yes |  |  |
-
-- Composite primary key: quest_id, user_id
-
-### `badges`
-Size tier: Reference.
-
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
-
-Policies: badges_admin_write (all), badges_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `slug` | text | no |  |  |
-| `name` | text | no |  |  |
-| `category` | badge_category | no |  |  |
-| `tier` | badge_tier | no |  |  |
-| `city_id` | uuid | yes |  | references cities.id |
-| `description` | text | no |  |  |
-| `is_hidden` | boolean | no | `false` |  |
-| `available_from` | timestamp with time zone | yes |  |  |
-| `available_to` | timestamp with time zone | yes |  |  |
-
-- Unique: (slug)
-
-### `user_badges`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (seen_celebration).
-
-Policies: user_badges_read (select), user_badges_update (update)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
-| `badge_id` | uuid | no |  | primary key; references badges.id |
-| `earned_at` | timestamp with time zone | no | `now()` |  |
-| `seen_celebration` | boolean | no | `false` |  |
-
-- Composite primary key: badge_id, user_id
-
-### `user_neighbourhoods`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy); all writes: server functions only.
-
-Policies: user_neighbourhoods_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
-| `neighbourhood_id` | uuid | no |  | primary key; references neighbourhoods.id |
-| `first_visited_at` | timestamp with time zone | no |  |  |
-
-- Composite primary key: neighbourhood_id, user_id
-
-### `story_cards`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
-
-Policies: story_cards_admin_write (all), story_cards_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `experience_id` | uuid | no |  | references experiences.id |
-| `title` | text | no |  |  |
-| `body` | text | no |  |  |
-| `image_url` | text | yes |  |  |
-
-### `user_story_cards`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy); all writes: server functions only.
-
-Policies: user_story_cards_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
-| `story_card_id` | uuid | no |  | primary key; references story_cards.id |
-| `unlocked_at` | timestamp with time zone | no | `now()` |  |
-
-- Composite primary key: story_card_id, user_id
-
 ### `trivia_questions`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: trivia_questions_admin (all)
 
@@ -1507,46 +1366,10 @@ Policies: trivia_attempts_read (select)
 
 - Unique: (question_id, user_id)
 
-### `guess_games`
-Size tier: Grows with users and listings.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
-
-Policies: guess_games_admin (all)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `city_id` | uuid | no |  | references cities.id |
-| `image_url` | text | no |  |  |
-| `answer` | text | no |  |  |
-| `accepted_answers` | text[] | no |  |  |
-| `clues` | text[] | no |  |  |
-| `prize_credit_paise` | integer | no | `5000` |  |
-| `week_start` | date | no |  |  |
-
-### `guess_attempts`
-Size tier: Grows with bookings and activity.
-
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy); all writes: server functions only.
-
-Policies: guess_attempts_read (select)
-
-| Column | Type | Null | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `id` | uuid | no | `gen_random_uuid()` | primary key |
-| `game_id` | uuid | no |  | references guess_games.id |
-| `user_id` | uuid | no |  | references profiles.id |
-| `guess` | text | no |  |  |
-| `clues_used` | integer | no |  |  |
-| `is_correct` | boolean | no |  |  |
-| `xp_awarded` | integer | no | `0` |  |
-| `created_at` | timestamp with time zone | no | `now()` |  |
-
 ### `great_guest_awards`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (booking_guest_id, host_id).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (booking_guest_id, host_id); the policies below decide which rows and who.
 
 Policies: great_guest_awards_insert (insert), great_guest_awards_read (select)
 
@@ -1559,12 +1382,159 @@ Policies: great_guest_awards_insert (insert), great_guest_awards_read (select)
 
 - Unique: (booking_guest_id)
 
+## Passport areas
+
+### `areas`
+Size tier: Reference.
+
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
+
+Policies: areas_admin (all), areas_read (select)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | uuid | no | `gen_random_uuid()` | primary key |
+| `city_id` | uuid | no |  | references cities.id |
+| `slug` | text | no |  |  |
+| `name` | text | no |  |  |
+| `short_name` | text | no |  |  |
+| `region_label` | text | yes |  |  |
+| `description` | text | yes |  |  |
+| `status` | area_status | no | `'coming_soon'::area_status` | kept in step by triggers (0009); do not set by hand |
+| `sort_order` | integer | no | `0` |  |
+| `map_version` | integer | no | `1` |  |
+| `is_held_back` | boolean | no | `false` | an admin is keeping it "coming soon" |
+| `lat` | numeric | yes |  | only for areas added in the admin panel, which have no shape in the map file (0019) |
+| `lng` | numeric | yes |  | set together with lat |
+
+- Check: `(((lat IS NULL) = (lng IS NULL)))`
+- Unique: (city_id, slug)
+- Check: `(((lat >= ('-90'::integer)::numeric) AND (lat <= (90)::numeric)))`
+- Check: `(((lng >= ('-180'::integer)::numeric) AND (lng <= (180)::numeric)))`
+
+### `area_quests`
+Size tier: Reference.
+
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
+
+Policies: area_quests_admin (all), area_quests_read (select)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | uuid | no | `gen_random_uuid()` | primary key |
+| `area_id` | uuid | no |  | references areas.id |
+| `kind` | area_quest_kind | no |  |  |
+| `title` | text | no |  |  |
+| `meta` | text | no | `''::text` |  |
+| `experience_id` | uuid | yes |  | references experiences.id |
+| `lat` | numeric | yes |  |  |
+| `lng` | numeric | yes |  |  |
+| `radius_m` | integer | no | `150` |  |
+| `season_months` | integer[] | yes |  |  |
+| `sort_order` | integer | no |  |  |
+| `is_live` | boolean | no | `true` |  |
+
+- Unique: (area_id, sort_order)
+- Check: `(((radius_m >= 50) AND (radius_m <= 1000)))`
+- Check: `(((lat IS NULL) = (lng IS NULL)))`
+- Check: `((((kind = 'seasonal'::area_quest_kind) = (season_months IS NOT NULL)) AND ((season_months IS NULL) OR ((cardinality(season_months) > 0) AND (season_months <@ ARRAY[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])))))`
+- Check: `(((kind <> 'self_guided'::area_quest_kind) OR (lat IS NOT NULL)))`
+
+### `user_area_quest_completions`
+Size tier: Grows with bookings and activity.
+
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy); all writes: server functions only.
+
+Policies: completions_read (select)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `quest_id` | uuid | no |  | references area_quests.id |
+| `completed_at` | timestamp with time zone | no | `now()` |  |
+| `source` | quest_completion_source | no |  |  |
+| `photo_path` | text | yes |  |  |
+| `photo_public` | boolean | no | `false` |  |
+| `people_consent` | boolean | no | `false` |  |
+
+- Check: `(((NOT photo_public) OR (people_consent AND (photo_path IS NOT NULL))))`
+- Composite primary key: (user_id, quest_id)
+
+### `user_area_stamps`
+Size tier: Grows with users and listings.
+
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (seen_celebration); the policies below decide which rows and who.
+
+Policies: stamps_read (select), stamps_seen (update)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `area_id` | uuid | no |  | references areas.id |
+| `tier` | stamp_tier | no |  |  |
+| `gold_at` | timestamp with time zone | yes |  |  |
+| `reward_promo_id` | uuid | yes |  | references promo_codes.id |
+| `seen_celebration` | boolean | no | `false` |  |
+
+- Check: `(((tier = 'gold'::stamp_tier) = (gold_at IS NOT NULL)))`
+- Composite primary key: (user_id, area_id)
+
+### `passport_check_in_attempts`
+Size tier: Append-only, grows fastest.
+
+Access: anonymous visitors: no access; signed-in app users: no access; all writes: server functions only.
+
+Policies: none
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | bigint | no |  | primary key |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `quest_id` | uuid | no |  | references area_quests.id |
+| `result` | text | no |  |  |
+| `created_at` | timestamp with time zone | no | `now()` |  |
+
+### `passport_reminders`
+Size tier: Grows with users and listings.
+
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, area_id, quest_id), delete; the policies below decide which rows and who.
+
+Policies: reminders_own (all)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | uuid | no | `gen_random_uuid()` | primary key |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `area_id` | uuid | yes |  | references areas.id |
+| `quest_id` | uuid | yes |  | references area_quests.id |
+| `created_at` | timestamp with time zone | no | `now()` |  |
+| `sent_at` | timestamp with time zone | yes |  |  |
+
+- Unique: (user_id, area_id)
+- Unique: (user_id, quest_id)
+- Check: `((num_nonnulls(area_id, quest_id) = 1))`
+
+### `city_votes`
+Size tier: Grows with users and listings.
+
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update only (city_name), delete; the policies below decide which rows and who.
+
+Policies: city_votes_own (all)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `user_id` | uuid | no |  | primary key; references profiles.id on delete cascade |
+| `city_name` | text | no |  |  |
+| `created_at` | timestamp with time zone | no | `now()` |  |
+
+- Check: `(((length(city_name) >= 2) AND (length(city_name) <= 60)))`
+
 ## Reviews, wishlists and messaging
 
 ### `reviews`
 Size tier: Grows with bookings and activity.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (booking_id, experience_id, user_id, rating, tags, body, photo_urls, show_name), update only (rating, tags, body, photo_urls, show_name), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (booking_id, experience_id, user_id, rating, tags, body, photo_urls, show_name), update only (rating, tags, body, photo_urls, show_name), delete; the policies below decide which rows and who.
 
 Policies: reviews_delete_own (delete), reviews_insert (insert), reviews_read (select), reviews_update_own (update)
 
@@ -1586,42 +1556,41 @@ Policies: reviews_delete_own (delete), reviews_insert (insert), reviews_read (se
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 
 - Unique: (booking_id)
-
 - Check: `(((rating >= 1) AND (rating <= 5)))`
 
 ### `review_votes`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (review_id, user_id), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (review_id, user_id), delete; the policies below decide which rows and who.
 
 Policies: review_votes_own (all)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `review_id` | uuid | no |  | primary key; references reviews.id on delete cascade |
-| `user_id` | uuid | no |  | primary key; references profiles.id |
+| `review_id` | uuid | no |  | references reviews.id on delete cascade |
+| `user_id` | uuid | no |  | references profiles.id |
 
-- Composite primary key: review_id, user_id
+- Composite primary key: (review_id, user_id)
 
 ### `wishlists`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, experience_id), delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, experience_id), delete; the policies below decide which rows and who.
 
 Policies: wishlists_own (all)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id on delete cascade |
-| `experience_id` | uuid | no |  | primary key; references experiences.id on delete cascade |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `experience_id` | uuid | no |  | references experiences.id on delete cascade |
 | `created_at` | timestamp with time zone | no | `now()` |  |
 
-- Composite primary key: experience_id, user_id
+- Composite primary key: (user_id, experience_id)
 
 ### `conversations`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (booking_id, host_id, user_id, ticket_id).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (booking_id, host_id, user_id, ticket_id); the policies below decide which rows and who.
 
 Policies: conversations_insert (insert), conversations_read (select)
 
@@ -1640,10 +1609,12 @@ Policies: conversations_insert (insert), conversations_read (select)
 | `opens_at` | timestamp with time zone | yes |  |  |
 | `closes_at` | timestamp with time zone | yes |  |  |
 
+- Check: `((((kind = 'direct'::conversation_kind) AND (user_id IS NOT NULL) AND (host_id IS NOT NULL)) OR ((kind = 'support'::conversation_kind) AND (user_id IS NOT NULL) AND (ticket_id IS NOT NULL)) OR ((kind = 'trip_group'::conversation_kind) AND (slot_id IS NOT NULL) AND (opens_at IS NOT NULL) AND (closes_at > opens_at))))`
+
 ### `messages`
 Size tier: Append-only, grows fastest.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (conversation_id, sender_type, sender_id, body, attachment_url), update only (read_at).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (conversation_id, sender_type, sender_id, body, attachment_url), update only (read_at); the policies below decide which rows and who.
 
 Policies: messages_insert (insert), messages_mark_read (update), messages_read (select)
 
@@ -1665,7 +1636,7 @@ Policies: messages_insert (insert), messages_mark_read (update), messages_read (
 ### `support_tickets`
 Size tier: Grows with users and listings.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, booking_id, topic), update only (priority, status, assigned_to, resolved_at).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (user_id, booking_id, topic), update only (priority, status, assigned_to, resolved_at); the policies below decide which rows and who.
 
 Policies: support_tickets_insert (insert), support_tickets_read (select), support_tickets_staff_update (update)
 
@@ -1717,14 +1688,13 @@ Policies: payout_batches_read (select)
 | `sent_at` | timestamp with time zone | yes |  |  |
 | `created_at` | timestamp with time zone | no | `now()` |  |
 
-- Unique: (period_end)
-
 - Check: `(((approved_by IS NULL) OR (approved_by <> prepared_by)))`
+- Unique: (period_end)
 
 ### `broadcasts`
 Size tier: Reference.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: broadcasts_admin_del (delete), broadcasts_admin_ins (insert), broadcasts_admin_upd (update), broadcasts_read (select)
 
@@ -1745,11 +1715,31 @@ Policies: broadcasts_admin_del (delete), broadcasts_admin_ins (insert), broadcas
 | `created_by` | uuid | yes |  | references profiles.id |
 | `created_at` | timestamp with time zone | no | `now()` |  |
 
+- Check: `(((EXTRACT(hour FROM (scheduled_at AT TIME ZONE 'Asia/Kolkata'::text)) >= (9)::numeric) AND (EXTRACT(hour FROM (scheduled_at AT TIME ZONE 'Asia/Kolkata'::text)) <= (20)::numeric)))`
+- Check: `((length(body) <= 200))`
 - Check: `((length(title) <= 60))`
 
-- Check: `((length(body) <= 200))`
+### `weekend_drops`
+Size tier: Reference.
 
-- Check: `(((EXTRACT(hour FROM (scheduled_at AT TIME ZONE 'Asia/Kolkata'::text)) >= (9)::numeric) AND (EXTRACT(hour FROM (scheduled_at AT TIME ZONE 'Asia/Kolkata'::text)) <= (20)::numeric)))`
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (city_id, title, body, deep_link, category_ids, skip_recent_bookers, send_at), delete; the policies below decide which rows and who.
+
+Policies: weekend_drops_delete (delete), weekend_drops_insert (insert), weekend_drops_read (select)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | uuid | no | `gen_random_uuid()` | primary key |
+| `city_id` | uuid | no |  | references cities.id |
+| `title` | text | no |  |  |
+| `body` | text | no |  |  |
+| `deep_link` | text | no |  |  |
+| `category_ids` | text[] | no | `'{}'::text[]` |  |
+| `skip_recent_bookers` | boolean | no | `false` |  |
+| `send_at` | timestamp with time zone | no |  |  |
+| `sent_at` | timestamp with time zone | yes |  | set by the server when sent |
+| `recipients` | integer | yes |  | set by the server when sent |
+| `created_by` | uuid | yes | `auth.uid()` | references profiles.id |
+| `created_at` | timestamp with time zone | no | `now()` |  |
 
 ## Safety, chats and changes
 
@@ -1777,23 +1767,25 @@ Policies: sos_read (select)
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 | `resolved_at` | timestamp with time zone | yes |  |  |
 | `resolved_by` | uuid | yes |  | references profiles.id |
+| `contact_ids` | uuid[] | no | `'{}'::uuid[]` | which emergency contacts to tell |
 
 ### `conversation_members`
 Size tier: Grows with bookings and activity.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (muted).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), update only (muted, last_read_at); the policies below decide which rows and who.
 
 Policies: members_mute (update), members_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `conversation_id` | uuid | no |  | primary key; references conversations.id on delete cascade |
-| `user_id` | uuid | no |  | primary key; references profiles.id on delete cascade |
+| `conversation_id` | uuid | no |  | references conversations.id on delete cascade |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
 | `muted` | boolean | no | `false` |  |
 | `joined_at` | timestamp with time zone | no | `now()` |  |
 | `left_at` | timestamp with time zone | yes |  |  |
+| `last_read_at` | timestamp with time zone | yes |  | read up to here |
 
-- Composite primary key: conversation_id, user_id
+- Composite primary key: (conversation_id, user_id)
 
 ### `booking_changes`
 Size tier: Grows with bookings and activity.
@@ -1811,6 +1803,10 @@ Policies: booking_changes_read (select)
 | `price_diff_paise` | integer | no |  |  |
 | `changed_by` | uuid | yes |  | references profiles.id |
 | `created_at` | timestamp with time zone | no | `now()` |  |
+| `by_host` | boolean | no | `false` | offered or made by the host; does not use up a guest change |
+| `payment_id` | uuid | yes |  | references payments.id; pays the difference |
+| `hold_expires_at` | timestamp with time zone | yes |  | seats on the new session are held until then |
+| `applied_at` | timestamp with time zone | yes |  | null = not moved yet (waiting for payment or an answer) |
 
 ## Discovery, ranking and rewards
 
@@ -1843,7 +1839,7 @@ Policies: experience_scores_staff (select)
 ### `user_events`
 Size tier: Append-only, grows fastest.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (experience_id, event_type, rail, query).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert only (experience_id, event_type, rail, query); the policies below decide which rows and who.
 
 Policies: user_events_insert (insert), user_events_staff_read (select)
 
@@ -1868,17 +1864,17 @@ Policies: affinity_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `user_id` | uuid | no |  | primary key; references profiles.id on delete cascade |
-| `category_id` | text | no |  | primary key; references categories.id |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `category_id` | text | no |  | references categories.id |
 | `score` | real | no |  |  |
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 
-- Composite primary key: category_id, user_id
+- Composite primary key: (user_id, category_id)
 
 ### `collections`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: collections_admin (all), collections_read (select)
 
@@ -1902,22 +1898,22 @@ Policies: collections_admin (all), collections_read (select)
 ### `collection_items`
 Size tier: Reference.
 
-Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: read; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: collection_items_admin (all), collection_items_read (select)
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `collection_id` | uuid | no |  | primary key; references collections.id on delete cascade |
-| `experience_id` | uuid | no |  | primary key; references experiences.id on delete cascade |
+| `collection_id` | uuid | no |  | references collections.id on delete cascade |
+| `experience_id` | uuid | no |  | references experiences.id on delete cascade |
 | `sort_order` | integer | no | `0` |  |
 
-- Composite primary key: collection_id, experience_id
+- Composite primary key: (collection_id, experience_id)
 
 ### `reward_rules`
 Size tier: Reference.
 
-Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete (the policies below decide who, e.g. admin only).
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
 
 Policies: reward_rules_admin_del (delete), reward_rules_admin_ins (insert), reward_rules_admin_upd (update), reward_rules_read (select)
 
@@ -1926,10 +1922,8 @@ Policies: reward_rules_admin_del (delete), reward_rules_admin_ins (insert), rewa
 | `id` | uuid | no | `gen_random_uuid()` | primary key |
 | `name` | text | no |  |  |
 | `trigger` | reward_trigger | no |  |  |
-| `quest_id` | uuid | yes |  | references quests.id |
 | `kind` | reward_kind | no |  |  |
 | `amount` | integer | yes |  |  |
-| `badge_id` | uuid | yes |  | references badges.id |
 | `promo_code_id` | uuid | yes |  | references promo_codes.id |
 | `per_user_limit` | integer | no | `1` |  |
 | `period` | reward_period | no | `'once'::reward_period` |  |
@@ -1938,6 +1932,8 @@ Policies: reward_rules_admin_del (delete), reward_rules_admin_ins (insert), rewa
 | `is_active` | boolean | no | `true` |  |
 | `created_by` | uuid | yes |  | references profiles.id |
 | `created_at` | timestamp with time zone | no | `now()` |  |
+
+- Check: `((((kind = ANY (ARRAY['credits'::reward_kind, 'xp'::reward_kind])) AND (amount > 0)) OR ((kind = 'promo'::reward_kind) AND (promo_code_id IS NOT NULL))))`
 
 ### `reward_grants`
 Size tier: Grows with bookings and activity.
@@ -1956,6 +1952,21 @@ Policies: reward_grants_read (select)
 | `granted_at` | timestamp with time zone | no | `now()` |  |
 
 - Unique: (rule_id, user_id, source_id)
+
+### `swipe_skips`
+Size tier: Grows with users and listings.
+
+Access: anonymous visitors: no access; signed-in app users: read (rows limited by policy), insert, update, delete; the policies below decide which rows and who.
+
+Policies: own skips (all)
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `user_id` | uuid | no |  | references profiles.id on delete cascade |
+| `experience_id` | uuid | no |  | references experiences.id on delete cascade |
+| `skipped_at` | timestamp with time zone | no | `now()` |  |
+
+- Composite primary key: (user_id, experience_id)
 
 ## App flow fixes (0007_flow_fixes.sql)
 
@@ -1980,17 +1991,14 @@ Backend pieces the app-flow review found missing. Tested by `flow_test.sql` (81 
 
 ## Discovery and ranking (0006_discovery.sql)
 
-Home page rows, search, filters, ranking, personalisation, cursor pagination, rule-based quests and reward limits. The app calls `home_feed()` and `discover()`; it never reads scores or the event log directly. Full rules, weights, API shape and the events the app must log are in `DISCOVERY_RANKING_ADDENDUM.md`. Tested on 10,000 listings: `disc_test.sql`, 90 checks.
+Home page rows, search, filters, ranking, personalisation, cursor pagination and reward limits. The quests it created were replaced by Passport areas in `0008`. The app calls `home_feed()` and `discover()`; it never reads scores or the event log directly. Full rules, weights, API shape and the events the app must log are in `DISCOVERY_RANKING_ADDENDUM.md`. Tested on 10,000 listings: `disc_test.sql`, 90 checks.
 
 | Function | Who calls it | What it does |
 | --- | --- | --- |
 | `home_feed(city, lat, lng, per_row)` | App | First page of every home row, empty rows dropped |
 | `discover(rail, city, lat, lng, query, filters, cursor, limit)` | App | One ranked, personalised page (default 20, max 50) with `next_cursor` |
-| `quests_for_experience(listing)` | App | Quests a listing counts toward, with the caller's progress |
-| `draft_auto_quests(city, badge, min, days)` | Admin | Drafts rule quests per neighbourhood and category, switched off until approved |
 | `refresh_experience_scores()` | pg_cron, hourly | Recomputes listing scores |
 | `refresh_user_affinity()` | pg_cron, nightly | Recomputes interest per category |
-| `private.quest_matches(city)` | Edge Functions | Every (quest, listing) pair for progress updates |
 | `private.reward_allowed(rule, user)` | Edge Functions | Per-user limit and monthly budget check before paying a reward |
 
 ## Row level security (0004_rls.sql and 0005_storage.sql)
@@ -2001,21 +2009,21 @@ Run `0004_rls.sql` after the schema. It follows one rule: **deny by default**. R
 
 | Role | Can do |
 | --- | --- |
-| `anon` (not signed in) | Read public content: live listings and their open slots, photos, public host profile, public reviews, cities, categories, FAQ, published legal documents, active quests, badges that are not hidden |
+| `anon` (not signed in) | Read public content: live listings and their open slots, photos, public host profile, public reviews, cities, categories, FAQ, published legal documents, Passport areas and their quests |
 | Guest (`customer`) | Own profile, bookings, payments, notifications, wishlist, reviews of completed bookings, messages in own chats, support tickets, saved payment tokens, squads |
 | Host (`host`) | Everything a guest can do, plus own host profile, draft listings, slots, own bookings and guest list, refunds on own bookings, own ledger, settlements and accepted agreements |
 | `support` | Read profiles, bookings, payments, tickets and ticket chats; update tickets; no ledgers or webhooks |
 | `admin_finance` | Read all money tables (ledger, settlements, payments, agreements, webhooks, referrals, reconciliation); no writes from the client |
-| `admin` | Everything support and finance can read, plus edit reference data, promo codes, quests, badges, legal documents and listing text |
-| Edge Functions (`service_role`) | Bypass RLS. The only writer for money, bookings, ledgers, webhooks, roles, XP, badges, friend graph and listing status changes |
+| `admin` | Everything support and finance can read, plus edit reference data, promo codes, areas and area quests, legal documents and listing text |
+| Edge Functions (`service_role`) | Bypass RLS. The only writer for money, bookings, ledgers, webhooks, roles, XP, stamps, friend graph and listing status changes |
 
 ### What the client can never do (by design)
 
-- Create or change bookings, payments, refunds, ledger rows, settlements, disputes, webhook events, roles, XP, badges, credits, promo entitlements or redemptions.
+- Create or change bookings, payments, refunds, ledger rows, settlements, disputes, webhook events, roles, XP, stamps, credits, promo entitlements or redemptions.
 - Read another user's profile fields beyond the public view, bookings, payments, conversations or notifications.
 - Change a listing's status, rating or live version, or edit a live listing directly (live edits go through `submit-listing` and review).
 - Change `seats_booked` or `seats_held`, or lower slot capacity below seats already sold or held.
-- Read trivia or guess-game answers, referral hashes, a host's payout reference or GSTIN, or another host's negotiated commission.
+- Read trivia answers, referral hashes, a host's payout reference or GSTIN, or another host's negotiated commission.
 
 ### Safe views
 
@@ -2028,15 +2036,14 @@ Views run with the owner's rights and filter themselves, so the app can read the
 | `public_reviews` | Everyone | The reviewer's name and avatar unless the reviewer chose to show them; only live listings |
 | `my_referrals` | The referrer | Invitee phone and device hashes |
 | `trivia_questions_public` | Signed-in users | The correct answer and explanation |
-| `guess_games_public` | Signed-in users | The answer and accepted answers |
 
 ### Helper functions
 
-Policies call small `security definer` functions in the private schema `private` (not exposed through the API): `is_admin`, `is_finance`, `is_support`, `is_staff`, `has_role`, `my_host_id`, `owns_experience`, `experience_is_live`, `experience_is_editable`, `is_booking_owner`, `is_booking_host`, `is_booking_guest`, `can_see_booking`, `is_squad_owner`, `is_squad_member`, `can_see_conversation`, `message_sender_ok`, `can_see_agreement`, `has_badge`. They bypass RLS on purpose so policies do not recurse.
+Policies call small `security definer` functions in the private schema `private` (not exposed through the API): `is_admin`, `is_finance`, `is_support`, `is_staff`, `has_role`, `my_host_id`, `owns_experience`, `experience_is_live`, `experience_is_editable`, `is_booking_owner`, `is_booking_host`, `is_booking_guest`, `can_see_booking`, `is_squad_owner`, `is_squad_member`, `can_see_conversation`, `message_sender_ok`, `can_see_agreement`. They bypass RLS on purpose so policies do not recurse.
 
 ### Writes that must go through Edge Functions
 
-Create booking and order, verify and capture payment, cancel and refund, apply promo and credits, award XP and badges, friend requests and acceptance, submit trivia and guesses, submit a listing for review, create a deal, host reply to a review, request data export and account deletion, host opt-in to promos, accept an agreement, and every admin decision on listings, hosts and commission.
+Create booking and order, verify and capture payment, cancel and refund, apply promo and credits, award XP and stamps, friend requests and acceptance, submit trivia, submit a listing for review, create a deal, request data export and account deletion, host opt-in to promos, accept an agreement, and every admin decision on listings, hosts and commission.
 
 ## Storage (0005_storage.sql)
 
@@ -2064,15 +2071,15 @@ Each bucket has a size limit and an allowed file-type list (images up to 2 to 8 
 3. **Storage is covered in `0005_storage.sql`** (see the Storage section). KYC and invoice buckets are readable by support and admin, not finance.
 4. **Sign-up is handled in `0007_flow_fixes.sql`:** a trigger on `auth.users` creates the profile, the customer role and notification settings, with marketing off until the user opts in.
 5. **`FORCE ROW LEVEL SECURITY` is not used**, so migrations and trigger functions owned by the table owner keep working.
-6. **Tests:** `rls_test.sql` (226 checks: roles, storage, structure), `disc_test.sql` (90 checks on 10,000 listings) and `flow_test.sql` (81 checks for 0007). Each was also run against deliberately broken rules to confirm it fails when it should. They do not test Edge Functions or the real Supabase Storage service (a small stand-in is used).
+6. **Tests:** `supabase/tests/run.sh` runs 523 checks on throwaway databases: access rules 226, discovery 90, flow fixes 81, Passport 52 and 8, friend codes 20, app alignment and mystery 46. They do not test Edge Functions or the real Supabase Storage service (a small stand-in is used), and nothing checks the host link rules yet.
 
 ## Enum types
 
 | Enum | Values |
 | --- | --- |
 | `agreement_status` | `draft`, `sent`, `accepted`, `superseded`, `terminated` |
-| `badge_category` | `monsoon`, `food`, `heritage`, `trek`, `social` |
-| `badge_tier` | `bronze`, `silver`, `gold` |
+| `area_quest_kind` | `booked`, `self_guided`, `seasonal`, `social` |
+| `area_status` | `live`, `coming_soon` |
 | `booking_status` | `pending_payment`, `awaiting_friends`, `confirmed`, `completed`, `cancelled_by_user`, `cancelled_by_host`, `expired` |
 | `broadcast_channel` | `push`, `whatsapp`, `email` |
 | `broadcast_status` | `draft`, `scheduled`, `sent`, `cancelled` |
@@ -2091,29 +2098,32 @@ Each bucket has a size limit and an allowed file-type list (images up to 2 to 8 
 | `funded_by` | `platform`, `host`, `shared` |
 | `guest_status` | `booked`, `checked_in`, `no_show`, `cancelled` |
 | `host_application_status` | `submitted`, `trial_scheduled`, `approved`, `rejected` |
+| `host_live_status` | `on_the_way`, `running_late`, `at_meeting_point` |
 | `host_payout_status` | `not_started`, `pending`, `active`, `action_needed` |
 | `ledger_entry_type` | `booking_gross`, `commission`, `commission_gst`, `tcs`, `tds`, `gateway_fee`, `host_funded_discount`, `refund_reversal`, `commission_reversal`, `goodwill_charge`, `host_cancel_penalty`, `chargeback`, `adjustment`, `payout` |
 | `legal_doc_type` | `terms`, `privacy`, `cancellation`, `community` |
 | `listing_review_status` | `pending`, `approved`, `changes_requested`, `rejected` |
 | `message_sender_type` | `user`, `host`, `agent`, `assistant`, `system` |
 | `notification_type` | `trip`, `friend`, `deal`, `quest`, `payment`, `host`, `system` |
+| `payment_issue_kind` | `refund_failed`, `dispute`, `late_payment`, `ledger_mismatch` |
+| `payment_issue_status` | `open`, `waiting`, `resolved` |
 | `payment_method_type` | `upi_app`, `upi_id`, `card`, `netbanking`, `wallet` |
 | `payment_status` | `created`, `captured`, `failed`, `refunded`, `partially_refunded`, `authorized`, `late_captured` |
 | `payout_batch_status` | `draft`, `approved`, `sent` |
 | `promo_type` | `percent`, `fixed` |
-| `quest_kind` | `curated`, `rule` |
-| `quest_rule` | `all`, `any_n` |
+| `quest_completion_source` | `booking`, `check_in`, `social` |
 | `redemption_status` | `reserved`, `consumed`, `released` |
 | `refund_status` | `pending`, `processed`, `failed` |
 | `report_target` | `user`, `review`, `experience`, `message` |
 | `review_level` | `full`, `quick`, `auto`, `spot_check` |
-| `reward_kind` | `credits`, `xp`, `badge`, `promo` |
+| `reward_kind` | `credits`, `xp`, `promo` |
 | `reward_period` | `once`, `per_day`, `per_week`, `per_month`, `unlimited` |
-| `reward_trigger` | `quest_complete`, `level_up`, `first_booking`, `review_posted`, `referral`, `streak`, `manual` |
+| `reward_trigger` | `area_gold`, `level_up`, `first_booking`, `review_posted`, `referral`, `streak`, `manual` |
 | `settlement_status` | `draft`, `processing`, `paid`, `failed`, `carried_forward` |
 | `share_status` | `pending`, `paid`, `expired`, `refunded` |
 | `slot_status` | `open`, `full`, `cancelled`, `completed` |
 | `sos_status` | `open`, `safe`, `closed` |
+| `stamp_tier` | `bronze`, `silver`, `gold` |
 | `ticket_priority` | `normal`, `high`, `safety` |
 | `ticket_status` | `open`, `waiting_on_user`, `waiting_on_agent`, `resolved` |
 | `user_role` | `customer`, `host`, `admin`, `admin_finance`, `support` |
@@ -2122,7 +2132,25 @@ Each bucket has a size limit and an allowed file-type list (images up to 2 to 8 
 
 ## Runtime configuration keys (`app_config`)
 
-`deal_window_hours`=72, `deal_max_percent`=40, `deal_reference_days`=30, `split_hold_minutes`=120, `seat_hold_minutes`=15, `payout_release_hours`=24, `min_app_version`, `maintenance_mode`, `gateway_fees_paid_by` ('platform' or 'host'), `commission_notice_days`=30, `deal_alerts_per_day`=1, `ranking` (all discovery weights and page sizes; see DISCOVERY_RANKING_ADDENDUM.md).
+**Set by the migrations:** `ranking` (discovery weights and page sizes), `max_date_changes_per_booking`=2, `passport_rules`, `referral_reward_paise`=20000, `referral_credit_days`=90.
+
+**Not in the database yet.** Until a row exists, the server must use the same default as the app:
+
+| Key | Default | Used for |
+| --- | --- | --- |
+| `seat_hold_minutes` | 15 | How long unpaid seats are held |
+| `split_hold_minutes` | 120 | The same, for split payments |
+| `payout_release_hours` | 24 | Wait after a session ends before its money can be paid out |
+| `gateway_fee_payer` | `platform` | Who pays Razorpay's fee on ordinary bookings |
+| `commission_notice_days` | 30 | Notice to hosts before their rate goes up |
+| `deal_window_hours`, `deal_max_percent`, `deal_reference_days` | 72, 40, 30 | Limits on deals |
+| `deal_alerts_per_day` | 1 | Most deal alerts one person gets in a day |
+| `host_links` | `{"on": true}` | Admin's switch for hosts' own links |
+| `home_offers`, `see_all_images` | none | Home page offers and "See all" pictures, set by an admin |
+| `min_app_version`, `maintenance_mode` | none | Read before sign-in |
+| `commission_gst_bps`, `tcs_bps`, `tds_bps`, `tds_threshold_paise` | 1800, 50, 10, 50000000 | Tax placeholders, until the CA confirms them |
+
+The app's demo data calls the weights `ranking_weights`; in the database the key is `ranking`.
 
 ## Business rules the data model depends on
 
@@ -2134,3 +2162,4 @@ Each bucket has a size limit and an allowed file-type list (images up to 2 to 8 
 - Host balances come from `host_ledger`; Friday runs create `settlements`. Payout is released 24 hours after the slot ends unless a dispute is open.
 - Tax handling (GST on commission, TCS, TDS, invoice issuer) is placeholder logic until the CA confirms it.
 - Contacts matching uses SHA-256 hashes only; raw phone numbers are never stored for matching.
+- A new customer's first booking from a host's own link costs that host Razorpay's fee exactly, and Elsewhrr earns nothing. Full rules: `supabase/HANDOFF.md`.
