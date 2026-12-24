@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host: cancel a session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea,select{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1040px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+
+<div style="background:#FEE4E2;padding:18px 20px 22px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><a href="HostCalendar.dc.html" aria-label="Back to calendar" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span></span></div>
+<div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">SAT 20 DEC · 6:00 AM</div>
+<h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800"><span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">Cancel</span> this session?</h1>
+<p style="margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415A">Koli village sunrise walk · 7 guests in 3 bookings</p>
+</div>
+<div style="margin:16px 20px 0"><div style="font-size:14px;font-weight:800">Why are you cancelling?</div><div style="font-size:12px;color:#556070;margin-top:2px">Guests see this reason</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><sc-for list="{{why}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for></div></div>
+<label style="margin:16px 20px 0;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06)"><input type="checkbox" checked style="width:22px;height:22px;accent-color:#0E1726;flex:none"><span><b>Offer guests Sun 21 Dec, 6 am first</b><span style="display:block;font-size:12px;color:#556070;margin-top:2px">They can move for free in one tap, or take the refund</span></span></label>
+<div style="margin:12px 20px 0;padding:16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);font-size:14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">Refunded to guests</span><b>₹6,293 · in full</b></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">Not paid out to you</span><b>₹4,956</b></div>
+<div style="font-size:12px;color:#556070;line-height:1.4">Guests are told on WhatsApp straight away. Seats close for booking.</div>
+</div>
+<div style="margin:12px 20px 0;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:#FFF2C9;border:2px solid #0E1726;font-size:12px;line-height:1.45"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a5 5 0 1110-3h1a3 3 0 010 6H7a3 3 0 010-6"/><path d="M9 20l-1 2M13 20l-1 2M17 20l-1 2"/></svg><span>{{impact}}</span></div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 24px;background:#FFFFFF;border-top:1px solid #EEF1F6"><button style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:27px;background:#0E1726;color:#FFFFFF;font-weight:800;font-size:15px;box-sizing:border-box;width:100%;background:#B42318;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726">Cancel and refund 7 guests</button><a href="HostMessages.dc.html" style="display:block;text-align:center;margin-top:12px;font-weight:700;font-size:14px;color:#0E1726">Message the guests instead</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1040}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = {"why": "Heavy rain or weather warning"}; }
+  renderVals() {
+    const ON = 'flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #0E1726;background:#FFC233;font-weight:800;font-size:14px;box-shadow:0 3px 0 #0E1726;white-space:nowrap'; const OFF = 'flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;white-space:nowrap';
+    const w = this.state.why === 'Heavy rain or weather warning';
+    return { why: ['Heavy rain or weather warning', "I'm unwell", 'Safety concern', 'Too few guests', 'Something else'].map((l) => ({ label: l, on: this.state.why === l, style: this.state.why === l ? ON : OFF, pick: () => this.setState({ why: l }) })),
+      impact: w ? 'Weather cancellations with an official warning don\'t count against your Star Host status.' : 'This counts as a host cancellation: 2 this quarter. Star Hosts stay under 3.' };
+  }
+}
+</script>
+</body>
+</html>

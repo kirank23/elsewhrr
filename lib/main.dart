@@ -1,122 +1,81 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'app/app.dart';
+import 'core/asset_catalog.dart';
+import 'core/clock.dart';
+import 'core/device_online.dart';
+import 'core/sounds.dart';
+import 'data/local/saved_tickets.dart';
+import 'data/mock/mock_backend.dart';
+import 'data/mock/mock_store.dart';
+import 'data/mock/session_store.dart';
+import 'data/providers.dart';
+import 'features/passport/data/map_license.dart';
+import 'features/states/app_error_screen.dart';
+import 'features/states/splash_screen.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+Future<void> main() async {
+  await runZonedGuarded<Future<void>>(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      // Global error boundary: log every framework error and never show the
+      // red error box; a widget that fails to build shows a calm placeholder.
+      FlutterError.onError = (details) {
+        FlutterError.presentError(details);
+        debugPrint('Flutter error: ${details.exceptionAsString()}');
+      };
+      ErrorWidget.builder = (details) => const AppErrorView();
 
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
+      // The logo intro plays first, because loading the data blocks the main
+      // thread and would freeze it; the finished logo stays while that runs.
+      // The timeout covers an app sent to the background, where nothing animates.
+      final intro = Completer<void>();
+      runApp(SplashApp(onIntroDone: intro.complete));
+      await Future.wait(<Future<void>>[AssetCatalog.load(), intro.future.timeout(const Duration(seconds: 3), onTimeout: () {})]);
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+      registerMapLicense();
+      Sounds.output = DeviceSounds().call;
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
+      // Demo time travel shifts this clock; everything reads "now" from it.
+      final clock = DemoClock();
+      final backend = MockBackend(
+        clock: clock,
+        store: defaultMockStore(),
+        sessionStore: SessionStore(useSecureStorage: !kIsWeb),
+      );
+      await backend.init();
 
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+      runApp(
+        ProviderScope(
+          retry: noAutoRetry,
+          overrides: [
+            clockProvider.overrideWithValue(clock),
+            mockBackendProvider.overrideWithValue(backend),
+            deviceOnlineProvider.overrideWith((ref) => deviceOnline()),
+            if (!kIsWeb) savedTicketsProvider.overrideWithValue(SavedTickets(const SecureTicketVault())),
           ],
+          child: const _Bootstrap(),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
-    );
+      );
+    },
+    (error, stack) {
+      debugPrint('Uncaught error: $error\n$stack');
+    },
+  );
+}
+
+/// Creates the mock functions (which register the background tick) before
+/// the first frame, then shows the app.
+class _Bootstrap extends ConsumerWidget {
+  const _Bootstrap();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(mockFunctionsProvider);
+    return const ElsewhrrApp();
   }
 }

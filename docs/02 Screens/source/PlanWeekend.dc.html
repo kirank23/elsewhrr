@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan my weekend</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1080px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 22px"><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">AI PLANNER</div><h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800">Plan my <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">weekend</span></h1><p style="margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415A">Tap any tile to change it.</p></div>
+
+<div style="padding:16px 20px 0">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<button style="text-align:left;border:2px solid #0E1726;background:#FFFFFF;border-radius:20px;padding:12px 14px;box-shadow:0 3px 0 #0E1726;height:76px">
+<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em">WHO</span>
+<span class="bg" style="display:block;font-size:18px;font-weight:800;margin-top:4px">4 friends</span></button><button style="text-align:left;border:2px solid #0E1726;background:#FFF2C9;border-radius:20px;padding:12px 14px;box-shadow:0 3px 0 #0E1726;height:76px">
+<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em">WHEN</span>
+<span class="bg" style="display:block;font-size:18px;font-weight:800;margin-top:4px">Sat morning</span></button><button style="text-align:left;border:2px solid #0E1726;background:#DCFCE7;border-radius:20px;padding:12px 14px;box-shadow:0 3px 0 #0E1726;height:76px">
+<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em">BUDGET</span>
+<span class="bg" style="display:block;font-size:18px;font-weight:800;margin-top:4px">Under ₹2,000</span></button><button style="text-align:left;border:2px solid #0E1726;background:#E6F0FF;border-radius:20px;padding:12px 14px;box-shadow:0 3px 0 #0E1726;height:76px">
+<span style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em">VIBE</span>
+<span class="bg" style="display:block;font-size:18px;font-weight:800;margin-top:4px">Outdoors, easy</span></button>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px">
+<h2 class="bg" style="margin:0;font-size:22px;font-weight:800">3 plans for you</h2>
+<span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#33415A"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#33415A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 010-8 5 5 0 019.6-1.5A3.5 3.5 0 1117 18z"/></svg>Rain after 3 pm</span>
+</div>
+<a href="Experience.dc.html" style="display:block;margin-top:12px;color:#0E1726">
+<div style="position:relative;height:230px;border-radius:24px;overflow:hidden;box-shadow:0 10px 26px rgba(14,23,38,0.14)">
+<div data-picture-slot style="width:100%;height:230px;border-radius:0px;background:#9CC3A8;display:flex;align-items:flex-end;padding:10px;box-sizing:border-box;font-size:11px;color:#1F4A2C;position:absolute;inset:0;align-items:center;justify-content:center">Photo or video</div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(180deg, rgba(14,23,38,0) 0%, rgba(14,23,38,0.85) 100%)"></div>
+<span style="position:absolute;top:12px;left:12px"><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#FFC233;color:#0E1726;font-size:11px;font-weight:800;letter-spacing:.06em;transform:rotate(-3deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">BEST MATCH</span></span>
+<div style="position:absolute;left:16px;right:16px;bottom:14px;color:#FFFFFF">
+<div style="font-size:12px;font-weight:700;color:#FFDF8A">5:30 AM PICKUP · 6 SEATS LEFT</div>
+<div class="bg" style="font-size:26px;font-weight:800;line-height:1.05;margin-top:3px">Kalavantin sunrise trek</div>
+<div style="font-size:14px;margin-top:4px">Done before the rain. ₹1,650 each</div>
+</div></div></a>
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+<a href="Experience.dc.html" style="display:flex;gap:14px;align-items:center;color:#0E1726">
+<div data-picture-slot style="width:72px;height:96px;border-radius:16px;background:#8FB7E6;display:flex;align-items:flex-end;padding:10px;box-sizing:border-box;font-size:11px;color:#1E3A5F;flex:none"></div>
+<span style="flex:1"><span class="bg" style="display:block;font-size:18px;font-weight:800;line-height:1.1">Kayaking at Powai lake</span><span style="display:block;font-size:13px;color:#556070;margin-top:4px">7:00 am · Beginner · 8 seats</span><span style="display:block;font-weight:800;margin-top:6px">₹1,200 each</span></span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</a>
+<a href="Experience.dc.html" style="display:flex;gap:14px;align-items:center;color:#0E1726">
+<div data-picture-slot style="width:72px;height:96px;border-radius:16px;background:#E3D3A8;display:flex;align-items:flex-end;padding:10px;box-sizing:border-box;font-size:11px;color:#5A4512;flex:none"></div>
+<span style="flex:1"><span class="bg" style="display:block;font-size:18px;font-weight:800;line-height:1.1">Bird walk, Sanjay Gandhi park</span><span style="display:block;font-size:13px;color:#556070;margin-top:4px">6:30 am · Easy · 10 seats</span><span style="display:block;font-weight:800;margin-top:6px">₹799 each</span></span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</a>
+</div>
+<button style="margin-top:18px;width:100%;height:52px;border-radius:26px;border:2px solid #0E1726;background:#FFFFFF;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 3px 0 #0E1726"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>Shuffle: 3 different ideas</button>
+</div>
+<nav aria-label="Main" style="position:absolute;left:20px;right:20px;bottom:22px;height:68px;border-radius:34px;background:rgba(255,255,255,0.95);box-shadow:0 10px 30px rgba(14,23,38,0.16);display:flex;align-items:center;justify-content:space-between;padding:0 8px"><a href="Main.dc.html" aria-label="Explore" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#556070"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></a><a href="PlanWeekend.dc.html" style="height:52px;padding:0 18px;border-radius:26px;background:#0E1726;color:#FFFFFF;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Plan</a><a href="Quests.dc.html" aria-label="Passport" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#556070"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/></svg></a><a href="MyTrips.dc.html" aria-label="Trips" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;color:#556070"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4z"/></svg></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

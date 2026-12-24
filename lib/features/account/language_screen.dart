@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/routes.dart';
+import '../../data/providers.dart';
+import '../../l10n/app_localizations.dart';
+import '../../theme/theme.dart';
+import '../../widgets/widgets.dart';
+import '../common/customer_providers.dart';
+import 'app_languages.dart';
+
+class LanguageScreen extends ConsumerWidget {
+  const LanguageScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final current = AppLanguages.shown(ref.watch(meProvider).value?.profile.languageCode);
+    return AppScaffold(
+      topBar: TopBar(title: l.language, fallbackRoute: Routes.accountSettings),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.huge),
+        children: <Widget>[
+          ContentWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                SettingsGroup(
+                  children: <Widget>[
+                    for (final (code, native, english) in AppLanguages.ready)
+                      SettingsRow(
+                        title: native,
+                        subtitle: english,
+                        selected: code == current,
+                        onTap: () async {
+                          final r = await ref.read(profileRepositoryProvider).update(languageCode: code);
+                          if (!context.mounted) return;
+                          final f = r.failureOrNull;
+                          if (f != null) Toast.show(context, f.message, kind: ToastKind.error);
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SettingsGroup(
+                  title: l.comingSoon,
+                  children: <Widget>[
+                    for (final (native, english) in AppLanguages.soon) SettingsRow(title: native, subtitle: '$english · ${l.comingSoon}', enabled: false),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(l.languageNote, style: AppText.caption, textAlign: TextAlign.center),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

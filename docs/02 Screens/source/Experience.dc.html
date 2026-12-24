@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Experience details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+</style>
+</helmet>
+<div style="width:390px;height:1320px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+
+<div style="position:relative;width:390px;height:540px">
+<div data-picture-slot style="position:absolute;inset:0;background:#8FB7E6;display:flex;align-items:center;justify-content:center;font-size:13px;color:#1E3A5F">Host's vertical video</div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(180deg, rgba(14,23,38,0.55) 0%, rgba(14,23,38,0) 100%)"></div>
+<div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:200px;background:linear-gradient(180deg, rgba(14,23,38,0) 0%, rgba(14,23,38,0.8) 100%)"></div>
+<div style="position:absolute;top:12px;left:16px;right:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="4"><span style="height:3px;border-radius:2px;background:{{b.bg}}"></span></sc-for>
+</div>
+<a href="Main.dc.html" aria-label="Back" style="position:absolute;top:28px;left:16px;width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<a href="StoryCard.dc.html" aria-label="Share" style="position:absolute;top:28px;right:16px;width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></a>
+<button onClick="{{nextClip}}" aria-label="Next clip" style="position:absolute;top:90px;right:0;width:120px;bottom:140px;border:0;background:transparent"></button>
+<span style="position:absolute;top:92px;left:16px;padding:6px 10px;border-radius:10px;background:#FFC233;font-size:11px;font-weight:800;letter-spacing:.06em;transform:rotate(-4deg);box-shadow:0 3px 0 #0E1726">{{clip}}</span>
+<div style="position:absolute;left:20px;right:20px;bottom:20px;color:#FFFFFF">
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<span style="padding:5px 9px;border-radius:9px;background:#FF6B3D;font-size:11px;font-weight:800;letter-spacing:.06em;transform:rotate(-2deg);box-shadow:0 2px 0 #0E1726">5 LEFT</span>
+<span style="padding:5px 9px;border-radius:9px;background:#FFFFFF;color:#0E1726;font-size:11px;font-weight:800;letter-spacing:.06em;transform:rotate(2deg);box-shadow:0 2px 0 #0E1726">COUNTS FOR MONSOON TRAIL</span>
+</div>
+<h1 class="bg" style="margin:10px 0 0;font-size:34px;line-height:1.02;font-weight:800">Koli village sunrise walk</h1>
+<div style="font-size:14px;margin-top:6px;opacity:.92">3 hrs · easy · bring sneakers · ★ 4.9 (212)</div>
+</div>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;padding:16px 20px 0">
+<span style="display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:#DCFCE7;color:#14532D;font-size:13px;font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Verified host</span>
+<span style="display:flex;align-items:center;height:34px;padding:0 12px;border-radius:17px;background:#EDE9FE;color:#4C1D95;font-size:13px;font-weight:700">Women-friendly</span>
+<span style="display:flex;align-items:center;height:34px;padding:0 12px;border-radius:17px;background:#E6F0FF;color:#1E3A8A;font-size:13px;font-weight:700">Great for solo</span>
+</div>
+
+<section style="margin:16px 20px 0;padding:16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06)">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<h2 class="bg" style="margin:0;font-size:20px;font-weight:800">Who's going</h2>
+<span style="font-size:13px;color:#556070">14 going · Sat 20</span>
+</div>
+<div style="display:flex;gap:12px;margin-top:12px">
+<sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+<div style="text-align:center;width:52px"><span style="width:48px;height:48px;border-radius:24px;background:{{p.bg}};border:2px solid #0E1726;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;margin:0 auto">{{p.i}}</span><span style="display:block;font-size:11px;margin-top:4px;color:#33415A">{{p.name}}</span></div>
+</sc-for>
+</div>
+<div style="margin-top:14px;padding:12px 14px;border-radius:16px;background:#FFF2C9;font-size:14px;line-height:1.4"><b>Going solo?</b> 6 others are too. We'll add you to the group chat the night before.</div>
+</section>
+
+<section style="padding:22px 20px 0">
+<div style="display:flex;align-items:baseline;justify-content:space-between">
+<h2 class="bg" style="margin:0;font-size:20px;font-weight:800">From guests, unfiltered</h2>
+<a href="Reviews.dc.html" style="font-size:13px;font-weight:700">See 48</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">
+<div data-picture-slot style="aspect-ratio:3 / 4;border-radius:16px;background:#D6E4F5;display:flex;align-items:flex-end;padding:8px;box-sizing:border-box;font-size:10px;color:#33415A">Guest pic</div>
+<div data-picture-slot style="aspect-ratio:3 / 4;border-radius:16px;background:#F5E3C8;display:flex;align-items:flex-end;padding:8px;box-sizing:border-box;font-size:10px;color:#6B4A1A">Guest pic</div>
+<div data-picture-slot style="aspect-ratio:3 / 4;border-radius:16px;background:#DCEBDD;display:flex;align-items:flex-end;padding:8px;box-sizing:border-box;font-size:10px;color:#2E5A3A">Guest pic</div>
+</div>
+<p style="margin:10px 0 0;font-size:14px;line-height:1.45;color:#33415A">"Came alone, left with 3 new friends. The breakfast hits different." <span style="color:#556070">· Farhan, solo</span></p>
+</section>
+
+<section style="margin:20px 20px 0;padding:14px 16px;border-radius:18px;border:2px dashed #D9E0EA;display:flex;justify-content:space-between;align-items:center;font-size:14px">
+<span>₹899 × 1 · <b>no hidden fees</b></span>
+<span style="color:#556070">Free cancel till Fri 6 am</span>
+</section>
+
+<div style="position:absolute;left:16px;right:16px;bottom:20px">
+<a href="PickDate.dc.html" style="height:64px;border-radius:32px;background:#0E1726;padding:6px;display:flex;align-items:center;position:relative;box-shadow:0 10px 30px rgba(14,23,38,0.2)">
+<span style="position:absolute;left:0;right:0;text-align:center;font-size:16px;font-weight:700;color:#FFFFFF">Slide to book · Sat 20 · ₹899</span>
+<span style="position:relative;width:52px;height:52px;border-radius:26px;background:#FFC233;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { clip: 0, booked: false }; }
+  renderVals() {
+    const clips = ['1 · BOATS COMING IN', '2 · FISH MARKET', '3 · FORT AT SUNRISE', '4 · KOLI BREAKFAST'];
+    const c = this.state.clip, booked = this.state.booked;
+    return {
+      bars: clips.map((_, k) => ({ bg: k <= c ? '#FFFFFF' : 'rgba(255,255,255,0.4)' })),
+      clip: clips[c],
+      nextClip: () => this.setState({ clip: (c + 1) % clips.length }),
+      people: [['AD','Aditi','#FFC233'],['SA','Sahil','#A9D4FF'],['NE','Neha','#DCFCE7'],['FA','Farhan','#EDE9FE'],['+10','more','#FFFFFF']].map(([i, name, bg]) => ({ i, name, bg })),
+      booked,
+      book: () => this.setState({ booked: !booked }),
+      trackBg: booked ? '#15803D' : '#0E1726',
+      align: booked ? 'flex-end' : 'flex-start',
+      label: booked ? "You're in! See you at 5:50 am" : 'Slide to book · ₹899',
+      labelColor: '#FFFFFF',
+      iconPath: booked ? 'M5 12l5 5 9-10' : 'M5 12h14M13 6l6 6-6 6'
+    };
+  }
+}
+</script>
+</body>
+</html>

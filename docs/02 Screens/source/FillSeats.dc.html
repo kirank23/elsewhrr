@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host: fill empty seats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:980px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 22px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><a href="HostDashboard.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span></span></div><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">NEXT 72 HOURS</div><h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800">Fill empty <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">seats</span></h1></div>
+
+<div style="padding:16px 20px 0"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="bg" style="margin:0;font-size:22px;font-weight:800">1. Pick slots</h2></div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><button onClick="{{s1Tap}}" aria-pressed="{{s1}}" style="{{s1Style}}"><span style="flex:1;text-align:left"><span style="display:block;font-size:12px;color:#556070">Tomorrow · 6:00 am</span><span style="display:block;font-weight:700;font-size:15px;margin-top:2px">Koli village sunrise walk</span></span><span class="bg" style="font-size:16px;font-weight:800">5 empty</span><span style="{{s1Box}}">{{s1Mark}}</span></button><button onClick="{{s2Tap}}" aria-pressed="{{s2}}" style="{{s2Style}}"><span style="flex:1;text-align:left"><span style="display:block;font-size:12px;color:#556070">Sun 21 · 6:00 am</span><span style="display:block;font-weight:700;font-size:15px;margin-top:2px">Koli village sunrise walk</span></span><span class="bg" style="font-size:16px;font-weight:800">3 empty</span><span style="{{s2Box}}">{{s2Mark}}</span></button><button onClick="{{s3Tap}}" aria-pressed="{{s3}}" style="{{s3Style}}"><span style="flex:1;text-align:left"><span style="display:block;font-size:12px;color:#556070">Mon 22 · 6:00 am</span><span style="display:block;font-weight:700;font-size:15px;margin-top:2px">Koli village sunrise walk</span></span><span class="bg" style="font-size:16px;font-weight:800">9 empty</span><span style="{{s3Box}}">{{s3Mark}}</span></button></div>
+<div style="margin-top:18px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="bg" style="margin:0;font-size:22px;font-weight:800">2. Pick a discount</h2></div></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px"><sc-for list="{{pcts}}" as="p" hint-placeholder-count="4"><button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.label}}</button></sc-for></div>
+</div>
+<div style="margin:16px 20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div style="padding:14px;border-radius:22px;background:#FFFFFF;border:2px solid #0E1726"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#556070">GUESTS SEE</div><div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span class="bg" style="font-size:26px;font-weight:800">{{price}}</span><span style="font-size:12px;color:#556070;text-decoration:line-through">₹899</span></div><div style="margin-top:6px"><span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#FF6B3D;color:#FFFFFF;font-size:10px;font-weight:800;transform:rotate(-3deg)">{{off}}</span></div></div>
+<div style="padding:14px;border-radius:22px;background:#0E1726;color:#FFFFFF"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#A9D4FF">YOU EARN / SEAT</div><div class="bg" style="font-size:26px;font-weight:800;margin-top:6px;color:#FFC233">{{earn}}</div><div style="font-size:11px;color:#C9D3E3;margin-top:4px">After 18% commission ({{comm}})</div></div>
+</div>
+<div style="margin:10px 20px 0;padding:12px 16px;border-radius:18px;background:#FFF2C9;border:2px solid #0E1726;font-size:14px;font-weight:700">{{seats}} seats · up to {{total}} · we'll alert everyone who saved it</div>
+<p style="margin:10px 20px 0;font-size:12px;color:#556070">Deals run only in the 72 hours before a slot, up to 40% off. No review needed.</p>
+<div style="position:absolute;left:20px;right:20px;bottom:24px"><a href="HostDashboard.dc.html" style="height:56px;border-radius:28px;background:#FFC233;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726;color:#0E1726;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">Start deal on {{n}} slot{{pl}}</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { s1: true, s2: true, s3: false, pct: 30 }; }
+  renderVals() {
+    const base = 899, pct = this.state.pct;
+    const price = Math.round(base * (100 - pct) / 100);
+    const comm = Math.round(price * 0.18), earn = price - comm;
+    const seatsBy = { s1: 5, s2: 3, s3: 9 };
+    const o = {};
+    let n = 0, seats = 0;
+    ['s1', 's2', 's3'].forEach((k) => { const v = this.state[k]; if (v) { n++; seats += seatsBy[k]; }
+      o[k] = v; o[k + 'Tap'] = () => this.setState({ [k]: !v });
+      o[k + 'Style'] = 'display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;text-align:left;' + (v ? 'border:2px solid #0E1726;background:#FFFFFF;box-shadow:0 3px 0 #0E1726' : 'border:2px solid #D9E0EA;background:#FFFFFF');
+      o[k + 'Box'] = 'width:28px;height:28px;border-radius:9px;border:2px solid #0E1726;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#FFFFFF;flex:none;background:' + (v ? '#15803D' : '#FFFFFF');
+      o[k + 'Mark'] = v ? '✓' : ''; });
+    const inr = (x) => '₹' + x.toLocaleString('en-IN');
+    const on = 'height:56px;border-radius:18px;border:2px solid #0E1726;background:#FFC233;box-shadow:0 3px 0 #0E1726;font-family:Bricolage Grotesque,sans-serif;font-size:22px;font-weight:800';
+    const off = 'height:56px;border-radius:18px;border:2px solid #D9E0EA;background:#FFFFFF;font-family:Bricolage Grotesque,sans-serif;font-size:20px;font-weight:700';
+    return Object.assign(o, { pcts: [10, 20, 30, 40].map((x) => ({ label: x + '%', on: pct === x, style: pct === x ? on : off, pick: () => this.setState({ pct: x }) })),
+      price: inr(price), off: pct + '% OFF', earn: inr(earn), comm: inr(comm), seats, total: inr(earn * seats), n, pl: n === 1 ? '' : 's' });
+  }
+}
+</script>
+</body>
+</html>

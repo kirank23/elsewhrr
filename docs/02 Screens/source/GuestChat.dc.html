@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat with host</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea,select{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:900px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+
+<div style="background:#FFFFFF;padding:16px 16px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #EEF1F6">
+<a href="Inbox.dc.html" aria-label="Back to messages" style="width:44px;height:44px;border-radius:22px;background:#F3F6FB;display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<span style="width:42px;height:42px;border-radius:21px;background:#FFC233;border:2px solid #0E1726;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none">RA</span>
+<span style="flex:1"><span style="display:block;font-weight:800;font-size:16px">Ravi</span><span style="display:block;font-size:12px;color:#556070">Host · usually replies in 40 min</span></span>
+<a href="Report.dc.html" aria-label="Report or block" style="width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></a>
+</div>
+<a href="ManageBooking.dc.html" style="margin:12px 16px 0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:#EEF6FF;color:#0E1726;font-size:13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span style="flex:1"><b>Koli village walk</b> · Sat 20 Dec, 6 am · 4 guests</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
+<div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="align-self:center;font-size:11px;font-weight:800;letter-spacing:.1em;color:#556070">TODAY</div>
+<div style="align-self:flex-end;max-width:78%;padding:12px 14px;border-radius:20px 20px 6px 20px;background:#0E1726;color:#FFFFFF;font-size:14px;line-height:1.4">Hi Ravi! Is there parking near the gate? Two of us are driving.<span style="display:block;font-size:10px;color:#C9D3E3;margin-top:4px;text-align:right">9:12 pm</span></div>
+<div style="align-self:flex-start;max-width:78%;padding:12px 14px;border-radius:20px 20px 20px 6px;background:#FFFFFF;box-shadow:0 4px 14px rgba(14,23,38,0.06);font-size:14px;line-height:1.4">Hi Rohan! Yes, there's paid parking 2 minutes away. I'll share a pin tonight.<span style="display:block;font-size:10px;color:#556070;margin-top:4px">9:15 pm</span></div>
+<div style="align-self:flex-end;max-width:78%;padding:12px 14px;border-radius:20px 20px 6px 20px;background:#0E1726;color:#FFFFFF;font-size:14px;line-height:1.4">Perfect, thanks!<span style="display:block;font-size:10px;color:#C9D3E3;margin-top:4px;text-align:right">9:16 pm</span></div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-top:1px solid #EEF1F6;padding:12px 16px 22px">
+<div class="scroll" style="display:flex;gap:8px;overflow-x:auto;margin-bottom:10px">
+<button style="flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;white-space:nowrap">Running 5 min late</button><button style="flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;white-space:nowrap">Where exactly do we meet?</button><button style="flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;white-space:nowrap">Can I bring a friend?</button>
+</div>
+<div style="display:flex;gap:10px;align-items:center">
+<label for="gc-msg" style="position:absolute;left:-9999px">Message Ravi</label>
+<input id="gc-msg" placeholder="Message Ravi" style="flex:1;height:48px;border-radius:24px;border:2px solid #D9E0EA;padding:0 16px;font-size:15px;box-sizing:border-box">
+<button aria-label="Send" style="width:48px;height:48px;border-radius:24px;border:2px solid #0E1726;background:#FFC233;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
+</div>
+<p style="margin:10px 0 0;font-size:11px;color:#556070;text-align:center">Never pay a host outside Elsewhrr. We can't protect payments made elsewhere.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

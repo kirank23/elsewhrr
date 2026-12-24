@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkout and split pay</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1060px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="padding:18px 20px 0">
+<div style="display:flex;align-items:center;gap:10px"><a href="PickDate.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 8px rgba(14,23,38,0.08)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span style="font-size:14px;font-weight:700;color:#556070">Step 2 of 2</span></div>
+<h1 class="bg" style="margin:14px 0 0;font-size:36px;line-height:1.02;font-weight:800">Lock it <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">in</span></h1>
+</div>
+<div style="margin:16px 20px 0;display:flex;gap:12px;align-items:center;padding:12px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06)">
+<div data-picture-slot style="width:64px;height:80px;border-radius:14px;background:#8FB7E6;display:flex;align-items:flex-end;padding:10px;box-sizing:border-box;font-size:11px;color:#1E3A5F;flex:none"></div>
+<span style="flex:1"><span class="bg" style="display:block;font-size:18px;font-weight:800;line-height:1.1">Koli village sunrise walk</span><span style="display:block;font-size:13px;color:#556070;margin-top:4px">Sat 20 Dec · 6:00 am · Worli</span></span>
+</div>
+<div style="margin:12px 20px 0;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06)">
+<span style="font-weight:700;font-size:15px">Guests</span>
+<span style="display:flex;align-items:center;gap:14px">
+<button onClick="{{dec}}" aria-label="Fewer guests" style="width:44px;height:44px;border-radius:22px;border:2px solid #D9E0EA;background:#FFFFFF;font-size:20px;font-weight:700">−</button>
+<span class="bg" style="font-size:26px;font-weight:800;min-width:20px;text-align:center">{{guests}}</span>
+<button onClick="{{inc}}" aria-label="More guests" style="width:44px;height:44px;border-radius:22px;border:2px solid #0E1726;background:#FFC233;font-size:20px;font-weight:800;box-shadow:0 2px 0 #0E1726">+</button>
+</span></div>
+<div style="margin:12px 20px 0;padding:16px;border-radius:22px;background:#FFF2C9;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span class="bg" style="font-size:20px;font-weight:800">Split it with the squad</span>
+<button role="switch" aria-label="Split with friends" aria-checked="{{split}}" onClick="{{toggleSplit}}" style="width:54px;height:32px;border-radius:16px;border:2px solid #0E1726;background:{{splitTrack}};padding:2px;display:flex;justify-content:{{splitAlign}};box-sizing:border-box"><span style="width:24px;height:24px;border-radius:12px;background:#FFFFFF;border:2px solid #0E1726;box-sizing:border-box"></span></button>
+</div>
+<div style="font-size:14px;font-weight:600;margin-top:4px">{{splitLine}}</div>
+<sc-if value="{{split}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+<sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:32px;height:32px;border-radius:16px;background:{{p.bg}};border:2px solid #0E1726;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">{{p.i}}</span><span style="flex:1;font-weight:700;font-size:14px">{{p.name}}</span><span style="padding:4px 9px;border-radius:9px;background:{{p.tagBg}};color:{{p.tagFg}};font-size:11px;font-weight:800;letter-spacing:.04em;box-shadow:0 2px 0 #0E1726">{{p.status}}</span></div>
+</sc-for></div></sc-if>
+</div>
+<div style="margin:12px 20px 0;padding:16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);display:flex;flex-direction:column;gap:10px;font-size:14px">
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">₹899 × {{guests}}</span><span>{{subtotal}}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#FFC233;color:#0E1726;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(-3deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">MONSOON20</span><span style="color:#556070">Quest reward ·</span><a href="PromoCodes.dc.html" style="font-weight:700;font-size:13px;color:#2563EB">Change</a></span><span style="color:#15803D;font-weight:700">−{{discount}}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;flex-direction:column"><span style="font-weight:700">Use ₹600 credits</span><span style="font-size:12px;color:#556070">{{creditsLine}}</span></span>
+<button role="switch" aria-label="Use credits" aria-checked="{{credits}}" onClick="{{toggleCredits}}" style="width:54px;height:32px;border-radius:16px;border:2px solid #0E1726;background:{{creditsTrack}};padding:2px;display:flex;justify-content:{{creditsAlign}};box-sizing:border-box"><span style="width:24px;height:24px;border-radius:12px;background:#FFFFFF;border:2px solid #0E1726;box-sizing:border-box"></span></button></div>
+<div style="height:1px;background:#E4E9F1"></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:700">Total</span><span class="bg" style="font-size:24px;font-weight:800">{{total}}</span></div>
+<div style="font-size:12px;color:#556070">No hidden fees. Free cancellation till Fri 6 am.</div>
+</div>
+<div style="margin:12px 20px 0;display:flex;justify-content:space-between;align-items:center;font-size:14px"><span><b>Google Pay</b> <span style="color:#556070">· saved UPI</span></span><a href="SavedPayments.dc.html" style="font-weight:700">Change</a></div>
+<div style="position:absolute;left:16px;right:16px;bottom:20px">
+<a href="PaymentStatus.dc.html" style="height:64px;border-radius:32px;background:#0E1726;padding:6px;display:flex;align-items:center;position:relative;box-shadow:0 10px 30px rgba(14,23,38,0.2)">
+<span style="position:absolute;left:0;right:0;text-align:center;font-size:16px;font-weight:700;color:#FFFFFF">Slide to pay {{pay}}</span>
+<span style="position:relative;width:52px;height:52px;border-radius:26px;background:#FFC233;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { guests: 4, split: true, credits: false }; }
+  renderVals() {
+    const inr = (n) => '₹' + n.toLocaleString('en-IN');
+    const g = this.state.guests, split = this.state.split && g > 1;
+    const sub = 899 * g, disc = Math.min(Math.floor(sub * 0.2), 750), total = sub - disc;
+    const share = Math.floor(total / g), mine = split ? total - share * (g - 1) : total;
+    const pay = this.state.credits ? Math.max(0, mine - 600) : mine;
+    const others = [['A','Aditi','PAID ✓','#DCFCE7','#14532D','#FFC233'],['S','Sahil','LINK SENT','#FFFFFF','#0E1726','#A9D4FF'],['N','Neha','LINK SENT','#FFFFFF','#0E1726','#DCFCE7'],['K','Kabir','LINK SENT','#FFFFFF','#0E1726','#EDE9FE']];
+    const people = [{ i: 'Y', name: 'You', status: 'PAYING NOW', tagBg: '#FFC233', tagFg: '#0E1726', bg: '#FFFFFF' }]
+      .concat(others.slice(0, g - 1).map(([i, name, status, tagBg, tagFg, bg]) => ({ i, name, status, tagBg, tagFg, bg })));
+    return {
+      guests: g, subtotal: inr(sub), discount: inr(disc), total: inr(total), pay: inr(pay),
+      inc: () => this.setState({ guests: Math.min(5, g + 1) }), dec: () => this.setState({ guests: Math.max(1, g - 1) }),
+      split, people,
+      splitLine: split ? 'Friends pay ' + inr(share) + ' each, you pay ' + inr(mine) : 'You pay the full ' + inr(total),
+      splitTrack: split ? '#FFC233' : '#E4E9F1', splitAlign: split ? 'flex-end' : 'flex-start',
+      toggleSplit: () => this.setState({ split: !this.state.split }),
+      credits: this.state.credits,
+      creditsLine: this.state.credits ? 'Taking ' + inr(Math.min(600, mine)) + ' off your share' : 'Saving them for later',
+      creditsTrack: this.state.credits ? '#FFC233' : '#E4E9F1', creditsAlign: this.state.credits ? 'flex-end' : 'flex-start',
+      toggleCredits: () => this.setState({ credits: !this.state.credits })
+    };
+  }
+}
+</script>
+</body>
+</html>

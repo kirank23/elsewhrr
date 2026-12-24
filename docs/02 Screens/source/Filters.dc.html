@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Filters</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1300px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="padding:18px 20px 0">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<a href="Search.dc.html" aria-label="Close filters" style="width:44px;height:44px;border-radius:22px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 8px rgba(14,23,38,0.08)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<button onClick="{{clear}}" style="border:0;background:transparent;font-size:14px;font-weight:700;color:#2563EB;height:44px">Clear all</button>
+</div>
+<h1 class="bg" style="margin:14px 0 0;font-size:36px;line-height:1.02;font-weight:800">Find your <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">vibe</span></h1>
+<div style="margin-top:22px">
+<div class="bg" style="font-size:18px;font-weight:800">Mood</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<sc-for list="{{moods}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+</div></div>
+<div style="margin-top:22px">
+<div class="bg" style="font-size:18px;font-weight:800">When</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<sc-for list="{{whens}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+</div></div>
+<div style="margin-top:22px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="bg" style="font-size:18px;font-weight:800">Price per person</span><span style="font-weight:800">₹200 – ₹2,000</span></div>
+<div style="position:relative;height:28px;margin-top:12px">
+<div style="position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:#D9E0EA"></div>
+<div style="position:absolute;left:0;right:30%;top:12px;height:6px;border-radius:3px;background:#0E1726"></div>
+<span style="position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:13px;background:#FFC233;border:2px solid #0E1726;box-sizing:border-box;box-shadow:0 2px 0 #0E1726"></span>
+<span style="position:absolute;left:calc(70% - 13px);top:2px;width:26px;height:26px;border-radius:13px;background:#FFC233;border:2px solid #0E1726;box-sizing:border-box;box-shadow:0 2px 0 #0E1726"></span>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px"><span style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;box-sizing:border-box">Broke but bored · under ₹500</span></div>
+</div>
+<div style="margin-top:22px">
+<div class="bg" style="font-size:18px;font-weight:800">Duration</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<sc-for list="{{durations}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+</div></div>
+<div style="margin-top:22px">
+<div class="bg" style="font-size:18px;font-weight:800">Difficulty</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<sc-for list="{{levels}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+</div></div>
+<div style="margin-top:18px">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #E4E9F1">
+<span><span style="display:block;font-weight:700;font-size:15px">Only show open seats</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">Hide anything that is full</span></span>
+<button role="switch" aria-label="Only show open seats" aria-checked="{{t1.on}}" onClick="{{t1.flip}}" style="width:54px;height:32px;border-radius:16px;border:2px solid #0E1726;background:{{t1.track}};padding:2px;display:flex;justify-content:{{t1.align}};box-sizing:border-box"><span style="width:24px;height:24px;border-radius:12px;background:#FFFFFF;border:2px solid #0E1726;box-sizing:border-box"></span></button>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #E4E9F1">
+<span><span style="display:block;font-weight:700;font-size:15px">Beginner-friendly</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">No experience needed</span></span>
+<button role="switch" aria-label="Beginner-friendly" aria-checked="{{t2.on}}" onClick="{{t2.flip}}" style="width:54px;height:32px;border-radius:16px;border:2px solid #0E1726;background:{{t2.track}};padding:2px;display:flex;justify-content:{{t2.align}};box-sizing:border-box"><span style="width:24px;height:24px;border-radius:12px;background:#FFFFFF;border:2px solid #0E1726;box-sizing:border-box"></span></button>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #E4E9F1">
+<span><span style="display:block;font-weight:700;font-size:15px">Good for solo</span><span style="display:block;font-size:13px;color:#556070;margin-top:2px">Lots of people come alone</span></span>
+<button role="switch" aria-label="Good for solo" aria-checked="{{t3.on}}" onClick="{{t3.flip}}" style="width:54px;height:32px;border-radius:16px;border:2px solid #0E1726;background:{{t3.track}};padding:2px;display:flex;justify-content:{{t3.align}};box-sizing:border-box"><span style="width:24px;height:24px;border-radius:12px;background:#FFFFFF;border:2px solid #0E1726;box-sizing:border-box"></span></button>
+</div>
+</div>
+</div>
+<div style="position:absolute;left:20px;right:20px;bottom:24px"><a href="Search.dc.html" style="height:56px;padding:0 22px;border-radius:28px;background:#0E1726;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;">Show [N] experiences</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = this.fresh(); }
+  fresh() { return { sel: { moods: 'Touch grass', whens: 'This weekend', durations: '2–4 hrs', levels: 'Easy' }, t: { t1: true, t2: false, t3: true } }; }
+  renderVals() {
+    const on='flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #0E1726;background:#FFC233;font-weight:800;font-size:14px;box-shadow:0 3px 0 #0E1726;white-space:nowrap';
+    const off='flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;white-space:nowrap';
+    const group = (k, list) => list.map((l) => ({ label: l, on: this.state.sel[k] === l, style: this.state.sel[k] === l ? on : off,
+      pick: () => { const s = Object.assign({}, this.state.sel); s[k] = s[k] === l ? null : l; this.setState({ sel: s }); } }));
+    const tog = (k) => ({ on: this.state.t[k], track: this.state.t[k] ? '#FFC233' : '#E4E9F1', align: this.state.t[k] ? 'flex-end' : 'flex-start',
+      flip: () => { const t = Object.assign({}, this.state.t); t[k] = !t[k]; this.setState({ t }); } });
+    return {
+      moods: group('moods', ['Touch grass', 'Main character', 'Low-key', 'Meet people']),
+      whens: group('whens', ['Today', 'Tomorrow', 'This weekend', 'Pick dates']),
+      durations: group('durations', ['Under 2 hrs', '2–4 hrs', 'Half day', 'Full day', 'Overnight']),
+      levels: group('levels', ['Easy', 'Moderate', 'Challenging']),
+      t1: tog('t1'), t2: tog('t2'), t3: tog('t3'),
+      clear: () => this.setState({ sel: {}, t: { t1: false, t2: false, t3: false } })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Experiences</string>
+	<string>Elsewhrr</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>experiences</string>
+	<string>Elsewhrr</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -53,18 +53,39 @@
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.elsewhrr.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>elsewhrr</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Adds the experiences you book to your calendar.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>The calendar can suggest people and places when you save an event.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo at a Passport quest, or scan guests' check-in QR codes if you host.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Used once when you check in at a Passport quest, which isn't stored, or when you as a host tap "I'm there now" to set a meeting point.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile photo or attach a picture to a review or support chat.</string>
 </dict>
 </plist>

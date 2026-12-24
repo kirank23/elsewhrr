@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manage or cancel booking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1060px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 22px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><a href="MyTrips.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span></span></div><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">BOOKING WT-4821</div><h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800">Manage your <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">plan</span></h1><p style="margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415A">Koli village walk · Sat 20 Dec, 6 am</p></div>
+
+<div style="margin:14px 20px 0;padding:16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);display:flex;flex-direction:column;gap:9px;font-size:14px">
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">₹899 × 4 guests</span><span>₹3,596</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#556070">Quest reward</span><span style="color:#15803D;font-weight:700">−₹719</span></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:700">Paid</span><span class="bg" style="font-size:22px;font-weight:800">₹2,877</span></div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:2px"><span style="display:flex"><span style="width:26px;height:26px;border-radius:13px;background:#FFC233;border:2px solid #0E1726;box-sizing:border-box;margin-left:0px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E1726">Y</span><span style="width:26px;height:26px;border-radius:13px;background:#A9D4FF;border:2px solid #0E1726;box-sizing:border-box;margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E1726">AD</span><span style="width:26px;height:26px;border-radius:13px;background:#DCFCE7;border:2px solid #0E1726;box-sizing:border-box;margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E1726">SA</span><span style="width:26px;height:26px;border-radius:13px;background:#EDE9FE;border:2px solid #0E1726;box-sizing:border-box;margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#0E1726">NE</span></span><span style="font-size:12px;color:#556070">You paid ₹719 by UPI · 3 friends paid</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 20px 0">
+<a href="Reschedule.dc.html" style="display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:20px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);color:#0E1726"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span style="font-weight:700;font-size:14px">Change date</span><span style="font-size:12px;color:#556070">Free until Fri 6 am</span></a>
+<button type="button" style="background:transparent;border:0;font-family:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:20px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);color:#0E1726"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span style="font-weight:700;font-size:14px">Invoice</span><span style="font-size:12px;color:#556070">Download PDF</span></button>
+<a href="GuestChat.dc.html" style="display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:20px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);color:#0E1726"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span style="font-weight:700;font-size:14px">Message Ravi</span><span style="font-size:12px;color:#556070">Usually replies in 40 min</span></a>
+<a href="Help.dc.html" style="display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:20px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06);color:#0E1726"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 2-2.5 2-2.5 4M12 17h0"/></svg><span style="font-weight:700;font-size:14px">Get help</span><span style="font-size:12px;color:#556070">Chat with support</span></a>
+</div>
+<div style="margin:18px 20px 0;padding:16px;border-radius:24px;background:#FFFFFF;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="bg" style="font-size:20px;font-weight:800">Cancel booking</span><span style="display:inline-block;padding:5px 10px;border-radius:10px;background:#DCFCE7;color:#14532D;font-size:10px;font-weight:800;letter-spacing:.06em;transform:rotate(2deg);box-shadow:0 2px 0 #0E1726;white-space:nowrap">FREE TILL FRI 6 AM</span></div>
+<div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><span class="bg" style="font-size:34px;font-weight:800">₹2,877</span><span style="font-size:14px;color:#556070">back to everyone</span></div>
+<div style="font-size:13px;color:#556070;line-height:1.45;margin-top:4px">Each person gets refunded to the UPI or card they paid with. Banks usually take a few working days.</div>
+<div style="font-size:13px;font-weight:700;margin-top:14px">Why? (optional)</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<sc-for list="{{reasons}}" as="r" hint-placeholder-count="4"><button onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+</div>
+<a href="BookingCancelled.dc.html" style="margin-top:16px;width:100%;height:52px;border-radius:26px;border:2px solid #0E1726;background:#B42318;color:#FFFFFF;font-weight:800;font-size:15px;box-shadow:0 3px 0 #0E1726;display:flex;align-items:center;justify-content:center;box-sizing:border-box">Cancel and refund ₹2,877</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { r: null }; }
+  renderVals() {
+    const on='flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #0E1726;background:#FFC233;font-weight:800;font-size:14px;box-shadow:0 3px 0 #0E1726;white-space:nowrap';
+    const off='flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;white-space:nowrap';
+    return { reasons: ['Plans changed', 'Weather', 'Booked by mistake', 'Other'].map((l) => ({ label: l, on: this.state.r === l, style: this.state.r === l ? on : off,
+      pick: () => this.setState({ r: this.state.r === l ? null : l }) })) };
+  }
+}
+</script>
+</body>
+</html>

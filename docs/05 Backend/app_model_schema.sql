@@ -1,0 +1,291 @@
+-- 0001_init.sql  (Elsewhrr)  money = integer paise, rates = basis points (1800 = 18%)
+create extension if not exists "pgcrypto";
+
+-- ===== Enums =====
+create type user_role            as enum ('customer','host','admin','admin_finance','support');
+create type experience_status    as enum ('draft','in_review','changes_requested','live','paused','rejected','archived');
+create type difficulty_level     as enum ('easy','moderate','hard');
+create type review_level         as enum ('full','quick','auto','spot_check');
+create type listing_review_status as enum ('pending','approved','changes_requested','rejected');
+create type host_application_status as enum ('submitted','trial_scheduled','approved','rejected');
+create type slot_status          as enum ('open','full','cancelled','completed');
+create type booking_status       as enum ('pending_payment','awaiting_friends','confirmed','completed','cancelled_by_user','cancelled_by_host','expired');
+create type guest_status         as enum ('booked','checked_in','no_show','cancelled');
+create type share_status         as enum ('pending','paid','expired','refunded');
+create type payment_status       as enum ('created','captured','failed','refunded','partially_refunded');
+create type refund_status        as enum ('pending','processed','failed');
+create type payout_status        as enum ('on_hold','scheduled','paid','reversed');
+create type host_payout_status   as enum ('not_started','pending','active','action_needed');
+create type vendor_type          as enum ('individual','small_business','agency','venue','ngo');
+create type promo_type           as enum ('percent','fixed');
+create type funded_by            as enum ('platform','host');
+create type commission_scope     as enum ('default','star_host','deal','category','host');
+create type credit_reason        as enum ('referral','host_cancellation','prize','refund_return','booking_use','expiry','admin_adjustment','welcome');
+create type payment_method_type  as enum ('upi_app','upi_id','card','netbanking','wallet');
+create type area_status          as enum ('live','coming_soon');
+create type area_quest_kind      as enum ('booked','self_guided','seasonal','social');
+create type stamp_tier           as enum ('bronze','silver','gold');
+create type quest_completion_source as enum ('booking','check_in','social');
+create type friend_request_status as enum ('pending','accepted','ignored','cancelled');
+create type notification_type    as enum ('trip','friend','deal','quest','payment','host','system');
+create type ticket_status        as enum ('open','waiting_on_user','waiting_on_agent','resolved');
+create type ticket_priority      as enum ('normal','high','safety');
+create type message_sender_type  as enum ('user','host','agent','assistant','system');
+create type report_target        as enum ('user','review','experience','message');
+create type legal_doc_type       as enum ('terms','privacy','cancellation','community');
+create type deletion_status      as enum ('scheduled','cancelled','completed');
+create type conversation_kind    as enum ('direct','support','trip_group');
+create type sos_status           as enum ('open','safe','closed');
+create type host_live_status     as enum ('on_the_way','running_late','at_meeting_point');
+create type export_status        as enum ('requested','processing','ready','failed');
+create type payment_issue_kind   as enum ('refund_failed','dispute','late_payment','ledger_mismatch');
+create type payment_issue_status as enum ('open','waiting','resolved');
+create type xp_source            as enum ('check_in','review','trivia','guess_place','quest','referral','great_guest','streak');
+
+-- ===== People and access =====
+create table profiles (
+  id uuid primary key,                         -- = auth.users.id
+  full_name text not null,
+  username text unique not null,               -- for friend search, lowercase
+  phone_e164 text unique,                      -- verified phone
+  email text,
+  avatar_url text,
+  about text,
+  home_city_id uuid,
+  interests text[] not null default '{}',
+  language_code text not null default 'en',
+  display_currency text not null default 'INR',
+  xp integer not null default 0,
+  level_id integer not null default 1,
+  referral_code text unique not null,
+  findable_by_phone boolean not null default true,
+  show_on_leaderboards boolean not null default true,
+  friends_can_see_trips boolean not null default true,
+  is_deleted boolean not null default false,
+  joined_via_host_id uuid, host_link_opened_at timestamptz,   -- signed up from this host's own link. Server-set
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table user_roles (user_id uuid references profiles(id) on delete cascade, role user_role not null, granted_at timestamptz not null default now(), primary key (user_id, role));
+create table devices (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, platform text not null, push_token text not null, app_version text, last_seen_at timestamptz not null default now());
+create table emergency_contacts (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, name text not null, phone_e164 text not null, relation text, share_trip_plans boolean not null default false, created_at timestamptz not null default now());
+
+-- ===== Places =====
+create table cities (id uuid primary key default gen_random_uuid(), name text not null, slug text unique not null, state text not null, lat numeric not null, lng numeric not null, is_live boolean not null default true, sort_order integer not null default 0);
+alter table profiles add constraint profiles_home_city_fk foreign key (home_city_id) references cities(id);
+create table areas (
+  id uuid primary key default gen_random_uuid(),
+  city_id uuid not null references cities(id),
+  slug text not null,                          -- same id as in assets/passport/<city>_map.json
+  name text not null, short_name text not null, region_label text, description text,
+  status area_status not null default 'coming_soon',
+  sort_order integer not null default 0, map_version integer not null default 1,
+  lat numeric, lng numeric,                    -- the middle of an area added by an admin; null when the map file has its shape
+  unique (city_id, slug)
+);
+create table neighbourhoods (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), name text not null, area_id uuid references areas(id));  -- where a listing is; its area is the one it counts toward in the Passport
+
+-- ===== Hosts and listings =====
+create table host_applications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(id),
+  business_name text not null, city_id uuid not null references cities(id),
+  categories text[] not null, years_running integer not null default 0,
+  instagram_url text, website_url text, about text not null,
+  status host_application_status not null default 'submitted',
+  trial_visit_at timestamptz, admin_note text, decided_by uuid references profiles(id), decided_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create table hosts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid unique not null references profiles(id),
+  display_name text not null, bio text, city_id uuid not null references cities(id),
+  is_star_host boolean not null default false, star_host_since timestamptz,
+  rating_avg numeric not null default 0, rating_count integer not null default 0,
+  response_minutes_avg integer, cancellation_rate_bps integer not null default 0, guests_hosted integer not null default 0,
+  vendor_type vendor_type not null default 'individual',
+  payout_account_ref text,                      -- Razorpay linked account id ONLY (no bank numbers)
+  payout_status host_payout_status not null default 'not_started',
+  onboarding_steps jsonb not null default '{}', -- {"account":true,"id":true,"first_listing":false,...}
+  created_at timestamptz not null default now()
+);
+create table categories (id text primary key, name text not null, icon text not null, min_price_paise integer not null default 0, sort_order integer not null default 0); -- ids: walks, treks, food, workshops, camping, water, nightlife, wellness
+create table experiences (
+  id uuid primary key default gen_random_uuid(),
+  host_id uuid not null references hosts(id),
+  city_id uuid not null references cities(id),
+  neighbourhood_id uuid references neighbourhoods(id),
+  category_id text not null references categories(id),
+  title text not null, slug text unique not null, summary text not null, description text not null,
+  inclusions text[] not null default '{}', what_to_bring text[] not null default '{}', tags text[] not null default '{}',
+  duration_minutes integer not null, difficulty difficulty_level not null default 'easy',
+  min_age integer, max_group_size integer not null,
+  price_paise integer not null,
+  meeting_point_name text not null, meeting_lat numeric not null, meeting_lng numeric not null,
+  cancellation_hours integer not null default 24,   -- guests can cancel or move until this long before the start
+  allow_cancellation boolean not null default true, allow_date_change boolean not null default true,   -- what the host lets guests do. See backend migration 0010
+  safety_notes text, rain_plan text,                -- not in the backend schema yet
+  solo_safety_notes text,                           -- for women and solo guests. Not in the backend schema yet
+  draft_step integer not null default 1,            -- 1 to 4, where the host left off
+  beginner_friendly boolean not null default true, good_for_solo boolean not null default false,
+  is_mystery boolean not null default false,
+  status experience_status not null default 'draft',
+  live_version_id uuid,                         -- version customers see
+  rating_avg numeric not null default 0, rating_count integer not null default 0,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create table experience_photos (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, url text not null, sort_order integer not null default 0, alt text);
+create table experience_versions (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, version integer not null, snapshot jsonb not null, change_kind text not null, created_at timestamptz not null default now(), unique (experience_id, version)); -- change_kind: new | big_edit | small_edit
+create table listing_reviews (
+  id uuid primary key default gen_random_uuid(),
+  experience_id uuid not null references experiences(id), version_id uuid not null references experience_versions(id),
+  level review_level not null, status listing_review_status not null default 'pending',
+  ai_flags jsonb not null default '[]',         -- [{"code":"missing_what_to_bring","label":"...","severity":"warn"}]
+  requested_changes jsonb not null default '[]',
+  reviewer_id uuid references profiles(id), decided_at timestamptz, reject_reason text,
+  submitted_at timestamptz not null default now()
+);
+create table slots (
+  id uuid primary key default gen_random_uuid(),
+  experience_id uuid not null references experiences(id) on delete cascade,
+  starts_at timestamptz not null, ends_at timestamptz not null,
+  capacity integer not null, seats_booked integer not null default 0, seats_held integer not null default 0,
+  status slot_status not null default 'open', repeat_rule text,   -- e.g. 'weekly:SAT'
+  cancelled_at timestamptz, cancel_reason text,
+  cancellation_excused boolean not null default false,   -- set by admin for an official weather warning
+  host_status host_live_status, host_status_at timestamptz,   -- what guests see on trip day. Not in the backend schema yet
+  created_at timestamptz not null default now()
+);
+create table slot_discounts (id uuid primary key default gen_random_uuid(), slot_id uuid not null references slots(id) on delete cascade, percent_off integer not null check (percent_off between 5 and 40), reference_price_paise integer not null, deal_price_paise integer not null, starts_at timestamptz not null default now(), ends_at timestamptz not null, created_by uuid not null references profiles(id), is_active boolean not null default true);
+create table price_history (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id) on delete cascade, price_paise integer not null, effective_from timestamptz not null);
+create table wishlists (user_id uuid references profiles(id) on delete cascade, experience_id uuid references experiences(id) on delete cascade, created_at timestamptz not null default now(), primary key (user_id, experience_id));
+
+-- ===== Money =====
+create table commission_rules (
+  id uuid primary key default gen_random_uuid(),
+  scope commission_scope not null, category_id text references categories(id), host_id uuid references hosts(id),
+  rate_bps integer not null check (rate_bps between 0 and 5000),
+  reason text, version integer not null,
+  effective_from timestamptz not null, effective_to timestamptz,
+  created_by uuid not null references profiles(id), created_at timestamptz not null default now()
+);
+create table commission_notices (id uuid primary key default gen_random_uuid(), rule_id uuid not null references commission_rules(id), host_id uuid not null references hosts(id), old_rate_bps integer not null, new_rate_bps integer not null, effective_from timestamptz not null, notified_at timestamptz, cancelled_at timestamptz);
+create table promo_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null, title text not null, description text,
+  type promo_type not null, percent_off integer, max_discount_paise integer, amount_off_paise integer,
+  min_order_paise integer not null default 0, min_guests integer not null default 1,
+  first_booking_only boolean not null default false, stacks_with_deals boolean not null default false,
+  city_id uuid references cities(id), category_id text references categories(id),
+  requires_entitlement boolean not null default false,   -- only for the person it was given to
+  per_user_limit integer not null default 1, total_limit integer, used_count integer not null default 0,
+  funded_by funded_by not null default 'platform', budget_paise integer,
+  starts_at timestamptz not null, ends_at timestamptz not null, is_active boolean not null default true,
+  deleted_at timestamptz                                 -- removed by an admin; kept because past bookings point at it
+);
+create table bookings (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,                    -- human id e.g. EL-7K2P9
+  user_id uuid not null references profiles(id), slot_id uuid not null references slots(id), experience_id uuid not null references experiences(id), host_id uuid not null references hosts(id),
+  guests integer not null check (guests between 1 and 20),
+  seat_price_paise integer not null, is_deal boolean not null default false, subtotal_paise integer not null,
+  promo_code_id uuid references promo_codes(id), promo_discount_paise integer not null default 0, promo_funded_by funded_by,
+  total_paise integer not null, credits_used_paise integer not null default 0,
+  commission_base_paise integer not null, commission_rate_bps integer not null, commission_rule commission_scope not null, commission_version_id uuid not null references commission_rules(id),
+  commission_paise integer not null, host_share_paise integer not null,   -- host share is after commission and 18% GST on it
+  cancellation_hours integer not null default 24, allow_cancellation boolean not null default true, allow_date_change boolean not null default true,   -- the rules when they booked. See backend migration 0010
+  whatsapp_reminder boolean not null default false,   -- they asked for it at checkout. Not in the backend schema yet
+  via_host_link boolean not null default false,       -- the host pays only the payment fee: commission_paise + GST = gateway fee
+  is_split boolean not null default false, hold_expires_at timestamptz,
+  status booking_status not null default 'pending_payment',
+  cancelled_at timestamptz, cancel_reason text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create table booking_guests (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, user_id uuid references profiles(id), name text not null, is_organiser boolean not null default false, note text, status guest_status not null default 'booked', checked_in_at timestamptz, qr_token text unique not null);
+create table payment_shares (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, payer_user_id uuid references profiles(id), payer_name text not null, amount_paise integer not null, credits_used_paise integer not null default 0, status share_status not null default 'pending', payment_link_url text, paid_at timestamptz, reminder_sent_at timestamptz);
+create table payments (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id), share_id uuid references payment_shares(id), gateway text not null default 'razorpay', gateway_order_id text not null, gateway_payment_id text, method payment_method_type, amount_paise integer not null, status payment_status not null default 'created', failure_reason text, created_at timestamptz not null default now(), captured_at timestamptz, gateway_fee_paise integer, gateway_tax_paise integer); -- as Razorpay reports them on capture; the fee includes the tax
+-- payment_id, hold_expires_at and applied_at: a change that costs more waits here until the difference is paid.
+create table booking_changes (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, from_slot_id uuid not null references slots(id), to_slot_id uuid not null references slots(id), price_diff_paise integer not null, changed_by uuid references profiles(id), by_host boolean not null default false, payment_id uuid references payments(id), hold_expires_at timestamptz, applied_at timestamptz, created_at timestamptz not null default now());
+create table refunds (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id), payment_id uuid references payments(id), amount_paise integer not null, credits_returned_paise integer not null default 0, reason text not null, status refund_status not null default 'pending', gateway_refund_id text, created_at timestamptz not null default now(), processed_at timestamptz);
+create table payouts (id uuid primary key default gen_random_uuid(), host_id uuid not null references hosts(id), booking_id uuid not null references bookings(id), amount_paise integer not null, status payout_status not null default 'on_hold', release_at timestamptz not null, gateway_transfer_id text, paid_at timestamptz, approved_by uuid[] not null default '{}');
+-- approved_by: finance admins who approved the Friday batch. Two different people are needed before money moves.
+-- Payment exceptions Razorpay can't settle by itself. Bookings are confirmed by webhooks; nothing is matched by hand.
+create table payment_issues (id uuid primary key default gen_random_uuid(), kind payment_issue_kind not null, booking_id uuid references bookings(id), refund_id uuid references refunds(id), title text not null, amount_paise integer not null, detail text not null, respond_by timestamptz, status payment_issue_status not null default 'open', resolution text, resolved_by uuid references profiles(id), resolved_at timestamptz, created_at timestamptz not null default now());
+create table promo_redemptions (id uuid primary key default gen_random_uuid(), promo_code_id uuid not null references promo_codes(id), user_id uuid not null references profiles(id), booking_id uuid not null references bookings(id), discount_paise integer not null, created_at timestamptz not null default now());
+create table credit_ledger (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), amount_paise integer not null, reason credit_reason not null, booking_id uuid references bookings(id), note text, expires_at timestamptz, created_at timestamptz not null default now()); -- + earn, - spend; balance = sum of unexpired
+create table payment_methods (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, type payment_method_type not null, label text not null, gateway_token text not null, card_brand text, card_last4 text, card_expiry text, upi_handle text, is_default boolean not null default false, created_at timestamptz not null default now()); -- token reference only, never full card numbers
+create table exchange_rates (currency text primary key, inr_per_unit numeric not null, updated_at timestamptz not null);
+create table webhook_events (id text primary key, type text not null, payload jsonb not null, processed_at timestamptz not null default now());
+
+-- ===== Reviews =====
+create table reviews (id uuid primary key default gen_random_uuid(), booking_id uuid unique not null references bookings(id), experience_id uuid not null references experiences(id), user_id uuid not null references profiles(id), rating integer not null check (rating between 1 and 5), tags text[] not null default '{}', body text, photo_urls text[] not null default '{}', show_name boolean not null default true, host_reply text, host_replied_at timestamptz, helpful_count integer not null default 0, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table review_votes (review_id uuid references reviews(id) on delete cascade, user_id uuid references profiles(id), primary key (review_id, user_id));
+
+-- ===== Gamification =====
+create table levels (id integer primary key, name text not null, min_xp integer not null);   -- 1 Newbie 0, 2 Wanderer 300, 3 Explorer 900, 4 Local Legend 2000, 5 City Insider 4000
+create table level_perks (id uuid primary key default gen_random_uuid(), level_id integer not null references levels(id), title text not null, description text not null);
+create table area_quests (
+  id uuid primary key default gen_random_uuid(),
+  area_id uuid not null references areas(id),
+  kind area_quest_kind not null, title text not null, meta text not null default '',
+  experience_id uuid references experiences(id),   -- booked quests; null until a host is found
+  lat numeric, lng numeric, radius_m integer not null default 150,
+  season_months integer[], sort_order integer not null, is_live boolean not null default true
+);
+create table user_area_quest_completions (
+  user_id uuid references profiles(id), quest_id uuid references area_quests(id),
+  completed_at timestamptz not null default now(), source quest_completion_source not null,
+  photo_path text, photo_public boolean not null default false, people_consent boolean not null default false,
+  primary key (user_id, quest_id)
+);
+create table user_area_stamps (
+  user_id uuid references profiles(id), area_id uuid references areas(id),
+  tier stamp_tier not null, gold_at timestamptz, reward_promo_id uuid references promo_codes(id),
+  seen_celebration boolean not null default false,
+  primary key (user_id, area_id)
+);
+create table passport_reminders (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), area_id uuid references areas(id), quest_id uuid references area_quests(id), created_at timestamptz not null default now(), sent_at timestamptz);
+create table city_votes (user_id uuid primary key references profiles(id), city_name text not null, created_at timestamptz not null default now());
+create table xp_events (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), source xp_source not null, amount integer not null, ref_id uuid, created_at timestamptz not null default now());
+create table streaks (user_id uuid primary key references profiles(id), current_months integer not null default 0, best_months integer not null default 0, last_month date, freezes_left integer not null default 1);
+create table squads (id uuid primary key default gen_random_uuid(), name text not null, owner_id uuid not null references profiles(id), emoji text, created_at timestamptz not null default now());
+create table squad_members (squad_id uuid references squads(id) on delete cascade, user_id uuid references profiles(id), joined_at timestamptz not null default now(), primary key (squad_id, user_id));
+create table trivia_questions (id uuid primary key default gen_random_uuid(), experience_id uuid not null references experiences(id), question text not null, options text[] not null, correct_index integer not null, explanation text not null, xp integer not null default 10);
+create table trivia_attempts (id uuid primary key default gen_random_uuid(), question_id uuid not null references trivia_questions(id), user_id uuid not null references profiles(id), chosen_index integer not null, is_correct boolean not null, created_at timestamptz not null default now(), unique (question_id, user_id));
+create table great_guest_awards (id uuid primary key default gen_random_uuid(), booking_guest_id uuid unique not null references booking_guests(id), host_id uuid not null references hosts(id), created_at timestamptz not null default now());
+create table star_host_progress (host_id uuid primary key references hosts(id), rating_avg numeric not null, cancellation_rate_bps integer not null, reply_minutes_avg integer not null, guests_hosted integer not null, updated_at timestamptz not null default now());
+create table referrals (id uuid primary key default gen_random_uuid(), referrer_id uuid not null references profiles(id), invitee_phone_hash text, invitee_id uuid references profiles(id), status text not null default 'invited', reward_paise integer not null default 20000, reminded_at timestamptz, created_at timestamptz not null default now()); -- status: invited | joined | completed_first_trip | rewarded
+
+-- ===== Social =====
+create table friend_requests (id uuid primary key default gen_random_uuid(), from_user_id uuid not null references profiles(id), to_user_id uuid not null references profiles(id), status friend_request_status not null default 'pending', created_at timestamptz not null default now(), unique (from_user_id, to_user_id));
+create table friendships (user_a uuid references profiles(id), user_b uuid references profiles(id), created_at timestamptz not null default now(), primary key (user_a, user_b), check (user_a < user_b));
+create table blocks (blocker_id uuid references profiles(id), blocked_id uuid references profiles(id), created_at timestamptz not null default now(), primary key (blocker_id, blocked_id));
+create table reports (id uuid primary key default gen_random_uuid(), reporter_id uuid not null references profiles(id), target_type report_target not null, target_id uuid not null, reason text not null, details text, status text not null default 'open', created_at timestamptz not null default now());
+
+-- ===== Messaging, notifications, support =====
+create table conversations (id uuid primary key default gen_random_uuid(), kind conversation_kind not null default 'direct', booking_id uuid references bookings(id), host_id uuid references hosts(id), user_id uuid references profiles(id), ticket_id uuid, slot_id uuid references slots(id), title text, opens_at timestamptz, closes_at timestamptz, last_message_at timestamptz, created_at timestamptz not null default now());
+create table conversation_members (conversation_id uuid references conversations(id) on delete cascade, user_id uuid references profiles(id) on delete cascade, muted boolean not null default false, last_read_at timestamptz, joined_at timestamptz not null default now(), left_at timestamptz, primary key (conversation_id, user_id));
+create table messages (id uuid primary key default gen_random_uuid(), conversation_id uuid not null references conversations(id) on delete cascade, sender_type message_sender_type not null, sender_id uuid, body text not null, attachment_url text, is_flagged boolean not null default false, flag_reason text, read_at timestamptz, created_at timestamptz not null default now());
+create table notifications (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, type notification_type not null, title text not null, body text not null, deep_link text not null, image_url text, read_at timestamptz, created_at timestamptz not null default now());
+create table notification_preferences (user_id uuid primary key references profiles(id) on delete cascade, trip_reminders boolean not null default true, deals boolean not null default true, friend_activity boolean not null default true, quest_updates boolean not null default true, whatsapp_offers boolean not null default false, host_updates boolean not null default true);
+create table support_tickets (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), booking_id uuid references bookings(id), topic text not null, priority ticket_priority not null default 'normal', status ticket_status not null default 'open', assigned_to uuid references profiles(id), created_at timestamptz not null default now(), resolved_at timestamptz);
+alter table conversations add constraint conv_ticket_fk foreign key (ticket_id) references support_tickets(id);
+create table sos_alerts (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id) on delete cascade, booking_id uuid references bookings(id), lat numeric, lng numeric, accuracy_m integer, notify_contacts boolean not null default true, contact_ids uuid[] not null default '{}', notify_team boolean not null default true, share_until timestamptz not null, status sos_status not null default 'open', ticket_id uuid references support_tickets(id), created_at timestamptz not null default now(), updated_at timestamptz not null default now(), resolved_at timestamptz, resolved_by uuid references profiles(id));
+create table faq_articles (id uuid primary key default gen_random_uuid(), topic text not null, title text not null, body_md text not null, action_label text, action_deep_link text, related_ids uuid[] not null default '{}', is_popular boolean not null default false, helpful_yes integer not null default 0, helpful_no integer not null default 0, updated_at timestamptz not null default now());
+create table faq_votes (article_id uuid references faq_articles(id), user_id uuid references profiles(id), helpful boolean not null, primary key (article_id, user_id));
+
+-- ===== Legal, privacy, platform =====
+create table legal_documents (id uuid primary key default gen_random_uuid(), type legal_doc_type not null, version integer not null, title text not null, body_md text not null, published_at timestamptz not null, unique (type, version));
+create table legal_acceptances (user_id uuid references profiles(id), document_id uuid references legal_documents(id), accepted_at timestamptz not null default now(), primary key (user_id, document_id));
+create table consents (user_id uuid references profiles(id), key text not null, granted boolean not null, updated_at timestamptz not null default now(), primary key (user_id, key)); -- keys: personalised_recs, analytics, marketing
+create table data_export_requests (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), status export_status not null default 'requested', file_url text, created_at timestamptz not null default now(), completed_at timestamptz);
+create table deletion_requests (id uuid primary key default gen_random_uuid(), user_id uuid not null references profiles(id), status deletion_status not null default 'scheduled', reason text, scheduled_for timestamptz not null, created_at timestamptz not null default now());
+create table admin_audit_log (id uuid primary key default gen_random_uuid(), admin_id uuid not null references profiles(id), action text not null, target_type text not null, target_id text not null, before jsonb, after jsonb, created_at timestamptz not null default now());
+-- Weekend drop: deal alerts for people who opted in. Never sent between 9 pm and 9 am; at most one deal alert a person a day.
+create table weekend_drops (id uuid primary key default gen_random_uuid(), city_id uuid not null references cities(id), title text not null, body text not null, deep_link text not null, category_ids text[] not null default '{}', skip_recent_bookers boolean not null default false, send_at timestamptz not null, sent_at timestamptz, recipients integer, created_by uuid references profiles(id), created_at timestamptz not null default now());
+create table feature_flags (key text primary key, enabled boolean not null, description text);
+create table app_config (key text primary key, value jsonb not null, updated_at timestamptz not null default now());
+-- app_config keys: deal_window_hours=72, deal_max_percent=40, deal_reference_days=30, split_hold_minutes=120, seat_hold_minutes=15,
+-- payout_release_hours=24, min_app_version, maintenance_mode, gateway_fees_paid_by ('platform'|'host'), commission_notice_days=30, deal_alerts_per_day=1
+
+-- RLS: enable on every table (policies written in a later migration once Supabase is connected).

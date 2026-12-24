@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Delete account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:820px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+<div style="padding:18px 20px 0"><a href="Settings.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<div style="margin-top:16px;width:72px;height:72px;border-radius:24px;background:#FEE4E2;border:2px solid #0E1726;display:flex;align-items:center;justify-content:center;transform:rotate(-4deg);box-shadow:0 3px 0 #0E1726"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></div>
+<h1 class="bg" style="margin:16px 0 0;font-size:36px;line-height:1.02;font-weight:800">Delete your account?</h1>
+</div>
+<div style="margin:16px 20px 0;padding:14px 16px;border-radius:20px;background:#FFF2C9;border:2px solid #0E1726;font-size:14px;line-height:1.45">You have <b>1 upcoming booking</b> (Koli village walk, Sat 20 Dec). Cancel it first, or we'll cancel it and refund you as per its policy.</div>
+<div style="padding:18px 20px 0"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 class="bg" style="margin:0;font-size:22px;font-weight:800">What happens</h2></div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><div style="display:flex;gap:10px;font-size:14px;line-height:1.45"><span style="width:8px;height:8px;border-radius:4px;background:#0E1726;margin-top:7px;flex:none"></span><span>Your profile, badges, XP, friends and reviews are deleted.</span></div><div style="display:flex;gap:10px;font-size:14px;line-height:1.45"><span style="width:8px;height:8px;border-radius:4px;background:#0E1726;margin-top:7px;flex:none"></span><span>Unused credits (₹600) are lost.</span></div><div style="display:flex;gap:10px;font-size:14px;line-height:1.45"><span style="width:8px;height:8px;border-radius:4px;background:#0E1726;margin-top:7px;flex:none"></span><span>Invoices and payment records are kept only as long as the law requires.</span></div><div style="display:flex;gap:10px;font-size:14px;line-height:1.45"><span style="width:8px;height:8px;border-radius:4px;background:#0E1726;margin-top:7px;flex:none"></span><span>Deletion is completed within [X] days. Log in before then to cancel it.</span></div></div>
+<div style="margin-top:20px;font-size:13px;font-weight:700">Why are you leaving? (optional)</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><sc-for list="{{why}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for></div>
+</div>
+<div style="position:absolute;left:20px;right:20px;bottom:24px;display:flex;flex-direction:column;gap:10px">
+<a href="Settings.dc.html" style="height:54px;padding:0 22px;border-radius:27px;background:#0E1726;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;">Keep my account</a>
+<a href="Welcome.dc.html" style="height:50px;border-radius:25px;border:2px solid #B42318;display:flex;align-items:center;justify-content:center;color:#B42318;font-weight:800;font-size:15px">Send code and delete</a>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":820}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { why: [] }; }
+  renderVals() {
+    const mon = 'height:40px;padding:0 14px;border-radius:20px;border:2px solid #0E1726;background:#FFC233;font-weight:800;font-size:14px;box-shadow:0 3px 0 #0E1726';
+    const moff = 'height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px';
+    const multi = (labels, key) => labels.map((l) => { const s = this.state[key]; const o = s.includes(l); return { label: l, on: o, style: o ? mon : moff, pick: () => this.setState({ [key]: o ? s.filter((x) => x !== l) : s.concat([l]) }) }; });
+    const single = (labels, key) => labels.map((l) => { const o = this.state[key] === l; return { label: l, on: o, style: o ? mon : moff, pick: () => this.setState({ [key]: l }) }; });
+    return { why: multi(['Not using it', 'Too many notifications', 'Privacy', 'Other'], 'why') };
+  }
+}
+</script>
+</body>
+</html>

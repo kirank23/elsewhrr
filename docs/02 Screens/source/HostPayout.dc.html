@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host: payout setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input,textarea,select{color:#0E1726;font-family:'DM Sans',sans-serif}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.bg{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-0.02em}
+.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1000px;box-sizing:border-box;background:#F3F6FB;font-family:'DM Sans',sans-serif;color:#0E1726;position:relative;overflow:hidden">
+
+<div style="background:radial-gradient(120% 70% at 50% 100%, #FFDF8A 0%, rgba(255,223,138,0) 60%), linear-gradient(180deg, #A9D4FF 0%, #EEF6FF 100%);padding:18px 20px 22px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><a href="HostNextSteps.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;flex:none;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1726" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a><span></span></div><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#33415A">STEP 5 OF 6 · PAYOUTS</div><h1 class="bg" style="margin:6px 0 0;font-size:36px;line-height:1.02;font-weight:800">Where should we <span style="background:#FFC233;padding:0 8px;border-radius:12px;display:inline-block;transform:rotate(-2deg)">pay</span> you?</h1><p style="margin:8px 0 0;font-size:15px;line-height:1.4;color:#33415A">Every Friday, for sessions that ended at least 24 hours earlier.</p></div>
+<div style="margin:16px 20px 0"><div style="font-size:14px;font-weight:800">You are</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><sc-for list="{{kind}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button></sc-for></div></div>
+<div style="margin:16px 20px 0;padding:4px 16px;border-radius:22px;background:#FFFFFF;box-shadow:0 6px 20px rgba(14,23,38,0.06)">
+<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #EEF1F6"><span style="width:30px;height:30px;border-radius:15px;background:#FFFFFF;color:#0E1726;border:2px solid #0E1726;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none">1</span><span><span style="display:block;font-weight:800;font-size:15px">Verify with Razorpay</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px;line-height:1.4">Bank account, PAN and a selfie on Razorpay’s own secure page. About 5 minutes.</span></span></div>
+<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #EEF1F6"><span style="width:30px;height:30px;border-radius:15px;background:#FFFFFF;color:#0E1726;border:2px solid #0E1726;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none">2</span><span><span style="display:block;font-weight:800;font-size:15px">Razorpay checks it</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px;line-height:1.4">Usually 1 to 2 working days. We’ll notify you.</span></span></div>
+<div style="display:flex;gap:12px;padding:12px 0;border-bottom:none"><span style="width:30px;height:30px;border-radius:15px;background:#FFFFFF;color:#0E1726;border:2px solid #0E1726;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none">3</span><span><span style="display:block;font-weight:800;font-size:15px">Get paid every Friday</span><span style="display:block;font-size:12px;color:#556070;margin-top:2px;line-height:1.4">Straight to your bank. Statements are in Earnings.</span></span></div>
+</div>
+<div style="margin:12px 20px 0;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:#DCFCE7;border:2px solid #0E1726;font-size:12px;line-height:1.45"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14532D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>Elsewhrr never sees or stores your full bank account number or PAN. You can take bookings before this is done; your earnings wait safely until you're verified.</span></div>
+<div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 24px;background:#FFFFFF;border-top:1px solid #EEF1F6"><a href="https://razorpay.com" style="display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:27px;background:#FFC233;color:#0E1726;border:2px solid #0E1726;box-shadow:0 3px 0 #0E1726;font-weight:800;font-size:15px;box-sizing:border-box">Continue to Razorpay</a><a href="HostNextSteps.dc.html" style="display:block;text-align:center;margin-top:12px;font-weight:700;font-size:14px;color:#0E1726">I'll do this later</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = {"kind": "Individual"}; }
+  renderVals() {
+    const ON = 'flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #0E1726;background:#FFC233;font-weight:800;font-size:14px;box-shadow:0 3px 0 #0E1726;white-space:nowrap'; const OFF = 'flex:none;height:40px;padding:0 14px;border-radius:20px;border:2px solid #D9E0EA;background:#FFFFFF;font-weight:600;font-size:14px;white-space:nowrap';
+    return { kind: ['Individual', 'Sole proprietor', 'Company or LLP', 'Trust or NGO'].map((l) => ({ label: l, on: this.state.kind === l, style: this.state.kind === l ? ON : OFF, pick: () => this.setState({ kind: l }) })) };
+  }
+}
+</script>
+</body>
+</html>
