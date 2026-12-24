@@ -237,7 +237,11 @@ void main() {
       }
       final things = find.byType(ThingsToKnow);
       for (final text in <String>['Guest requirements', 'Activity level', 'What to bring', 'If it rains', 'Accessibility', 'Cancellation policy']) {
-        expect(find.descendant(of: things, matching: find.text(text)), findsOneWidget, reason: text);
+        expect(
+          find.descendant(of: things, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
       }
       expect(find.textContaining('Guests aged 14 and over'), findsOneWidget);
       expect(find.byType(MeetingMap), findsOneWidget);

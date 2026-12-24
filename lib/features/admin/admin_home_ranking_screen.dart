@@ -79,12 +79,7 @@ class _AdminHomeRankingScreenState extends ConsumerState<AdminHomeRankingScreen>
                               expand: false,
                               onPressed: _busy || w == RankingWeights.defaults ? null : () => setState(() => _draft = RankingWeights.defaults),
                             ),
-                            AppButton(
-                              label: 'Save weights',
-                              expand: false,
-                              loading: _busy,
-                              onPressed: changed && !_busy ? () => _save(w) : null,
-                            ),
+                            AppButton(label: 'Save weights', expand: false, loading: _busy, onPressed: changed && !_busy ? () => _save(w) : null),
                           ],
                         ),
                       ],

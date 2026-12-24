@@ -1,5 +1,5 @@
-import '../domain/commission/host_link.dart';
 import '../data/enums/enums.dart';
+import '../domain/commission/host_link.dart';
 
 /// Why we are asking someone to sign in (shown on the Login screen).
 enum SignInReason {
@@ -31,17 +31,14 @@ abstract final class Routes {
       Uri(path: login, queryParameters: <String, String>{'why': reason.name, 'from': ?from}).toString();
 
   /// [returning] hands the result back to Login instead of going to Home.
-  static String otp(String phone, {bool returning = false, SignInReason? reason}) => Uri(
-    path: otpPath,
-    queryParameters: <String, String>{'phone': phone, if (returning) 'returning': '1', 'why': ?reason?.name},
-  ).toString();
+  static String otp(String phone, {bool returning = false, SignInReason? reason}) =>
+      Uri(path: otpPath, queryParameters: <String, String>{'phone': phone, if (returning) 'returning': '1', 'why': ?reason?.name}).toString();
   static const String otpPath = '/otp';
   static const String setup = '/setup';
 
   /// Profile setup on the way to something. For a booking it only asks what's
   /// needed to pay.
-  static String setupFor(SignInReason? reason) =>
-      reason == null ? setup : Uri(path: setup, queryParameters: <String, String>{'why': reason.name}).toString();
+  static String setupFor(SignInReason? reason) => reason == null ? setup : Uri(path: setup, queryParameters: <String, String>{'why': reason.name}).toString();
   static String setupThen(String? from) => from == null ? setup : Uri(path: setup, queryParameters: <String, String>{'from': from}).toString();
 
   // Customer tabs
@@ -53,12 +50,10 @@ abstract final class Routes {
   // Discover and book
 
   /// Where, when and who. [query] starts the "What or where?" box typed in.
-  static String search({String query = ''}) =>
-      query.isEmpty ? searchPath : Uri(path: searchPath, queryParameters: <String, String>{'q': query}).toString();
+  static String search({String query = ''}) => query.isEmpty ? searchPath : Uri(path: searchPath, queryParameters: <String, String>{'q': query}).toString();
 
   /// Listings for a search. [params] come from `ExploreSearch.toParams`.
-  static String searchResults(Map<String, String> params) =>
-      Uri(path: searchResultsPath, queryParameters: params.isEmpty ? null : params).toString();
+  static String searchResults(Map<String, String> params) => Uri(path: searchResultsPath, queryParameters: params.isEmpty ? null : params).toString();
   static const String searchResultsPath = '/search/results';
 
   /// A wishlist: "recent", a city id or a category id.
@@ -144,6 +139,7 @@ abstract final class Routes {
     final parts = Uri.tryParse(link ?? '')?.pathSegments ?? const <String>[];
     return parts.length == 2 && parts.first == 'invite' && parts.last.isNotEmpty ? parts.last.toUpperCase() : null;
   }
+
   static const String squad = '/social/squad';
   static String friend(String username) => '/friend/$username';
   static const String messages = '/messages';

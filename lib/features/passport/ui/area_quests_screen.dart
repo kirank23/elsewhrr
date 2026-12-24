@@ -38,19 +38,12 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
   Future<void> _share(AreaDetail d) async {
     try {
       await SharePlus.instance.share(
-        ShareParams(
-          text:
-              'I’m on ${d.progress.shown} of ${d.progress.rules.goldAt} quests in ${d.name} on Elsewhrr. https://elsewhrr.com',
-          subject: d.name,
-        ),
+        ShareParams(text: 'I’m on ${d.progress.shown} of ${d.progress.rules.goldAt} quests in ${d.name} on Elsewhrr. https://elsewhrr.com', subject: d.name),
       );
     } on Object {
-      if (mounted)
-        Toast.show(
-          context,
-          'Couldn’t open sharing on this device.',
-          kind: ToastKind.error,
-        );
+      if (mounted) {
+        Toast.show(context, 'Couldn’t open sharing on this device.', kind: ToastKind.error);
+      }
     }
   }
 
@@ -64,18 +57,10 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
         onRetry: () => ref.invalidate(areaDetailProvider(widget.areaId)),
         skeleton: const SkeletonList(count: 6),
         builder: (context, d) => ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.sm,
-            AppSpacing.page,
-            AppSpacing.navClearance,
-          ),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
           children: <Widget>[
             ContentWidth(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: _body(d),
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _body(d)),
             ),
           ],
         ),
@@ -85,29 +70,14 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
 
   List<Widget> _body(AreaDetail d) {
     final p = d.progress;
-    final kinds = <QuestKind>[
-      QuestKind.booked,
-      QuestKind.seasonal,
-    ].where((k) => d.quests.any((q) => q.kind == k));
-    final shown = d.quests
-        .where((q) => _kind == null || q.kind == _kind)
-        .toList();
+    final kinds = <QuestKind>[QuestKind.booked, QuestKind.seasonal].where((k) => d.quests.any((q) => q.kind == k));
+    final shown = d.quests.where((q) => _kind == null || q.kind == _kind).toList();
     return <Widget>[
       Row(
         children: <Widget>[
-          AppButton.secondary(
-            label: 'Map',
-            icon: Icons.arrow_back_rounded,
-            expand: false,
-            onPressed: _toMap,
-          ),
+          AppButton.secondary(label: 'Map', icon: Icons.arrow_back_rounded, expand: false, onPressed: _toMap),
           const Spacer(),
-          AppIconButton(
-            icon: Icons.ios_share_rounded,
-            label: 'Share',
-            filled: true,
-            onPressed: () => _share(d),
-          ),
+          AppIconButton(icon: Icons.ios_share_rounded, label: 'Share', filled: true, onPressed: () => _share(d)),
         ],
       ),
       const SizedBox(height: AppSpacing.lg),
@@ -116,11 +86,7 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Sticker(
-              r,
-              color: AppColors.surface,
-              angle: AppTilt.highlight,
-            ),
+            child: Sticker(r, color: AppColors.surface, angle: AppTilt.highlight),
           ),
         ),
       // A long name in big type shrinks to fit instead of breaking mid-word.
@@ -132,10 +98,7 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
           child: Text(d.name, style: AppText.display),
         ),
       ),
-      if (d.description case final t?) ...<Widget>[
-        const SizedBox(height: AppSpacing.xs),
-        Text(t, style: AppText.body),
-      ],
+      if (d.description case final t?) ...<Widget>[const SizedBox(height: AppSpacing.xs), Text(t, style: AppText.body)],
       const SizedBox(height: AppSpacing.lg),
       if (!p.isLive)
         AppCard(
@@ -145,10 +108,7 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
             children: <Widget>[
               const Text('Coming soon', style: AppText.h3),
               const SizedBox(height: AppSpacing.xs),
-              const Text(
-                'Hosts are being added here. We will tell you when it opens.',
-                style: AppText.smallMuted,
-              ),
+              const Text('Hosts are being added here. We will tell you when it opens.', style: AppText.smallMuted),
               const SizedBox(height: AppSpacing.md),
               NotifyAreaButton(areaId: d.id, areaName: d.name),
             ],
@@ -161,33 +121,18 @@ class _AreaQuestsScreenState extends ConsumerState<AreaQuestsScreen> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.xs,
           children: <Widget>[
-            AppChip(
-              label: 'All ${d.quests.length}',
-              selected: _kind == null,
-              onTap: () => setState(() => _kind = null),
-            ),
-            for (final k in kinds)
-              AppChip(
-                label: k.label,
-                selected: _kind == k,
-                onTap: () => setState(() => _kind = k),
-              ),
+            AppChip(label: 'All ${d.quests.length}', selected: _kind == null, onTap: () => setState(() => _kind = null)),
+            for (final k in kinds) AppChip(label: k.label, selected: _kind == k, onTap: () => setState(() => _kind = k)),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
         for (final q in shown)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: _QuestRow(
-              quest: q,
-              onTap: () => QuestDetailSheet.show(context, q, d.quests.length),
-            ),
+            child: _QuestRow(quest: q, onTap: () => QuestDetailSheet.show(context, q, d.quests.length)),
           ),
         const SizedBox(height: AppSpacing.sm),
-        const Text(
-          'Booked quests count when the host checks you in. Seasonal quests are extras: you never need them for gold.',
-          style: AppText.caption,
-        ),
+        const Text('Booked quests count when the host checks you in. Seasonal quests are extras: you never need them for gold.', style: AppText.caption),
       ],
     ];
   }
@@ -205,12 +150,8 @@ class _QuestRow extends StatelessWidget {
     return AppCard(
       color: q.done ? AppColors.mintLight : AppColors.surface,
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.lg,
-      ),
-      semanticLabel:
-          'Quest ${q.sort}: ${q.title}, ${q.kind.label}, ${q.meta}, ${q.done ? 'done' : 'not done'}',
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.lg),
+      semanticLabel: 'Quest ${q.sort}: ${q.title}, ${q.kind.label}, ${q.meta}, ${q.done ? 'done' : 'not done'}',
       child: Row(
         children: <Widget>[
           Container(
@@ -226,10 +167,7 @@ class _QuestRow extends StatelessWidget {
                 ? const AppIcon(Icons.check_rounded, size: AppSizes.iconMd)
                 : Text(
                     '${q.sort}',
-                    style: AppText.chip.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1,
-                    ),
+                    style: AppText.chip.copyWith(fontWeight: FontWeight.w800, height: 1),
                     textScaler: TextScaler.noScaling,
                   ),
           ),
@@ -261,11 +199,7 @@ class _QuestRow extends StatelessWidget {
 
 /// Bronze, Silver and Gold, with what is left for each.
 class StampLadder extends StatelessWidget {
-  const StampLadder({
-    super.key,
-    required this.progress,
-    required this.questCount,
-  });
+  const StampLadder({super.key, required this.progress, required this.questCount});
 
   final AreaProgress progress;
   final int questCount;
@@ -281,9 +215,7 @@ class StampLadder extends StatelessWidget {
         children: <Widget>[
           Text('${p.shown} of ${p.rules.goldAt} quests', style: AppText.h3),
           Text(
-            questCount < p.rules.goldAt
-                ? 'Gold needs ${p.rules.goldAt}. New quests are on the way.'
-                : 'Any ${p.rules.goldAt} of $questCount earns gold',
+            questCount < p.rules.goldAt ? 'Gold needs ${p.rules.goldAt}. New quests are on the way.' : 'Any ${p.rules.goldAt} of $questCount earns gold',
             style: AppText.smallMuted,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -327,10 +259,7 @@ class _Step extends StatelessWidget {
         children: <Widget>[
           PrizeBadge(tier, earned: earned, size: _size),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            tier.label,
-            style: AppText.small.copyWith(fontWeight: FontWeight.w800),
-          ),
+          Text(tier.label, style: AppText.small.copyWith(fontWeight: FontWeight.w800)),
           Text(under, style: AppText.caption, textAlign: TextAlign.center),
         ],
       ),

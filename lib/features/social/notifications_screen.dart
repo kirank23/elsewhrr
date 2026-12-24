@@ -42,14 +42,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   int _shown = _pageSize;
 
   static IconData iconFor(NotificationType t) => switch (t) {
-        NotificationType.trip => Icons.luggage_rounded,
-        NotificationType.friend => Icons.people_rounded,
-        NotificationType.deal => Icons.local_offer_rounded,
-        NotificationType.quest => Icons.emoji_events_rounded,
-        NotificationType.payment => Icons.account_balance_wallet_rounded,
-        NotificationType.host => Icons.storefront_rounded,
-        NotificationType.system => Icons.campaign_rounded,
-      };
+    NotificationType.trip => Icons.luggage_rounded,
+    NotificationType.friend => Icons.people_rounded,
+    NotificationType.deal => Icons.local_offer_rounded,
+    NotificationType.quest => Icons.emoji_events_rounded,
+    NotificationType.payment => Icons.account_balance_wallet_rounded,
+    NotificationType.host => Icons.storefront_rounded,
+    NotificationType.system => Icons.campaign_rounded,
+  };
 
   static String _group(DateTime at, DateTime now) {
     final days = now.istDate.difference(at.istDate).inDays;
@@ -173,12 +173,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 children: <Widget>[
                   for (final f in _Filter.values)
                     AppChip(
-                        label: f.label,
-                        selected: _filter == f,
-                        onTap: () => setState(() {
-                              _filter = f;
-                              _shown = _pageSize;
-                            }))
+                      label: f.label,
+                      selected: _filter == f,
+                      onTap: () => setState(() {
+                        _filter = f;
+                        _shown = _pageSize;
+                      }),
+                    ),
                 ],
               ),
               if (rows.isEmpty)
@@ -195,10 +196,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
               if (items.length > _shown)
                 ContentWidth(
-                  child: AppButton.secondary(
-                    label: 'Show more',
-                    onPressed: () => setState(() => _shown += _pageSize),
-                  ),
+                  child: AppButton.secondary(label: 'Show more', onPressed: () => setState(() => _shown += _pageSize)),
                 ),
             ],
           );

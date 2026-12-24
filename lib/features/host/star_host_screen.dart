@@ -50,11 +50,7 @@ class StarHostScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
-                          Text(
-                            star ? 'You’re a Star Host' : '${(s.overall * 100).round()}% of the way there',
-                            style: AppText.h2,
-                            textAlign: TextAlign.center,
-                          ),
+                          Text(star ? 'You’re a Star Host' : '${(s.overall * 100).round()}% of the way there', style: AppText.h2, textAlign: TextAlign.center),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             star

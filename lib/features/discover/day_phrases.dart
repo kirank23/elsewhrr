@@ -46,12 +46,7 @@ abstract final class DayPhrases {
       'Someone in your group has to plan it.',
       'The weekend is closer than your deadline.',
     ],
-    <String>[
-      'Basically Friday. Plan like it.',
-      'Leave the sofa a goodbye note.',
-      '“Let’s do something” starts here.',
-      'One more sleep, then it counts.',
-    ],
+    <String>['Basically Friday. Plan like it.', 'Leave the sofa a goodbye note.', '“Let’s do something” starts here.', 'One more sleep, then it counts.'],
     <String>[
       'Log off. Head out.',
       'Out of office, into something good.',

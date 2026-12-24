@@ -37,9 +37,8 @@ void main() {
     });
     tearDown(() => c.dispose());
 
-    PromoCode usedPromo() => b.db.promoCodes.firstWhere(
-      (p) => !p.requiresEntitlement && b.db.promoRedemptions.firstWhere((r) => r.promoCodeId == p.id) != null,
-    )!;
+    PromoCode usedPromo() =>
+        b.db.promoCodes.firstWhere((p) => !p.requiresEntitlement && b.db.promoRedemptions.firstWhere((r) => r.promoCodeId == p.id) != null)!;
 
     test('deleting a used code hides it but keeps its bookings’ history', () async {
       final p = usedPromo();
@@ -115,7 +114,8 @@ void main() {
       expect(cities, all.now.bookings);
       expect((await get(text: 'zzzz')).now.bookings, 0);
       // The stretch before is the same length and ends the day before.
-      final before = (await repo().analytics(AnalyticsQuery(from: from.subtract(const Duration(days: 60)), to: from.subtract(const Duration(days: 1))))).valueOrNull!;
+      final before = (await repo().analytics(AnalyticsQuery(from: from.subtract(const Duration(days: 60)), to: from.subtract(const Duration(days: 1)))))
+          .valueOrNull!;
       expect(all.before.gmvPaise, before.now.gmvPaise);
     });
   });
@@ -199,9 +199,7 @@ void main() {
     );
     final faces = <double>{
       for (final v in AppButtonVariant.values)
-        tester
-            .getSize(find.descendant(of: find.widgetWithText(AppButton, v.name), matching: find.byType(DecoratedBox)).first)
-            .height,
+        tester.getSize(find.descendant(of: find.widgetWithText(AppButton, v.name), matching: find.byType(DecoratedBox)).first).height,
     };
     expect(faces, hasLength(1), reason: '$faces');
   });

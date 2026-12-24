@@ -44,7 +44,8 @@ class MapSpot {
   static String emojiFor(Experience e, String categoryId) {
     final t = '${e.title} ${e.tags.join(' ')}'.toLowerCase();
     String? pick(Map<String, String> words) => words.entries.where((w) => t.contains(w.key)).map((w) => w.value).firstOrNull;
-    final name = pick(const <String, String>{
+    final name =
+        pick(const <String, String>{
           'art deco': 'classical_building',
           'heritage': 'classical_building',
           'fort': 'classical_building',
@@ -121,10 +122,7 @@ final mapSpotsProvider = FutureProvider.autoDispose.family<List<MapSpot>, String
           lat: c.experience.meetingLat,
           lng: c.experience.meetingLng,
           title: c.experience.title,
-          subtitle: <String>[
-            c.category.name.toLowerCase(),
-            if (c.nextSlot case final n? when n.seatsLeft > 0) n.slot.startsAt.nextOn(now),
-          ].join(' · '),
+          subtitle: <String>[c.category.name.toLowerCase(), if (c.nextSlot case final n? when n.seatsLeft > 0) n.slot.startsAt.nextOn(now)].join(' · '),
           emoji: MapSpot.emojiFor(c.experience, c.category.id),
           km: from == null ? null : DiscoveryRanking.kmBetween(from.$1, from.$2, c.experience.meetingLat, c.experience.meetingLng),
         ),
@@ -192,10 +190,7 @@ class SpotPin extends StatelessWidget {
 
   static const double labelWidth = 120;
 
-  static const List<Shadow> _halo = <Shadow>[
-    Shadow(color: Colors.white, blurRadius: 3),
-    Shadow(color: Colors.white, blurRadius: 6),
-  ];
+  static const List<Shadow> _halo = <Shadow>[Shadow(color: Colors.white, blurRadius: 3), Shadow(color: Colors.white, blurRadius: 6)];
   static final TextStyle _title = AppText.caption.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink, fontSize: 12, height: 1.15, shadows: _halo);
   static final TextStyle _subtitle = AppText.caption.copyWith(fontStyle: FontStyle.italic, color: AppColors.muted, height: 1.15, shadows: _halo);
 }
@@ -206,23 +201,23 @@ class YouDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'You are here',
-        child: Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.royal.withValues(alpha: 0.18), shape: BoxShape.circle),
-          child: Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: AppColors.royal,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2.5),
-            ),
-          ),
+    label: 'You are here',
+    child: Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: AppColors.royal.withValues(alpha: 0.18), shape: BoxShape.circle),
+      child: Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: AppColors.royal,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.5),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Under the map in "Near you": the closest activities, and a way to share
@@ -243,10 +238,7 @@ class NearbySpotList extends ConsumerWidget {
         Row(
           children: <Widget>[
             Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(shared ? 'Closest to you' : 'Activities on the map', style: AppText.h3),
-              ),
+              child: Semantics(header: true, child: Text(shared ? 'Closest to you' : 'Activities on the map', style: AppText.h3)),
             ),
             if (!shared)
               TextButton.icon(
@@ -290,14 +282,16 @@ class NearbySpotList extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(s.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text(s.subtitle, style: AppText.smallMuted.copyWith(fontStyle: FontStyle.italic), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(
+                            s.subtitle,
+                            style: AppText.smallMuted.copyWith(fontStyle: FontStyle.italic),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
                     ),
-                    if (s.km case final km?) ...<Widget>[
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(distanceText(km), style: AppText.caption),
-                    ],
+                    if (s.km case final km?) ...<Widget>[const SizedBox(width: AppSpacing.sm), Text(distanceText(km), style: AppText.caption)],
                   ],
                 ),
               ),

@@ -45,9 +45,7 @@ final hostSessionsProvider = StreamProvider.autoDispose<List<SessionVm>>((ref) =
 
 final hostSessionProvider = StreamProvider.autoDispose.family<SessionVm?, String>((ref, slotId) => ref.watch(hostRepositoryProvider).watchSession(slotId));
 
-final hostPayoutsProvider = StreamProvider.autoDispose.family<Paged<PayoutVm>, HostPayoutQuery>(
-  (ref, q) => ref.watch(hostRepositoryProvider).watchPayouts(q),
-);
+final hostPayoutsProvider = StreamProvider.autoDispose.family<Paged<PayoutVm>, HostPayoutQuery>((ref, q) => ref.watch(hostRepositoryProvider).watchPayouts(q));
 
 final hostEarningsProvider = StreamProvider.autoDispose<EarningsVm>((ref) => ref.watch(hostRepositoryProvider).watchEarnings());
 
@@ -67,12 +65,10 @@ final starHostProvider = FutureProvider.autoDispose<StarHostVm>((ref) => fetchCa
 
 final _rateChangesProvider = StreamProvider.autoDispose<List<CommissionRule>>((ref) => ref.watch(commissionRepositoryProvider).watchRules());
 
-final hostCommissionProvider = FutureProvider.autoDispose<HostCommissionVm>(
-  (ref) {
-    // Only an admin changes rates; read them again whenever one does.
-    ref.watch(_rateChangesProvider);
-    return fetchCached(ref, 'host-commission', () => ref.read(commissionRepositoryProvider).forMyHost());
-  },
-);
+final hostCommissionProvider = FutureProvider.autoDispose<HostCommissionVm>((ref) {
+  // Only an admin changes rates; read them again whenever one does.
+  ref.watch(_rateChangesProvider);
+  return fetchCached(ref, 'host-commission', () => ref.read(commissionRepositoryProvider).forMyHost());
+});
 
 final myApplicationProvider = StreamProvider.autoDispose<HostApplication?>((ref) => ref.watch(hostRepositoryProvider).watchMyApplication());

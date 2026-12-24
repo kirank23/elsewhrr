@@ -1,6 +1,6 @@
-import '../../domain/commission/host_link.dart';
 import '../../core/paging.dart';
 import '../../core/result.dart';
+import '../../domain/commission/host_link.dart';
 import '../../domain/discovery/ranking.dart';
 import '../../features/passport/domain/area_progress.dart';
 import '../enums/enums.dart';
@@ -190,7 +190,14 @@ class PayoutQuery {
 }
 
 class PromoStatsVm {
-  const PromoStatsVm({required this.promo, required this.redemptions, required this.discountGivenPaise, this.spent = false, this.onHome = true, this.isCardOffer = false});
+  const PromoStatsVm({
+    required this.promo,
+    required this.redemptions,
+    required this.discountGivenPaise,
+    this.spent = false,
+    this.onHome = true,
+    this.isCardOffer = false,
+  });
 
   final PromoCode promo;
   final int redemptions;
@@ -218,8 +225,7 @@ class AnalyticsQuery {
   final String text;
 
   @override
-  bool operator ==(Object other) =>
-      other is AnalyticsQuery && other.from == from && other.to == to && other.cityId == cityId && other.text == text;
+  bool operator ==(Object other) => other is AnalyticsQuery && other.from == from && other.to == to && other.cityId == cityId && other.text == text;
 
   @override
   int get hashCode => Object.hash(from, to, cityId, text);
@@ -250,7 +256,14 @@ enum AnalyticsGroup {
 }
 
 class AnalyticsRow {
-  const AnalyticsRow({required this.id, required this.label, required this.bookings, required this.guests, required this.gmvPaise, required this.commissionPaise});
+  const AnalyticsRow({
+    required this.id,
+    required this.label,
+    required this.bookings,
+    required this.guests,
+    required this.gmvPaise,
+    required this.commissionPaise,
+  });
 
   final String id;
   final String label;
@@ -360,11 +373,11 @@ enum PaymentIssueAction {
   final String label;
 
   static List<PaymentIssueAction> forKind(PaymentIssueKind kind) => switch (kind) {
-        PaymentIssueKind.refundFailed => const <PaymentIssueAction>[retryRefund, giveCredits],
-        PaymentIssueKind.dispute => const <PaymentIssueAction>[sendProof, acceptAndRefund],
-        PaymentIssueKind.latePayment => const <PaymentIssueAction>[offerAnotherDate, markDone],
-        PaymentIssueKind.ledgerMismatch => const <PaymentIssueAction>[fetchFromGateway, markDone],
-      };
+    PaymentIssueKind.refundFailed => const <PaymentIssueAction>[retryRefund, giveCredits],
+    PaymentIssueKind.dispute => const <PaymentIssueAction>[sendProof, acceptAndRefund],
+    PaymentIssueKind.latePayment => const <PaymentIssueAction>[offerAnotherDate, markDone],
+    PaymentIssueKind.ledgerMismatch => const <PaymentIssueAction>[fetchFromGateway, markDone],
+  };
 }
 
 class PaymentIssueVm {
@@ -381,8 +394,8 @@ class PaymentIssueVm {
   List<PaymentIssueAction> get actions => issue.status == PaymentIssueStatus.open
       ? PaymentIssueAction.forKind(issue.kind)
       : (issue.kind == PaymentIssueKind.dispute && issue.status == PaymentIssueStatus.waiting
-          ? const <PaymentIssueAction>[PaymentIssueAction.acceptAndRefund]
-          : const <PaymentIssueAction>[]);
+            ? const <PaymentIssueAction>[PaymentIssueAction.acceptAndRefund]
+            : const <PaymentIssueAction>[]);
 }
 
 class WebhookEventVm {

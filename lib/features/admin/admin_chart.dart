@@ -77,10 +77,8 @@ class AdminChartCard extends StatelessWidget {
                         barTouchData: BarTouchData(
                           touchTooltipData: BarTouchTooltipData(
                             getTooltipColor: (_) => AppColors.ink,
-                            getTooltipItem: (g, _, r, _) => BarTooltipItem(
-                              '${_date(points[g.x].day)}\n${format(r.toY.round())}',
-                              AppText.caption.copyWith(color: AppColors.onInk),
-                            ),
+                            getTooltipItem: (g, _, r, _) =>
+                                BarTooltipItem('${_date(points[g.x].day)}\n${format(r.toY.round())}', AppText.caption.copyWith(color: AppColors.onInk)),
                           ),
                         ),
                         barGroups: <BarChartGroupData>[

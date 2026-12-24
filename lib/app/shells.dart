@@ -29,11 +29,8 @@ class CustomerShell extends ConsumerWidget {
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _PillShell(
-    shell: shell,
-    items: _customerTabs,
-    tour: shell.currentIndex == 0 && (ref.watch(tourDueProvider).value ?? false),
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      _PillShell(shell: shell, items: _customerTabs, tour: shell.currentIndex == 0 && (ref.watch(tourDueProvider).value ?? false));
 }
 
 /// Host tabs: Today, Calendar, Inbox, Earnings.
@@ -127,7 +124,12 @@ class _PillShellState extends State<_PillShell> {
         ),
       ),
     );
-    return Stack(children: <Widget>[page, if (tour) Positioned.fill(child: ProductTour(tabKeys: _tabKeys))]);
+    return Stack(
+      children: <Widget>[
+        page,
+        if (tour) Positioned.fill(child: ProductTour(tabKeys: _tabKeys)),
+      ],
+    );
   }
 }
 

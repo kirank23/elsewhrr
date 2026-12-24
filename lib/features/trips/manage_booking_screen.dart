@@ -34,9 +34,7 @@ class ManageBookingScreen extends ConsumerWidget {
       topBar: TopBar(
         title: 'Your booking',
         kicker: 'Booking $code',
-        subtitle: vm == null
-            ? null
-            : '${vm.experience.title} · ${vm.slot.startsAt.dayTime}',
+        subtitle: vm == null ? null : '${vm.experience.title} · ${vm.slot.startsAt.dayTime}',
         fallbackRoute: Routes.trips,
       ),
       body: BookingDetailPane(code: code, showTitle: false),
@@ -47,11 +45,7 @@ class ManageBookingScreen extends ConsumerWidget {
 /// The body of Manage booking, also used as the detail pane of Bookings on
 /// tablets.
 class BookingDetailPane extends ConsumerWidget {
-  const BookingDetailPane({
-    super.key,
-    required this.code,
-    this.showTitle = true,
-  });
+  const BookingDetailPane({super.key, required this.code, this.showTitle = true});
 
   final String code;
 
@@ -123,25 +117,16 @@ class _DetailState extends ConsumerState<_Detail> {
   });
 
   Future<void> _cancelNow(String reason) async {
-    final r = await ref
-        .read(bookingRepositoryProvider)
-        .cancel(b.id, reason: reason);
+    final r = await ref.read(bookingRepositoryProvider).cancel(b.id, reason: reason);
     if (!mounted) return;
-    r.fold(
-      (_) => context.go(Routes.bookingCancelled(b.code)),
-      (f) => Toast.show(context, f.message, kind: ToastKind.error),
-    );
+    r.fold((_) => context.go(Routes.bookingCancelled(b.code)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
   }
 
   Future<void> _move(HostOfferVm offer) => _withBusy(() async {
     final r = await ref.read(bookingRepositoryProvider).acceptOffer(b.id);
     if (!mounted) return;
     r.fold(
-      (_) => Toast.show(
-        context,
-        'You’re moved to ${offer.slot.startsAt.dayTime}.',
-        kind: ToastKind.success,
-      ),
+      (_) => Toast.show(context, 'You’re moved to ${offer.slot.startsAt.dayTime}.', kind: ToastKind.success),
       (f) => Toast.show(context, f.message, kind: ToastKind.error),
     );
   });
@@ -178,19 +163,14 @@ class _DetailState extends ConsumerState<_Detail> {
     final ok = await ConfirmDialog.show(
       context,
       title: 'Go down to $picked ${picked == 1 ? 'guest' : 'guests'}?',
-      message:
-          'New total ${Money.format(quote.newTotalPaise)}. You’ll get ${Money.format(quote.totalPaise)} back.$lost',
+      message: 'New total ${Money.format(quote.newTotalPaise)}. You’ll get ${Money.format(quote.totalPaise)} back.$lost',
       confirmLabel: 'Remove guests',
     );
     if (!ok || !mounted) return;
     final r = await repo.reduceGuests(b.id, picked);
     if (!mounted) return;
     r.fold(
-      (q) => Toast.show(
-        context,
-        'Updated. ${Money.format(q.totalPaise)} refund is on its way.',
-        kind: ToastKind.success,
-      ),
+      (q) => Toast.show(context, 'Updated. ${Money.format(q.totalPaise)} refund is on its way.', kind: ToastKind.success),
       (f) => Toast.show(context, f.message, kind: ToastKind.error),
     );
   });
@@ -206,32 +186,23 @@ class _DetailState extends ConsumerState<_Detail> {
     try {
       await InvoicePdf.share(inv);
     } on Object {
-      if (mounted)
-        Toast.show(
-          context,
-          'Couldn’t open the invoice on this device.',
-          kind: ToastKind.error,
-        );
+      if (mounted) {
+        Toast.show(context, 'Couldn’t open the invoice on this device.', kind: ToastKind.error);
+      }
     }
   });
 
   Future<void> _message() => _withBusy(() async {
-    final r = await ref
-        .read(messagingRepositoryProvider)
-        .threadForBooking(b.id);
+    final r = await ref.read(messagingRepositoryProvider).threadForBooking(b.id);
     if (!mounted) return;
-    r.fold(
-      (id) => context.push(Routes.thread(id)),
-      (f) => Toast.show(context, f.message, kind: ToastKind.error),
-    );
+    r.fold((id) => context.push(Routes.thread(id)), (f) => Toast.show(context, f.message, kind: ToastKind.error));
   });
 
   Future<void> _whatsapp(bool on) => _withBusy(() async {
-    final r = await ref
-        .read(bookingRepositoryProvider)
-        .setWhatsappReminder(b.id, on);
-    if (mounted && !r.isOk)
+    final r = await ref.read(bookingRepositoryProvider).setWhatsappReminder(b.id, on);
+    if (mounted && !r.isOk) {
       Toast.show(context, r.failureOrNull!.message, kind: ToastKind.error);
+    }
   });
 
   Future<void> _retryPayment() => _withBusy(() async {
@@ -253,28 +224,15 @@ class _DetailState extends ConsumerState<_Detail> {
     final organiser = _isOrganiser;
     final upcoming = status.isUpcomingLike && !started;
     final offer = vm.offer;
-    final canChange =
-        organiser &&
-        status == BookingStatus.confirmed &&
-        !started &&
-        offer == null;
+    final canChange = organiser && status == BookingStatus.confirmed && !started && offer == null;
     final canMove = canChange && vm.canMove(now);
     final canCancel = vm.canCancel(now);
-    final mine = vm.guests.any(
-      (g) =>
-          g.userId != null &&
-          g.userId == ref.read(sessionProvider).value?.userId,
-    );
+    final mine = vm.guests.any((g) => g.userId != null && g.userId == ref.read(sessionProvider).value?.userId);
     final replies = vm.host.responseMinutesAvg;
     final remindAt = TripReminder.at(vm.slot.startsAt, bookedAt: b.createdAt);
     const gap = SizedBox(height: AppSpacing.md);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.md,
-        AppSpacing.page,
-        AppSpacing.huge,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.huge),
       children: <Widget>[
         ContentWidth(
           child: Column(
@@ -282,45 +240,21 @@ class _DetailState extends ConsumerState<_Detail> {
             children: <Widget>[
               if (widget.showTitle) ...<Widget>[
                 Text(vm.experience.title, style: AppText.h2),
-                Text(
-                  '${b.code} · ${vm.slot.startsAt.dayTime}',
-                  style: AppText.bodyMuted,
-                ),
+                Text('${b.code} · ${vm.slot.startsAt.dayTime}', style: AppText.bodyMuted),
                 gap,
               ],
-              Align(
-                alignment: Alignment.centerLeft,
-                child: offer == null ? status.pill : offerPill,
-              ),
+              Align(alignment: Alignment.centerLeft, child: offer == null ? status.pill : offerPill),
               gap,
               if (offer != null) ...<Widget>[
-                _OfferCard(
-                  offer: offer,
-                  organiser: organiser,
-                  busy: _busy,
-                  onMove: () => _move(offer),
-                  onRefund: _takeRefund,
-                ),
+                _OfferCard(offer: offer, organiser: organiser, busy: _busy, onMove: () => _move(offer), onRefund: _takeRefund),
                 gap,
               ],
-              if (status == BookingStatus.confirmed &&
-                  offer == null &&
-                  !vm.slot.endsAt.isBefore(now) &&
-                  mine) ...<Widget>[
-                AppButton(
-                  label: 'Show my ticket',
-                  icon: Icons.qr_code_2_rounded,
-                  onPressed: () => context.push(Routes.tripDay(b.code)),
-                ),
+              if (status == BookingStatus.confirmed && offer == null && !vm.slot.endsAt.isBefore(now) && mine) ...<Widget>[
+                AppButton(label: 'Show my ticket', icon: Icons.qr_code_2_rounded, onPressed: () => context.push(Routes.tripDay(b.code))),
                 gap,
               ],
-              if (status == BookingStatus.pendingPayment &&
-                  organiser) ...<Widget>[
-                AppButton(
-                  label: 'Complete payment',
-                  loading: _busy,
-                  onPressed: _busy ? null : _retryPayment,
-                ),
+              if (status == BookingStatus.pendingPayment && organiser) ...<Widget>[
+                AppButton(label: 'Complete payment', loading: _busy, onPressed: _busy ? null : _retryPayment),
                 gap,
               ],
               if (status == BookingStatus.awaitingFriends) ...<Widget>[
@@ -334,18 +268,13 @@ class _DetailState extends ConsumerState<_Detail> {
               ],
               if (status.isCancelledLike) ...<Widget>[
                 AppButton(
-                  label: vm.refunds.isEmpty
-                      ? 'See what happened'
-                      : 'Track the refund',
+                  label: vm.refunds.isEmpty ? 'See what happened' : 'Track the refund',
                   icon: Icons.currency_rupee_rounded,
-                  onPressed: () =>
-                      context.push(Routes.bookingCancelled(b.code)),
+                  onPressed: () => context.push(Routes.bookingCancelled(b.code)),
                 ),
                 gap,
               ],
-              if (status == BookingStatus.completed &&
-                  !vm.hasReview &&
-                  organiser) ...<Widget>[
+              if (status == BookingStatus.completed && !vm.hasReview && organiser) ...<Widget>[
                 AppButton(
                   label: 'Rate it${xpNote(ref, 30)}',
                   icon: Icons.star_rounded,
@@ -354,20 +283,13 @@ class _DetailState extends ConsumerState<_Detail> {
                 ),
                 gap,
               ],
-              if (status == BookingStatus.completed &&
-                  gameOn(ref, LaterGame.trivia)) ...<Widget>[
-                AppButton.secondary(
-                  label: 'Play trip trivia',
-                  icon: Icons.quiz_rounded,
-                  onPressed: () => context.push(Routes.trivia(b.code)),
-                ),
+              if (status == BookingStatus.completed && gameOn(ref, LaterGame.trivia)) ...<Widget>[
+                AppButton.secondary(label: 'Play trip trivia', icon: Icons.quiz_rounded, onPressed: () => context.push(Routes.trivia(b.code))),
                 gap,
               ],
               _price(status),
               gap,
-              if (remindAt != null &&
-                  canChange &&
-                  remindAt.isAfter(now)) ...<Widget>[
+              if (remindAt != null && canChange && remindAt.isAfter(now)) ...<Widget>[
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: ToggleRow(
@@ -388,45 +310,28 @@ class _DetailState extends ConsumerState<_Detail> {
                       detail: 'Free until ${vm.freeUntil.deadline(now)}',
                       onTap: () => context.push(Routes.changeDate(b.code)),
                     ),
-                  if (upcoming &&
-                      status == BookingStatus.confirmed &&
-                      offer == null)
+                  if (upcoming && status == BookingStatus.confirmed && offer == null)
                     _Tile(
                       icon: Icons.event_available_rounded,
                       title: 'Add to calendar',
                       detail: vm.slot.startsAt.dayMonth,
                       onTap: () => addToCalendar(context, vm),
                     ),
-                  if (organiser &&
-                      !b.status.isOnHold &&
-                      status != BookingStatus.expired)
-                    _Tile(
-                      icon: Icons.receipt_long_rounded,
-                      title: 'Invoice',
-                      detail: 'Download PDF',
-                      onTap: _busy ? null : _invoice,
-                    ),
+                  if (organiser && !b.status.isOnHold && status != BookingStatus.expired)
+                    _Tile(icon: Icons.receipt_long_rounded, title: 'Invoice', detail: 'Download PDF', onTap: _busy ? null : _invoice),
                   if (!status.isCancelledLike)
                     _Tile(
                       icon: Icons.chat_bubble_outline_rounded,
                       title: 'Message ${vm.host.displayName.firstName}',
-                      detail: replies == null
-                          ? 'Ask your host'
-                          : 'Usually replies in ${replies < 60 ? '$replies min' : '${(replies / 60).round()} h'}',
+                      detail: replies == null ? 'Ask your host' : 'Usually replies in ${replies < 60 ? '$replies min' : '${(replies / 60).round()} h'}',
                       onTap: _busy ? null : _message,
                     ),
-                  _Tile(
-                    icon: Icons.help_outline_rounded,
-                    title: 'Get help',
-                    detail: 'Chat with support',
-                    onTap: () => context.push(Routes.help),
-                  ),
+                  _Tile(icon: Icons.help_outline_rounded, title: 'Get help', detail: 'Chat with support', onTap: () => context.push(Routes.help)),
                   _Tile(
                     icon: Icons.explore_outlined,
                     title: 'The experience',
                     detail: vm.experience.meetingPointName,
-                    onTap: () =>
-                        context.push(Routes.experience(vm.experience.slug)),
+                    onTap: () => context.push(Routes.experience(vm.experience.slug)),
                   ),
                 ],
               ),
@@ -437,35 +342,19 @@ class _DetailState extends ConsumerState<_Detail> {
                   children: <Widget>[
                     for (final g in vm.guests)
                       Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.xs,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                         child: Row(
                           children: <Widget>[
                             Avatar(name: g.name, size: AppSizes.avatarSm + 4),
                             const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: Text(
-                                g.isOrganiser
-                                    ? '${g.name} (organiser)'
-                                    : g.name,
-                                style: AppText.body,
-                              ),
-                            ),
+                            Expanded(child: Text(g.isOrganiser ? '${g.name} (organiser)' : g.name, style: AppText.body)),
                             Text(switch (g.status) {
                               GuestStatus.checkedIn => 'Checked in',
                               GuestStatus.noShow => 'No-show',
                               GuestStatus.cancelled => 'Removed',
                               _ when status.isCancelledLike => 'Cancelled',
-                              _ when status == BookingStatus.completed =>
-                                'Went',
-                              _
-                                  when status ==
-                                          BookingStatus.awaitingFriends &&
-                                      vm.unpaidShares.any(
-                                        (s) => s.payerName == g.name,
-                                      ) =>
-                                'Not paid yet',
+                              _ when status == BookingStatus.completed => 'Went',
+                              _ when status == BookingStatus.awaitingFriends && vm.unpaidShares.any((s) => s.payerName == g.name) => 'Not paid yet',
                               _ => 'Going',
                             }, style: AppText.caption),
                           ],
@@ -474,11 +363,7 @@ class _DetailState extends ConsumerState<_Detail> {
                     if (canChange && canCancel && b.guests > 1)
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: AppButton.ghost(
-                          label: 'Remove guests',
-                          icon: Icons.person_remove_rounded,
-                          onPressed: _busy ? null : _reduceGuests,
-                        ),
+                        child: AppButton.ghost(label: 'Remove guests', icon: Icons.person_remove_rounded, onPressed: _busy ? null : _reduceGuests),
                       ),
                   ],
                 ),
@@ -496,60 +381,32 @@ class _DetailState extends ConsumerState<_Detail> {
 
   Widget _price(BookingStatus status) {
     final me = ref.read(sessionProvider).value?.userId;
-    final paidShares = vm.shares
-        .where((s) => s.status == ShareStatus.paid)
-        .toList();
-    final myShare = paidShares
-        .where((s) => s.payerUserId != null && s.payerUserId == me)
-        .firstOrNull;
+    final paidShares = vm.shares.where((s) => s.status == ShareStatus.paid).toList();
+    final myShare = paidShares.where((s) => s.payerUserId != null && s.payerUserId == me).firstOrNull;
     final friendsPaid = paidShares.where((s) => s != myShare).length;
-    final method = vm.payments
-        .where(
-          (p) =>
-              p.shareId != null &&
-              p.shareId == myShare?.id &&
-              p.status != PaymentStatus.created,
-        )
-        .firstOrNull
-        ?.method;
+    final method = vm.payments.where((p) => p.shareId != null && p.shareId == myShare?.id && p.status != PaymentStatus.created).firstOrNull?.method;
     final how = switch (method) {
       PaymentMethodType.upiApp || PaymentMethodType.upiId => ' by UPI',
       PaymentMethodType.card => ' by card',
       _ => '',
     };
-    final settled =
-        status == BookingStatus.confirmed || status == BookingStatus.completed;
+    final settled = status == BookingStatus.confirmed || status == BookingStatus.completed;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           KeyValueRow(
-            label:
-                '${Money.format(b.seatPricePaise)} × ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'}',
+            label: '${Money.format(b.seatPricePaise)} × ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'}',
             value: Money.format(b.subtotalPaise),
             hint: b.isDeal ? 'Deal price' : null,
           ),
           if (b.promoDiscountPaise > 0)
-            KeyValueRow(
-              label: 'Promo ${vm.promoCode ?? ''}'.trim(),
-              value: '−${Money.format(b.promoDiscountPaise)}',
-              valueColor: AppColors.green,
-            ),
-          KeyValueRow(
-            label: settled ? 'Paid' : 'Total',
-            value: Money.format(b.totalPaise),
-            emphasis: true,
-          ),
-          if (b.creditsUsedPaise > 0)
-            KeyValueRow(
-              label: 'Paid with credits',
-              value: Money.format(b.creditsUsedPaise),
-            ),
+            KeyValueRow(label: 'Promo ${vm.promoCode ?? ''}'.trim(), value: '−${Money.format(b.promoDiscountPaise)}', valueColor: AppColors.green),
+          KeyValueRow(label: settled ? 'Paid' : 'Total', value: Money.format(b.totalPaise), emphasis: true),
+          if (b.creditsUsedPaise > 0) KeyValueRow(label: 'Paid with credits', value: Money.format(b.creditsUsedPaise)),
           for (final r in vm.refunds)
             KeyValueRow(
-              label: r.status == RefundStatus.processed
-                  ? 'Refunded'
-                  : 'Refund on its way',
+              label: r.status == RefundStatus.processed ? 'Refunded' : 'Refund on its way',
               value: '−${Money.format(r.amountPaise + r.creditsReturnedPaise)}',
               valueColor: AppColors.green,
               hint: r.reason,
@@ -563,10 +420,8 @@ class _DetailState extends ConsumerState<_Detail> {
                 Expanded(
                   child: Text(
                     <String>[
-                      if (myShare != null)
-                        'You paid ${Money.format(myShare.amountPaise)}$how',
-                      if (friendsPaid > 0)
-                        '$friendsPaid ${friendsPaid == 1 ? 'friend' : 'friends'} paid',
+                      if (myShare != null) 'You paid ${Money.format(myShare.amountPaise)}$how',
+                      if (friendsPaid > 0) '$friendsPaid ${friendsPaid == 1 ? 'friend' : 'friends'} paid',
                     ].join(' · '),
                     style: AppText.caption,
                   ),
@@ -594,23 +449,15 @@ class _DetailState extends ConsumerState<_Detail> {
         skeleton: const SizedBox(height: 120),
         builder: (context, q) {
           final back = q.totalPaise;
-          final waiting =
-              b.status == BookingStatus.awaitingFriends ||
-              b.status == BookingStatus.pendingPayment;
+          final waiting = b.status == BookingStatus.awaitingFriends || b.status == BookingStatus.pendingPayment;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Semantics(
-                header: true,
-                child: const Text('Cancel', style: AppText.h3),
-              ),
+              Semantics(header: true, child: const Text('Cancel', style: AppText.h3)),
               if (!waiting)
                 Text(
                   CancellationPolicy.freeUntil(vm.freeUntil, now),
-                  style: AppText.small.copyWith(
-                    color: AppColors.green,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppText.small.copyWith(color: AppColors.green, fontWeight: FontWeight.w700),
                 ),
               const SizedBox(height: AppSpacing.sm),
               if (back > 0)
@@ -619,12 +466,7 @@ class _DetailState extends ConsumerState<_Detail> {
                   spacing: AppSpacing.sm,
                   children: <Widget>[
                     Text(Money.format(back), style: AppText.display),
-                    Text(
-                      q.payerRefunds.length > 1
-                          ? 'back to everyone'
-                          : 'back to you',
-                      style: AppText.bodyMuted,
-                    ),
+                    Text(q.payerRefunds.length > 1 ? 'back to everyone' : 'back to you', style: AppText.bodyMuted),
                   ],
                 ),
               Text(
@@ -643,25 +485,13 @@ class _DetailState extends ConsumerState<_Detail> {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: <Widget>[
-                  for (final r in const <String>[
-                    'Plans changed',
-                    'Weather',
-                    'Booked by mistake',
-                    'Other',
-                  ])
-                    AppChip(
-                      label: r,
-                      selected: _reason == r,
-                      onTap: () =>
-                          setState(() => _reason = _reason == r ? null : r),
-                    ),
+                  for (final r in const <String>['Plans changed', 'Weather', 'Booked by mistake', 'Other'])
+                    AppChip(label: r, selected: _reason == r, onTap: () => setState(() => _reason = _reason == r ? null : r)),
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(
-                label: back > 0
-                    ? 'Cancel and refund ${Money.format(back)}'
-                    : 'Cancel',
+                label: back > 0 ? 'Cancel and refund ${Money.format(back)}' : 'Cancel',
                 variant: AppButtonVariant.danger,
                 loading: _busy,
                 onPressed: _busy ? null : () => _cancel(q),
@@ -677,13 +507,7 @@ class _DetailState extends ConsumerState<_Detail> {
 /// The host cancelled and offers another date: move for free or take it all
 /// back.
 class _OfferCard extends StatelessWidget {
-  const _OfferCard({
-    required this.offer,
-    required this.organiser,
-    required this.busy,
-    required this.onMove,
-    required this.onRefund,
-  });
+  const _OfferCard({required this.offer, required this.organiser, required this.busy, required this.onMove, required this.onRefund});
 
   final HostOfferVm offer;
   final bool organiser;
@@ -701,22 +525,12 @@ class _OfferCard extends StatelessWidget {
         const Text('Your host cancelled this date', style: AppText.h3),
         Text('Reason: ${offer.reason}', style: AppText.small),
         const SizedBox(height: AppSpacing.md),
-        Text(
-          'They’ve kept your seats on ${offer.slot.startsAt.dayTime}. Move for free, or get everything back plus a ₹200 credit.',
-          style: AppText.body,
-        ),
+        Text('They’ve kept your seats on ${offer.slot.startsAt.dayTime}. Move for free, or get everything back plus a ₹200 credit.', style: AppText.body),
         const SizedBox(height: AppSpacing.md),
         if (organiser) ...<Widget>[
-          AppButton(
-            label: 'Move for free',
-            loading: busy,
-            onPressed: busy ? null : onMove,
-          ),
+          AppButton(label: 'Move for free', loading: busy, onPressed: busy ? null : onMove),
           const SizedBox(height: AppSpacing.sm),
-          AppButton.secondary(
-            label: 'Take the refund',
-            onPressed: busy ? null : onRefund,
-          ),
+          AppButton.secondary(label: 'Take the refund', onPressed: busy ? null : onRefund),
           const SizedBox(height: AppSpacing.sm),
         ],
         Text(
@@ -738,9 +552,7 @@ class _Tiles extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final per = c.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 250
-            ? 1
-            : 2;
+        final per = c.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 250 ? 1 : 2;
         return Column(
           spacing: AppSpacing.md,
           children: <Widget>[
@@ -749,10 +561,7 @@ class _Tiles extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.md,
-                  children: <Widget>[
-                    for (final t in children.skip(i).take(per))
-                      Expanded(child: t),
-                  ],
+                  children: <Widget>[for (final t in children.skip(i).take(per)) Expanded(child: t)],
                 ),
               ),
           ],
@@ -763,12 +572,7 @@ class _Tiles extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.icon,
-    required this.title,
-    required this.detail,
-    required this.onTap,
-  });
+  const _Tile({required this.icon, required this.title, required this.detail, required this.onTap});
 
   final IconData icon;
   final String title;
@@ -785,18 +589,8 @@ class _Tile extends StatelessWidget {
         children: <Widget>[
           AppIcon(icon, size: AppSizes.iconMd),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            title,
-            style: AppText.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            detail,
-            style: AppText.caption,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          Text(title, style: AppText.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(detail, style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
         ],
       ),
     );
@@ -841,38 +635,20 @@ class _GuestCountPickerState extends State<_GuestCountPicker> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.xxl,
-          AppSpacing.md,
-          AppSpacing.xxl,
-          AppSpacing.xl,
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.md, AppSpacing.xxl, AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const Text(
-              'How many guests are still going?',
-              style: AppText.bodyMuted,
-            ),
+            const Text('How many guests are still going?', style: AppText.bodyMuted),
             const SizedBox(height: AppSpacing.lg),
             Wrap(
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
-              children: <Widget>[
-                for (int i = 1; i < widget.current; i++)
-                  AppChip(
-                    label: '$i',
-                    selected: _v == i,
-                    onTap: () => setState(() => _v = i),
-                  ),
-              ],
+              children: <Widget>[for (int i = 1; i < widget.current; i++) AppChip(label: '$i', selected: _v == i, onTap: () => setState(() => _v = i))],
             ),
             const SizedBox(height: AppSpacing.xl),
-            AppButton(
-              label: 'See refund',
-              onPressed: () => Navigator.of(context).pop(_v),
-            ),
+            AppButton(label: 'See refund', onPressed: () => Navigator.of(context).pop(_v)),
           ],
         ),
       ),

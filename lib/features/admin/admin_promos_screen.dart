@@ -96,11 +96,8 @@ class AdminPromosScreen extends ConsumerWidget {
                   subtitle: 'Off hides every unscratched card. To stop just one, use its own switch below.',
                   icon: Icons.redeem_rounded,
                   value: ref.watch(scratchCardsOnProvider).value ?? true,
-                  onChanged: (v) => adminAction(
-                    context,
-                    () => ref.read(adminRepositoryProvider).setScratchCardsOn(v),
-                    v ? 'Scratch cards are on' : 'Scratch cards are off',
-                  ),
+                  onChanged: (v) =>
+                      adminAction(context, () => ref.read(adminRepositoryProvider).setScratchCardsOn(v), v ? 'Scratch cards are on' : 'Scratch cards are off'),
                 ),
               ],
             ),

@@ -257,10 +257,7 @@ class _ReviewCardState extends ConsumerState<_ReviewCard> {
             Wrap(
               children: <Widget>[
                 AppButton.ghost(label: 'Reply', onPressed: () => setState(() => _editing = true)),
-                AppButton.ghost(
-                  label: 'Report this review',
-                  onPressed: () => context.push(Routes.report(ReportTarget.review, r.id)),
-                ),
+                AppButton.ghost(label: 'Report this review', onPressed: () => context.push(Routes.report(ReportTarget.review, r.id))),
               ],
             ),
         ],

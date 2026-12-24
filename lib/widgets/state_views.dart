@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../core/result.dart';
 import '../theme/theme.dart';
 import 'app_button.dart';
+import 'app_icon.dart';
 import 'app_scaffold.dart';
 import 'dashed_box.dart';
 import 'scene_cards.dart';
 import 'sticker.dart';
-import 'app_icon.dart';
 
 /// Moving picture, headline with one highlighted word, message and up to two
 /// actions. [compact] is the quiet version used inside sections.
@@ -57,12 +57,7 @@ class EmptyState extends StatelessWidget {
         Text(message, style: compact ? AppText.smallMuted : AppText.bodyMuted, textAlign: TextAlign.center),
         if (actionLabel != null && onAction != null) ...<Widget>[
           SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xl),
-          AppButton(
-            label: actionLabel!,
-            onPressed: onAction,
-            expand: false,
-            variant: AppButtonVariant.sun,
-          ),
+          AppButton(label: actionLabel!, onPressed: onAction, expand: false, variant: AppButtonVariant.sun),
         ],
         if (secondaryLabel != null && onSecondary != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),

@@ -113,7 +113,10 @@ class _FriendCodeCardState extends ConsumerState<FriendCodeCard> {
               const SizedBox(height: AppSpacing.sm),
               Semantics(
                 liveRegion: true,
-                child: Text(e, style: AppText.small.copyWith(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                child: Text(
+                  e,
+                  style: AppText.small.copyWith(color: AppColors.danger, fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ],

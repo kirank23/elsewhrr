@@ -65,10 +65,7 @@ class StreakView extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(line, style: AppText.body.copyWith(color: AppColors.ink)),
-              if (!done) ...<Widget>[
-                const SizedBox(height: AppSpacing.lg),
-                AppButton(label: 'Find a trip', onPressed: () => context.go(Routes.explore)),
-              ],
+              if (!done) ...<Widget>[const SizedBox(height: AppSpacing.lg), AppButton(label: 'Find a trip', onPressed: () => context.go(Routes.explore))],
             ],
           ),
         ),
@@ -144,9 +141,8 @@ class _MonthStep extends StatelessWidget {
 
   static const double _size = 38;
 
-  Widget _line({required bool on, required bool hidden}) => Expanded(
-    child: Container(height: 4, color: hidden ? Colors.transparent : (on ? AppColors.ink : AppColors.line)),
-  );
+  Widget _line({required bool on, required bool hidden}) =>
+      Expanded(child: Container(height: 4, color: hidden ? Colors.transparent : (on ? AppColors.ink : AppColors.line)));
 
   @override
   Widget build(BuildContext context) {
@@ -183,10 +179,7 @@ class _MonthStep extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               current ? 'Now' : DateFormat('MMM', 'en_US').format(month),
-              style: AppText.caption.copyWith(
-                color: faint ? null : AppColors.ink,
-                fontWeight: faint ? null : FontWeight.w700,
-              ),
+              style: AppText.caption.copyWith(color: faint ? null : AppColors.ink, fontWeight: faint ? null : FontWeight.w700),
             ),
           ),
         ],

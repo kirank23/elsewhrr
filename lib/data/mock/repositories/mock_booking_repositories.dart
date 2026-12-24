@@ -450,16 +450,7 @@ class MockPromoRepository extends MockRepo implements PromoRepository {
       final toScratch = reason == null && used == 0 && !p.requiresEntitlement && !backend.isCardOffer(p.id) && !_scratched.contains(p.id);
       // Switched off in the admin panel.
       if (toScratch && !backend.scratchCardsOn) continue;
-      out.add(
-        PromoVm(
-          promo: p,
-          usable: reason == null,
-          reason: reason,
-          usedByMe: used,
-          onHome: backend.promoOnHome(p.id),
-          toScratch: toScratch,
-        ),
-      );
+      out.add(PromoVm(promo: p, usable: reason == null, reason: reason, usedByMe: used, onHome: backend.promoOnHome(p.id), toScratch: toScratch));
     }
     out.sort((a, b) {
       if (a.usable != b.usable) return a.usable ? -1 : 1;

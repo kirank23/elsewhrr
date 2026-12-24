@@ -91,8 +91,9 @@ final homeRankingProvider = StreamProvider.autoDispose<HomeRankingVm>((ref) => r
 final adminMenuCountsProvider = Provider.autoDispose<Map<String, int>>((ref) {
   final issues = ref.watch(paymentIssuesProvider).value?.needAction ?? 0;
   final apps = ref.watch(hostApplicationsProvider).value ?? const <HostApplicationVm>[];
-  final waiting =
-      apps.where((a) => a.application.status == HostApplicationStatus.submitted || a.application.status == HostApplicationStatus.trialScheduled).length;
+  final waiting = apps
+      .where((a) => a.application.status == HostApplicationStatus.submitted || a.application.status == HostApplicationStatus.trialScheduled)
+      .length;
   return <String, int>{Routes.adminPayments: issues, Routes.adminApplications: waiting};
 });
 

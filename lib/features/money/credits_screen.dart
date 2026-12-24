@@ -17,15 +17,15 @@ class CreditsScreen extends ConsumerWidget {
   const CreditsScreen({super.key});
 
   static String reasonLabel(CreditReason r) => switch (r) {
-        CreditReason.referral => 'Friend joined with your code',
-        CreditReason.hostCancellation => 'Host cancelled: sorry credit',
-        CreditReason.prize => 'Quest prize',
-        CreditReason.refundReturn => 'Credits returned from a refund',
-        CreditReason.bookingUse => 'Used on a booking',
-        CreditReason.expiry => 'Expired',
-        CreditReason.adminAdjustment => 'Adjustment from support',
-        CreditReason.welcome => 'Welcome gift',
-      };
+    CreditReason.referral => 'Friend joined with your code',
+    CreditReason.hostCancellation => 'Host cancelled: sorry credit',
+    CreditReason.prize => 'Quest prize',
+    CreditReason.refundReturn => 'Credits returned from a refund',
+    CreditReason.bookingUse => 'Used on a booking',
+    CreditReason.expiry => 'Expired',
+    CreditReason.adminAdjustment => 'Adjustment from support',
+    CreditReason.welcome => 'Welcome gift',
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,44 +78,45 @@ class CreditsScreen extends ConsumerWidget {
                       Semantics(header: true, child: const Text('History', style: AppText.h3)),
                       const SizedBox(height: AppSpacing.md),
                       ShowMore<CreditLedger>(
-                          items: ledger,
-                          builder: (context, shown) => AppCard(
-                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-                                child: Column(
-                                  children: <Widget>[
-                                    for (final (i, e) in shown.indexed) ...<Widget>[
-                                      if (i > 0) const Divider(color: AppColors.divider, height: 1),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                                        child: Row(
+                        items: ledger,
+                        builder: (context, shown) => AppCard(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+                          child: Column(
+                            children: <Widget>[
+                              for (final (i, e) in shown.indexed) ...<Widget>[
+                                if (i > 0) const Divider(color: AppColors.divider, height: 1),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                                  child: Row(
+                                    children: <Widget>[
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: <Widget>[
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: <Widget>[
-                                                  Text(e.note ?? reasonLabel(e.reason), style: AppText.body),
-                                                  Text(
-                                                    <String>[
-                                                      e.createdAt.longDate,
-                                                      if (e.expiresAt != null && e.amountPaise > 0)
-                                                        e.expiresAt!.isAfter(now) ? 'expires ${e.expiresAt!.longDate}' : 'expired',
-                                                    ].join(' · '),
-                                                    style: AppText.caption,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
+                                            Text(e.note ?? reasonLabel(e.reason), style: AppText.body),
                                             Text(
-                                              Money.format(e.amountPaise, showPlus: true),
-                                              style: AppText.bodyStrong.copyWith(color: e.amountPaise > 0 ? AppColors.green : AppColors.ink),
+                                              <String>[
+                                                e.createdAt.longDate,
+                                                if (e.expiresAt != null && e.amountPaise > 0)
+                                                  e.expiresAt!.isAfter(now) ? 'expires ${e.expiresAt!.longDate}' : 'expired',
+                                              ].join(' · '),
+                                              style: AppText.caption,
                                             ),
                                           ],
                                         ),
                                       ),
+                                      Text(
+                                        Money.format(e.amountPaise, showPlus: true),
+                                        style: AppText.bodyStrong.copyWith(color: e.amountPaise > 0 ? AppColors.green : AppColors.ink),
+                                      ),
                                     ],
-                                  ],
+                                  ),
                                 ),
-                              )),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -157,7 +158,11 @@ class _Balance extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: CountUp(value: s.balancePaise, style: AppText.hero.copyWith(color: AppColors.onInk), format: Money.format),
+                      child: CountUp(
+                        value: s.balancePaise,
+                        style: AppText.hero.copyWith(color: AppColors.onInk),
+                        format: Money.format,
+                      ),
                     ),
                   ],
                 ),

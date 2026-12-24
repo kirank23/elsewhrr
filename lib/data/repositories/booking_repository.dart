@@ -41,7 +41,14 @@ class CheckoutRequest {
 
 /// Server-computed quote for checkout.
 class CheckoutQuote {
-  const CheckoutQuote({required this.quote, required this.slot, required this.experience, required this.creditsAvailablePaise, this.promo, this.viaHostLink = false});
+  const CheckoutQuote({
+    required this.quote,
+    required this.slot,
+    required this.experience,
+    required this.creditsAvailablePaise,
+    this.promo,
+    this.viaHostLink = false,
+  });
 
   final PriceQuote quote;
   final SlotVm slot;

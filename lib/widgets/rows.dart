@@ -2,21 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../core/motion/haptics.dart';
 import '../theme/theme.dart';
+import 'app_icon.dart';
 import 'app_switch.dart';
 import 'icon_tile.dart';
-import 'app_icon.dart';
 
 /// Label + description + switch.
 class ToggleRow extends StatelessWidget {
-  const ToggleRow({
-    super.key,
-    required this.title,
-    this.subtitle,
-    required this.value,
-    required this.onChanged,
-    this.icon,
-    this.leading,
-  });
+  const ToggleRow({super.key, required this.title, this.subtitle, required this.value, required this.onChanged, this.icon, this.leading});
 
   final String title;
   final String? subtitle;
@@ -38,23 +30,16 @@ class ToggleRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
             child: Row(
               children: <Widget>[
-                if (leading != null || icon != null) ...<Widget>[
-                  leading ?? IconTile(icon!),
-                  const SizedBox(width: AppSpacing.md),
-                ],
+                if (leading != null || icon != null) ...<Widget>[leading ?? IconTile(icon!), const SizedBox(width: AppSpacing.md)],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(title, style: AppText.title),
-                      if (subtitle != null)
-                        Text(subtitle!, style: AppText.caption),
+                      if (subtitle != null) Text(subtitle!, style: AppText.caption),
                     ],
                   ),
                 ),
@@ -98,9 +83,7 @@ class SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = !enabled
-        ? AppColors.muted
-        : (destructive ? AppColors.danger : AppColors.ink);
+    final color = !enabled ? AppColors.muted : (destructive ? AppColors.danger : AppColors.ink);
     return MergeSemantics(
       child: Semantics(
         button: onTap != null,
@@ -113,30 +96,19 @@ class SettingsRow extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 52),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.sm,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
                 child: Row(
                   children: <Widget>[
                     if (icon != null) ...<Widget>[
-                      IconTile(
-                        icon!,
-                        color: destructive ? AppColors.dangerLight : null,
-                        iconColor: color,
-                      ),
+                      IconTile(icon!, color: destructive ? AppColors.dangerLight : null, iconColor: color),
                       const SizedBox(width: AppSpacing.md),
                     ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
-                            title,
-                            style: AppText.title.copyWith(color: color),
-                          ),
-                          if (subtitle != null)
-                            Text(subtitle!, style: AppText.caption),
+                          Text(title, style: AppText.title.copyWith(color: color)),
+                          if (subtitle != null) Text(subtitle!, style: AppText.caption),
                         ],
                       ),
                     ),
@@ -145,9 +117,7 @@ class SettingsRow extends StatelessWidget {
                       Expanded(
                         child: Text(
                           value!,
-                          style: AppText.smallMuted.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppText.smallMuted.copyWith(fontWeight: FontWeight.w700),
                           textAlign: TextAlign.end,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -157,15 +127,8 @@ class SettingsRow extends StatelessWidget {
                     ?trailing,
                     if (selected ?? false)
                       const AppIcon(Icons.check_rounded, color: AppColors.ink)
-                    else if (selected == null &&
-                        onTap != null &&
-                        trailing == null &&
-                        enabled)
-                      const AppIcon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.muted,
-                        size: AppSizes.iconLg,
-                      ),
+                    else if (selected == null && onTap != null && trailing == null && enabled)
+                      const AppIcon(Icons.chevron_right_rounded, color: AppColors.muted, size: AppSizes.iconLg),
                   ],
                 ),
               ),
@@ -179,15 +142,7 @@ class SettingsRow extends StatelessWidget {
 
 /// Label on the left, value on the right (price breakdowns).
 class KeyValueRow extends StatelessWidget {
-  const KeyValueRow({
-    super.key,
-    required this.label,
-    required this.value,
-    this.emphasis = false,
-    this.valueColor,
-    this.hint,
-    this.labelStyle,
-  });
+  const KeyValueRow({super.key, required this.label, required this.value, this.emphasis = false, this.valueColor, this.hint, this.labelStyle});
 
   final String label;
   final String value;
@@ -199,9 +154,7 @@ class KeyValueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ls = labelStyle ?? (emphasis ? AppText.title : AppText.bodyMuted);
-    final vs =
-        (emphasis ? AppText.price.copyWith(fontSize: 16) : AppText.bodyStrong)
-            .copyWith(color: valueColor);
+    final vs = (emphasis ? AppText.price.copyWith(fontSize: 16) : AppText.bodyStrong).copyWith(color: valueColor);
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
@@ -244,37 +197,18 @@ class SettingsGroup extends StatelessWidget {
       children: <Widget>[
         if (title != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xs,
-              AppSpacing.lg,
-              AppSpacing.xs,
-              AppSpacing.sm,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(title!, style: AppText.h3),
-            ),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.lg, AppSpacing.xs, AppSpacing.sm),
+            child: Semantics(header: true, child: Text(title!, style: AppText.h3)),
           ),
         Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadii.groupR,
-            boxShadow: AppShadows.card,
-          ),
+          decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadii.groupR, boxShadow: AppShadows.card),
           clipBehavior: Clip.antiAlias,
           // A Material so ink ripples show on the white card.
           child: Material(
             type: MaterialType.transparency,
             child: Column(
               children: <Widget>[
-                for (int i = 0; i < children.length; i++) ...<Widget>[
-                  if (i > 0)
-                    const Divider(
-                      indent: AppSpacing.lg,
-                      endIndent: AppSpacing.lg,
-                    ),
-                  children[i],
-                ],
+                for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg), children[i]],
               ],
             ),
           ),

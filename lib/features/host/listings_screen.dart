@@ -41,9 +41,7 @@ class ListingsScreen extends ConsumerWidget {
         kicker: ref.watch(myHostProvider).value?.displayName,
         title: 'Your listings',
         fallbackRoute: Routes.host,
-        actions: <Widget>[
-          AppButton(label: 'New', icon: Icons.add_rounded, expand: false, onPressed: () => context.push(Routes.newListing)),
-        ],
+        actions: <Widget>[AppButton(label: 'New', icon: Icons.add_rounded, expand: false, onPressed: () => context.push(Routes.newListing))],
       ),
       body: AsyncView<List<ListingVm>>(
         value: listings,
@@ -113,10 +111,7 @@ class _LinkCard extends ConsumerWidget {
               ),
               if (v.bookings > 0) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '${v.bookings} ${v.bookings == 1 ? 'booking' : 'bookings'} so far · you saved ${Money.format(v.savedPaise)}',
-                  style: AppText.bodyStrong,
-                ),
+                Text('${v.bookings} ${v.bookings == 1 ? 'booking' : 'bookings'} so far · you saved ${Money.format(v.savedPaise)}', style: AppText.bodyStrong),
               ],
             ],
           ),
@@ -207,8 +202,7 @@ class _ListingCardState extends ConsumerState<_ListingCard> {
         ? vm.pendingReview!.requestedChanges.map((c) => '${c['note'] ?? c['label'] ?? ''}').where((t) => t.isNotEmpty).join(' ')
         : '';
     Widget main(String label, VoidCallback onTap) => AppButton(label: label, expand: false, onPressed: _busy ? null : onTap);
-    Widget other(String label, VoidCallback onTap) =>
-        AppButton.secondary(label: label, expand: false, onPressed: _busy ? null : onTap);
+    Widget other(String label, VoidCallback onTap) => AppButton.secondary(label: label, expand: false, onPressed: _busy ? null : onTap);
     void edit([int? step]) => context.push(Routes.editListing(e.id, step: step));
     void ask() => chatWithHostTeam(context, ref, 'Listing: ${e.title}');
     final note = e.status == ExperienceStatus.live && asked.isEmpty

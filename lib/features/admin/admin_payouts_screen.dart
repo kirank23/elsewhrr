@@ -159,10 +159,10 @@ class _AdminPayoutsScreenState extends ConsumerState<AdminPayoutsScreen> {
   }
 
   static String _approval(PayoutBatchVm b) => switch (b.approvers.length) {
-        0 => 'Ready',
-        1 => 'Approved 1 of 2',
-        _ => 'Approved',
-      };
+    0 => 'Ready',
+    1 => 'Approved 1 of 2',
+    _ => 'Approved',
+  };
 
   static String _note(PayoutBatchVm b, bool finance) {
     if (!finance) return 'Read-only: approving payouts needs the finance admin role.';
@@ -205,9 +205,9 @@ class _AllPayoutsState extends ConsumerState<_AllPayouts> {
   }
 
   void _set(VoidCallback change) => setState(() {
-        change();
-        _page = 0;
-      });
+    change();
+    _page = 0;
+  });
 
   void _onSearch(String v) {
     _debounce?.cancel();
@@ -229,9 +229,7 @@ class _AllPayoutsState extends ConsumerState<_AllPayouts> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            for (final e in _labels.entries) AppChip(label: e.value, selected: _status == e.key, onTap: () => _set(() => _status = e.key)),
-          ],
+          children: <Widget>[for (final e in _labels.entries) AppChip(label: e.value, selected: _status == e.key, onTap: () => _set(() => _status = e.key))],
         ),
         const SizedBox(height: AppSpacing.sm),
         AdminDateChips(value: _dates, wrap: true, onChanged: (d) => _set(() => _dates = d)),

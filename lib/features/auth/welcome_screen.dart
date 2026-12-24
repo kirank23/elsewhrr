@@ -65,7 +65,11 @@ class WelcomeScreen extends StatelessWidget {
                               children: <Widget>[
                                 art(kind),
                                 const SizedBox(height: AppSpacing.sm),
-                                Text(text, style: AppText.small.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+                                Text(
+                                  text,
+                                  style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+                                  textAlign: TextAlign.center,
+                                ),
                               ],
                             ),
                           ),

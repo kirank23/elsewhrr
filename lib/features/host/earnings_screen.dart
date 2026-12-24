@@ -33,9 +33,9 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
   bool _allTime = false;
 
   void _pick(DateTime? month) => setState(() {
-        _allTime = month == null;
-        _picked = month;
-      });
+    _allTime = month == null;
+    _picked = month;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -96,19 +96,19 @@ class _NextPayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget fact(String label, int paise) => Expanded(
-          child: MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(label, style: AppText.caption.copyWith(color: AppColors.mutedOnInk)),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(Money.format(paise), style: AppText.h3.copyWith(color: AppColors.onInk)),
-                ),
-              ],
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(label, style: AppText.caption.copyWith(color: AppColors.mutedOnInk)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(Money.format(paise), style: AppText.h3.copyWith(color: AppColors.onInk)),
             ),
-          ),
-        );
+          ],
+        ),
+      ),
+    );
     return AppCard(
       color: AppColors.ink,
       child: Column(
@@ -125,7 +125,11 @@ class _NextPayout extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: CountUp(value: vm.nextPayoutPaise, format: Money.format, style: AppText.hero.copyWith(color: AppColors.sun)),
+                      child: CountUp(
+                        value: vm.nextPayoutPaise,
+                        format: Money.format,
+                        style: AppText.hero.copyWith(color: AppColors.sun),
+                      ),
                     ),
                   ],
                 ),
@@ -149,10 +153,7 @@ class _NextPayout extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            'We pay on Fridays, 24 hours or more after a session ends.',
-            style: AppText.caption.copyWith(color: AppColors.mutedOnInk),
-          ),
+          Text('We pay on Fridays, 24 hours or more after a session ends.', style: AppText.caption.copyWith(color: AppColors.mutedOnInk)),
         ],
       ),
     );
@@ -167,32 +168,30 @@ class _PayoutSetup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-        color: AppColors.sunLight,
-        shadow: false,
-        border: Border.all(width: AppSizes.outline),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    color: AppColors.sunLight,
+    shadow: false,
+    border: Border.all(width: AppSizes.outline),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                const AppIcon(Icons.lock_clock_outlined, size: AppSizes.iconMd),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(
-                      switch (status) {
-                        HostPayoutStatus.pending => 'Razorpay is checking your details. Your earnings wait safely until they’re done.',
-                        HostPayoutStatus.actionNeeded => 'Razorpay needs something else from you. Your earnings wait safely until then.',
-                        _ => 'Set up payouts so we can pay you. Your earnings wait safely until then.',
-                      },
-                      style: AppText.small),
-                ),
-              ],
+            const AppIcon(Icons.lock_clock_outlined, size: AppSizes.iconMd),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(switch (status) {
+                HostPayoutStatus.pending => 'Razorpay is checking your details. Your earnings wait safely until they’re done.',
+                HostPayoutStatus.actionNeeded => 'Razorpay needs something else from you. Your earnings wait safely until then.',
+                _ => 'Set up payouts so we can pay you. Your earnings wait safely until then.',
+              }, style: AppText.small),
             ),
-            const SizedBox(height: AppSpacing.md),
-            AppButton(label: 'Open payout setup', onPressed: () => context.push(Routes.hostPayout)),
           ],
         ),
-      );
+        const SizedBox(height: AppSpacing.md),
+        AppButton(label: 'Open payout setup', onPressed: () => context.push(Routes.hostPayout)),
+      ],
+    ),
+  );
 }
 
 /// A bar for each month. Tapping one shows that month's sums here, and its
@@ -241,11 +240,7 @@ class _MonthsState extends ConsumerState<_Months> {
             Expanded(
               child: Semantics(header: true, child: const Text('Month by month', style: AppText.h3)),
             ),
-            AppChip(
-              label: 'All time',
-              selected: selected == null,
-              onTap: () => onPick(selected == null ? months.last.month : null),
-            ),
+            AppChip(label: 'All time', selected: selected == null, onTap: () => onPick(selected == null ? months.last.month : null)),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -267,16 +262,12 @@ class _MonthsState extends ConsumerState<_Months> {
               ),
               const Divider(height: AppSpacing.xxl, color: AppColors.divider),
               Text(selected == null ? 'All time' : DateFormat('MMMM y', 'en_US').format(selected.month), style: AppText.title),
-              Text(
-                '$sessions ${sessions == 1 ? 'session' : 'sessions'} · $guests ${guests == 1 ? 'guest' : 'guests'}',
-                style: AppText.caption,
-              ),
+              Text('$sessions ${sessions == 1 ? 'session' : 'sessions'} · $guests ${guests == 1 ? 'guest' : 'guests'}', style: AppText.caption),
               const SizedBox(height: AppSpacing.sm),
               KeyValueRow(label: 'Bookings', value: Money.format(sum((m) => m.grossPaise))),
               KeyValueRow(label: 'Elsewhrr fee', value: '−${Money.format(sum((m) => m.commissionPaise))}'),
               KeyValueRow(label: 'GST on the fee', value: '−${Money.format(sum((m) => m.feeGstPaise))}'),
-              if (sum((m) => m.linkFeePaise) > 0)
-                KeyValueRow(label: 'Payment fees, your link', value: '−${Money.format(sum((m) => m.linkFeePaise))}'),
+              if (sum((m) => m.linkFeePaise) > 0) KeyValueRow(label: 'Payment fees, your link', value: '−${Money.format(sum((m) => m.linkFeePaise))}'),
               const Divider(color: AppColors.divider),
               KeyValueRow(
                 label: 'Your share',
@@ -350,10 +341,7 @@ class _Bar extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   DateFormat('MMM', 'en_US').format(month.month),
-                  style: AppText.caption.copyWith(
-                    color: selected ? AppColors.ink : AppColors.muted,
-                    fontWeight: selected ? FontWeight.w800 : null,
-                  ),
+                  style: AppText.caption.copyWith(color: selected ? AppColors.ink : AppColors.muted, fontWeight: selected ? FontWeight.w800 : null),
                 ),
                 // Every bar keeps the line, so they stay level.
                 Text(january ? '${month.month.year}' : '', style: AppText.caption),
@@ -387,11 +375,11 @@ class _PayoutsState extends ConsumerState<_Payouts> {
   Paged<PayoutVm>? _last;
 
   static (String, Color) _pill(PayoutStatus s) => switch (s) {
-        PayoutStatus.onHold => ('On hold', AppColors.sunLight),
-        PayoutStatus.scheduled => ('Scheduled', AppColors.skyLight),
-        PayoutStatus.paid => ('Paid', AppColors.greenLight),
-        PayoutStatus.reversed => ('Reversed', AppColors.dangerLight),
-      };
+    PayoutStatus.onHold => ('On hold', AppColors.sunLight),
+    PayoutStatus.scheduled => ('Scheduled', AppColors.skyLight),
+    PayoutStatus.paid => ('Paid', AppColors.greenLight),
+    PayoutStatus.reversed => ('Reversed', AppColors.dangerLight),
+  };
 
   @override
   void didUpdateWidget(_Payouts old) {
@@ -418,9 +406,9 @@ class _PayoutsState extends ConsumerState<_Payouts> {
   }
 
   void _filter(PayoutStatus? s) => setState(() {
-        _status = s;
-        _page = 0;
-      });
+    _status = s;
+    _page = 0;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -459,8 +447,8 @@ class _PayoutsState extends ConsumerState<_Payouts> {
             message: filtered
                 ? 'Try another search or filter.'
                 : widget.month == null
-                    ? 'We pay every Friday, for sessions that ended at least 24 hours earlier.'
-                    : 'Pick another month, or All time.',
+                ? 'We pay every Friday, for sessions that ended at least 24 hours earlier.'
+                : 'Pick another month, or All time.',
           )
         else ...<Widget>[
           AppCard(

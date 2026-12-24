@@ -44,7 +44,9 @@ class LanguageScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
                 SettingsGroup(
                   title: l.comingSoon,
-                  children: <Widget>[for (final (native, english) in AppLanguages.soon) SettingsRow(title: native, subtitle: '$english · ${l.comingSoon}', enabled: false)],
+                  children: <Widget>[
+                    for (final (native, english) in AppLanguages.soon) SettingsRow(title: native, subtitle: '$english · ${l.comingSoon}', enabled: false),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(l.languageNote, style: AppText.caption, textAlign: TextAlign.center),

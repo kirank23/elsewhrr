@@ -89,7 +89,9 @@ void main() {
     await tester.pumpWidget(
       const MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(1.3)),
-        child: MaterialApp(home: Center(child: SizedBox(width: 60, child: PhotoTag('Fri · 11 am')))),
+        child: MaterialApp(
+          home: Center(child: SizedBox(width: 60, child: PhotoTag('Fri · 11 am'))),
+        ),
       ),
     );
     expect(tester.takeException(), isNull);

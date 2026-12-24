@@ -344,9 +344,13 @@ class _AreaFormState extends ConsumerState<_AreaForm> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Expanded(child: AppTextField(label: 'Latitude', controller: _lat, hint: '18.9286', keyboardType: keys, inputFormatters: number)),
+                Expanded(
+                  child: AppTextField(label: 'Latitude', controller: _lat, hint: '18.9286', keyboardType: keys, inputFormatters: number),
+                ),
                 const SizedBox(width: AppSpacing.sm),
-                Expanded(child: AppTextField(label: 'Longitude', controller: _lng, hint: '72.8327', keyboardType: keys, inputFormatters: number)),
+                Expanded(
+                  child: AppTextField(label: 'Longitude', controller: _lng, hint: '72.8327', keyboardType: keys, inputFormatters: number),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),

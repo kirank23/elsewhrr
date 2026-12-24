@@ -39,11 +39,7 @@ class _ShowMoreState<T> extends State<ShowMore<T>> {
       children: <Widget>[
         list,
         const SizedBox(height: AppSpacing.md),
-        AppButton.secondary(
-          label: 'Show more',
-          semanticLabel: 'Show more, $left left',
-          onPressed: () => setState(() => _shown += widget.pageSize),
-        ),
+        AppButton.secondary(label: 'Show more', semanticLabel: 'Show more, $left left', onPressed: () => setState(() => _shown += widget.pageSize)),
       ],
     );
   }
@@ -65,12 +61,7 @@ class Pager extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          AppIconButton(
-            icon: Icons.chevron_left_rounded,
-            label: 'Previous page',
-            filled: true,
-            onPressed: page.page == 0 ? null : () => onPage(page.page - 1),
-          ),
+          AppIconButton(icon: Icons.chevron_left_rounded, label: 'Previous page', filled: true, onPressed: page.page == 0 ? null : () => onPage(page.page - 1)),
           Flexible(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),

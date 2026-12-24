@@ -85,7 +85,7 @@ void main() {
     await h.visit(Routes.experience(koliSlug));
     await tap(tester, button('Check dates · from ₹'));
     expect(top(), Routes.experience(koliSlug), reason: 'it scrolls to the dates');
-    await tap(tester, find.byWidgetPredicate((w) => w.key is ValueKey<String> && '${(w.key! as ValueKey<String>).value}'.startsWith('session-')));
+    await tap(tester, find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('session-')));
     final price = button('Book · ₹899');
     expect(price, findsOneWidget);
     await tap(tester, price);

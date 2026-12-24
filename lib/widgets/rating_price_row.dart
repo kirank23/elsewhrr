@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
-import 'price_text.dart';
 import 'app_icon.dart';
+import 'price_text.dart';
 
 /// The last line of every experience card: stars on the left, price on the
 /// right.
@@ -30,10 +30,7 @@ class RatingPriceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strong = (compact ? AppText.caption : AppText.small).copyWith(
-      color: onDark ? AppColors.onInk : AppColors.ink,
-      fontWeight: FontWeight.w700,
-    );
+    final strong = (compact ? AppText.caption : AppText.small).copyWith(color: onDark ? AppColors.onInk : AppColors.ink, fontWeight: FontWeight.w700);
     final ratingWidget = Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -52,9 +49,7 @@ class RatingPriceRow extends StatelessWidget {
       onDark: onDark,
       alignEnd: true,
       note: priceFrom,
-      style: (compact ? AppText.small : AppText.price).copyWith(
-        fontWeight: FontWeight.w800,
-      ),
+      style: (compact ? AppText.small : AppText.price).copyWith(fontWeight: FontWeight.w800),
     );
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -72,7 +67,9 @@ class RatingPriceRow extends StatelessWidget {
           children: <Widget>[
             ratingWidget,
             const SizedBox(width: AppSpacing.sm),
-            Flexible(child: Align(alignment: Alignment.centerRight, child: priceWidget)),
+            Flexible(
+              child: Align(alignment: Alignment.centerRight, child: priceWidget),
+            ),
           ],
         );
       },

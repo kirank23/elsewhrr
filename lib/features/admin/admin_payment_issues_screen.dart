@@ -170,11 +170,7 @@ class AdminPaymentIssuesScreen extends ConsumerWidget {
           runSpacing: AppSpacing.xs,
           children: <Widget>[
             for (final (n, a) in i.actions.indexed)
-              (n == 0 ? AppButton.new : AppButton.secondary)(
-                label: _label(a, issue),
-                expand: false,
-                onPressed: () => _act(context, ref, i, a),
-              ),
+              (n == 0 ? AppButton.new : AppButton.secondary)(label: _label(a, issue), expand: false, onPressed: () => _act(context, ref, i, a)),
           ],
         ),
     ];

@@ -6,13 +6,13 @@ import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../core/paging.dart';
 import '../../../core/result.dart';
-import '../../../domain/commission/host_link.dart';
-import '../../../domain/promos/promo_validator.dart';
 import '../../../domain/broadcast/weekend_drop_rules.dart';
+import '../../../domain/commission/host_link.dart';
 import '../../../domain/deals/deal_rules.dart';
 import '../../../domain/discovery/ranking.dart';
 import '../../../domain/hosts/onboarding_steps.dart';
 import '../../../domain/payouts/payout_schedule.dart';
+import '../../../domain/promos/promo_validator.dart';
 import '../../../features/passport/domain/area_progress.dart';
 import '../../enums/enums.dart';
 import '../../models/models.dart';
@@ -526,8 +526,14 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
     final gmv = <DateTime, int>{for (final d in starts) d: 0}, count = <DateTime, int>{for (final d in starts) d: 0};
     final q = query.text.trim().toLowerCase();
     bool named(String? s) => s != null && s.toLowerCase().contains(q);
-    final hosts = <String>{for (final h in db.hosts.all) if (named(h.displayName)) h.id};
-    final titles = <String>{for (final e in db.experiences.all) if (named(e.title)) e.id};
+    final hosts = <String>{
+      for (final h in db.hosts.all)
+        if (named(h.displayName)) h.id,
+    };
+    final titles = <String>{
+      for (final e in db.experiences.all)
+        if (named(e.title)) e.id,
+    };
     var total = 0, bookings = 0, commission = 0, base = 0;
     for (final b in db.bookings.all) {
       if (!_paid(b) || b.createdAt.isAfter(now)) continue;
@@ -1247,10 +1253,8 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   // ------------------------------------------------------------ home and ranking
 
   @override
-  Stream<HomeRankingVm> watchHomeRanking() => watch(
-    <String>{Tables.appConfig},
-    () => HomeRankingVm(weights: backend.rankingWeights, savedAt: db.appConfig.get('ranking_weights')?.updatedAt),
-  );
+  Stream<HomeRankingVm> watchHomeRanking() =>
+      watch(<String>{Tables.appConfig}, () => HomeRankingVm(weights: backend.rankingWeights, savedAt: db.appConfig.get('ranking_weights')?.updatedAt));
 
   @override
   Future<AppResult<void>> saveRankingWeights(RankingWeights w) => tx(() {

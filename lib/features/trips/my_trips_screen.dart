@@ -40,10 +40,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => mounted ? setState(() {}) : null,
-    );
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
   }
 
   @override
@@ -56,8 +53,9 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   _TripTab _tabOf(TripVm t, DateTime now) {
     final s = t.booking.status;
     if (s.isCancelledLike) return _TripTab.cancelled;
-    if (s == BookingStatus.completed || t.slot.endsAt.isBefore(now))
+    if (s == BookingStatus.completed || t.slot.endsAt.isBefore(now)) {
       return _TripTab.past;
+    }
     return _TripTab.upcoming;
   }
 
@@ -81,8 +79,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
     return !date.isBefore(day(range.start)) && !date.isAfter(day(range.end));
   }
 
-  bool _matchesText(TripVm trip) =>
-      _text.isEmpty || trip.booking.code.toLowerCase().contains(_text) || trip.experience.title.toLowerCase().contains(_text);
+  bool _matchesText(TripVm trip) => _text.isEmpty || trip.booking.code.toLowerCase().contains(_text) || trip.experience.title.toLowerCase().contains(_text);
 
   void _clearFilters() {
     _search.clear();
@@ -92,13 +89,10 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
     });
   }
 
-
   @override
   Widget build(BuildContext context) {
     final trips = ref.watch(myTripsProvider);
-    final signedOut = ref.watch(
-      sessionProvider.select((s) => s.hasValue && s.value == null),
-    );
+    final signedOut = ref.watch(sessionProvider.select((s) => s.hasValue && s.value == null));
     final now = ref.read(clockProvider).now();
     return AppScaffold(
       hasFloatingNav: true,
@@ -106,17 +100,10 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
         title: 'Bookings',
         showBack: false,
         actions: <Widget>[
-          AppIconButton(
-            icon: Icons.receipt_long_rounded,
-            label: 'Payments and invoices',
-            filled: true,
-            onPressed: () => context.push(Routes.payments),
-          ),
+          AppIconButton(icon: Icons.receipt_long_rounded, label: 'Payments and invoices', filled: true, onPressed: () => context.push(Routes.payments)),
           AppIconButton(
             icon: Icons.tune_rounded,
-            label: _dateRange == null
-                ? 'Filter bookings by date'
-                : 'Change date filter',
+            label: _dateRange == null ? 'Filter bookings by date' : 'Change date filter',
             filled: _dateRange != null,
             onPressed: _pickDateRange,
           ),
@@ -130,11 +117,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
               child: SegmentedTabs<_TripTab>(
                 selected: _tab,
                 onChanged: (v) => setState(() => _tab = v),
-                tabs: const <(_TripTab, String)>[
-                  (_TripTab.upcoming, 'Upcoming'),
-                  (_TripTab.past, 'Past'),
-                  (_TripTab.cancelled, 'Cancelled'),
-                ],
+                tabs: const <(_TripTab, String)>[(_TripTab.upcoming, 'Upcoming'), (_TripTab.past, 'Past'), (_TripTab.cancelled, 'Cancelled')],
               ),
             ),
           ),
@@ -168,35 +151,23 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
               onRetry: () => ref.invalidate(myTripsProvider),
               skeleton: const SkeletonList(count: 3),
               builder: (context, all) {
-                final list = all
-                    .where((t) => _tabOf(t, now) == _tab && _matchesDateRange(t) && _matchesText(t))
-                    .toList()
-                  ..sort(
-                    (a, b) => _tab == _TripTab.upcoming
-                        ? a.slot.startsAt.compareTo(b.slot.startsAt)
-                        : b.slot.startsAt.compareTo(a.slot.startsAt),
-                  );
+                final list = all.where((t) => _tabOf(t, now) == _tab && _matchesDateRange(t) && _matchesText(t)).toList()
+                  ..sort((a, b) => _tab == _TripTab.upcoming ? a.slot.startsAt.compareTo(b.slot.startsAt) : b.slot.startsAt.compareTo(a.slot.startsAt));
                 if (signedOut) {
                   return Padding(
-                    padding: const EdgeInsets.only(
-                      bottom: AppSpacing.navClearance,
-                    ),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.navClearance),
                     child: EmptyState(
                       illustration: const SceneCards(WelcomeScene.taxi),
                       title: 'Your bookings live here',
                       message: 'Log in to see your bookings, tickets and past trips.',
                       actionLabel: 'Log in',
-                      onAction: () =>
-                          requireSignIn(context, ref, SignInReason.account),
+                      onAction: () => requireSignIn(context, ref, SignInReason.account),
                     ),
                   );
                 }
                 final empty = switch (_tab) {
                   _TripTab.upcoming => EmptyState(
-                    illustration: const SceneCards(
-                      WelcomeScene.taxi,
-                      sticker: Sticker('Where to next?'),
-                    ),
+                    illustration: const SceneCards(WelcomeScene.taxi, sticker: Sticker('Where to next?')),
                     title: 'No upcoming bookings',
                     message: 'Find something new to do near you.',
                     actionLabel: 'Explore',
@@ -205,21 +176,12 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                     onSecondary: () => context.go(Routes.plan),
                   ),
                   _TripTab.past => const EmptyState(
-                    illustration: SceneCards(
-                      WelcomeScene.photos,
-                      sticker: Sticker('Memories', color: AppColors.coral),
-                    ),
+                    illustration: SceneCards(WelcomeScene.photos, sticker: Sticker('Memories', color: AppColors.coral)),
                     title: 'Your past bookings will show here',
                     message: 'After each trip you can rate it and play trivia.',
                   ),
                   _TripTab.cancelled => const EmptyState(
-                    illustration: SceneCards(
-                      WelcomeScene.sail,
-                      sticker: Sticker(
-                        'All clear',
-                        color: AppColors.greenLight,
-                      ),
-                    ),
+                    illustration: SceneCards(WelcomeScene.sail, sticker: Sticker('All clear', color: AppColors.greenLight)),
                     title: 'Nothing cancelled',
                     message: 'Good going!',
                   ),
@@ -237,55 +199,35 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                 return LayoutBuilder(
                   builder: (context, c) {
                     final listView = ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.page,
-                        0,
-                        AppSpacing.page,
-                        AppSpacing.navClearance,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.navClearance),
                       itemCount: list.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpacing.md),
+                      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
                       itemBuilder: (context, i) => StaggerIn(
                         index: i,
                         child: _TripCard(
                           trip: list[i],
                           now: now,
-                          selected:
-                              c.maxWidth >= 840 &&
-                              list[i].booking.code == _selected,
+                          selected: c.maxWidth >= 840 && list[i].booking.code == _selected,
                           onTap: () {
                             if (c.maxWidth >= 840) {
                               setState(() => _selected = list[i].booking.code);
                             } else {
                               final b = list[i].booking;
-                              context.push(
-                                b.status == BookingStatus.awaitingFriends
-                                    ? Routes.splitWaiting(b.code)
-                                    : Routes.booking(b.code),
-                              );
+                              context.push(b.status == BookingStatus.awaitingFriends ? Routes.splitWaiting(b.code) : Routes.booking(b.code));
                             }
                           },
                         ),
                       ),
                     );
                     if (c.maxWidth < 840) return listView;
-                    final code = list.any((t) => t.booking.code == _selected)
-                        ? _selected!
-                        : list.first.booking.code;
+                    final code = list.any((t) => t.booking.code == _selected) ? _selected! : list.first.booking.code;
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         SizedBox(width: 400, child: listView),
-                        const VerticalDivider(
-                          width: 1,
-                          color: AppColors.divider,
-                        ),
+                        const VerticalDivider(width: 1, color: AppColors.divider),
                         Expanded(
-                          child: BookingDetailPane(
-                            key: ValueKey<String>(code),
-                            code: code,
-                          ),
+                          child: BookingDetailPane(key: ValueKey<String>(code), code: code),
                         ),
                       ],
                     );
@@ -301,12 +243,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
 }
 
 class _TripCard extends ConsumerWidget {
-  const _TripCard({
-    required this.trip,
-    required this.now,
-    required this.onTap,
-    this.selected = false,
-  });
+  const _TripCard({required this.trip, required this.now, required this.onTap, this.selected = false});
 
   final TripVm trip;
   final DateTime now;
@@ -317,19 +254,14 @@ class _TripCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scale = AppResponsive.scale(context);
     final b = trip.booking;
-    final pendingFriends = b.status == BookingStatus.awaitingFriends
-        ? trip.pendingShares
-        : 0;
+    final pendingFriends = b.status == BookingStatus.awaitingFriends ? trip.pendingShares : 0;
     final hold = b.holdExpiresAt;
     final rate = b.status == BookingStatus.completed && !trip.hasReview;
-    final today =
-        trip.slot.startsAt.isSameIstDay(now) &&
-        b.status == BookingStatus.confirmed;
+    final today = trip.slot.startsAt.isSameIstDay(now) && b.status == BookingStatus.confirmed;
     return AppCard(
       onTap: onTap,
       pop: selected || today,
-      semanticLabel:
-          '${trip.experience.title}, ${trip.slot.startsAt.dayTime}, ${b.status.label}',
+      semanticLabel: '${trip.experience.title}, ${trip.slot.startsAt.dayTime}, ${b.status.label}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -354,24 +286,12 @@ class _TripCard extends ConsumerWidget {
                       runSpacing: AppSpacing.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        Sticker(
-                          trip.slot.startsAt.dayMonth,
-                          color: today ? AppColors.sun : AppColors.sky,
-                          compact: true,
-                        ),
-                        if (trip.offer == null)
-                          b.status.pill.copyWith(compact: true)
-                        else
-                          offerPill.copyWith(compact: true),
+                        Sticker(trip.slot.startsAt.dayMonth, color: today ? AppColors.sun : AppColors.sky, compact: true),
+                        if (trip.offer == null) b.status.pill.copyWith(compact: true) else offerPill.copyWith(compact: true),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      trip.experience.title,
-                      style: AppText.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text(trip.experience.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text(
                       '${trip.slot.startsAt.time} · ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'} · ${Money.format(b.totalPaise)}',
                       style: AppText.caption,
@@ -385,10 +305,7 @@ class _TripCard extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: const BoxDecoration(
-                color: AppColors.sunLight,
-                borderRadius: AppRadii.mdR,
-              ),
+              decoration: const BoxDecoration(color: AppColors.sunLight, borderRadius: AppRadii.mdR),
               child: Row(
                 children: <Widget>[
                   const AppIcon(Icons.timer_rounded, size: AppSizes.iconMd),
@@ -396,9 +313,7 @@ class _TripCard extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       '$pendingFriends ${pendingFriends == 1 ? 'friend hasn’t' : 'friends haven’t'} paid · ${formatCountdown(hold.difference(now))} left',
-                      style: AppText.small.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppText.small.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -407,17 +322,11 @@ class _TripCard extends ConsumerWidget {
           ],
           if (b.status == BookingStatus.pendingPayment) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              'Payment pending. Tap to complete or check status.',
-              style: AppText.small.copyWith(color: AppColors.danger),
-            ),
+            Text('Payment pending. Tap to complete or check status.', style: AppText.small.copyWith(color: AppColors.danger)),
           ],
           if (today) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'It’s today! Show my ticket',
-              onPressed: () => context.push(Routes.tripDay(b.code)),
-            ),
+            AppButton(label: 'It’s today! Show my ticket', onPressed: () => context.push(Routes.tripDay(b.code))),
           ],
           if (rate) ...<Widget>[
             const SizedBox(height: AppSpacing.md),

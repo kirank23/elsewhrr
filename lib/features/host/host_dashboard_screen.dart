@@ -302,12 +302,7 @@ class _Header extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(greeting, style: AppText.smallMuted),
-                          Text(
-                            h.shortName,
-                            style: AppText.h2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          Text(h.shortName, style: AppText.h2, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ],
                       ),
                     ),
@@ -327,36 +322,31 @@ class _Header extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-              Text('You earned in ${DateFormat('MMMM', 'en_US').format(now)}'.toUpperCase(), style: AppText.overline.copyWith(color: AppColors.muted)),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(Money.format(vm.earningsThisMonthPaise), style: AppText.display),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.sm,
-                children: <Widget>[
-                  const Text('after fees and GST', style: AppText.smallMuted),
-                  if (!roomy) ?rating,
-                  if (!payoutsReady)
-                    AppButton(
-                      label: 'Set up payouts',
-                      variant: AppButtonVariant.sun,
-                      expand: false,
-                      onPressed: () => context.push(Routes.hostPayout),
-                    )
-                  else if (vm.nextPayoutAt != null)
-                    Sticker('Payout ${DateFormat('EEE', 'en_US').format(vm.nextPayoutAt!.ist)} · ${Money.format(vm.nextPayoutPaise)}')
-                  else
-                    const Sticker('No payout yet'),
-                ],
-              ),
+                    Text('You earned in ${DateFormat('MMMM', 'en_US').format(now)}'.toUpperCase(), style: AppText.overline.copyWith(color: AppColors.muted)),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(Money.format(vm.earningsThisMonthPaise), style: AppText.display),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.sm,
+                      children: <Widget>[
+                        const Text('after fees and GST', style: AppText.smallMuted),
+                        if (!roomy) ?rating,
+                        if (!payoutsReady)
+                          AppButton(label: 'Set up payouts', variant: AppButtonVariant.sun, expand: false, onPressed: () => context.push(Routes.hostPayout))
+                        else if (vm.nextPayoutAt != null)
+                          Sticker('Payout ${DateFormat('EEE', 'en_US').format(vm.nextPayoutAt!.ist)} · ${Money.format(vm.nextPayoutPaise)}')
+                        else
+                          const Sticker('No payout yet'),
+                      ],
+                    ),
                   ],
                 ),
               ),

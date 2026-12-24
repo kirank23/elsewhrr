@@ -18,15 +18,15 @@ class NightSky extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PeriodicMotion(
-        duration: const Duration(milliseconds: 2400),
-        rest: const Duration(seconds: 4),
-        builder: (context, t) => RepaintBoundary(
-          child: CustomPaint(
-            painter: page ? NightSkyPainter.page(t, top: MediaQuery.paddingOf(context).top) : NightSkyPainter(t),
-            child: RepaintBoundary(child: child),
-          ),
-        ),
-      );
+    duration: const Duration(milliseconds: 2400),
+    rest: const Duration(seconds: 4),
+    builder: (context, t) => RepaintBoundary(
+      child: CustomPaint(
+        painter: page ? NightSkyPainter.page(t, top: MediaQuery.paddingOf(context).top) : NightSkyPainter(t),
+        child: RepaintBoundary(child: child),
+      ),
+    ),
+  );
 }
 
 /// One frame of the sky. [t] 0 and 1 look the same.
@@ -133,7 +133,10 @@ class NightSkyPainter extends CustomPainter {
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round
         ..shader = LinearGradient(
-          colors: <Color>[AppColors.onInk.withValues(alpha: 0), AppColors.onInk.withValues(alpha: math.sin(p * math.pi))],
+          colors: <Color>[
+            AppColors.onInk.withValues(alpha: 0),
+            AppColors.onInk.withValues(alpha: math.sin(p * math.pi)),
+          ],
         ).createShader(Rect.fromPoints(tail, head)),
     );
   }

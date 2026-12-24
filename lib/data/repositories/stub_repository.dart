@@ -22,8 +22,7 @@ class StubConnection {
 }
 
 class StubToken {
-  const StubToken(
-      {required this.value, required this.sessionId, required this.expiresAt});
+  const StubToken({required this.value, required this.sessionId, required this.expiresAt});
   final String value;
   final String sessionId;
   final DateTime expiresAt;
@@ -37,8 +36,7 @@ class StubSwapResult {
 }
 
 class StubSession {
-  const StubSession(
-      {required this.id, required this.experienceName, required this.endsAt});
+  const StubSession({required this.id, required this.experienceName, required this.endsAt});
   final String id;
   final String experienceName;
   final DateTime endsAt;

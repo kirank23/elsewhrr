@@ -35,15 +35,8 @@ class ElsewhrrApp extends ConsumerWidget {
         final widthScale = AppResponsive.scaleForWidth(media.size.shortestSide);
         final systemScale = media.textScaler.scale(1);
         return MediaQuery(
-          data: media.copyWith(
-            textScaler: TextScaler.linear(
-              systemScale * widthScale * _compactTextScale,
-            ),
-          ),
-          child: CelebrationListener(
-            router: router,
-            child: child ?? const SizedBox.shrink(),
-          ),
+          data: media.copyWith(textScaler: TextScaler.linear(systemScale * widthScale * _compactTextScale)),
+          child: CelebrationListener(router: router, child: child ?? const SizedBox.shrink()),
         );
       },
       locale: Locale(languageCode),
@@ -63,9 +56,4 @@ final _languageProvider = Provider<String>((ref) {
   return AppLanguages.shown(ref.watch(_meLanguageProvider).value);
 });
 
-final _meLanguageProvider = StreamProvider<String?>(
-  (ref) => ref
-      .watch(profileRepositoryProvider)
-      .watchMe()
-      .map((m) => m?.profile.languageCode),
-);
+final _meLanguageProvider = StreamProvider<String?>((ref) => ref.watch(profileRepositoryProvider).watchMe().map((m) => m?.profile.languageCode));

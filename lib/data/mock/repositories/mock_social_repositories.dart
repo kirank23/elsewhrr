@@ -244,13 +244,9 @@ class MockGamificationRepository extends MockRepo implements GamificationReposit
       streak: streak,
       displayStreak: StreakRules.displayMonths(_streakState(streak), now),
       freezesLeft: StreakRules.freezesLeft(_streakState(streak), now),
-      months: StreakRules.timeline(
-        _streakState(streak),
-        <DateTime>{
-          for (final x in db.xpEvents.where((x) => x.userId == p.id && x.source == XpSource.checkIn)) StreakRules.monthOf(x.createdAt),
-        },
-        now,
-      ),
+      months: StreakRules.timeline(_streakState(streak), <DateTime>{
+        for (final x in db.xpEvents.where((x) => x.userId == p.id && x.source == XpSource.checkIn)) StreakRules.monthOf(x.createdAt),
+      }, now),
       recentXp: (db.xpEvents.where((x) => x.userId == p.id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt))).take(20).toList(),
     );
   });

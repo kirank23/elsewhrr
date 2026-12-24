@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import '../core/extensions/datetime_x.dart';
 import '../theme/theme.dart';
 import 'app_chip.dart';
+import 'app_icon.dart';
 import 'app_text_field.dart';
 import 'avatar.dart';
 import 'experience_image.dart';
 import 'toast_space.dart';
-import 'app_icon.dart';
 
 /// One chat message bubble. Mine sit on the right in ink; theirs on the
 /// left in white; system notes are centred captions.
@@ -39,10 +39,7 @@ class ChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     if (system) {
       return Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.sm,
-          horizontal: AppSpacing.xxl,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.xxl),
         child: Text(body, style: AppText.caption, textAlign: TextAlign.center),
       );
     }
@@ -50,12 +47,7 @@ class ChatBubble extends StatelessWidget {
     final fg = mine ? AppColors.onInk : AppColors.ink;
     final bubble = Container(
       constraints: BoxConstraints(maxWidth: maxW.clamp(200, 520)),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
       decoration: BoxDecoration(
         color: mine ? AppColors.ink : AppColors.surface,
         borderRadius: BorderRadius.only(
@@ -73,27 +65,14 @@ class ChatBubble extends StatelessWidget {
           if (!mine && senderName != null)
             Text(
               senderName!,
-              style: AppText.caption.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.royal,
-              ),
+              style: AppText.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.royal),
             ),
           if (attachmentUrl != null)
             Padding(
-              padding: const EdgeInsets.only(
-                bottom: AppSpacing.xs,
-                top: AppSpacing.xs,
-              ),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs, top: AppSpacing.xs),
               child: ClipRRect(
                 borderRadius: AppRadii.smR,
-                child: ExperienceImage(
-                  url: attachmentUrl!,
-                  categoryId: '',
-                  alt: 'Attached photo',
-                  width: 200,
-                  height: 140,
-                  cacheWidth: 400,
-                ),
+                child: ExperienceImage(url: attachmentUrl!, categoryId: '', alt: 'Attached photo', width: 200, height: 140, cacheWidth: 400),
               ),
             ),
           Text(body, style: AppText.body.copyWith(color: fg)),
@@ -102,30 +81,17 @@ class ChatBubble extends StatelessWidget {
               padding: const EdgeInsets.only(top: AppSpacing.xs),
               child: Text(
                 '$flagReason · Keep chats and payments on Elsewhrr so you stay protected.',
-                style: AppText.caption.copyWith(
-                  color: mine ? AppColors.mutedOnInk : AppColors.danger,
-                ),
+                style: AppText.caption.copyWith(color: mine ? AppColors.mutedOnInk : AppColors.danger),
               ),
             ),
           const SizedBox(height: AppSpacing.xxs),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
-                at.time,
-                style: AppText.caption.copyWith(
-                  fontSize: 11,
-                  color: mine ? AppColors.mutedOnInk : AppColors.muted,
-                ),
-              ),
+              Text(at.time, style: AppText.caption.copyWith(fontSize: 11, color: mine ? AppColors.mutedOnInk : AppColors.muted)),
               if (mine) ...<Widget>[
                 const SizedBox(width: AppSpacing.xs),
-                AppIcon(
-                  read ? Icons.done_all_rounded : Icons.done_rounded,
-                  size: 14,
-                  color: AppColors.mutedOnInk,
-                  semanticLabel: read ? 'Read' : 'Sent',
-                ),
+                AppIcon(read ? Icons.done_all_rounded : Icons.done_rounded, size: 14, color: AppColors.mutedOnInk, semanticLabel: read ? 'Read' : 'Sent'),
               ],
             ],
           ),
@@ -135,15 +101,10 @@ class ChatBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
-        mainAxisAlignment: mine
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.start,
+        mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
-          if (!mine && senderName != null) ...<Widget>[
-            Avatar(name: senderName!, size: AppSizes.avatarSm),
-            const SizedBox(width: AppSpacing.sm),
-          ],
+          if (!mine && senderName != null) ...<Widget>[Avatar(name: senderName!, size: AppSizes.avatarSm), const SizedBox(width: AppSpacing.sm)],
           Flexible(child: bubble),
         ],
       ),
@@ -161,12 +122,8 @@ class TypingIndicator extends StatefulWidget {
   State<TypingIndicator> createState() => _TypingIndicatorState();
 }
 
-class _TypingIndicatorState extends State<TypingIndicator>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
+class _TypingIndicatorState extends State<TypingIndicator> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
 
   @override
   void didChangeDependencies() {
@@ -194,10 +151,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
         child: Row(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: AppRadii.mdR,
@@ -212,17 +166,11 @@ class _TypingIndicatorState extends State<TypingIndicator>
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: Transform.translate(
-                          offset: Offset(
-                            0,
-                            -3 * _bounce((_c.value - i * 0.18) % 1),
-                          ),
+                          offset: Offset(0, -3 * _bounce((_c.value - i * 0.18) % 1)),
                           child: Container(
                             width: 7,
                             height: 7,
-                            decoration: const BoxDecoration(
-                              color: AppColors.muted,
-                              shape: BoxShape.circle,
-                            ),
+                            decoration: const BoxDecoration(color: AppColors.muted, shape: BoxShape.circle),
                           ),
                         ),
                       ),
@@ -232,12 +180,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
             ),
             if (widget.name != null) ...<Widget>[
               const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Text(
-                  '${widget.name} is typing…',
-                  style: AppText.caption,
-                ),
-              ),
+              Flexible(child: Text('${widget.name} is typing…', style: AppText.caption)),
             ],
           ],
         ),
@@ -245,8 +188,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
     );
   }
 
-  static double _bounce(double t) =>
-      t < 0.5 ? (t < 0.25 ? t * 4 : (0.5 - t) * 4) : 0;
+  static double _bounce(double t) => t < 0.5 ? (t < 0.25 ? t * 4 : (0.5 - t) * 4) : 0;
 }
 
 /// Message input with a send button. Clears itself after [onSend].
@@ -309,12 +251,7 @@ class _ChatComposerState extends State<ChatComposer> {
             color: AppColors.surface,
             border: Border(top: BorderSide(width: AppSizes.outline)),
           ),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.sm,
-            AppSpacing.md,
-            AppSpacing.sm,
-          ),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
           child: SafeArea(
             top: false,
             child: Column(
@@ -329,15 +266,8 @@ class _ChatComposerState extends State<ChatComposer> {
                         children: <Widget>[
                           for (final q in widget.quickReplies)
                             Padding(
-                              padding: const EdgeInsets.only(
-                                right: AppSpacing.sm,
-                              ),
-                              child: AppChip(
-                                label: q,
-                                onTap: widget.enabled && !_sending
-                                    ? () => _sendQuickReply(q)
-                                    : null,
-                              ),
+                              padding: const EdgeInsets.only(right: AppSpacing.sm),
+                              child: AppChip(label: q, onTap: widget.enabled && !_sending ? () => _sendQuickReply(q) : null),
                             ),
                         ],
                       ),
@@ -363,10 +293,7 @@ class _ChatComposerState extends State<ChatComposer> {
                     ValueListenableBuilder<TextEditingValue>(
                       valueListenable: _c,
                       builder: (context, v, _) {
-                        final can =
-                            widget.enabled &&
-                            v.text.trim().isNotEmpty &&
-                            !_sending;
+                        final can = widget.enabled && v.text.trim().isNotEmpty && !_sending;
                         return Semantics(
                           button: true,
                           label: 'Send',
@@ -377,25 +304,13 @@ class _ChatComposerState extends State<ChatComposer> {
                               duration: AppDurations.tap,
                               width: 48,
                               height: 48,
-                              decoration: BoxDecoration(
-                                color: can ? AppColors.sun : AppColors.track,
-                                shape: BoxShape.circle,
-                              ),
+                              decoration: BoxDecoration(color: can ? AppColors.sun : AppColors.track, shape: BoxShape.circle),
                               child: _sending
                                   ? const Padding(
                                       padding: EdgeInsets.all(14),
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.ink,
-                                      ),
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.ink),
                                     )
-                                  : AppIcon(
-                                      Icons.send_rounded,
-                                      size: 20,
-                                      color: can
-                                          ? AppColors.ink
-                                          : AppColors.muted,
-                                    ),
+                                  : AppIcon(Icons.send_rounded, size: 20, color: can ? AppColors.ink : AppColors.muted),
                             ),
                           ),
                         );
@@ -406,11 +321,7 @@ class _ChatComposerState extends State<ChatComposer> {
                 if (widget.note != null)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: Text(
-                      widget.note!,
-                      style: AppText.caption,
-                      textAlign: TextAlign.center,
-                    ),
+                    child: Text(widget.note!, style: AppText.caption, textAlign: TextAlign.center),
                   ),
               ],
             ),
@@ -434,7 +345,8 @@ class _ChatComposerState extends State<ChatComposer> {
 String? chatDayLabel(DateTime? previous, DateTime current, DateTime now) {
   if (previous != null && previous.istDate == current.istDate) return null;
   if (current.istDate == now.istDate) return 'Today';
-  if (current.istDate == now.subtract(const Duration(days: 1)).istDate)
+  if (current.istDate == now.subtract(const Duration(days: 1)).istDate) {
     return 'Yesterday';
+  }
   return current.longDate;
 }

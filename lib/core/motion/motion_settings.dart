@@ -22,8 +22,7 @@ class MotionSettings extends ChangeNotifier {
 }
 
 class MotionSettingsState {
-  const MotionSettingsState(
-      {required this.hapticsEnabled, required this.reduceMotion});
+  const MotionSettingsState({required this.hapticsEnabled, required this.reduceMotion});
 
   final bool hapticsEnabled;
   final bool reduceMotion;
@@ -31,24 +30,18 @@ class MotionSettingsState {
 
 class MotionSettingsNotifier extends Notifier<MotionSettingsState> {
   @override
-  MotionSettingsState build() => MotionSettingsState(
-        hapticsEnabled: MotionSettings.instance.hapticsEnabled,
-        reduceMotion: MotionSettings.instance.reduceMotion,
-      );
+  MotionSettingsState build() =>
+      MotionSettingsState(hapticsEnabled: MotionSettings.instance.hapticsEnabled, reduceMotion: MotionSettings.instance.reduceMotion);
 
   void setHaptics(bool value) {
     MotionSettings.instance.setHaptics(value);
-    state = MotionSettingsState(
-        hapticsEnabled: value, reduceMotion: state.reduceMotion);
+    state = MotionSettingsState(hapticsEnabled: value, reduceMotion: state.reduceMotion);
   }
 
   void setReduceMotion(bool value) {
     MotionSettings.instance.setReduceMotion(value);
-    state = MotionSettingsState(
-        hapticsEnabled: state.hapticsEnabled, reduceMotion: value);
+    state = MotionSettingsState(hapticsEnabled: state.hapticsEnabled, reduceMotion: value);
   }
 }
 
-final motionSettingsProvider =
-    NotifierProvider<MotionSettingsNotifier, MotionSettingsState>(
-        MotionSettingsNotifier.new);
+final motionSettingsProvider = NotifierProvider<MotionSettingsNotifier, MotionSettingsState>(MotionSettingsNotifier.new);

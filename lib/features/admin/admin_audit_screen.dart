@@ -22,18 +22,18 @@ class _AdminAuditScreenState extends ConsumerState<AdminAuditScreen> {
   String? _area;
 
   static IconData _icon(String action) => switch (action.split('.').first) {
-        'listing' => Icons.fact_check_outlined,
-        'host_application' => Icons.how_to_reg_outlined,
-        'commission' => Icons.percent_rounded,
-        'promo' => Icons.local_offer_outlined,
-        'payouts' => Icons.payments_outlined,
-        'booking' => Icons.confirmation_number_outlined,
-        'support' => Icons.support_agent_rounded,
-        'broadcast' => Icons.campaign_outlined,
-        'quest' => Icons.flag_outlined,
-        'faq' || 'legal' => Icons.article_outlined,
-        _ => Icons.history_rounded,
-      };
+    'listing' => Icons.fact_check_outlined,
+    'host_application' => Icons.how_to_reg_outlined,
+    'commission' => Icons.percent_rounded,
+    'promo' => Icons.local_offer_outlined,
+    'payouts' => Icons.payments_outlined,
+    'booking' => Icons.confirmation_number_outlined,
+    'support' => Icons.support_agent_rounded,
+    'broadcast' => Icons.campaign_outlined,
+    'quest' => Icons.flag_outlined,
+    'faq' || 'legal' => Icons.article_outlined,
+    _ => Icons.history_rounded,
+  };
 
   void _show(AuditVm a) {
     const enc = JsonEncoder.withIndent('  ');
@@ -102,17 +102,21 @@ class _AdminAuditScreenState extends ConsumerState<AdminAuditScreen> {
                 return AdminBody(
                   children: <Widget>[
                     ShowMore<AuditVm>(
-                        items: list,
-                        resetKey: _area,
-                        builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-                              for (final a in shown)
-                                AdminRow(
-                                  leading: AppIcon(_icon(a.entry.action)),
-                                  title: a.entry.action,
-                                  subtitle: '${a.adminName} · ${a.entry.createdAt.dayTime} · ${a.entry.targetType}',
-                                  onTap: () => _show(a),
-                                )
-                            ])),
+                      items: list,
+                      resetKey: _area,
+                      builder: (context, shown) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (final a in shown)
+                            AdminRow(
+                              leading: AppIcon(_icon(a.entry.action)),
+                              title: a.entry.action,
+                              subtitle: '${a.adminName} · ${a.entry.createdAt.dayTime} · ${a.entry.targetType}',
+                              onTap: () => _show(a),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 );
               },

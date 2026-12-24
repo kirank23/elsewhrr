@@ -22,11 +22,11 @@ class _AdminHostApplicationsScreenState extends ConsumerState<AdminHostApplicati
   bool _open = true;
 
   static (String, Color) _status(HostApplicationStatus s) => switch (s) {
-        HostApplicationStatus.submitted => ('New', AppColors.skyLight),
-        HostApplicationStatus.trialScheduled => ('Trial scheduled', AppColors.sunLight),
-        HostApplicationStatus.approved => ('Approved', AppColors.greenLight),
-        HostApplicationStatus.rejected => ('Rejected', AppColors.dangerLight),
-      };
+    HostApplicationStatus.submitted => ('New', AppColors.skyLight),
+    HostApplicationStatus.trialScheduled => ('Trial scheduled', AppColors.sunLight),
+    HostApplicationStatus.approved => ('Approved', AppColors.greenLight),
+    HostApplicationStatus.rejected => ('Rejected', AppColors.dangerLight),
+  };
 
   Future<void> _trial(HostApplicationVm a) async {
     final now = ref.read(clockProvider).now().ist;
@@ -100,93 +100,93 @@ class _AdminHostApplicationsScreenState extends ConsumerState<AdminHostApplicati
                 return AdminBody(
                   children: <Widget>[
                     ShowMore<HostApplicationVm>(
-                        items: list,
-                        resetKey: _open,
-                        builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-                              for (final a in shown)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                                  child: AppCard(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      items: list,
+                      resetKey: _open,
+                      builder: (context, shown) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (final a in shown)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                              child: AppCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: <Widget>[
-                                            Avatar(name: a.applicantName, size: AppSizes.avatarMd),
-                                            const SizedBox(width: AppSpacing.md),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: <Widget>[
-                                                  Text(a.application.businessName, style: AppText.title),
-                                                  Text(
-                                                    '${a.applicantName} · ${a.cityName} · ${a.application.yearsRunning} yrs · applied ${a.application.createdAt.longDate}',
-                                                    style: AppText.caption,
-                                                  ),
-                                                  const SizedBox(height: AppSpacing.xs),
-                                                  StatusPill(label: _status(a.application.status).$1, color: _status(a.application.status).$2),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: AppSpacing.md),
-                                        Text(a.application.about, style: AppText.body),
-                                        if (a.application.instagramUrl != null || a.application.websiteUrl != null) ...<Widget>[
-                                          const SizedBox(height: AppSpacing.xs),
-                                          Text(<String?>[a.application.instagramUrl, a.application.websiteUrl].whereType<String>().join(' · '),
-                                              style: AppText.caption),
-                                        ],
-                                        if (a.application.trialVisitAt != null) ...<Widget>[
-                                          const SizedBox(height: AppSpacing.xs),
-                                          Text('Trial visit: ${a.application.trialVisitAt!.dayTime}',
-                                              style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
-                                        ],
-                                        if (a.application.adminNote != null) Text('Note: ${a.application.adminNote}', style: AppText.caption),
-                                        const SizedBox(height: AppSpacing.md),
-                                        Wrap(
-                                          spacing: AppSpacing.md,
-                                          runSpacing: AppSpacing.xs,
-                                          children: <Widget>[
-                                            for (final e in a.checklist.entries)
-                                              Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: <Widget>[
-                                                  AppIcon(
-                                                    e.value ? Icons.check_circle_rounded : Icons.cancel_outlined,
-                                                    size: 16,
-                                                    color: e.value ? AppColors.green : AppColors.muted,
-                                                  ),
-                                                  const SizedBox(width: AppSpacing.xs),
-                                                  Flexible(child: Text(e.key, style: AppText.small)),
-                                                ],
-                                              ),
-                                          ],
-                                        ),
-                                        if (isOpen(a)) ...<Widget>[
-                                          const SizedBox(height: AppSpacing.md),
-                                          Wrap(
-                                            spacing: AppSpacing.sm,
-                                            runSpacing: AppSpacing.sm,
+                                        Avatar(name: a.applicantName, size: AppSizes.avatarMd),
+                                        const SizedBox(width: AppSpacing.md),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
                                             children: <Widget>[
-                                              if (a.application.status == HostApplicationStatus.submitted)
-                                                AppButton.secondary(
-                                                  label: 'Schedule trial',
-                                                  icon: Icons.event_rounded,
-                                                  expand: false,
-                                                  onPressed: () => _trial(a),
-                                                ),
-                                              AppButton(label: 'Approve', expand: false, onPressed: () => _decide(a, true)),
-                                              AppButton.ghost(label: 'Reject', onPressed: () => _decide(a, false)),
+                                              Text(a.application.businessName, style: AppText.title),
+                                              Text(
+                                                '${a.applicantName} · ${a.cityName} · ${a.application.yearsRunning} yrs · applied ${a.application.createdAt.longDate}',
+                                                style: AppText.caption,
+                                              ),
+                                              const SizedBox(height: AppSpacing.xs),
+                                              StatusPill(label: _status(a.application.status).$1, color: _status(a.application.status).$2),
                                             ],
                                           ),
-                                        ],
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                )
-                            ])),
+                                    const SizedBox(height: AppSpacing.md),
+                                    Text(a.application.about, style: AppText.body),
+                                    if (a.application.instagramUrl != null || a.application.websiteUrl != null) ...<Widget>[
+                                      const SizedBox(height: AppSpacing.xs),
+                                      Text(
+                                        <String?>[a.application.instagramUrl, a.application.websiteUrl].whereType<String>().join(' · '),
+                                        style: AppText.caption,
+                                      ),
+                                    ],
+                                    if (a.application.trialVisitAt != null) ...<Widget>[
+                                      const SizedBox(height: AppSpacing.xs),
+                                      Text('Trial visit: ${a.application.trialVisitAt!.dayTime}', style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
+                                    ],
+                                    if (a.application.adminNote != null) Text('Note: ${a.application.adminNote}', style: AppText.caption),
+                                    const SizedBox(height: AppSpacing.md),
+                                    Wrap(
+                                      spacing: AppSpacing.md,
+                                      runSpacing: AppSpacing.xs,
+                                      children: <Widget>[
+                                        for (final e in a.checklist.entries)
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              AppIcon(
+                                                e.value ? Icons.check_circle_rounded : Icons.cancel_outlined,
+                                                size: 16,
+                                                color: e.value ? AppColors.green : AppColors.muted,
+                                              ),
+                                              const SizedBox(width: AppSpacing.xs),
+                                              Flexible(child: Text(e.key, style: AppText.small)),
+                                            ],
+                                          ),
+                                      ],
+                                    ),
+                                    if (isOpen(a)) ...<Widget>[
+                                      const SizedBox(height: AppSpacing.md),
+                                      Wrap(
+                                        spacing: AppSpacing.sm,
+                                        runSpacing: AppSpacing.sm,
+                                        children: <Widget>[
+                                          if (a.application.status == HostApplicationStatus.submitted)
+                                            AppButton.secondary(label: 'Schedule trial', icon: Icons.event_rounded, expand: false, onPressed: () => _trial(a)),
+                                          AppButton(label: 'Approve', expand: false, onPressed: () => _decide(a, true)),
+                                          AppButton.ghost(label: 'Reject', onPressed: () => _decide(a, false)),
+                                        ],
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 );
               },

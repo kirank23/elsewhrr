@@ -37,7 +37,15 @@ class FriendProfileVm {
 }
 
 class InviteVm {
-  const InviteVm({required this.code, required this.rewardPaise, required this.referrals, required this.earnedPaise, required this.shareText, this.canUseCode = false, this.joinedWith});
+  const InviteVm({
+    required this.code,
+    required this.rewardPaise,
+    required this.referrals,
+    required this.earnedPaise,
+    required this.shareText,
+    this.canUseCode = false,
+    this.joinedWith,
+  });
 
   final String code;
   final int rewardPaise;

@@ -77,7 +77,6 @@ class PillNavItem {
   final TabMotion motion;
 }
 
-
 /// Floating pill with 4 items; the active one is a filled pill with icon and
 /// label, animated between positions.
 class FloatingPillNav extends StatelessWidget {
@@ -106,11 +105,7 @@ class FloatingPillNav extends StatelessWidget {
           child: Container(
             height: AppSizes.navHeight,
             padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: host ? AppColors.ink : AppColors.surface,
-              borderRadius: AppRadii.pillR,
-              boxShadow: AppShadows.raised,
-            ),
+            decoration: BoxDecoration(color: host ? AppColors.ink : AppColors.surface, borderRadius: AppRadii.pillR, boxShadow: AppShadows.raised),
             child: Semantics(
               container: true,
               explicitChildNodes: true,

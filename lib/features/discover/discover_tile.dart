@@ -30,10 +30,7 @@ class DiscoverTile extends ConsumerWidget {
 
   String get _meta {
     final c = item.card;
-    return <String>[
-      c.category.name,
-      formatDurationMinutes(c.experience.durationMinutes),
-    ].join(' · ');
+    return <String>[c.category.name, formatDurationMinutes(c.experience.durationMinutes)].join(' · ');
   }
 
   @override
@@ -111,7 +108,9 @@ class DiscoverTile extends ConsumerWidget {
             top: AppSpacing.md,
             right: AppSizes.tapTarget,
             child: IgnorePointer(
-              child: ExcludeSemantics(child: Align(alignment: Alignment.centerLeft, child: PhotoTag(next))),
+              child: ExcludeSemantics(
+                child: Align(alignment: Alignment.centerLeft, child: PhotoTag(next)),
+              ),
             ),
           ),
         Positioned(

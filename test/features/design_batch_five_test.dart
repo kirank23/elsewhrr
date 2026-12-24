@@ -32,9 +32,7 @@ void main() {
     final (b, _, _) = await testBackend();
     await signIn(b, SeedIds.rohan);
     SafetyStates(b); // Tomorrow's Koli walk, confirmed.
-    final all = <BookingDetailVm>[
-      for (final x in b.db.bookings.where((x) => x.userId == SeedIds.rohan)) b.bookingVm(x),
-    ];
+    final all = <BookingDetailVm>[for (final x in b.db.bookings.where((x) => x.userId == SeedIds.rohan)) b.bookingVm(x)];
     return (all, all.firstWhere((t) => t.booking.status == BookingStatus.confirmed && t.slot.endsAt.isAfter(testNow)));
   }
 
@@ -96,10 +94,7 @@ void main() {
     });
 
     test('other failures don’t show old data', () async {
-      expect(
-        orSaved(Stream<String>.error(const AppFailure.server()), saved: () async => 'saved', isOffline: () => false),
-        emitsError(isA<AppFailure>()),
-      );
+      expect(orSaved(Stream<String>.error(const AppFailure.server()), saved: () async => 'saved', isOffline: () => false), emitsError(isA<AppFailure>()));
     });
   });
 

@@ -75,9 +75,7 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
   static Widget _chips<T>(List<(T, String)> all, T selected, ValueChanged<T> onTap) => Wrap(
     spacing: AppSpacing.sm,
     runSpacing: AppSpacing.xs,
-    children: <Widget>[
-      for (final (v, label) in all) AppChip(label: label, selected: v == selected, onTap: () => onTap(v)),
-    ],
+    children: <Widget>[for (final (v, label) in all) AppChip(label: label, selected: v == selected, onTap: () => onTap(v))],
   );
 
   @override
@@ -141,11 +139,7 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
             value: '${n.cancelledPct}%',
             caption: '${n.cancelled} ${n.cancelled == 1 ? 'booking' : 'bookings'} · ${Money.compact(n.refundedPaise)} refunded',
           ),
-          StatTile(
-            label: 'From hosts’ links',
-            value: Money.groupIndian(n.linkBookings),
-            caption: '${Money.compact(n.linkGivenUpPaise)} commission given up',
-          ),
+          StatTile(label: 'From hosts’ links', value: Money.groupIndian(n.linkBookings), caption: '${Money.compact(n.linkGivenUpPaise)} commission given up'),
           StatTile(label: 'Seats filled', value: '${n.filledPct}%', caption: '${n.seatsBooked} of ${n.seats} in past sessions'),
           StatTile(label: 'Booked on a deal', value: '${n.dealPct}%', caption: '${n.dealBookings} of ${n.bookings} bookings'),
         ],
@@ -241,7 +235,8 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
               _Bar(
                 label: r.label,
                 value: _sort.text(r),
-                note: '${r.bookings} ${r.bookings == 1 ? 'booking' : 'bookings'} · ${r.guests} ${r.guests == 1 ? 'guest' : 'guests'} · ${Money.compact(r.commissionPaise)} commission',
+                note:
+                    '${r.bookings} ${r.bookings == 1 ? 'booking' : 'bookings'} · ${r.guests} ${r.guests == 1 ? 'guest' : 'guests'} · ${Money.compact(r.commissionPaise)} commission',
                 part: _sort.of(r) / top,
               ),
           ],
@@ -255,9 +250,7 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
     final top = guests.fold<int>(1, math.max);
     return AppCard(
       child: Column(
-        children: <Widget>[
-          for (final (i, n) in guests.indexed) _Bar(label: names[i], value: Money.groupIndian(n), part: n / top),
-        ],
+        children: <Widget>[for (final (i, n) in guests.indexed) _Bar(label: names[i], value: Money.groupIndian(n), part: n / top)],
       ),
     );
   }
@@ -282,7 +275,9 @@ class _Bar extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Expanded(child: Text(label, style: AppText.small, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                child: Text(label, style: AppText.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
               const SizedBox(width: AppSpacing.sm),
               Text(value, style: AppText.small.copyWith(fontWeight: FontWeight.w700)),
             ],

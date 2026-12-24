@@ -30,13 +30,14 @@ class AdminOverviewScreen extends ConsumerWidget {
       title: 'Overview',
       actions: <Widget>[
         AppIconButton(
-            icon: Icons.refresh_rounded,
-            label: 'Refresh',
-            onPressed: () {
-              ref
-                ..invalidate(adminOverviewProvider)
-                ..invalidate(salesProvider);
-            })
+          icon: Icons.refresh_rounded,
+          label: 'Refresh',
+          onPressed: () {
+            ref
+              ..invalidate(adminOverviewProvider)
+              ..invalidate(salesProvider);
+          },
+        ),
       ],
       body: AsyncView<AdminOverviewVm>(
         value: vm,

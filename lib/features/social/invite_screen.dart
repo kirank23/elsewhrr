@@ -21,10 +21,10 @@ class InviteScreen extends ConsumerWidget {
   final String? code;
 
   static (String, Color) _status(String s) => switch (s) {
-        'rewarded' => ('Reward earned', AppColors.green),
-        'joined' => ('Joined · reward after first trip', AppColors.royal),
-        _ => ('Invited', AppColors.muted),
-      };
+    'rewarded' => ('Reward earned', AppColors.green),
+    'joined' => ('Joined · reward after first trip', AppColors.royal),
+    _ => ('Invited', AppColors.muted),
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,39 +81,42 @@ class InviteScreen extends ConsumerWidget {
                       padding: EdgeInsets.only(bottom: AppSpacing.sm),
                     ),
                     ShowMore<ReferralVm>(
-                        items: v.referrals,
-                        builder: (context, shown) => Column(children: <Widget>[
-                              for (final r in shown)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                                  child: AppCard(
-                                    child: Row(
-                                      children: <Widget>[
-                                        Avatar(name: r.name),
-                                        const SizedBox(width: AppSpacing.md),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              Text(r.name, style: AppText.bodyStrong),
-                                              Text(_status(r.referral.status).$1, style: AppText.caption.copyWith(color: _status(r.referral.status).$2)),
-                                            ],
-                                          ),
-                                        ),
-                                        if (r.referral.status == 'invited')
-                                          _RemindButton(
-                                            referralId: r.referral.id,
-                                            remindedRecently: r.referral.remindedAt != null && now.difference(r.referral.remindedAt!).inHours < 24,
-                                          )
-                                        else if (r.referral.status == 'rewarded')
-                                          Text('+${Money.format(r.referral.rewardPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green))
-                                        else
-                                          Text(r.referral.createdAt.dayMonth, style: AppText.caption),
-                                      ],
+                      items: v.referrals,
+                      builder: (context, shown) => Column(
+                        children: <Widget>[
+                          for (final r in shown)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: AppCard(
+                                child: Row(
+                                  children: <Widget>[
+                                    Avatar(name: r.name),
+                                    const SizedBox(width: AppSpacing.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(r.name, style: AppText.bodyStrong),
+                                          Text(_status(r.referral.status).$1, style: AppText.caption.copyWith(color: _status(r.referral.status).$2)),
+                                        ],
+                                      ),
                                     ),
-                                  ),
+                                    if (r.referral.status == 'invited')
+                                      _RemindButton(
+                                        referralId: r.referral.id,
+                                        remindedRecently: r.referral.remindedAt != null && now.difference(r.referral.remindedAt!).inHours < 24,
+                                      )
+                                    else if (r.referral.status == 'rewarded')
+                                      Text('+${Money.format(r.referral.rewardPaise)}', style: AppText.bodyStrong.copyWith(color: AppColors.green))
+                                    else
+                                      Text(r.referral.createdAt.dayMonth, style: AppText.caption),
+                                  ],
                                 ),
-                            ])),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ],
               ),

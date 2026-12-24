@@ -14,7 +14,22 @@ import '../theme/theme.dart';
 /// Emoji are Fluent Emoji 3D by Microsoft, MIT licence; see
 /// assets/emoji/ATTRIBUTION.md.
 class AppIcon extends StatelessWidget {
-  const AppIcon(this.icon, {super.key, this.size, this.color, this.semanticLabel, this.shadows, this.textDirection, this.fill, this.weight, this.grade, this.opticalSize, this.applyTextScaling, this.blendMode, this.fontWeight});
+  const AppIcon(
+    this.icon, {
+    super.key,
+    this.size,
+    this.color,
+    this.semanticLabel,
+    this.shadows,
+    this.textDirection,
+    this.fill,
+    this.weight,
+    this.grade,
+    this.opticalSize,
+    this.applyTextScaling,
+    this.blendMode,
+    this.fontWeight,
+  });
 
   final IconData? icon;
   final double? size;

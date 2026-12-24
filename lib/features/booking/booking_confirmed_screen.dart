@@ -101,9 +101,7 @@ class _Body extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               const Center(
-                child: TicketTear(
-                  child: AppLottie(AppLotties.successTick, width: 118, height: 118, semanticLabel: 'Booking confirmed'),
-                ),
+                child: TicketTear(child: AppLottie(AppLotties.successTick, width: 118, height: 118, semanticLabel: 'Booking confirmed')),
               ),
               const SizedBox(height: AppSpacing.lg),
               Semantics(

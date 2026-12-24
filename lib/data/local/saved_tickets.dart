@@ -57,8 +57,7 @@ class SavedTickets {
     _written = null;
   });
 
-  static bool _keep(BookingDetailVm t, DateTime now) =>
-      t.booking.status == BookingStatus.confirmed && t.offer == null && t.slot.endsAt.isAfter(now);
+  static bool _keep(BookingDetailVm t, DateTime now) => t.booking.status == BookingStatus.confirmed && t.offer == null && t.slot.endsAt.isAfter(now);
 
   Future<void> save(String userId, List<BookingDetailVm> trips, DateTime now) => _then(() async {
     final raw = jsonEncode(<String, dynamic>{
@@ -86,9 +85,7 @@ class SavedTickets {
       if (raw == null) return const <BookingDetailVm>[];
       final json = jsonDecode(raw) as Map<String, dynamic>;
       if (json['user'] != userId) return const <BookingDetailVm>[];
-      return <BookingDetailVm>[
-        for (final t in json['tickets'] as List<dynamic>) _fromJson(t as Map<String, dynamic>),
-      ].where((t) => _keep(t, now)).toList();
+      return <BookingDetailVm>[for (final t in json['tickets'] as List<dynamic>) _fromJson(t as Map<String, dynamic>)].where((t) => _keep(t, now)).toList();
     } on Object {
       // Written by another version of the app, or unreadable.
       return const <BookingDetailVm>[];
@@ -104,9 +101,7 @@ class SavedTickets {
     'host_profile': t.hostProfile.copyWith(phoneE164: null, email: null).toJson(),
     'cover': t.coverImage,
     // A friend's own code stays on the friend's phone.
-    'guests': <Map<String, dynamic>>[
-      for (final g in t.guests) (g.userId == userId || g.isOrganiser ? g : g.copyWith(qrToken: '')).toJson(),
-    ],
+    'guests': <Map<String, dynamic>>[for (final g in t.guests) (g.userId == userId || g.isOrganiser ? g : g.copyWith(qrToken: '')).toJson()],
     'shares': <Map<String, dynamic>>[for (final s in t.shares) s.toJson()],
     'payments': <Map<String, dynamic>>[for (final p in t.payments) p.toJson()],
     'refunds': <Map<String, dynamic>>[for (final r in t.refunds) r.toJson()],
@@ -114,9 +109,7 @@ class SavedTickets {
   };
 
   static BookingDetailVm _fromJson(Map<String, dynamic> j) {
-    List<T> list<T>(String key, T Function(Map<String, dynamic>) of) => <T>[
-      for (final x in j[key] as List<dynamic>) of(x as Map<String, dynamic>),
-    ];
+    List<T> list<T>(String key, T Function(Map<String, dynamic>) of) => <T>[for (final x in j[key] as List<dynamic>) of(x as Map<String, dynamic>)];
     Map<String, dynamic> one(String key) => j[key] as Map<String, dynamic>;
     return BookingDetailVm(
       booking: Booking.fromJson(one('booking')),

@@ -204,9 +204,7 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
 
     registerMapLicense();
-    final entry = await tester.runAsync(
-      () => LicenseRegistry.licenses.firstWhere((l) => l.packages.contains('Mumbai ward boundaries (DataMeet)')),
-    );
+    final entry = await tester.runAsync(() => LicenseRegistry.licenses.firstWhere((l) => l.packages.contains('Mumbai ward boundaries (DataMeet)')));
     expect(entry!.paragraphs.map((p) => p.text).join(' '), contains('creativecommons.org/licenses/by-sa/2.5/in/'));
   });
 

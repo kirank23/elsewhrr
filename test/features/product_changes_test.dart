@@ -51,18 +51,14 @@ void main() {
 
     testWidgets('Show more adds a page, and a new filter starts over', (tester) async {
       Future<void> pump(Object key) => tester.pumpWidget(
-            MaterialApp(
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  child: ShowMore<int>(
-                    items: List<int>.generate(45, (i) => i),
-                    resetKey: key,
-                    builder: (_, shown) => Text('n=${shown.length}'),
-                  ),
-                ),
-              ),
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ShowMore<int>(items: List<int>.generate(45, (i) => i), resetKey: key, builder: (_, shown) => Text('n=${shown.length}')),
             ),
-          );
+          ),
+        ),
+      );
       await pump('a');
       expect(find.text('n=20'), findsOneWidget);
       await tester.tap(find.text('Show more'));
@@ -101,8 +97,8 @@ void main() {
       expect(second.items.map((x) => x.booking.id).toSet().intersection(everything.items.map((x) => x.booking.id).toSet()), isEmpty);
 
       final day = everything.items.first.slotStart.istDate;
-      final one =
-          (await repo.searchBookings(BookingQuery(from: DateTime(day.year, day.month, day.day), to: DateTime(day.year, day.month, day.day)))).valueOrNull!;
+      final one = (await repo.searchBookings(BookingQuery(from: DateTime(day.year, day.month, day.day), to: DateTime(day.year, day.month, day.day))))
+          .valueOrNull!;
       expect(one.total, b.db.bookings.where((x) => b.db.slots.require(x.slotId).startsAt.istDate == day).length);
       expect(one.items.every((x) => x.slotStart.istDate == day), isTrue);
 

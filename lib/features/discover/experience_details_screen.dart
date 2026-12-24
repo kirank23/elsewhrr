@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -26,8 +25,8 @@ import '../../widgets/widgets.dart';
 import '../common/booking_widgets.dart';
 import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
-import '../common/host_providers.dart';
 import '../common/experience_tile.dart';
+import '../common/host_providers.dart';
 import '../common/travel.dart';
 import 'before_you_book.dart';
 import 'meeting_map.dart';
@@ -149,11 +148,7 @@ class _Header extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
         child: Row(
           children: <Widget>[
-            AppIconButton(
-              icon: Icons.arrow_back_rounded,
-              label: 'Back',
-              onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore),
-            ),
+            AppIconButton(icon: Icons.arrow_back_rounded, label: 'Back', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore)),
             Expanded(
               child: Text(
                 '${detail.city.name} · ${detail.category.name}',
@@ -169,7 +164,8 @@ class _Header extends ConsumerWidget {
               onPressed: () => SharePlus.instance.share(
                 ShareParams(
                   // A host sharing their own page shares their own link.
-                  text: '${e.title} on Elsewhrr: ${ref.read(myHostProvider).value?.id == e.hostId ? Routes.hostLink(e.slug) : 'https://elsewhrr.com/experience/${e.slug}'}',
+                  text:
+                      '${e.title} on Elsewhrr: ${ref.read(myHostProvider).value?.id == e.hostId ? Routes.hostLink(e.slug) : 'https://elsewhrr.com/experience/${e.slug}'}',
                   subject: e.title,
                 ),
               ),
@@ -267,19 +263,18 @@ List<ExperiencePhoto> _photos(ExperienceDetailVm d) {
   if (real.isNotEmpty) return real;
   return <ExperiencePhoto>[
     d.photos.firstOrNull ??
-        ExperiencePhoto(id: 'cover', experienceId: d.experience.id, url: 'assets/images/experiences/${d.experience.slug}.jpg', sortOrder: 0, alt: d.experience.title),
+        ExperiencePhoto(
+          id: 'cover',
+          experienceId: d.experience.id,
+          url: 'assets/images/experiences/${d.experience.slug}.jpg',
+          sortOrder: 0,
+          alt: d.experience.title,
+        ),
   ];
 }
 
 class _Info extends ConsumerWidget {
-  const _Info({
-    required this.detail,
-    required this.heroScope,
-    required this.sessions,
-    required this.datesKey,
-    required this.picked,
-    required this.onPick,
-  });
+  const _Info({required this.detail, required this.heroScope, required this.sessions, required this.datesKey, required this.picked, required this.onPick});
 
   final ExperienceDetailVm detail;
   final String heroScope;
@@ -298,10 +293,7 @@ class _Info extends ConsumerWidget {
     final travel = travelLine(e, d.city, from: from, startsAt: (picked ?? next)?.slot.startsAt);
     final review = d.reviewsPreview.where((r) => (r.review.body ?? '').trim().isNotEmpty).firstOrNull;
     final years = _yearsHosting(d.host, now);
-    final hostLine = <String>[
-      if (d.host.isStarHost) 'Star Host',
-      '${years < 1 ? 1 : years} ${years <= 1 ? 'year' : 'years'} hosting',
-    ].join(' · ');
+    final hostLine = <String>[if (d.host.isStarHost) 'Star Host', '${years < 1 ? 1 : years} ${years <= 1 ? 'year' : 'years'} hosting'].join(' · ');
     final where = <String>[?d.neighbourhoodName, d.city.name].join(', ');
     final pills = <String>[
       'Private groups welcome',
@@ -326,9 +318,7 @@ class _Info extends ConsumerWidget {
             alignment: WrapAlignment.center,
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
-            children: <Widget>[
-              for (final p in pills) StatusPill(label: p, color: AppColors.bg),
-            ],
+            children: <Widget>[for (final p in pills) StatusPill(label: p, color: AppColors.bg)],
           ),
           divider,
           _Fact(
@@ -341,9 +331,7 @@ class _Info extends ConsumerWidget {
             tint: AppColors.greenLight,
             title: e.isMystery ? 'Meeting point revealed 24 hours before' : e.meetingPointName,
             line: where,
-            extra: travel == null
-                ? null
-                : Semantics(label: spoken(travel), excludeSemantics: true, child: HintLine.travel(travel)),
+            extra: travel == null ? null : Semantics(label: spoken(travel), excludeSemantics: true, child: HintLine.travel(travel)),
           ),
           _Fact(
             icon: Icons.schedule_rounded,
@@ -352,12 +340,7 @@ class _Info extends ConsumerWidget {
             line: 'Hosted in ${ListingLanguages.say(ListingLanguages.of(e.tags))}',
           ),
           if (e.inclusions.isNotEmpty)
-            _Fact(
-              icon: Icons.assignment_outlined,
-              tint: AppColors.sunLight,
-              title: 'What’s included',
-              line: e.inclusions.join(', ').sentence,
-            ),
+            _Fact(icon: Icons.assignment_outlined, tint: AppColors.sunLight, title: 'What’s included', line: e.inclusions.join(', ').sentence),
           if (review case final r?)
             _Fact(
               icon: Icons.rate_review_rounded,
@@ -369,11 +352,7 @@ class _Info extends ConsumerWidget {
           if (from == null && !e.isMystery && hasMeetingPosition(e, d.city) && ref.watch(distancesEnabledProvider))
             Align(
               alignment: Alignment.centerLeft,
-              child: AppButton.ghost(
-                label: 'See how far it is from you',
-                expand: false,
-                onPressed: () => shareLocation(context, ref),
-              ),
+              child: AppButton.ghost(label: 'See how far it is from you', expand: false, onPressed: () => shareLocation(context, ref)),
             ),
           if (d.area case final a?) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
@@ -404,12 +383,7 @@ class _Info extends ConsumerWidget {
           divider,
           KeyedSubtree(
             key: datesKey,
-            child: _Availability(
-              experience: e,
-              sessions: sessions,
-              picked: picked,
-              onPick: onPick,
-            ),
+            child: _Availability(experience: e, sessions: sessions, picked: picked, onPick: onPick),
           ),
           divider,
           const _Heading('Where we’ll meet'),
@@ -421,12 +395,7 @@ class _Info extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           SafetyCard(experience: e, host: d.host),
           divider,
-          ThingsToKnow(
-            experience: e,
-            picked: picked?.slot,
-            now: now,
-            onAccessibility: () => context.push(Routes.help),
-          ),
+          ThingsToKnow(experience: e, picked: picked?.slot, now: now, onAccessibility: () => context.push(Routes.help)),
         ],
       ),
     );
@@ -452,22 +421,14 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-        child: Semantics(header: true, child: Text(text, style: AppText.h2)),
-      );
+    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+    child: Semantics(header: true, child: Text(text, style: AppText.h2)),
+  );
 }
 
 /// An icon tile (or a photo), a heading and a line under it.
 class _Fact extends StatelessWidget {
-  const _Fact({
-    required this.title,
-    required this.line,
-    this.icon,
-    this.tint = AppColors.bg,
-    this.leading,
-    this.extra,
-    this.maxLines = 2,
-  });
+  const _Fact({required this.title, required this.line, this.icon, this.tint = AppColors.bg, this.leading, this.extra, this.maxLines = 2});
 
   final IconData? icon;
   final Color tint;
@@ -525,12 +486,7 @@ class _WhatYoullDo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = detail.experience;
-    final sentences = e.description
-        .split(RegExp(r'(?<=[.!?])\s+'))
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .take(5)
-        .toList();
+    final sentences = e.description.split(RegExp(r'(?<=[.!?])\s+')).map((s) => s.trim()).where((s) => s.isNotEmpty).take(5).toList();
     final steps = <(String, String?)>[
       if (e.isMystery)
         ('Meet your host', 'The meeting point is revealed 24 hours before.')
@@ -577,10 +533,7 @@ class _WhatYoullDo extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(title, style: body == null ? AppText.body : AppText.bodyStrong),
-                        if (body != null) ...<Widget>[
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(body, style: AppText.bodyMuted),
-                        ],
+                        if (body != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), Text(body, style: AppText.bodyMuted)],
                       ],
                     ),
                   ),
@@ -620,22 +573,14 @@ class _Ratings extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
-        if (n < 3)
-          Text(
-            n == 0 ? 'Be one of the first guests to rate it.' : 'Average rating will appear after 3 ratings.',
-            style: AppText.bodyMuted,
-          ),
+        if (n < 3) Text(n == 0 ? 'Be one of the first guests to rate it.' : 'Average rating will appear after 3 ratings.', style: AppText.bodyMuted),
         const SizedBox(height: AppSpacing.lg),
         for (final r in detail.reviewsPreview.take(2))
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: ReviewTile(vm: r, compact: true),
           ),
-        if (n > 0)
-          AppButton.secondary(
-            label: 'Show all ratings',
-            onPressed: () => context.push(Routes.experienceReviews(e.slug)),
-          ),
+        if (n > 0) AppButton.secondary(label: 'Show all ratings', onPressed: () => context.push(Routes.experienceReviews(e.slug))),
         Center(
           child: AppButton.ghost(
             label: 'Learn how ratings and reviews work',
@@ -647,9 +592,7 @@ class _Ratings extends StatelessWidget {
                 content: const Text(
                   'Only guests who checked in can rate an experience, after it ends. The average shows once there are three ratings, and hosts can reply to add context.',
                 ),
-                actions: <Widget>[
-                  AppButton.ghost(label: 'Got it', onPressed: () => Navigator.of(context).pop()),
-                ],
+                actions: <Widget>[AppButton.ghost(label: 'Got it', onPressed: () => Navigator.of(context).pop())],
               ),
             ),
           ),
@@ -731,13 +674,14 @@ class _SessionCard extends ConsumerWidget {
     final name = day == today
         ? 'Today, ${start.dayMonth.split(' ').skip(1).join(' ')}'
         : day == today.add(const Duration(days: 1))
-            ? 'Tomorrow, ${start.dayMonth.split(' ').skip(1).join(' ')}'
-            : start.dayMonth;
+        ? 'Tomorrow, ${start.dayMonth.split(' ').skip(1).join(' ')}'
+        : start.dayMonth;
     return Semantics(
       button: true,
       enabled: onTap != null,
       selected: selected,
-      label: '$name, ${start.time} to ${slot.slot.endsAt.time}'
+      label:
+          '$name, ${start.time} to ${slot.slot.endsAt.time}'
           ', ${Money.format(slot.deal?.dealPricePaise ?? basePaise)}, ${SessionPrice.tagFor(slot)}',
       excludeSemantics: true,
       child: Pressable(
@@ -788,12 +732,7 @@ class _WhereWeMeet extends StatelessWidget {
         Text(<String>[?detail.neighbourhoodName, detail.city.name].join(', '), style: AppText.bodyMuted),
         if (station != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
-          MeetingMap(
-            lat: e.meetingLat,
-            lng: e.meetingLng,
-            station: station,
-            stationKm: _distanceKm(e.meetingLat, e.meetingLng, station.lat, station.lng),
-          ),
+          MeetingMap(lat: e.meetingLat, lng: e.meetingLng, station: station, stationKm: _distanceKm(e.meetingLat, e.meetingLng, station.lat, station.lng)),
         ],
         if (placed)
           AppButton.ghost(
@@ -810,9 +749,7 @@ class _WhereWeMeet extends StatelessWidget {
 Station? _nearestStation(double lat, double lng, String citySlug) {
   final stations = MumbaiTrains.of(citySlug);
   if (stations.isEmpty) return null;
-  return stations.reduce(
-    (a, b) => _distanceKm(lat, lng, a.lat, a.lng) < _distanceKm(lat, lng, b.lat, b.lng) ? a : b,
-  );
+  return stations.reduce((a, b) => _distanceKm(lat, lng, a.lat, a.lng) < _distanceKm(lat, lng, b.lat, b.lng) ? a : b);
 }
 
 double _distanceKm(double latA, double lngA, double latB, double lngB) {
@@ -842,13 +779,7 @@ class _MoreNearby extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (d.hostActivities.isNotEmpty) _rail(context, 'More from ${d.host.displayName}', d.hostActivities, 'host-${d.host.id}'),
-        if (more.isNotEmpty)
-          _rail(
-            context,
-            'More experiences',
-            more,
-            'more-${d.experience.id}',
-          ),
+        if (more.isNotEmpty) _rail(context, 'More experiences', more, 'more-${d.experience.id}'),
       ],
     );
   }
@@ -869,7 +800,10 @@ class _MoreNearby extends ConsumerWidget {
             children: <Widget>[
               for (final (i, item) in items.indexed) ...<Widget>[
                 if (i > 0) const SizedBox(width: AppSpacing.md),
-                SizedBox(width: width, child: ExperienceTile(vm: item, heroScope: scope)),
+                SizedBox(
+                  width: width,
+                  child: ExperienceTile(vm: item, heroScope: scope),
+                ),
               ],
             ],
           ),
@@ -915,10 +849,7 @@ class _AboutHost extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          h.isStarHost ? 'Star Host in ${detail.city.name}' : 'Host in ${detail.city.name}',
-                          style: AppText.smallMuted,
-                        ),
+                        Text(h.isStarHost ? 'Star Host in ${detail.city.name}' : 'Host in ${detail.city.name}', style: AppText.smallMuted),
                       ],
                     ),
                   ),
@@ -928,7 +859,10 @@ class _AboutHost extends StatelessWidget {
               IntrinsicHeight(
                 child: Row(
                   children: <Widget>[
-                    _HostStat(value: h.ratingCount == 0 ? 'New' : h.ratingAvg.toStringAsFixed(1), label: h.ratingCount == 0 ? 'Rating' : '${Money.groupIndian(h.ratingCount)} reviews'),
+                    _HostStat(
+                      value: h.ratingCount == 0 ? 'New' : h.ratingAvg.toStringAsFixed(1),
+                      label: h.ratingCount == 0 ? 'Rating' : '${Money.groupIndian(h.ratingCount)} reviews',
+                    ),
                     const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
                     _HostStat(value: Money.groupIndian(h.guestsHosted), label: 'Guests hosted'),
                     const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
@@ -939,20 +873,13 @@ class _AboutHost extends StatelessWidget {
             ],
           ),
         ),
-        if (h.bio case final bio? when bio.trim().isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          Text(bio.sentence, style: AppText.body),
-        ],
+        if (h.bio case final bio? when bio.trim().isNotEmpty) ...<Widget>[const SizedBox(height: AppSpacing.lg), Text(bio.sentence, style: AppText.body)],
         if (h.responseMinutesAvg case final m?) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           Text('Usually replies in $m min.', style: AppText.smallMuted),
         ],
         const SizedBox(height: AppSpacing.lg),
-        const Text(
-          'To keep your payment safe, always pay and message hosts through Elsewhrr.',
-          style: AppText.caption,
-          textAlign: TextAlign.center,
-        ),
+        const Text('To keep your payment safe, always pay and message hosts through Elsewhrr.', style: AppText.caption, textAlign: TextAlign.center),
       ],
     );
   }
@@ -966,13 +893,13 @@ class _HostStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Column(
-          children: <Widget>[
-            Text(value, style: AppText.h3),
-            Text(label, style: AppText.caption, textAlign: TextAlign.center),
-          ],
-        ),
-      );
+    child: Column(
+      children: <Widget>[
+        Text(value, style: AppText.h3),
+        Text(label, style: AppText.caption, textAlign: TextAlign.center),
+      ],
+    ),
+  );
 }
 
 /// Our seal, a word on this kind of host, and a way to report the listing.
@@ -1138,18 +1065,16 @@ class _BookBar extends ConsumerWidget {
     final price = s != null ? priceOf(s) : open.fold<int>(experience.pricePaise, (a, x) => priceOf(x) < a ? priceOf(x) : a);
     // The rule for the price shown, not for the listing as a whole.
     final now = watchNow(ref);
-    final refundable = s != null
-        ? _refundable(experience, s, now)
-        : open.any((x) => priceOf(x) == price && _refundable(experience, x, now));
+    final refundable = s != null ? _refundable(experience, s, now) : open.any((x) => priceOf(x) == price && _refundable(experience, x, now));
     final (label, onTap) = switch (s) {
       _ when sessions.isEmpty => ('No dates', null),
       SlotVm(isFull: true) => ('Full', null),
       // One guest, so the price on the button is the price at checkout.
       SlotVm() => ('Book · ${Money.format(price)}', () => openCheckout(context, ref, s.slot.id, guests: 1)),
       null => (
-          open.isEmpty ? 'Check dates · all full' : 'Check dates · from ${Money.format(price)}',
-          onShowDates ?? () => context.push(Routes.pickDate(experience.slug)),
-        ),
+        open.isEmpty ? 'Check dates · all full' : 'Check dates · from ${Money.format(price)}',
+        onShowDates ?? () => context.push(Routes.pickDate(experience.slug)),
+      ),
     };
     return StickyBar(
       child: ContentWidth(
@@ -1165,14 +1090,20 @@ class _BookBar extends ConsumerWidget {
                       style: AppText.body,
                       children: <InlineSpan>[
                         if (s == null) const TextSpan(text: 'From '),
-                        TextSpan(text: Money.format(price), style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w800)),
+                        TextSpan(
+                          text: Money.format(price),
+                          style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w800),
+                        ),
                         const TextSpan(text: ' / guest', style: AppText.smallMuted),
                       ],
                     ),
                   ),
                   if (s != null) Text(s.slot.startsAt.dayTime, style: AppText.caption),
                   if (refundable)
-                    Text('Free cancellation', style: AppText.caption.copyWith(color: AppColors.green, fontWeight: FontWeight.w700))
+                    Text(
+                      'Free cancellation',
+                      style: AppText.caption.copyWith(color: AppColors.green, fontWeight: FontWeight.w700),
+                    )
                   else if (open.isNotEmpty)
                     Text(
                       s != null ? 'No refund on this date' : 'No refund at this price',

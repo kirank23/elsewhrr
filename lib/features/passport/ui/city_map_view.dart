@@ -58,27 +58,16 @@ class CityMapView extends StatefulWidget {
   final ValueChanged<AreaQuest> onQuest;
 
   /// Small neighbours whose names would crowd the city view.
-  static const Set<String> hiddenAtCity = <String>{
-    'matunga',
-    'santacruz',
-    'andheri-e',
-    'parel',
-    'kurla'
-  };
+  static const Set<String> hiddenAtCity = <String>{'matunga', 'santacruz', 'andheri-e', 'parel', 'kurla'};
 
   @override
   State<CityMapView> createState() => _CityMapViewState();
 }
 
-class _CityMapViewState extends State<CityMapView>
-    with TickerProviderStateMixin {
+class _CityMapViewState extends State<CityMapView> with TickerProviderStateMixin {
   final TransformationController _transform = TransformationController();
-  late final AnimationController _move =
-      AnimationController(vsync: this, duration: AppDurations.camera)
-        ..addListener(_step);
-  late final AnimationController _ink =
-      AnimationController(vsync: this, duration: MotionTokens.hero)
-        ..addListener(_inkStep);
+  late final AnimationController _move = AnimationController(vsync: this, duration: AppDurations.camera)..addListener(_step);
+  late final AnimationController _ink = AnimationController(vsync: this, duration: MotionTokens.hero)..addListener(_inkStep);
   Matrix4Tween? _tween;
   MapCamera? _camera;
   String? _inkAreaId;
@@ -133,8 +122,7 @@ class _CityMapViewState extends State<CityMapView>
     if (z != _zoomed) setState(() => _zoomed = z);
   }
 
-  void _step() =>
-      _transform.value = _tween!.transform(Curves.ease.transform(_move.value));
+  void _step() => _transform.value = _tween!.transform(Curves.ease.transform(_move.value));
 
   void _inkStep() {
     if (mounted) setState(() {});
@@ -143,8 +131,7 @@ class _CityMapViewState extends State<CityMapView>
   void _startInk(String areaId, AreaProgress before) {
     _inkAreaId = areaId;
     _inkFrom = before;
-    if (MotionSettings.instance.reduceMotion ||
-        MediaQuery.disableAnimationsOf(context)) {
+    if (MotionSettings.instance.reduceMotion || MediaQuery.disableAnimationsOf(context)) {
       _ink.value = 1;
       return;
     }
@@ -153,15 +140,13 @@ class _CityMapViewState extends State<CityMapView>
 
   /// After layout, because the sheet changes the card's height.
   void _focusSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focus();
-      });
+    if (mounted) _focus();
+  });
 
   void _focus() {
     final camera = _camera;
     if (camera == null) return;
-    final area = widget.selectedArea == null
-        ? null
-        : widget.map.area(widget.selectedArea!);
+    final area = widget.selectedArea == null ? null : widget.map.area(widget.selectedArea!);
     if (area == null) return _goTo(Matrix4.identity());
     final f = camera.focus(area.bounds);
     _goTo(_matrix(f.zoom, f.shift));
@@ -183,8 +168,7 @@ class _CityMapViewState extends State<CityMapView>
 
   void _tap(TapUpDetails d) {
     final camera = _camera!;
-    final hit = widget.map.hitTest(camera.toMap(d.localPosition),
-        slop: 12 / (_zoom * camera.fit));
+    final hit = widget.map.hitTest(camera.toMap(d.localPosition), slop: 12 / (_zoom * camera.fit));
     if (hit != null) {
       if (hit.id != widget.selectedArea) widget.onArea(hit.id);
     } else if (widget.selectedArea != null) {
@@ -213,8 +197,7 @@ class _CityMapViewState extends State<CityMapView>
   Widget build(BuildContext context) {
     final card = Container(
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-          color: AppColors.mapWater, borderRadius: AppRadii.groupR),
+      decoration: const BoxDecoration(color: AppColors.mapWater, borderRadius: AppRadii.groupR),
       foregroundDecoration: BoxDecoration(
         borderRadius: AppRadii.groupR,
         border: Border.all(width: AppSizes.outline),
@@ -233,21 +216,16 @@ class _CityMapViewState extends State<CityMapView>
           return Stack(
             fit: StackFit.expand,
             children: <Widget>[
-              const RepaintBoundary(
-                  child: CustomPaint(painter: WaterPainter())),
+              const RepaintBoundary(child: CustomPaint(painter: WaterPainter())),
               // Zoomed in, a drag moves the map; zoomed out, it scrolls the page.
               MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                    gestureSettings: _zoomed
-                        ? const DeviceGestureSettings(touchSlop: 6)
-                        : null),
+                data: MediaQuery.of(context).copyWith(gestureSettings: _zoomed ? const DeviceGestureSettings(touchSlop: 6) : null),
                 child: InteractiveViewer(
                   transformationController: _transform,
                   minScale: 1,
                   maxScale: MapCamera.maxZoom,
                   panEnabled: _zoomed,
-                  boundaryMargin: EdgeInsets.symmetric(
-                      horizontal: size.width / 4, vertical: size.height / 4),
+                  boundaryMargin: EdgeInsets.symmetric(horizontal: size.width / 4, vertical: size.height / 4),
                   onInteractionStart: (_) {
                     _move.stop();
                   },
@@ -283,25 +261,20 @@ class _CityMapViewState extends State<CityMapView>
               ),
               ListenableBuilder(
                 listenable: _transform,
-                builder: (context, _) => Stack(
-                    clipBehavior: Clip.hardEdge,
-                    children: _overlay(context, camera)),
+                builder: (context, _) => Stack(clipBehavior: Clip.hardEdge, children: _overlay(context, camera)),
               ),
               Positioned(
-                  right: AppSpacing.sm,
-                  bottom: AppSpacing.sm,
-                  // Clear of the share button in the corner.
-                  left: AppSizes.tapTarget + AppSpacing.sm,
-                  child: _Credit(widget.map.attribution,
-                      url: widget.map.licenseUrl)),
+                right: AppSpacing.sm,
+                bottom: AppSpacing.sm,
+                // Clear of the share button in the corner.
+                left: AppSizes.tapTarget + AppSpacing.sm,
+                child: _Credit(widget.map.attribution, url: widget.map.licenseUrl),
+              ),
               if (widget.selectedArea != null || _zoomed)
                 Positioned(
                   left: AppSpacing.sm,
                   top: AppSpacing.sm,
-                  child: _MapPill(
-                      label: 'All ${widget.map.cityName}',
-                      icon: Icons.zoom_out_map_rounded,
-                      onTap: _showAll),
+                  child: _MapPill(label: 'All ${widget.map.cityName}', icon: Icons.zoom_out_map_rounded, onTap: _showAll),
                 )
               else
                 const Positioned(
@@ -323,8 +296,7 @@ class _CityMapViewState extends State<CityMapView>
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label:
-          'Map of ${widget.map.cityName} areas, ${widget.map.areas.length} areas. Use the list button for a list.',
+      label: 'Map of ${widget.map.cityName} areas, ${widget.map.areas.length} areas. Use the list button for a list.',
       child: card,
     );
   }
@@ -332,8 +304,7 @@ class _CityMapViewState extends State<CityMapView>
   List<Widget> _overlay(BuildContext context, MapCamera camera) {
     final m = _transform.value;
     final view = Offset.zero & camera.viewport;
-    Offset onScreen(Offset mapPoint) =>
-        MatrixUtils.transformPoint(m, camera.toScene(mapPoint));
+    Offset onScreen(Offset mapPoint) => MatrixUtils.transformPoint(m, camera.toScene(mapPoint));
 
     final out = <Widget>[];
     final cityView = widget.selectedArea == null && _zoom < 1.2;
@@ -348,8 +319,7 @@ class _CityMapViewState extends State<CityMapView>
                   quarterTurns: w.vertical ? 3 : 0,
                   child: Text(
                     w.text,
-                    style: AppText.overline
-                        .copyWith(fontSize: 8, color: AppColors.mapWaterText),
+                    style: AppText.overline.copyWith(fontSize: 8, color: AppColors.mapWaterText),
                     textScaler: TextScaler.noScaling,
                   ),
                 ),
@@ -361,13 +331,8 @@ class _CityMapViewState extends State<CityMapView>
     }
 
     // Names, in a fixed order; one that would touch another is left out.
-    final scaler = TextScaler.linear(
-        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4));
-    final style = AppText.caption.copyWith(
-        fontWeight: FontWeight.w800,
-        color: AppColors.ink,
-        fontSize: cityView ? 9 : 11,
-        height: 1.1);
+    final scaler = TextScaler.linear(MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4));
+    final style = AppText.caption.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink, fontSize: cityView ? 9 : 11, height: 1.1);
     final taken = <Rect>[
       // "All Mumbai" or the hint, the share button and the credit line.
       if (!cityView) const Rect.fromLTWH(0, 0, 140, 56),
@@ -396,11 +361,9 @@ class _CityMapViewState extends State<CityMapView>
         textDirection: TextDirection.ltr,
         textScaler: scaler,
       )..layout();
-      final box = Rect.fromCenter(
-          center: at, width: painter.width + 4, height: painter.height + 2);
+      final box = Rect.fromCenter(center: at, width: painter.width + 4, height: painter.height + 2);
       painter.dispose();
-      final inside =
-          view.contains(box.topLeft) && view.contains(box.bottomRight);
+      final inside = view.contains(box.topLeft) && view.contains(box.bottomRight);
       if (!inside || taken.any((r) => r.overlaps(box))) continue;
       taken.add(box);
       out.add(
@@ -431,10 +394,7 @@ class _CityMapViewState extends State<CityMapView>
         chosen = q;
         continue;
       }
-      pins.add((
-        q,
-        onScreen(widget.map.projection.toMap(q.place!.lat, q.place!.lng))
-      ));
+      pins.add((q, onScreen(widget.map.projection.toMap(q.place!.lat, q.place!.lng))));
     }
     for (final c in PinCluster.group(pins)) {
       if (!view.inflate(20).contains(c.at)) continue;
@@ -445,9 +405,7 @@ class _CityMapViewState extends State<CityMapView>
           key: ValueKey<String>('pin-${q.id}'),
           child: c.items.length == 1
               ? QuestPin(quest: q, onTap: () => widget.onQuest(q))
-              : QuestClusterPin(
-                  numbers: <int>[for (final x in c.items) x.sort],
-                  onTap: () => _openCluster(c)),
+              : QuestClusterPin(numbers: <int>[for (final x in c.items) x.sort], onTap: () => _openCluster(c)),
         ),
       );
     }
@@ -456,8 +414,7 @@ class _CityMapViewState extends State<CityMapView>
         _At(
           onScreen(widget.map.projection.toMap(q.place!.lat, q.place!.lng)),
           key: ValueKey<String>('pin-${q.id}'),
-          child: QuestPin(
-              quest: q, selected: true, onTap: () => widget.onQuest(q)),
+          child: QuestPin(quest: q, selected: true, onTap: () => widget.onQuest(q)),
         ),
       );
     }
@@ -507,11 +464,10 @@ class _At extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Positioned(
-        left: at.dx,
-        top: at.dy,
-        child: FractionalTranslation(
-            translation: const Offset(-0.5, -0.5), child: child),
-      );
+    left: at.dx,
+    top: at.dy,
+    child: FractionalTranslation(translation: const Offset(-0.5, -0.5), child: child),
+  );
 }
 
 /// Ink text with a white edge, readable on any fill.
@@ -524,36 +480,36 @@ class _Halo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Stack(
-        children: <Widget>[
-          Text(
-            text,
-            textScaler: scaler,
-            style: style
-                .copyWith(
-                  foreground: Paint()
-                    ..style = PaintingStyle.stroke
-                    ..strokeWidth = 3
-                    ..strokeJoin = StrokeJoin.round
-                    ..color = AppColors.surface,
-                )
-                .withoutColor(),
-          ),
-          Text(text, textScaler: scaler, style: style),
-        ],
-      );
+    children: <Widget>[
+      Text(
+        text,
+        textScaler: scaler,
+        style: style
+            .copyWith(
+              foreground: Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 3
+                ..strokeJoin = StrokeJoin.round
+                ..color = AppColors.surface,
+            )
+            .withoutColor(),
+      ),
+      Text(text, textScaler: scaler, style: style),
+    ],
+  );
 }
 
 extension on TextStyle {
   /// A style can't have both a colour and a foreground paint.
   TextStyle withoutColor() => TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        height: height,
-        letterSpacing: letterSpacing,
-        foreground: foreground,
-      );
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    height: height,
+    letterSpacing: letterSpacing,
+    foreground: foreground,
+  );
 }
 
 class _Credit extends StatelessWidget {
@@ -565,44 +521,38 @@ class _Credit extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     var ok = false;
     try {
-      ok = await launchUrl(Uri.parse(url!),
-          mode: LaunchMode.externalApplication);
+      ok = await launchUrl(Uri.parse(url!), mode: LaunchMode.externalApplication);
     } on Object {
       // Said below.
     }
     if (!ok && context.mounted) {
-      Toast.show(context, 'Couldn’t open the licence. It’s also in Settings.',
-          kind: ToastKind.error);
+      Toast.show(context, 'Couldn’t open the licence. It’s also in Settings.', kind: ToastKind.error);
     }
   }
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: Alignment.bottomRight,
-        // Only the pill takes taps, so the map around it still works.
-        child: Semantics(
-          link: url != null,
-          label: url == null ? text : '$text. Read the licence',
-          excludeSemantics: true,
-          onTap: url == null ? null : () => _open(context),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: url == null ? null : () => _open(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm - 2, vertical: AppSpacing.xxs),
-              decoration: BoxDecoration(
-                  color: AppColors.surface.withValues(alpha: 0.8),
-                  borderRadius: AppRadii.pillR),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(text,
-                    style: AppText.caption.copyWith(fontSize: 10, height: 1.2)),
-              ),
-            ),
+    alignment: Alignment.bottomRight,
+    // Only the pill takes taps, so the map around it still works.
+    child: Semantics(
+      link: url != null,
+      label: url == null ? text : '$text. Read the licence',
+      excludeSemantics: true,
+      onTap: url == null ? null : () => _open(context),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: url == null ? null : () => _open(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm - 2, vertical: AppSpacing.xxs),
+          decoration: BoxDecoration(color: AppColors.surface.withValues(alpha: 0.8), borderRadius: AppRadii.pillR),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(text, style: AppText.caption.copyWith(fontSize: 10, height: 1.2)),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _MapPill extends StatelessWidget {
@@ -616,13 +566,9 @@ class _MapPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final button = onTap != null;
     final pill = Container(
-      padding: EdgeInsets.symmetric(
-          horizontal: button ? AppSpacing.md : AppSpacing.sm + 2,
-          vertical: button ? AppSpacing.sm : AppSpacing.xs),
+      padding: EdgeInsets.symmetric(horizontal: button ? AppSpacing.md : AppSpacing.sm + 2, vertical: button ? AppSpacing.sm : AppSpacing.xs),
       decoration: BoxDecoration(
-        color: button
-            ? AppColors.surface
-            : AppColors.surface.withValues(alpha: 0.85),
+        color: button ? AppColors.surface : AppColors.surface.withValues(alpha: 0.85),
         borderRadius: AppRadii.pillR,
         border: button ? Border.all(width: AppSizes.outline) : null,
         boxShadow: button ? AppShadows.popSmall : null,
@@ -630,20 +576,14 @@ class _MapPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (icon != null) ...<Widget>[
-            AppIcon(icon, size: AppSizes.iconSm),
-            const SizedBox(width: AppSpacing.xs)
-          ],
+          if (icon != null) ...<Widget>[AppIcon(icon, size: AppSizes.iconSm), const SizedBox(width: AppSpacing.xs)],
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              textScaler: TextScaler.linear(
-                  MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4)),
-              style: button
-                  ? AppText.chip.copyWith(fontWeight: FontWeight.w800)
-                  : AppText.caption,
+              textScaler: TextScaler.linear(MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4)),
+              style: button ? AppText.chip.copyWith(fontWeight: FontWeight.w800) : AppText.caption,
             ),
           ),
         ],
@@ -658,13 +598,8 @@ class _MapPill extends StatelessWidget {
         onTap: onTap,
         pop: true,
         builder: (_, _) => ConstrainedBox(
-          constraints: const BoxConstraints(
-              minHeight: AppSizes.tapTarget, minWidth: AppSizes.tapTarget),
-          child: Align(
-              alignment: Alignment.topLeft,
-              widthFactor: 1,
-              heightFactor: 1,
-              child: pill),
+          constraints: const BoxConstraints(minHeight: AppSizes.tapTarget, minWidth: AppSizes.tapTarget),
+          child: Align(alignment: Alignment.topLeft, widthFactor: 1, heightFactor: 1, child: pill),
         ),
       ),
     );
@@ -674,11 +609,7 @@ class _MapPill extends StatelessWidget {
 /// A small round button for a corner of the map, the size of a pin with a full
 /// tap target.
 class MapIconButton extends StatelessWidget {
-  const MapIconButton(
-      {super.key,
-      required this.icon,
-      required this.label,
-      required this.onTap});
+  const MapIconButton({super.key, required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
@@ -686,38 +617,33 @@ class MapIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: Pressable(
-          onTap: onTap,
-          pop: true,
-          builder: (_, _) => SizedBox.square(
-            dimension: AppSizes.tapTarget,
-            child: Center(
-              child: _PinCircle(
-                  color: AppColors.surface, child: AppIcon(icon, size: 16)),
-            ),
-          ),
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: Pressable(
+      onTap: onTap,
+      pop: true,
+      builder: (_, _) => SizedBox.square(
+        dimension: AppSizes.tapTarget,
+        child: Center(
+          child: _PinCircle(color: AppColors.surface, child: AppIcon(icon, size: 16)),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 Color questColor(QuestKind k) => switch (k) {
-      QuestKind.booked => AppColors.sun,
-      QuestKind.selfGuided => AppColors.sky,
-      QuestKind.seasonal => AppColors.lilac,
-      QuestKind.social => AppColors.mint,
-    };
+  QuestKind.booked => AppColors.sun,
+  QuestKind.selfGuided => AppColors.sky,
+  QuestKind.seasonal => AppColors.lilac,
+  QuestKind.social => AppColors.mint,
+};
 
 /// A numbered quest on the map. The circle is 30 px, the tap target 44.
 class QuestPin extends StatelessWidget {
-  const QuestPin(
-      {super.key,
-      required this.quest,
-      required this.onTap,
-      this.selected = false});
+  const QuestPin({super.key, required this.quest, required this.onTap, this.selected = false});
 
   final AreaQuest quest;
   final VoidCallback onTap;
@@ -727,73 +653,59 @@ class QuestPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _PinTarget(
-        label:
-            'Quest ${quest.sort}: ${quest.title}, ${quest.done ? 'done' : 'not done'}',
-        selected: selected,
-        onTap: onTap,
-        child: Transform.scale(
-          scale: selected ? 1.2 : 1,
-          child: _PinCircle(
-            color: selected
-                ? AppColors.ink
-                : (quest.done ? AppColors.mint : questColor(quest.kind)),
-            child: quest.done && !selected
-                ? const AppIcon(Icons.check_rounded, size: 18)
-                : Text(
-                    '${quest.sort}',
-                    textScaler: TextScaler.noScaling,
-                    style: AppText.chip.copyWith(
-                        fontSize: 13,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        color: selected ? AppColors.onInk : AppColors.ink),
-                  ),
-          ),
-        ),
-      );
+    label: 'Quest ${quest.sort}: ${quest.title}, ${quest.done ? 'done' : 'not done'}',
+    selected: selected,
+    onTap: onTap,
+    child: Transform.scale(
+      scale: selected ? 1.2 : 1,
+      child: _PinCircle(
+        color: selected ? AppColors.ink : (quest.done ? AppColors.mint : questColor(quest.kind)),
+        child: quest.done && !selected
+            ? const AppIcon(Icons.check_rounded, size: 18)
+            : Text(
+                '${quest.sort}',
+                textScaler: TextScaler.noScaling,
+                style: AppText.chip.copyWith(fontSize: 13, height: 1, fontWeight: FontWeight.w800, color: selected ? AppColors.onInk : AppColors.ink),
+              ),
+      ),
+    ),
+  );
 }
 
 /// Quests too close together to show apart.
 class QuestClusterPin extends StatelessWidget {
-  const QuestClusterPin(
-      {super.key, required this.numbers, required this.onTap});
+  const QuestClusterPin({super.key, required this.numbers, required this.onTap});
 
   final List<int> numbers;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => _PinTarget(
-        label: 'Quests ${numbers.join(', ')}, close together. Zoom in',
-        onTap: onTap,
-        // Two circles, so a bubble of five isn't mistaken for quest five.
-        child: Stack(
-          alignment: Alignment.center,
-          children: <Widget>[
-            Transform.translate(
-              offset: const Offset(5, -4),
-              child: const _PinCircle(
-                  color: AppColors.track, child: SizedBox.shrink()),
-            ),
-            _PinCircle(
-              color: AppColors.surface,
-              child: Text(
-                '${numbers.length}',
-                textScaler: TextScaler.noScaling,
-                style: AppText.chip.copyWith(
-                    fontSize: 13, height: 1, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
+    label: 'Quests ${numbers.join(', ')}, close together. Zoom in',
+    onTap: onTap,
+    // Two circles, so a bubble of five isn't mistaken for quest five.
+    child: Stack(
+      alignment: Alignment.center,
+      children: <Widget>[
+        Transform.translate(
+          offset: const Offset(5, -4),
+          child: const _PinCircle(color: AppColors.track, child: SizedBox.shrink()),
         ),
-      );
+        _PinCircle(
+          color: AppColors.surface,
+          child: Text(
+            '${numbers.length}',
+            textScaler: TextScaler.noScaling,
+            style: AppText.chip.copyWith(fontSize: 13, height: 1, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PinTarget extends StatelessWidget {
-  const _PinTarget(
-      {required this.label,
-      required this.onTap,
-      required this.child,
-      this.selected = false});
+  const _PinTarget({required this.label, required this.onTap, required this.child, this.selected = false});
 
   final String label;
   final VoidCallback onTap;
@@ -802,20 +714,20 @@ class _PinTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        excludeSemantics: true,
-        onTap: onTap,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: AppSizes.tapTarget,
-            child: Center(child: child),
-          ),
-        ),
-      );
+    button: true,
+    selected: selected,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox.square(
+        dimension: AppSizes.tapTarget,
+        child: Center(child: child),
+      ),
+    ),
+  );
 }
 
 class _PinCircle extends StatelessWidget {
@@ -826,15 +738,15 @@ class _PinCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: QuestPin.size,
-        height: QuestPin.size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(width: AppSizes.outline),
-          boxShadow: AppShadows.popSmall,
-        ),
-        child: child,
-      );
+    width: QuestPin.size,
+    height: QuestPin.size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: color,
+      shape: BoxShape.circle,
+      border: Border.all(width: AppSizes.outline),
+      boxShadow: AppShadows.popSmall,
+    ),
+    child: child,
+  );
 }

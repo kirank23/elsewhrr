@@ -27,8 +27,7 @@ class ReferralFn extends MockFunction {
   bool isNew(String userId) =>
       db.bookings.firstWhere(
             (b) =>
-                b.userId == userId &&
-                (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed || b.status == BookingStatus.awaitingFriends),
+                b.userId == userId && (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed || b.status == BookingStatus.awaitingFriends),
           ) ==
           null &&
       db.bookingGuests.firstWhere((g) => g.userId == userId && g.status == GuestStatus.checkedIn) == null;
@@ -50,7 +49,15 @@ class ReferralFn extends MockFunction {
     final first = friend.fullName.split(' ').first;
     db.referrals.put(Referral(id: Ids.uuid(), referrerId: friend.id, inviteeId: userId, status: 'joined', rewardPaise: reward, createdAt: now));
     db.creditLedger.put(
-      CreditLedger(id: Ids.uuid(), userId: userId, amountPaise: reward, reason: CreditReason.referral, note: '$first’s invite code', expiresAt: _expiry, createdAt: now),
+      CreditLedger(
+        id: Ids.uuid(),
+        userId: userId,
+        amountPaise: reward,
+        reason: CreditReason.referral,
+        note: '$first’s invite code',
+        expiresAt: _expiry,
+        createdAt: now,
+      ),
     );
     notify(friend.id, NotificationType.friend, 'A friend joined with your code', 'You get your reward after their first trip.', '/social/invite');
     return FriendCodeVm(name: first, rewardPaise: reward);

@@ -151,7 +151,9 @@ void main() {
     final db = h.backend.db;
     final p = db.profiles.require(SeedIds.rohan);
     db.profiles.put(p.copyWith(id: 'new-guest', fullName: 'Meera Shah', username: 'meera', phoneE164: null, email: null, referralCode: 'MEERA1'));
-    await tester.runAsync(() => h.backend.setSession(const AppSession(userId: 'new-guest', phoneE164: null, roles: <AppRole>{AppRole.customer}, needsProfileSetup: false)));
+    await tester.runAsync(
+      () => h.backend.setSession(const AppSession(userId: 'new-guest', phoneE164: null, roles: <AppRole>{AppRole.customer}, needsProfileSetup: false)),
+    );
     await h.visit('/invite/ROHAN200');
     await settle(tester);
     expect(find.text('Have a friend’s code?'), findsOneWidget);

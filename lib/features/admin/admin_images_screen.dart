@@ -178,26 +178,26 @@ class _LinkSheetState extends State<_LinkSheet> {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              AppTextField(
-                label: 'Picture link',
-                controller: _url,
-                hint: 'https://…',
-                keyboardType: TextInputType.url,
-                errorText: _error,
-                autofocus: true,
-                onSubmitted: (_) => _add(),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppButton(label: 'Add', onPressed: _add),
-            ],
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          AppTextField(
+            label: 'Picture link',
+            controller: _url,
+            hint: 'https://…',
+            keyboardType: TextInputType.url,
+            errorText: _error,
+            autofocus: true,
+            onSubmitted: (_) => _add(),
           ),
-        ),
-      );
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(label: 'Add', onPressed: _add),
+        ],
+      ),
+    ),
+  );
 }

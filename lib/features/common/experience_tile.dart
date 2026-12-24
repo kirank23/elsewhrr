@@ -13,13 +13,7 @@ import 'travel.dart';
 
 /// [ExperienceCard] wired to navigation and the live wishlist.
 class ExperienceTile extends ConsumerWidget {
-  const ExperienceTile(
-      {super.key,
-      required this.vm,
-      this.compact = false,
-      this.width,
-      this.heroScope = '',
-      this.durationLine = false});
+  const ExperienceTile({super.key, required this.vm, this.compact = false, this.width, this.heroScope = '', this.durationLine = false});
 
   final ExperienceCardVm vm;
   final bool compact;
@@ -30,8 +24,7 @@ class ExperienceTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = vm.experience.id;
-    final wished = ref.watch(wishlistIdsProvider
-        .select((v) => v.value?.contains(id) ?? vm.isWishlisted));
+    final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(id) ?? vm.isWishlisted));
     final card = ExperienceCardVm(
       experience: vm.experience,
       category: vm.category,
@@ -52,8 +45,7 @@ class ExperienceTile extends ConsumerWidget {
       durationLine: durationLine,
       now: watchNow(ref),
       travel: vm.travelLineFrom(ref.watch(sharedPositionProvider), short: true),
-      onTap: () =>
-          context.push(Routes.experience(vm.experience.slug), extra: heroScope),
+      onTap: () => context.push(Routes.experience(vm.experience.slug), extra: heroScope),
       onWishlist: () => toggleWishlist(context, ref, id, wasWished: wished),
     );
   }
@@ -61,26 +53,22 @@ class ExperienceTile extends ConsumerWidget {
 
 /// Returns whether it is saved now, or null if nothing changed. [quiet] leaves
 /// out the message when the screen already shows the result; errors still show.
-Future<bool?> toggleWishlist(
-    BuildContext context, WidgetRef ref, String experienceId,
-    {required bool wasWished, bool quiet = false}) async {
+Future<bool?> toggleWishlist(BuildContext context, WidgetRef ref, String experienceId, {required bool wasWished, bool quiet = false}) async {
   final repo = ref.read(wishlistRepositoryProvider);
   final s = ref.read(authRepositoryProvider).currentSession;
   final visitor = s == null || s.needsProfileSetup;
-  if (visitor && !await requireSignIn(context, ref, SignInReason.save))
+  if (visitor && !await requireSignIn(context, ref, SignInReason.save)) {
     return null;
+  }
   // A visitor can't see what their account already saved, so never remove.
-  final r =
-      visitor ? await repo.add(experienceId) : await repo.toggle(experienceId);
+  final r = visitor ? await repo.add(experienceId) : await repo.toggle(experienceId);
   final now = r.fold<bool?>((saved) => saved, (_) => null);
   if (now ?? false) Sounds.play(Sounds.heart);
   if (!context.mounted || (quiet && now != null)) return now;
   r.fold(
     (saved) => Toast.show(
       context,
-      saved
-          ? 'Saved to your wishlist. We’ll tell you about deals.'
-          : 'Removed from your wishlist',
+      saved ? 'Saved to your wishlist. We’ll tell you about deals.' : 'Removed from your wishlist',
       kind: saved ? ToastKind.success : ToastKind.info,
       actionLabel: saved ? 'View' : null,
       onAction: saved ? () => context.push(Routes.wishlist) : null,
@@ -93,12 +81,7 @@ Future<bool?> toggleWishlist(
 /// Grid of tall photo cards: two columns on phones, more on wide screens, one
 /// when large text leaves no room for two.
 class ExperienceGrid extends StatelessWidget {
-  const ExperienceGrid(
-      {super.key,
-      required this.items,
-      required this.scope,
-      this.header,
-      this.bottomPadding = AppSpacing.huge});
+  const ExperienceGrid({super.key, required this.items, required this.scope, this.header, this.bottomPadding = AppSpacing.huge});
 
   final List<ExperienceCardVm> items;
   final String scope;
@@ -106,12 +89,7 @@ class ExperienceGrid extends StatelessWidget {
   final double bottomPadding;
 
   static int columnsFor(double width, double textScale) =>
-      ((width - AppSpacing.page * 2) / (150 * textScale)).floor().clamp(
-            1,
-            width >= Breakpoints.expanded
-                ? 4
-                : (width >= Breakpoints.compact ? 3 : 2),
-          );
+      ((width - AppSpacing.page * 2) / (150 * textScale)).floor().clamp(1, width >= Breakpoints.expanded ? 4 : (width >= Breakpoints.compact ? 3 : 2));
 
   /// Its shape while it loads.
   static Widget skeleton(BuildContext context) {
@@ -129,13 +107,11 @@ class ExperienceGrid extends StatelessWidget {
           slivers: <Widget>[
             if (header != null)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page, AppSpacing.sm, AppSpacing.page, 0),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, 0),
                 sliver: SliverToBoxAdapter(child: header),
               ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md,
-                  AppSpacing.page, bottomPadding),
+              padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, bottomPadding),
               // Rows as tall as their cards, so long titles and large text fit.
               sliver: SliverList.builder(
                 itemCount: (items.length / columns).ceil(),

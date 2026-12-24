@@ -59,22 +59,15 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
       topBar: TopBar(
         title: 'Wishlists',
         fallbackRoute: Routes.explore,
-        actions: <Widget>[
-          AppButton.secondary(
-            label: _editing ? 'Done' : 'Edit',
-            expand: false,
-            onPressed: () => setState(() => _editing = !_editing),
-          ),
-        ],
+        actions: <Widget>[AppButton.secondary(label: _editing ? 'Done' : 'Edit', expand: false, onPressed: () => setState(() => _editing = !_editing))],
       ),
       body: AsyncView<List<ExperienceCardVm>>(
         value: saved,
         onRetry: () => ref.invalidate(wishlistCardsProvider),
-        skeleton: SkeletonGrid(columnsFor: _columns, gap: AppSpacing.lg),
+        skeleton: const SkeletonGrid(columnsFor: _columns, gap: AppSpacing.lg),
         builder: (context, list) {
           final lists = <_List>[
-            if (recent.isNotEmpty)
-              (key: _recent, title: 'Recently viewed', line: '${recent.length} looked at', items: recent),
+            if (recent.isNotEmpty) (key: _recent, title: 'Recently viewed', line: '${recent.length} looked at', items: recent),
             ..._grouped(list),
           ];
           if (lists.isEmpty) {
@@ -100,12 +93,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                     for (final l in lists)
                       SizedBox(
                         width: width,
-                        child: _ListTile(
-                          list: l,
-                          editing: _editing,
-                          onTap: () => context.push(Routes.wishlistGroup(l.key)),
-                          onRemove: () => _remove(l),
-                        ),
+                        child: _ListTile(list: l, editing: _editing, onTap: () => context.push(Routes.wishlistGroup(l.key)), onRemove: () => _remove(l)),
                       ),
                   ],
                 ),
@@ -131,8 +119,7 @@ List<_List> _grouped(List<ExperienceCardVm> saved) {
   return <_List>[
     (key: _all, title: 'All saved', line: count(saved.length), items: saved),
     if (byKind.length > 1)
-      for (final MapEntry(:key, :value) in byKind.entries)
-        (key: key, title: value.first.category.name, line: count(value.length), items: value),
+      for (final MapEntry(:key, :value) in byKind.entries) (key: key, title: value.first.category.name, line: count(value.length), items: value),
   ];
 }
 
@@ -147,13 +134,8 @@ class _ListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = list.items;
-    Widget photo(ExperienceCardVm c, BorderRadius r) => ExperienceImage(
-          url: c.coverImage,
-          categoryId: c.category.id,
-          alt: c.experience.title,
-          borderRadius: r,
-          cacheWidth: 360,
-        );
+    Widget photo(ExperienceCardVm c, BorderRadius r) =>
+        ExperienceImage(url: c.coverImage, categoryId: c.category.id, alt: c.experience.title, borderRadius: r, cacheWidth: 360);
     const g = AppSpacing.xxs;
     return Semantics(
       button: true,
@@ -240,9 +222,7 @@ class WishlistGroupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<ExperienceCardVm>> cards = group == _recent
         ? ref.watch(browsingOnlyProvider)
-        : ref.watch(wishlistCardsProvider).whenData(
-              (l) => group == _all ? l : l.where((c) => c.category.id == group).toList(),
-            );
+        : ref.watch(wishlistCardsProvider).whenData((l) => group == _all ? l : l.where((c) => c.category.id == group).toList());
     final title = switch (group) {
       _recent => 'Recently viewed',
       _all => 'All saved',
@@ -263,11 +243,7 @@ class WishlistGroupScreen extends ConsumerWidget {
           actionLabel: 'Explore',
           onAction: () => context.go(Routes.explore),
         ),
-        builder: (context, list) => ExperienceGrid(
-          items: list,
-          scope: 'wish-$group',
-          bottomPadding: AppSpacing.navClearance,
-        ),
+        builder: (context, list) => ExperienceGrid(items: list, scope: 'wish-$group', bottomPadding: AppSpacing.navClearance),
       ),
     );
   }

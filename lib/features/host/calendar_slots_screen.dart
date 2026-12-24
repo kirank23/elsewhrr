@@ -199,12 +199,10 @@ class _CalendarSlotsScreenState extends ConsumerState<CalendarSlotsScreen> {
                       pop: true,
                       onTap: () => context.push(Routes.fillSeats),
                       semanticLabel: 'Fill empty seats with a last-minute deal',
-                      child: Row(
+                      child: const Row(
                         children: <Widget>[
-                          Expanded(
-                            child: Text('Empty seats soon? Run a last-minute deal.', style: AppText.title),
-                          ),
-                          const AppIcon(Icons.arrow_forward_rounded),
+                          Expanded(child: Text('Empty seats soon? Run a last-minute deal.', style: AppText.title)),
+                          AppIcon(Icons.arrow_forward_rounded),
                         ],
                       ),
                     ),

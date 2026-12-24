@@ -118,67 +118,62 @@ class _ProductTourState extends ConsumerState<ProductTour> {
   }
 
   Widget _card(_Step step, bool last) => Padding(
-        // Room for the card's hard shadow.
-        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        child: AppCard(
-          pop: true,
-          child: Semantics(
-            container: true,
-            liveRegion: true,
-            explicitChildNodes: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Room for the card's hard shadow.
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: AppCard(
+      pop: true,
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        explicitChildNodes: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    IconTile(step.icon, size: 56),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(step.title, style: AppText.h3),
-                          Text(step.line, style: AppText.small),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Semantics(
-                        label: 'Step ${_i + 1} of ${_steps.length}',
-                        child: Wrap(
-                          spacing: AppSpacing.xs,
-                          children: <Widget>[
-                            for (var i = 0; i < _steps.length; i++)
-                              Container(
-                                width: i == _i ? 18 : 7,
-                                height: 7,
-                                decoration: BoxDecoration(color: i == _i ? AppColors.ink : AppColors.line, borderRadius: AppRadii.pillR),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (!last) AppButton.ghost(label: 'Skip', onPressed: _done),
-                    const SizedBox(width: AppSpacing.xs),
-                    AppButton(
-                      label: last ? 'Start' : 'Next',
-                      variant: AppButtonVariant.sun,
-                      expand: false,
-                      onPressed: _next,
-                    ),
-                  ],
+                IconTile(step.icon, size: 56),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(step.title, style: AppText.h3),
+                      Text(step.line, style: AppText.small),
+                    ],
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Semantics(
+                    label: 'Step ${_i + 1} of ${_steps.length}',
+                    child: Wrap(
+                      spacing: AppSpacing.xs,
+                      children: <Widget>[
+                        for (var i = 0; i < _steps.length; i++)
+                          Container(
+                            width: i == _i ? 18 : 7,
+                            height: 7,
+                            decoration: BoxDecoration(color: i == _i ? AppColors.ink : AppColors.line, borderRadius: AppRadii.pillR),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (!last) AppButton.ghost(label: 'Skip', onPressed: _done),
+                const SizedBox(width: AppSpacing.xs),
+                AppButton(label: last ? 'Start' : 'Next', variant: AppButtonVariant.sun, expand: false, onPressed: _next),
+              ],
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Dims the page except for the lit tab.

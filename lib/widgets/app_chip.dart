@@ -3,21 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
-import 'pressable.dart';
 import 'app_icon.dart';
+import 'pressable.dart';
 
 /// Pill chip. Selected: marigold with an ink outline and hard shadow.
 /// Otherwise white with a quiet outline.
 class AppChip extends StatelessWidget {
-  const AppChip({
-    super.key,
-    required this.label,
-    this.selected = false,
-    this.onTap,
-    this.icon,
-    this.trailing,
-    this.dense = false,
-  });
+  const AppChip({super.key, required this.label, this.selected = false, this.onTap, this.icon, this.trailing, this.dense = false});
 
   final String label;
   final bool selected;
@@ -37,55 +29,33 @@ class AppChip extends StatelessWidget {
         onTap: onTap,
         pop: selected,
         builder: (context, pressed) => ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: dense && onTap == null ? 32 : AppSizes.tapTarget,
-          ),
+          constraints: BoxConstraints(minHeight: dense && onTap == null ? 32 : AppSizes.tapTarget),
           child: Center(
             widthFactor: 1,
             heightFactor: 1,
             child: AnimatedContainer(
               duration: AppDurations.tap,
-              constraints: BoxConstraints(
-                minHeight: dense ? 32 : AppSizes.chipHeight,
-              ),
-              padding: EdgeInsets.symmetric(
-                horizontal: dense ? 10 : 14,
-                vertical: dense ? AppSpacing.xs : AppSpacing.sm,
-              ),
+              constraints: BoxConstraints(minHeight: dense ? 32 : AppSizes.chipHeight),
+              padding: EdgeInsets.symmetric(horizontal: dense ? 10 : 14, vertical: dense ? AppSpacing.xs : AppSpacing.sm),
               decoration: BoxDecoration(
                 color: selected ? AppColors.sun : AppColors.surface,
                 borderRadius: AppRadii.pillR,
-                border: Border.all(
-                  color: selected ? AppColors.ink : AppColors.line,
-                  width: AppSizes.outline,
-                ),
-                boxShadow: selected
-                    ? AppShadows.hard(pressed ? 1.5 : 3)
-                    : AppShadows.none,
+                border: Border.all(color: selected ? AppColors.ink : AppColors.line, width: AppSizes.outline),
+                boxShadow: selected ? AppShadows.hard(pressed ? 1.5 : 3) : AppShadows.none,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  if (icon != null) ...<Widget>[
-                    AppIcon(icon, size: AppSizes.iconSm, color: AppColors.ink),
-                    const SizedBox(width: AppSpacing.xs + 2),
-                  ],
+                  if (icon != null) ...<Widget>[AppIcon(icon, size: AppSizes.iconSm, color: AppColors.ink), const SizedBox(width: AppSpacing.xs + 2)],
                   Flexible(
                     child: Text(
                       label,
-                      style: AppText.chip.copyWith(
-                        fontWeight: selected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                      ),
+                      style: AppText.chip.copyWith(fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (trailing != null) ...<Widget>[
-                    const SizedBox(width: AppSpacing.xs),
-                    trailing!,
-                  ],
+                  if (trailing != null) ...<Widget>[const SizedBox(width: AppSpacing.xs), trailing!],
                 ],
               ),
             ),
@@ -98,14 +68,7 @@ class AppChip extends StatelessWidget {
 
 /// Small non-interactive status pill (e.g. "In review", "30% off").
 class StatusPill extends StatelessWidget {
-  const StatusPill({
-    super.key,
-    required this.label,
-    this.color = AppColors.sunLight,
-    this.textColor,
-    this.icon,
-    this.compact = false,
-  });
+  const StatusPill({super.key, required this.label, this.color = AppColors.sunLight, this.textColor, this.icon, this.compact = false});
 
   final String label;
   final Color color;
@@ -115,38 +78,22 @@ class StatusPill extends StatelessWidget {
   final IconData? icon;
   final bool compact;
 
-  StatusPill copyWith({bool? compact}) => StatusPill(
-    label: label,
-    color: color,
-    textColor: textColor,
-    icon: icon,
-    compact: compact ?? this.compact,
-  );
+  StatusPill copyWith({bool? compact}) => StatusPill(label: label, color: color, textColor: textColor, icon: icon, compact: compact ?? this.compact);
 
   @override
   Widget build(BuildContext context) {
     final fg = textColor ?? AppColors.onTag(color);
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? AppSpacing.sm : AppSpacing.sm + 2,
-        vertical: compact ? 2 : AppSpacing.xs,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: compact ? AppSpacing.sm : AppSpacing.sm + 2, vertical: compact ? 2 : AppSpacing.xs),
       decoration: BoxDecoration(color: color, borderRadius: AppRadii.pillR),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (icon != null) ...<Widget>[
-            AppIcon(icon, size: compact ? 12 : 14, color: fg),
-            const SizedBox(width: AppSpacing.xs),
-          ],
+          if (icon != null) ...<Widget>[AppIcon(icon, size: compact ? 12 : 14, color: fg), const SizedBox(width: AppSpacing.xs)],
           Flexible(
             child: Text(
               label,
-              style: AppText.caption.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w800,
-                fontSize: compact ? 11 : null,
-              ),
+              style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w800, fontSize: compact ? 11 : null),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -159,12 +106,7 @@ class StatusPill extends StatelessWidget {
 
 /// Horizontal scrolling chip row.
 class ChipRow extends StatelessWidget {
-  const ChipRow({
-    super.key,
-    required this.children,
-    this.padding = AppSpacing.pageInsets,
-    this.controller,
-  });
+  const ChipRow({super.key, required this.children, this.padding = AppSpacing.pageInsets, this.controller});
 
   final List<Widget> children;
   final ScrollController? controller;
@@ -182,10 +124,7 @@ class ChipRow extends StatelessWidget {
         clipBehavior: Clip.none,
         child: Row(
           children: <Widget>[
-            for (int i = 0; i < children.length; i++) ...<Widget>[
-              if (i > 0) const SizedBox(width: AppSpacing.sm),
-              children[i],
-            ],
+            for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.sm), children[i]],
           ],
         ),
       ),
@@ -215,18 +154,13 @@ class _FilterChipRowState extends State<FilterChipRow> {
       for (final c in old.chips)
         if (c.selected) c.key,
     };
-    if (widget.chips.every((c) => !c.selected || before.contains(c.key)))
+    if (widget.chips.every((c) => !c.selected || before.contains(c.key))) {
       return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       if (MediaQuery.disableAnimationsOf(context)) return _scroll.jumpTo(0);
-      unawaited(
-        _scroll.animateTo(
-          0,
-          duration: AppDurations.page,
-          curve: AppDurations.enter,
-        ),
-      );
+      unawaited(_scroll.animateTo(0, duration: AppDurations.page, curve: AppDurations.enter));
     });
   }
 
@@ -237,13 +171,8 @@ class _FilterChipRowState extends State<FilterChipRow> {
   }
 
   @override
-  Widget build(BuildContext context) => ChipRow(
-    controller: _scroll,
-    children: <Widget>[
-      ...widget.chips.where((c) => c.selected),
-      ...widget.chips.where((c) => !c.selected),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ChipRow(controller: _scroll, children: <Widget>[...widget.chips.where((c) => c.selected), ...widget.chips.where((c) => !c.selected)]);
 }
 
 /// Small coral count bubble (unread messages, requests).
@@ -262,17 +191,10 @@ class CountBadge extends StatelessWidget {
         height: 22,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs + 2),
         alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: AppColors.coral,
-          borderRadius: AppRadii.pillR,
-        ),
+        decoration: const BoxDecoration(color: AppColors.coral, borderRadius: AppRadii.pillR),
         child: Text(
           count > 99 ? '99+' : '$count',
-          style: AppText.caption.copyWith(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 11,
-          ),
+          style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 11),
         ),
       ),
     );

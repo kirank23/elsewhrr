@@ -254,8 +254,7 @@ class PrizePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PrizePainter oldDelegate) =>
-      oldDelegate.tier != tier || oldDelegate.earned != earned || oldDelegate.clock != clock;
+  bool shouldRepaint(PrizePainter oldDelegate) => oldDelegate.tier != tier || oldDelegate.earned != earned || oldDelegate.clock != clock;
 }
 
 /// A bronze or silver just won. Gold has a screen of its own.
@@ -283,10 +282,7 @@ class TierUpSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Center(
-            child: StampDrop(
-              kind: tier == Tier.silver ? StampKind.silver : StampKind.bronze,
-              child: PrizeBadge(tier, size: 168),
-            ),
+            child: StampDrop(kind: tier == Tier.silver ? StampKind.silver : StampKind.bronze, child: PrizeBadge(tier, size: 168)),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(parts.first, style: AppText.h1, textAlign: TextAlign.center),

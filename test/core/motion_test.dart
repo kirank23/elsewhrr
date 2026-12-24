@@ -21,10 +21,7 @@ void main() {
   test('haptics respect settings and the 80 ms throttle', () async {
     var calls = 0;
     var now = DateTime(2026);
-    final haptics = Haptics(
-      now: () => now,
-      selection: () async => calls++,
-    );
+    final haptics = Haptics(now: () => now, selection: () async => calls++);
 
     await haptics.selectionClick();
     await haptics.selectionClick();
@@ -37,37 +34,28 @@ void main() {
     expect(calls, 2);
   });
 
-  testWidgets('PressableSticker moves by its shadow offset while pressed',
-      (tester) async {
+  testWidgets('PressableSticker moves by its shadow offset while pressed', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: PressableSticker(
-          shadowOffset: 4,
-          onPressed: () => taps++,
-          child: const SizedBox(width: 40, height: 40),
-        ),
+        home: PressableSticker(shadowOffset: 4, onPressed: () => taps++, child: const SizedBox(width: 40, height: 40)),
       ),
     );
 
-    final gesture = await tester
-        .startGesture(tester.getCenter(find.byType(PressableSticker)));
+    final gesture = await tester.startGesture(tester.getCenter(find.byType(PressableSticker)));
     await tester.pump();
-    final container =
-        tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
+    final container = tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
     expect(container.transform!.getTranslation().x, 4);
     expect(container.transform!.getTranslation().y, 4);
     await gesture.up();
     await tester.pumpAndSettle();
     expect(taps, 1);
-    final released =
-        tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
+    final released = tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
     expect(released.transform!.getTranslation().x, 0);
     expect(released.transform!.getTranslation().y, 0);
   });
 
-  testWidgets('entrance widgets become static when reduce motion is enabled',
-      (tester) async {
+  testWidgets('entrance widgets become static when reduce motion is enabled', (tester) async {
     MotionSettings.instance.setReduceMotion(true);
     await tester.pumpWidget(
       const MaterialApp(
@@ -89,10 +77,7 @@ void main() {
     var completed = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: TicketTear(
-          onComplete: () => completed++,
-          child: const SizedBox(width: 40, height: 40),
-        ),
+        home: TicketTear(onComplete: () => completed++, child: const SizedBox(width: 40, height: 40)),
       ),
     );
     await tester.tap(find.byType(TicketTear));
@@ -102,16 +87,11 @@ void main() {
     expect(completed, 1);
   });
 
-  testWidgets('TicketTear supports the reverse stub-lock animation',
-      (tester) async {
+  testWidgets('TicketTear supports the reverse stub-lock animation', (tester) async {
     var completed = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: TicketTear(
-          reverse: true,
-          onComplete: () => completed++,
-          child: const Text('joined'),
-        ),
+        home: TicketTear(reverse: true, onComplete: () => completed++, child: const Text('joined')),
       ),
     );
     await tester.pumpAndSettle();
@@ -119,16 +99,11 @@ void main() {
     expect(find.text('joined'), findsOneWidget);
   });
 
-  testWidgets('StampDrop reaches its end state and respects reduce motion',
-      (tester) async {
+  testWidgets('StampDrop reaches its end state and respects reduce motion', (tester) async {
     var completed = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: StampDrop(
-          kind: StampKind.silver,
-          onComplete: () => completed++,
-          child: const Text('stamp'),
-        ),
+        home: StampDrop(kind: StampKind.silver, onComplete: () => completed++, child: const Text('stamp')),
       ),
     );
     await tester.tap(find.byType(StampDrop));
@@ -136,11 +111,7 @@ void main() {
     expect(completed, 1);
 
     MotionSettings.instance.setReduceMotion(true);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: StampDrop(child: Text('still stamp')),
-      ),
-    );
+    await tester.pumpWidget(const MaterialApp(home: StampDrop(child: Text('still stamp'))));
     await tester.pump();
     expect(find.text('still stamp'), findsOneWidget);
   });
@@ -150,9 +121,7 @@ void main() {
     ('SlapIn', SlapIn(child: SizedBox(width: 80, height: 80))),
   ]) {
     for (final still in <bool>[false, true]) {
-      testWidgets(
-          '$name builds every frame without an error, platform reduce motion $still',
-          (tester) async {
+      testWidgets('$name builds every frame without an error, platform reduce motion $still', (tester) async {
         await tester.pumpWidget(
           MaterialApp(
             home: MediaQuery(

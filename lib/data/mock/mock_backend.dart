@@ -6,9 +6,9 @@ import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/host_x.dart';
 import '../../core/result.dart';
+import '../../domain/commission/host_link.dart';
 import '../../domain/credits/credit_allocator.dart';
 import '../../domain/discovery/ranking.dart';
-import '../../domain/commission/host_link.dart';
 import '../../domain/pricing/pricing_engine.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
@@ -301,9 +301,7 @@ class MockBackend {
 
   /// Paid for something before, even if it was cancelled later.
   bool hasBookedBefore(String userId, {String? except}) =>
-      db.bookings.firstWhere(
-        (b) => b.userId == userId && b.id != except && b.status != BookingStatus.pendingPayment && b.status != BookingStatus.expired,
-      ) !=
+      db.bookings.firstWhere((b) => b.userId == userId && b.id != except && b.status != BookingStatus.pendingPayment && b.status != BookingStatus.expired) !=
       null;
 
   bool hostLinkApplies(String userId, String hostId, {String? exceptBooking}) {
@@ -333,11 +331,7 @@ class MockBackend {
       final f = HostLink.standardFee(base);
       return HostLink.split(base, fee: f.fee, tax: f.tax);
     }
-    return HostLink.split(
-      base,
-      fee: paid.fold<int>(0, (a, p) => a + p.gatewayFeePaise!),
-      tax: paid.fold<int>(0, (a, p) => a + (p.gatewayTaxPaise ?? 0)),
-    );
+    return HostLink.split(base, fee: paid.fold<int>(0, (a, p) => a + p.gatewayFeePaise!), tax: paid.fold<int>(0, (a, p) => a + (p.gatewayTaxPaise ?? 0)));
   }
 
   /// What the usual rate would have earned on a booking from a host's link.
@@ -439,10 +433,7 @@ class MockBackend {
         .where((x) => x.cityId == e.cityId && visibleExperience(x) != null)
         .fold<Experience?>(null, (best, x) => best == null || x.ratingCount > best.ratingCount ? x : best);
     final reviews = db.reviews.where((r) => r.experienceId == e.id).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final hostActivities = db.experiences
-        .where((x) => x.hostId == e.hostId && x.id != e.id && visibleExperience(x) != null)
-        .map((x) => cardVm(x))
-        .toList()
+    final hostActivities = db.experiences.where((x) => x.hostId == e.hostId && x.id != e.id && visibleExperience(x) != null).map((x) => cardVm(x)).toList()
       ..sort((a, b) => a.experience.title.compareTo(b.experience.title));
     return ExperienceDetailVm(
       experience: e,

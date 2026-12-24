@@ -59,26 +59,18 @@ class PriceText extends StatelessWidget {
               const TextSpan(text: ' '),
               TextSpan(
                 text: Money.format(referencePaise!),
-                style: onDark
-                    ? AppText.priceStrike.copyWith(
-                        color: AppColors.onInk,
-                        decorationColor: AppColors.onInk)
-                    : AppText.priceStrike,
+                style: onDark ? AppText.priceStrike.copyWith(color: AppColors.onInk, decorationColor: AppColors.onInk) : AppText.priceStrike,
               ),
             ],
             if (suffix != null)
               TextSpan(
                 text: ' $suffix',
-                style: onDark
-                    ? AppText.small.copyWith(color: AppColors.onInk)
-                    : AppText.smallMuted,
+                style: onDark ? AppText.small.copyWith(color: AppColors.onInk) : AppText.smallMuted,
               ),
             if (note case final n? when n != priceFrom)
               TextSpan(
                 text: ' $n',
-                style: onDark
-                    ? AppText.caption.copyWith(color: AppColors.onInk)
-                    : AppText.caption,
+                style: onDark ? AppText.caption.copyWith(color: AppColors.onInk) : AppText.caption,
               ),
           ],
         ),

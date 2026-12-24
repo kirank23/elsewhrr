@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/extensions/string_x.dart';
 import '../../app/routes.dart';
 import '../../app/sign_in.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/extensions/string_x.dart';
 import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -77,21 +77,21 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
         topBar: const _DarkBar(),
         bottomBar: switch (mystery.value) {
           final MysteryVm vm when vm.bookingCode == null && vm.card.nextSlot != null => BookBar(
-              price: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  PriceText(paise: vm.card.nextSlot!.deal?.dealPricePaise ?? vm.card.experience.pricePaise, suffix: ' / person'),
-                  Text('${vm.card.nextSlot!.seatsLeft} seats left', style: AppText.caption.copyWith(color: AppColors.ink)),
-                ],
-              ),
-              cta: AppButton(
-                label: 'Book blind',
-                variant: AppButtonVariant.sun,
-                expand: false,
-                onPressed: () => openCheckout(context, ref, vm.card.nextSlot!.slot.id),
-              ),
+            price: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                PriceText(paise: vm.card.nextSlot!.deal?.dealPricePaise ?? vm.card.experience.pricePaise, suffix: ' / person'),
+                Text('${vm.card.nextSlot!.seatsLeft} seats left', style: AppText.caption.copyWith(color: AppColors.ink)),
+              ],
             ),
+            cta: AppButton(
+              label: 'Book blind',
+              variant: AppButtonVariant.sun,
+              expand: false,
+              onPressed: () => openCheckout(context, ref, vm.card.nextSlot!.slot.id),
+            ),
+          ),
           _ => null,
         },
         body: AsyncView<MysteryVm>(value: mystery, onRetry: () => ref.invalidate(mysteryProvider), builder: (context, vm) => _body(vm)),
@@ -257,7 +257,9 @@ class _Clue extends StatelessWidget {
           child: locked
               ? ImageFiltered(
                   imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                  child: ExcludeSemantics(child: Text(text, style: AppText.body.copyWith(color: AppColors.mutedOnInk))),
+                  child: ExcludeSemantics(
+                    child: Text(text, style: AppText.body.copyWith(color: AppColors.mutedOnInk)),
+                  ),
                 )
               : Text(text, style: AppText.body.copyWith(color: AppColors.onInk)),
         ),
@@ -265,7 +267,12 @@ class _Clue extends StatelessWidget {
     );
     return Semantics(
       label: locked ? 'Clue $index, locked' : 'Clue $index: $text',
-      child: AppCard(color: AppColors.night, border: _edge, shadow: false, child: ExcludeSemantics(child: content)),
+      child: AppCard(
+        color: AppColors.night,
+        border: _edge,
+        shadow: false,
+        child: ExcludeSemantics(child: content),
+      ),
     );
   }
 }

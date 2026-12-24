@@ -1,9 +1,8 @@
 import 'package:elsewhrr/app/routes.dart';
 import 'package:elsewhrr/data/enums/enums.dart';
-import 'package:elsewhrr/data/mock/table_registry.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
+import 'package:elsewhrr/data/mock/table_registry.dart';
 import 'package:elsewhrr/data/providers.dart';
-import 'package:elsewhrr/data/repositories/experience_repository.dart';
 import 'package:elsewhrr/theme/theme.dart';
 import 'package:elsewhrr/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -59,7 +58,12 @@ void main() {
     final m = db.experiences.firstWhere((e) => e.isMystery)!;
     for (final words in <String>[db.hosts.require(m.hostId).displayName, if (m.neighbourhoodId != null) db.neighbourhoods.require(m.neighbourhoodId!).name]) {
       if (m.title.toLowerCase().contains(words.toLowerCase()) || m.summary.toLowerCase().contains(words.toLowerCase())) continue;
-      final r = await tester.runAsync(() => ProviderScope.containerOf(tester.element(find.byType(MaterialApp))).read(experienceRepositoryProvider).search(ExperienceQuery(cityId: m.cityId, text: words)));
+      final r = await tester.runAsync(
+        () =>
+            ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+                .read(experienceRepositoryProvider)
+                .search(ExperienceQuery(cityId: m.cityId, text: words)),
+      );
       expect(r!.valueOrNull!.where((c) => c.experience.isMystery), isEmpty, reason: words);
     }
   });
@@ -118,7 +122,19 @@ void main() {
   });
 
   test('Every tag colour has readable text (WCAG AA)', () {
-    for (final c in <Color>[AppColors.sun, AppColors.sky, AppColors.coral, AppColors.green, AppColors.greenLight, AppColors.violet, AppColors.violetLight, AppColors.danger, AppColors.dangerLight, AppColors.ink, AppColors.royal]) {
+    for (final c in <Color>[
+      AppColors.sun,
+      AppColors.sky,
+      AppColors.coral,
+      AppColors.green,
+      AppColors.greenLight,
+      AppColors.violet,
+      AppColors.violetLight,
+      AppColors.danger,
+      AppColors.dangerLight,
+      AppColors.ink,
+      AppColors.royal,
+    ]) {
       final a = c.computeLuminance() + 0.05;
       final b = AppColors.onTag(c).computeLuminance() + 0.05;
       expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5), reason: '$c');

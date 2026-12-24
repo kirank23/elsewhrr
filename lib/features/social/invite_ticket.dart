@@ -54,9 +54,7 @@ class _InviteTicketState extends State<InviteTicket> {
                     children: <Widget>[
                       const SizedBox(
                         width: _side,
-                        child: Center(
-                          child: RotatedBox(quarterTurns: 3, child: BrandLogo(BrandMark.wordmarkWhite, height: 32, semanticLabel: null)),
-                        ),
+                        child: Center(child: RotatedBox(quarterTurns: 3, child: BrandLogo(BrandMark.wordmarkWhite, height: 32, semanticLabel: null))),
                       ),
                       Expanded(
                         child: Padding(
@@ -69,7 +67,11 @@ class _InviteTicketState extends State<InviteTicket> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   spacing: AppSpacing.sm,
-                                  children: <Widget>[star, Text('ADMIT ONE FRIEND', style: AppText.overline), star],
+                                  children: <Widget>[
+                                    star,
+                                    Text('ADMIT ONE FRIEND', style: AppText.overline),
+                                    star,
+                                  ],
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.xs),

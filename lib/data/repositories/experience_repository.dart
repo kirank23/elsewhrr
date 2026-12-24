@@ -167,15 +167,7 @@ class ExperienceQuery {
   );
 
   /// Clears the filters, keeping where, when and who.
-  ExperienceQuery cleared() => ExperienceQuery(
-    cityId: cityId,
-    text: text,
-    neighbourhoodIds: neighbourhoodIds,
-    from: from,
-    to: to,
-    guests: guests,
-    sort: sort,
-  );
+  ExperienceQuery cleared() => ExperienceQuery(cityId: cityId, text: text, neighbourhoodIds: neighbourhoodIds, from: from, to: to, guests: guests, sort: sort);
 
   @override
   bool operator ==(Object other) =>
@@ -273,20 +265,12 @@ class DiscoverRequest {
       other.position == position;
 
   @override
-  int get hashCode =>
-      Object.hash(rail, cityId, areaSlug, filters, sort, position);
+  int get hashCode => Object.hash(rail, cityId, areaSlug, filters, sort, position);
 }
 
 /// A listing in a ranked list, and why it's there.
 class DiscoverItem {
-  const DiscoverItem({
-    required this.card,
-    this.reason,
-    this.distanceKm,
-    this.neighbourhood,
-    this.dateSelected = false,
-    this.contextTag,
-  });
+  const DiscoverItem({required this.card, this.reason, this.distanceKm, this.neighbourhood, this.dateSelected = false, this.contextTag});
 
   final ExperienceCardVm card;
   final String? reason;
@@ -307,12 +291,7 @@ class DiscoverPage {
 
 /// The month in numbers, from trips the user went on.
 class WrappedVm {
-  const WrappedVm({
-    required this.month,
-    required this.trips,
-    required this.neighbourhoods,
-    required this.sunrises,
-  });
+  const WrappedVm({required this.month, required this.trips, required this.neighbourhoods, required this.sunrises});
 
   /// Any moment in that month.
   final DateTime month;
@@ -323,11 +302,7 @@ class WrappedVm {
 
 /// Who is booked on one session.
 class GoingVm {
-  const GoingVm({
-    this.friends = const <String>[],
-    this.total = 0,
-    this.solo = 0,
-  });
+  const GoingVm({this.friends = const <String>[], this.total = 0, this.solo = 0});
 
   /// Full names of friends who let friends see their trips.
   final List<String> friends;
@@ -407,13 +382,7 @@ class AreaNudgeVm {
 
 /// Mystery experience view.
 class MysteryVm {
-  const MysteryVm({
-    required this.card,
-    required this.clues,
-    required this.revealAt,
-    required this.revealed,
-    this.bookingCode,
-  });
+  const MysteryVm({required this.card, required this.clues, required this.revealAt, required this.revealed, this.bookingCode});
 
   final ExperienceCardVm card;
   final List<String> clues;
@@ -426,17 +395,7 @@ enum PlanWho { solo, couple, friends, family }
 
 enum PlanWhen { today, tonight, tomorrow, thisWeekend, nextWeekend, custom }
 
-enum PlanVibe {
-  chill,
-  adventurous,
-  foodie,
-  culture,
-  outdoors,
-  nightlife,
-  creative,
-  wellness,
-  heritage,
-}
+enum PlanVibe { chill, adventurous, foodie, culture, outdoors, nightlife, creative, wellness, heritage }
 
 /// Plan my day input.
 class PlanRequest {
@@ -452,6 +411,7 @@ class PlanRequest {
   });
 
   final String cityId;
+
   /// Null when they didn't say.
   final PlanWho? who;
   final PlanWhen when;
@@ -465,11 +425,7 @@ class PlanRequest {
 }
 
 class PlanItem {
-  const PlanItem({
-    required this.card,
-    required this.slot,
-    required this.reason,
-  });
+  const PlanItem({required this.card, required this.slot, required this.reason});
 
   final ExperienceCardVm card;
   final SlotVm slot;
@@ -477,20 +433,13 @@ class PlanItem {
 }
 
 class WeekendPlan {
-  const WeekendPlan({
-    required this.title,
-    required this.summary,
-    required this.items,
-  });
+  const WeekendPlan({required this.title, required this.summary, required this.items});
 
   final String title;
   final String summary;
   final List<PlanItem> items;
 
-  int get totalPerPersonPaise => items.fold(
-    0,
-    (a, i) => a + (i.slot.deal?.dealPricePaise ?? i.card.experience.pricePaise),
-  );
+  int get totalPerPersonPaise => items.fold(0, (a, i) => a + (i.slot.deal?.dealPricePaise ?? i.card.experience.pricePaise));
 }
 
 abstract interface class ExperienceRepository {
@@ -502,10 +451,7 @@ abstract interface class ExperienceRepository {
 
   /// `discover()`: one ranked page of 20. Pass [DiscoverPage.nextCursor] back
   /// as [cursor] for the next.
-  Future<AppResult<DiscoverPage>> discover(
-    DiscoverRequest request, {
-    String? cursor,
-  });
+  Future<AppResult<DiscoverPage>> discover(DiscoverRequest request, {String? cursor});
 
   /// Cards for the swipe view, best first, without the mystery. Skipped ones
   /// are included: the view hides them, and can bring them back.
@@ -513,15 +459,9 @@ abstract interface class ExperienceRepository {
 
   /// Listings skipped in the last two weeks (`skipLasts`).
   Future<AppResult<Set<String>>> skips();
-  Future<AppResult<void>> setSkipped(
-    Set<String> experienceIds, {
-    required bool skipped,
-  });
+  Future<AppResult<void>> setSkipped(Set<String> experienceIds, {required bool skipped});
   Future<AppResult<List<ExperienceCardVm>>> search(ExperienceQuery query);
-  Future<AppResult<List<ExperienceCardVm>>> deals(
-    String cityId,
-    DealWindow window,
-  );
+  Future<AppResult<List<ExperienceCardVm>>> deals(String cityId, DealWindow window);
 
   /// By id or slug.
   Future<AppResult<ExperienceDetailVm>> detail(String idOrSlug);

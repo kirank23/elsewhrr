@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:elsewhrr/app/routes.dart';
 import 'package:elsewhrr/data/mock/mock_database.dart';
 import 'package:elsewhrr/data/mock/seed/seed_builder.dart';
@@ -56,12 +58,12 @@ void main() {
   testWidgets('Hosting mode off opens Explore, and on opens Today', (tester) async {
     h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: true, size: _phone);
     await h.visit(Routes.host);
-    h.router.push(Routes.hostProfile);
+    unawaited(h.router.push(Routes.hostProfile));
     await settle(tester);
     await flip(tester);
     expect(h.backend.session!.hostMode, isFalse);
     expect(top(), Routes.explore);
-    h.router.push(Routes.profile);
+    unawaited(h.router.push(Routes.profile));
     await settle(tester);
     await flip(tester);
     expect(h.backend.session!.hostMode, isTrue);
@@ -73,7 +75,7 @@ void main() {
       h = await AppHarness.pump(tester, userId: SeedIds.ravi, hostMode: !hosting, size: _phone);
       await h.visit(hosting ? Routes.profile : Routes.hostProfile);
       await flip(tester);
-      h.router.push(hosting ? Routes.hostProfile : Routes.profile);
+      unawaited(h.router.push(hosting ? Routes.hostProfile : Routes.profile));
       await settle(tester);
       await logOut(tester);
       await logIn(tester, SeedIds.ravi);

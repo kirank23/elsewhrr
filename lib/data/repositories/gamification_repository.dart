@@ -1,6 +1,6 @@
-import '../../domain/gamification/streak_rules.dart';
 import '../../core/result.dart';
 import '../../domain/gamification/level_rules.dart';
+import '../../domain/gamification/streak_rules.dart';
 import '../models/models.dart';
 
 /// Level, streak and invite code, shown under the map. The map itself comes

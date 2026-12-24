@@ -55,10 +55,7 @@ class DiscoverListController extends AsyncNotifier<DiscoverList> {
       r.fold((p) {
         // Scores can move between pages: never show a card twice.
         final seen = <String>{for (final i in before.items) i.card.experience.id};
-        return DiscoverList(
-          items: <DiscoverItem>[...before.items, ...p.items.where((i) => !seen.contains(i.card.experience.id))],
-          nextCursor: p.nextCursor,
-        );
+        return DiscoverList(items: <DiscoverItem>[...before.items, ...p.items.where((i) => !seen.contains(i.card.experience.id))], nextCursor: p.nextCursor);
       }, (_) => DiscoverList(items: before.items, nextCursor: before.nextCursor, failed: true)),
     );
   }

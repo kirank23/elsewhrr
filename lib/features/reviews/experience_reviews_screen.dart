@@ -175,38 +175,42 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
                         onAction: () => setState(() => _filter = ReviewFilter.all),
                       ),
                     ShowMore<ReviewVm>(
-                        items: vm.reviews,
-                        resetKey: _filter,
-                        builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-                              for (final (i, r) in shown.indexed)
-                                StaggerIn(
-                                  index: i,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                                    child: ContentWidth(
-                                      child: ReviewTile(
-                                        vm: r,
-                                        actions: r.review.userId == myId
-                                            ? null
-                                            : Padding(
-                                                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                                                child: Wrap(
-                                                  alignment: WrapAlignment.spaceBetween,
-                                                  children: <Widget>[
-                                                    AppButton.ghost(
-                                                      label: r.review.helpfulCount > 0 ? 'Helpful · ${r.review.helpfulCount}' : 'Helpful',
-                                                      icon: r.votedHelpful ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
-                                                      onPressed: () => _helpful(r.review.id, key),
-                                                    ),
-                                                    AppButton.ghost(label: 'Report', onPressed: () => _report(r.review.id)),
-                                                  ],
+                      items: vm.reviews,
+                      resetKey: _filter,
+                      builder: (context, shown) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (final (i, r) in shown.indexed)
+                            StaggerIn(
+                              index: i,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                                child: ContentWidth(
+                                  child: ReviewTile(
+                                    vm: r,
+                                    actions: r.review.userId == myId
+                                        ? null
+                                        : Padding(
+                                            padding: const EdgeInsets.only(top: AppSpacing.sm),
+                                            child: Wrap(
+                                              alignment: WrapAlignment.spaceBetween,
+                                              children: <Widget>[
+                                                AppButton.ghost(
+                                                  label: r.review.helpfulCount > 0 ? 'Helpful · ${r.review.helpfulCount}' : 'Helpful',
+                                                  icon: r.votedHelpful ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
+                                                  onPressed: () => _helpful(r.review.id, key),
                                                 ),
-                                              ),
-                                      ),
-                                    ),
+                                                AppButton.ghost(label: 'Report', onPressed: () => _report(r.review.id)),
+                                              ],
+                                            ),
+                                          ),
                                   ),
-                                )
-                            ])),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 );
               },

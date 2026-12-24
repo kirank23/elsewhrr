@@ -76,24 +76,15 @@ class HomeScreen extends ConsumerWidget {
 }
 
 /// A visitor has no account to tell them apart, so each launch rolls the dice.
-final visitorSeedProvider = Provider<String>(
-  (_) => '${math.Random().nextInt(1 << 30)}',
-);
+final visitorSeedProvider = Provider<String>((_) => '${math.Random().nextInt(1 << 30)}');
 
 /// Today in India. Moves on at midnight, when the app
 /// comes back to the front, and with demo time travel.
 final _todayProvider = Provider.autoDispose<DateTime>((ref) {
   ref.watch(nowProvider);
   final today = ref.watch(clockProvider).now().ist;
-  final sinceMidnight = Duration(
-    hours: today.hour,
-    minutes: today.minute,
-    seconds: today.second,
-  );
-  final midnight = Timer(
-    const Duration(days: 1, seconds: 1) - sinceMidnight,
-    ref.invalidateSelf,
-  );
+  final sinceMidnight = Duration(hours: today.hour, minutes: today.minute, seconds: today.second);
+  final midnight = Timer(const Duration(days: 1, seconds: 1) - sinceMidnight, ref.invalidateSelf);
   final resume = AppLifecycleListener(onResume: ref.invalidateSelf);
   ref.onDispose(() {
     midnight.cancel();
@@ -113,18 +104,9 @@ class _HomeHeader extends ConsumerWidget {
     final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
     final l = AppLocalizations.of(context);
     final today = ref.watch(_todayProvider);
-    final phrases = DayPhrases.of(
-      today,
-      ref.watch(sessionProvider.select((s) => s.value?.userId)) ??
-          ref.watch(visitorSeedProvider),
-    );
+    final phrases = DayPhrases.of(today, ref.watch(sessionProvider.select((s) => s.value?.userId)) ?? ref.watch(visitorSeedProvider));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.md,
-        AppSpacing.page,
-        0,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -134,34 +116,21 @@ class _HomeHeader extends ConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   // Mumbai is the only open city, so it shows while the real one loads.
-                  child: CityButton(
-                    city: city?.name ?? 'Mumbai',
-                    onTap: canChangeCity
-                        ? () => showCityPicker(context, ref)
-                        : null,
-                  ),
+                  child: CityButton(city: city?.name ?? 'Mumbai', onTap: canChangeCity ? () => showCityPicker(context, ref) : null),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              if (me != null &&
-                  me.streakMonths > 0 &&
-                  gameOn(ref, LaterGame.streaks)) ...<Widget>[
+              if (me != null && me.streakMonths > 0 && gameOn(ref, LaterGame.streaks)) ...<Widget>[
                 _StreakPill(months: me.streakMonths),
                 const SizedBox(width: AppSpacing.sm),
               ],
               _Bell(label: l.notifications, unread: unread),
               const SizedBox(width: AppSpacing.sm),
-              _ProfileButton(
-                name: me?.profile.fullName,
-                url: me?.profile.avatarUrl,
-              ),
+              _ProfileButton(name: me?.profile.fullName, url: me?.profile.avatarUrl),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          _Headline(
-            day: DateFormat('EEEE', 'en_US').format(today),
-            answer: phrases.answer,
-          ),
+          _Headline(day: DateFormat('EEEE', 'en_US').format(today), answer: phrases.answer),
           const SizedBox(height: AppSpacing.sm),
           Text(phrases.line, style: AppText.body),
           const SizedBox(height: AppSpacing.md),
@@ -197,8 +166,14 @@ class _DayShortcuts extends ConsumerWidget {
     return Wrap(
       spacing: AppSpacing.sm,
       children: <Widget>[
-        AppChip(label: 'Today', onTap: () => open(date: today)),
-        AppChip(label: 'Tomorrow', onTap: () => open(date: today.add(const Duration(days: 1)))),
+        AppChip(
+          label: 'Today',
+          onTap: () => open(date: today),
+        ),
+        AppChip(
+          label: 'Tomorrow',
+          onTap: () => open(date: today.add(const Duration(days: 1))),
+        ),
         AppChip(label: 'This weekend', onTap: () => open(weekend: true)),
       ],
     );
@@ -215,8 +190,9 @@ class _StartSearch extends StatelessWidget {
     final box = context.findRenderObject()! as RenderBox;
     final origin = box.localToGlobal(Offset.zero) & box.size;
     final s = await SearchScreen.open(context, origin);
-    if (s != null && context.mounted)
+    if (s != null && context.mounted) {
       await context.push(Routes.searchResults(s.toParams()));
+    }
   }
 
   @override
@@ -238,14 +214,11 @@ class _StartSearch extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              const AppIcon(Icons.search_rounded,
-                  color: AppColors.ink, size: AppSizes.iconLg),
+              const AppIcon(Icons.search_rounded, color: AppColors.ink, size: AppSizes.iconLg),
               const SizedBox(width: AppSpacing.sm),
               Flexible(
-                  child: Text(label,
-                      style: AppText.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis)),
+                child: Text(label, style: AppText.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ],
           ),
         ),
@@ -268,10 +241,7 @@ class _Headline extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final lines = TextPainter(
-          text: TextSpan(
-            text: '$day?\n$answer',
-            style: DefaultTextStyle.of(context).style.merge(style),
-          ),
+          text: TextSpan(text: '$day?\n$answer', style: DefaultTextStyle.of(context).style.merge(style)),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout();
@@ -281,10 +251,7 @@ class _Headline extends StatelessWidget {
         final fit = width < c.maxWidth ? 1.0 : (c.maxWidth - 1) / width;
         return HighlightText(
           '$day?\n$answer',
-          style: style.copyWith(
-            fontSize: 32 * fit,
-            letterSpacing: -0.65 * fit,
-          ),
+          style: style.copyWith(fontSize: 32 * fit, letterSpacing: -0.65 * fit),
         );
       },
     );
@@ -314,19 +281,14 @@ class _StreakPill extends StatelessWidget {
             child: Container(
               height: AppSizes.tapTarget,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              decoration: const BoxDecoration(
-                color: AppColors.ink,
-                borderRadius: AppRadii.pillR,
-              ),
+              decoration: const BoxDecoration(color: AppColors.ink, borderRadius: AppRadii.pillR),
               child: Row(
                 children: <Widget>[
                   const FlickeringFlame(),
                   const SizedBox(width: AppSpacing.xs),
                   Text(
                     // Short when large text leaves no room for the word.
-                    MediaQuery.sizeOf(context).width /
-                                MediaQuery.textScalerOf(context).scale(1) <
-                            320
+                    MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 320
                         ? '$months'
                         : '$months ${months == 1 ? 'month' : 'months'}',
                     style: AppText.chip.copyWith(color: AppColors.sun),
@@ -351,11 +313,7 @@ class _Bell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: <Widget>[
-        BellButton(
-          label: unread > 0 ? '$label, $unread unread' : label,
-          unread: unread,
-          onOpen: () => context.push(Routes.notifications),
-        ),
+        BellButton(label: unread > 0 ? '$label, $unread unread' : label, unread: unread, onOpen: () => context.push(Routes.notifications)),
         if (unread > 0)
           Positioned(
             top: 9,
@@ -402,16 +360,9 @@ class _ProfileButton extends StatelessWidget {
                 width: AppSizes.tapTarget,
                 height: AppSizes.tapTarget,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.ink,
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
                 child: n.isEmpty
-                    ? const AppIcon(
-                        Icons.person_rounded,
-                        color: AppColors.onInk,
-                        size: AppSizes.iconMd,
-                      )
+                    ? const AppIcon(Icons.person_rounded, color: AppColors.onInk, size: AppSizes.iconMd)
                     : Text(
                         n[0].toUpperCase(),
                         style: AppText.title.copyWith(color: AppColors.onInk),
@@ -437,12 +388,7 @@ Future<void> showCityPicker(BuildContext context, WidgetRef ref) async {
           skeleton: const SkeletonList(count: 4, withAvatar: false),
           builder: (ctx, list) => ListView(
             shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              AppSpacing.xxl,
-            ),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl),
             children: <Widget>[
               for (final c in list)
                 SettingsRow(
@@ -450,12 +396,7 @@ Future<void> showCityPicker(BuildContext context, WidgetRef ref) async {
                   subtitle: c.isLive ? c.state : '${c.state} · coming soon',
                   icon: Icons.location_city_rounded,
                   enabled: c.isLive,
-                  trailing: c.id == current
-                      ? const AppIcon(
-                          Icons.check_circle_rounded,
-                          color: AppColors.green,
-                        )
-                      : null,
+                  trailing: c.id == current ? const AppIcon(Icons.check_circle_rounded, color: AppColors.green) : null,
                   onTap: c.isLive ? () => Navigator.of(ctx).pop(c.id) : null,
                 ),
             ],
@@ -477,35 +418,27 @@ class _HomeBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final city = feed.city;
-    final all = ref.watch(cityExperiencesProvider(city.id)).value ??
-        const <ExperienceCardVm>[];
-    final trending =
-        ref.watch(trendingIdsProvider(city.id)).value ?? const <String>{};
+    final all = ref.watch(cityExperiencesProvider(city.id)).value ?? const <ExperienceCardVm>[];
+    final trending = ref.watch(trendingIdsProvider(city.id)).value ?? const <String>{};
     final popular = <ExperienceCardVm>[
       for (final c in all)
         if (trending.contains(c.experience.id)) c,
     ];
-    final planned = ref.watch(forYouCardsProvider(city.id)).value ??
-        const <ExperienceCardVm>[];
+    final planned = ref.watch(forYouCardsProvider(city.id)).value ?? const <ExperienceCardVm>[];
     final forYou = planned.isNotEmpty
         ? planned
         : feed.personalised
-            ? <ExperienceCardVm>[for (final i in feed.picked) i.card]
-            : const <ExperienceCardVm>[];
-    final originals = ref.watch(originalsProvider(city.id)).value ??
-        const <ExperienceCardVm>[];
-    final recent =
-        ref.watch(browsingOnlyProvider).value ?? const <ExperienceCardVm>[];
+        ? <ExperienceCardVm>[for (final i in feed.picked) i.card]
+        : const <ExperienceCardVm>[];
+    final originals = ref.watch(originalsProvider(city.id)).value ?? const <ExperienceCardVm>[];
+    final recent = ref.watch(browsingOnlyProvider).value ?? const <ExperienceCardVm>[];
     final lastSearch = ref.watch(recentSearchesProvider).firstOrNull;
     // Cards that already led a row above wait behind the others, so each row
     // opens with something new.
     final led = <String>{for (final c in recent.take(2)) c.experience.id};
     List<ExperienceCardVm> fresh(List<ExperienceCardVm> items) {
       bool seen(ExperienceCardVm c) => led.contains(c.experience.id);
-      final row = <ExperienceCardVm>[
-        ...items.where((c) => !seen(c)),
-        ...items.where(seen),
-      ];
+      final row = <ExperienceCardVm>[...items.where((c) => !seen(c)), ...items.where(seen)];
       led.addAll(row.take(2).map((c) => c.experience.id));
       return row;
     }
@@ -514,13 +447,11 @@ class _HomeBody extends ConsumerWidget {
     final popularRow = fresh(popular);
     final forYouRow = fresh(forYou);
     final originalsRow = fresh(originals);
-    void results([ExploreSearch? s]) => context.push(Routes.searchResults(
-        (s ?? ExploreSearch(cityId: city.id, cityName: city.name)).toParams()));
+    void results([ExploreSearch? s]) => context.push(Routes.searchResults((s ?? ExploreSearch(cityId: city.id, cityName: city.name)).toParams()));
     final cards = <Widget>[
       if (feed.mystery case final m?) _MysteryCard(vm: m),
       if (feed.areaNudge case final a?) _AreaCard(vm: a),
-      if (feed.wrapped case final w? when gameOn(ref, LaterGame.wrapped))
-        _WrappedCard(vm: w),
+      if (feed.wrapped case final w? when gameOn(ref, LaterGame.wrapped)) _WrappedCard(vm: w),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -528,29 +459,20 @@ class _HomeBody extends ConsumerWidget {
         if (lastSearch != null)
           Padding(
             padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.xl),
-            child: _ContinueSearch(
-                search: lastSearch,
-                cover: recent.firstOrNull ?? all.firstOrNull,
-                onTap: () => results(lastSearch)),
+            child: _ContinueSearch(search: lastSearch, cover: recent.firstOrNull ?? all.firstOrNull, onTap: () => results(lastSearch)),
           ),
         if (recent.isNotEmpty)
           _Rail(
             title: 'Recently viewed',
             items: recent,
             scope: 'recent',
-          row: SeeAllRow.recent,
+            row: SeeAllRow.recent,
             small: true,
             durationLine: true,
             onAll: () => context.push(Routes.wishlistGroup('recent')),
           ),
         OffersStrip(bestDealPercent: feed.bestDealPercent, cityId: city.id),
-        _Rail(
-          title: 'All experiences',
-          items: allRow,
-          scope: 'all',
-          row: SeeAllRow.all,
-          onAll: results,
-        ),
+        _Rail(title: 'All experiences', items: allRow, scope: 'all', row: SeeAllRow.all, onAll: results),
         _Rail(
           title: 'Popular experiences',
           items: popularRow,
@@ -559,28 +481,22 @@ class _HomeBody extends ConsumerWidget {
           onAll: () => context.push(Routes.seeAll(DiscoverRail.trending.name)),
         ),
         // Hidden, like every row, until there is something in it.
-          _Rail(
-            title: 'For you',
-            subtitle: planned.isNotEmpty
-                ? 'From your Plan my day answers'
-                : 'Based on what you like',
-            items: forYouRow,
-            scope: 'for-you',
+        _Rail(
+          title: 'For you',
+          subtitle: planned.isNotEmpty ? 'From your Plan my day answers' : 'Based on what you like',
+          items: forYouRow,
+          scope: 'for-you',
           row: SeeAllRow.forYou,
-            onAll: () => context.push(Routes.seeAll(DiscoverRail.forYou.name)),
-          ),
+          onAll: () => context.push(Routes.seeAll(DiscoverRail.forYou.name)),
+        ),
         _Rail(
           title: 'Elsewhrr Originals',
           subtitle: 'Hosted by ${city.name}’s Star Hosts',
           items: originalsRow,
           scope: 'originals',
           row: SeeAllRow.originals,
-          onAll: () => context.push(
-            Routes.searchResults(<String, String>{
-              ...ExploreSearch(cityId: city.id, cityName: city.name).toParams(),
-              'originals': '1',
-            }),
-          ),
+          onAll: () =>
+              context.push(Routes.searchResults(<String, String>{...ExploreSearch(cityId: city.id, cityName: city.name).toParams(), 'originals': '1'})),
         ),
         const SizedBox(height: AppSpacing.md),
         for (final c in cards)
@@ -637,10 +553,8 @@ class _Rail extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Semantics(
-                          header: true, child: Text(title, style: AppText.h3)),
-                      if (subtitle case final s?)
-                        Text(s, style: AppText.smallMuted),
+                      Semantics(header: true, child: Text(title, style: AppText.h3)),
+                      if (subtitle case final s?) Text(s, style: AppText.smallMuted),
                     ],
                   ),
                 ),
@@ -659,22 +573,17 @@ class _Rail extends ConsumerWidget {
                   if (i > 0) const SizedBox(width: AppSpacing.md),
                   SizedBox(
                     width: width,
-                    child: ExperienceTile(
-                      vm: item,
-                      heroScope: scope,
-                      durationLine: durationLine,
-                    ),
+                    child: ExperienceTile(vm: item, heroScope: scope, durationLine: durationLine),
                   ),
                 ],
                 if (onAll != null && items.length > 2) ...<Widget>[
                   const SizedBox(width: AppSpacing.md),
                   _SeeAllCard(
-                      pictures: pictures.isNotEmpty
-                          ? pictures
-                          : <String>[for (final c in items.take(3)) c.coverImage],
-                      categoryId: items.first.category.id,
-                      width: width,
-                      onTap: onAll!),
+                    pictures: pictures.isNotEmpty ? pictures : <String>[for (final c in items.take(3)) c.coverImage],
+                    categoryId: items.first.category.id,
+                    width: width,
+                    onTap: onAll!,
+                  ),
                 ],
               ],
             ),
@@ -687,8 +596,7 @@ class _Rail extends ConsumerWidget {
 
 /// Three photos fanned out over "See all", the same size as a card's photo.
 class _SeeAllCard extends StatelessWidget {
-  const _SeeAllCard(
-      {required this.pictures, required this.categoryId, required this.width, required this.onTap});
+  const _SeeAllCard({required this.pictures, required this.categoryId, required this.width, required this.onTap});
 
   /// The team's own, else the first listings' photos. One to three.
   final List<String> pictures;
@@ -735,17 +643,10 @@ class _SeeAllCard extends StatelessWidget {
                               height: photo,
                               decoration: BoxDecoration(
                                 borderRadius: AppRadii.mdR,
-                                border: Border.all(
-                                    color: AppColors.surface, width: 3),
+                                border: Border.all(color: AppColors.surface, width: 3),
                                 boxShadow: AppShadows.card,
                               ),
-                              child: ExperienceImage(
-                                url: url,
-                                categoryId: categoryId,
-                                alt: '',
-                                borderRadius: AppRadii.smR,
-                                cacheWidth: 200,
-                              ),
+                              child: ExperienceImage(url: url, categoryId: categoryId, alt: '', borderRadius: AppRadii.smR, cacheWidth: 200),
                             ),
                           ),
                         ),
@@ -765,8 +666,7 @@ class _SeeAllCard extends StatelessWidget {
 
 /// "Continue your search · Mumbai · Sat 27 Dec".
 class _ContinueSearch extends StatelessWidget {
-  const _ContinueSearch(
-      {required this.search, required this.cover, required this.onTap});
+  const _ContinueSearch({required this.search, required this.cover, required this.onTap});
 
   final ExploreSearch search;
   final ExperienceCardVm? cover;
@@ -790,12 +690,9 @@ class _ContinueSearch extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    const AppIcon(Icons.explore_outlined,
-                        size: AppSizes.iconSm, color: AppColors.muted),
+                    const AppIcon(Icons.explore_outlined, size: AppSizes.iconSm, color: AppColors.muted),
                     const SizedBox(width: AppSpacing.xs),
-                    Text('Experiences',
-                        style:
-                            AppText.caption.copyWith(color: AppColors.muted)),
+                    Text('Experiences', style: AppText.caption.copyWith(color: AppColors.muted)),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -804,12 +701,9 @@ class _ContinueSearch extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Flexible(
-                        child: Text(line,
-                            style: AppText.smallMuted,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis)),
-                    const AppIcon(Icons.chevron_right_rounded,
-                        size: AppSizes.iconMd, color: AppColors.muted),
+                      child: Text(line, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                    const AppIcon(Icons.chevron_right_rounded, size: AppSizes.iconMd, color: AppColors.muted),
                   ],
                 ),
               ],
@@ -827,13 +721,7 @@ class _ContinueSearch extends StatelessWidget {
                   border: Border.all(color: AppColors.surface, width: 3),
                   boxShadow: AppShadows.card,
                 ),
-                child: ExperienceImage(
-                  url: c.coverImage,
-                  categoryId: c.category.id,
-                  alt: c.experience.title,
-                  borderRadius: AppRadii.smR,
-                  cacheWidth: 200,
-                ),
+                child: ExperienceImage(url: c.coverImage, categoryId: c.category.id, alt: c.experience.title, borderRadius: AppRadii.smR, cacheWidth: 200),
               ),
             ),
           ],
@@ -853,16 +741,11 @@ class _AreaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = '${vm.done} of ${vm.goldAt} done';
-    final left = vm.listings == 1
-        ? '1 experience counts toward it'
-        : '${vm.listings} experiences count toward it';
-    final label = vm.done == 0
-        ? 'START AN AREA'
-        : '${vm.toNext} MORE TO ${vm.next.toUpperCase()}';
+    final left = vm.listings == 1 ? '1 experience counts toward it' : '${vm.listings} experiences count toward it';
+    final label = vm.done == 0 ? 'START AN AREA' : '${vm.toNext} MORE TO ${vm.next.toUpperCase()}';
     return AppCard(
       pop: true,
-      onTap: () =>
-          context.push(Routes.seeAll(DiscoverRail.quest.name, area: vm.slug)),
+      onTap: () => context.push(Routes.seeAll(DiscoverRail.quest.name, area: vm.slug)),
       semanticLabel: '${vm.name}. $progress. $label. $left.',
       color: AppColors.mintLight,
       child: Column(
@@ -896,30 +779,24 @@ class _QuestTrail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: Row(
-          children: <Widget>[
-            for (var i = 0; i < total; i++) ...<Widget>[
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  color: i < done ? AppColors.green : AppColors.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: i < done ? AppColors.green : AppColors.mint,
-                      width: AppSizes.outline),
-                ),
-              ),
-              Expanded(
-                  child: Container(
-                      height: 2,
-                      color: i + 1 < done ? AppColors.green : AppColors.mint)),
-            ],
-            Image.asset(AppIcon.goldStamp,
-                width: AppSizes.iconXl, height: AppSizes.iconXl),
-          ],
-        ),
-      );
+    child: Row(
+      children: <Widget>[
+        for (var i = 0; i < total; i++) ...<Widget>[
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: i < done ? AppColors.green : AppColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: i < done ? AppColors.green : AppColors.mint, width: AppSizes.outline),
+            ),
+          ),
+          Expanded(child: Container(height: 2, color: i + 1 < done ? AppColors.green : AppColors.mint)),
+        ],
+        Image.asset(AppIcon.goldStamp, width: AppSizes.iconXl, height: AppSizes.iconXl),
+      ],
+    ),
+  );
 }
 
 class _MysteryCard extends StatelessWidget {
@@ -932,35 +809,32 @@ class _MysteryCard extends StatelessWidget {
     final slot = vm.card.nextSlot;
     final reveal = DateFormat('EEEE', 'en_US').format(vm.revealAt.ist);
     final left = slot?.seatsLeft ?? 0;
-    final title = vm.bookingCode != null
-        ? 'You’re in. Check your clues'
-        : (slot == null
-            ? 'Book blind, trust the clues'
-            : 'Book blind, find out $reveal');
+    final title = vm.bookingCode != null ? 'You’re in. Check your clues' : (slot == null ? 'Book blind, trust the clues' : 'Book blind, find out $reveal');
     final line = slot == null
         ? 'New dates soon'
         : vm.bookingCode != null
-            ? slot.slot.startsAt.dayTime
-            : '${Money.format(vm.card.pricePaise)} · $left ${left == 1 ? 'spot' : 'spots'} left · ${slot.slot.startsAt.dayMonth}';
+        ? slot.slot.startsAt.dayTime
+        : '${Money.format(vm.card.pricePaise)} · $left ${left == 1 ? 'spot' : 'spots'} left · ${slot.slot.startsAt.dayMonth}';
     return AppCard(
       color: AppColors.ink,
       padding: EdgeInsets.zero,
       onTap: () => context.push(Routes.mystery),
       semanticLabel: 'Mystery Saturday. $title. $line.',
       child: NightSky(
-          child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg, vertical: AppSpacing.xl),
-              child: _RowCardBody(
-                icon: Icons.auto_fix_high_rounded,
-                overline: 'MYSTERY SATURDAY',
-                overlineColor: AppColors.sky,
-                title: title,
-                titleColor: AppColors.sun,
-                line: line,
-                lineColor: AppColors.mutedOnInk,
-                chevron: AppColors.onInk,
-              ))),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xl),
+          child: _RowCardBody(
+            icon: Icons.auto_fix_high_rounded,
+            overline: 'MYSTERY SATURDAY',
+            overlineColor: AppColors.sky,
+            title: title,
+            titleColor: AppColors.sun,
+            line: line,
+            lineColor: AppColors.mutedOnInk,
+            chevron: AppColors.onInk,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -996,10 +870,7 @@ class _RowCardBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
-                overline,
-                style: AppText.overline.copyWith(color: overlineColor),
-              ),
+              Text(overline, style: AppText.overline.copyWith(color: overlineColor)),
               const SizedBox(height: AppSpacing.xxs),
               Text(title, style: AppText.title.copyWith(color: titleColor)),
               const SizedBox(height: AppSpacing.xxs),
@@ -1024,12 +895,9 @@ class _WrappedCard extends StatelessWidget {
     try {
       await SharePlus.instance.share(ShareParams(text: text));
     } on Object {
-      if (context.mounted)
-        Toast.show(
-          context,
-          'Couldn’t open sharing on this device.',
-          kind: ToastKind.error,
-        );
+      if (context.mounted) {
+        Toast.show(context, 'Couldn’t open sharing on this device.', kind: ToastKind.error);
+      }
     }
   }
 
@@ -1038,11 +906,8 @@ class _WrappedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final month = DateFormat('MMMM', 'en_US').format(vm.month.ist);
-    final first = vm.neighbourhoods > 0
-        ? _count(vm.neighbourhoods, 'neighbourhood')
-        : _count(vm.trips, 'trip');
-    final second =
-        '${vm.sunrises > 0 ? '${_count(vm.sunrises, 'sunrise')} ' : ''}0 regrets.';
+    final first = vm.neighbourhoods > 0 ? _count(vm.neighbourhoods, 'neighbourhood') : _count(vm.trips, 'trip');
+    final second = '${vm.sunrises > 0 ? '${_count(vm.sunrises, 'sunrise')} ' : ''}0 regrets.';
     void open() => context.go(Routes.passport);
     return AppCard(
       color: AppColors.ink,
@@ -1058,10 +923,7 @@ class _WrappedCard extends StatelessWidget {
               child: Container(
                 width: 120,
                 height: 120,
-                decoration: const BoxDecoration(
-                  color: AppColors.sun,
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(color: AppColors.sun, shape: BoxShape.circle),
               ),
             ),
             Padding(
@@ -1070,33 +932,18 @@ class _WrappedCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Padding(
-                    padding: const EdgeInsets.only(
-                      right: AppSpacing.huge * 1.5,
-                    ),
-                    child: Text(
-                      'YOUR ${month.toUpperCase()}, WRAPPED',
-                      style: AppText.overline.copyWith(color: AppColors.sky),
-                    ),
+                    padding: const EdgeInsets.only(right: AppSpacing.huge * 1.5),
+                    child: Text('YOUR ${month.toUpperCase()}, WRAPPED', style: AppText.overline.copyWith(color: AppColors.sky)),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   for (final line in <String>[first, second])
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        line,
-                        style: AppText.h2.copyWith(color: AppColors.onInk),
-                      ),
+                      child: Text(line, style: AppText.h2.copyWith(color: AppColors.onInk)),
                     ),
                   const SizedBox(height: AppSpacing.lg),
-                  AppButton.secondary(
-                    label: 'Share to your story',
-                    expand: false,
-                    onPressed: () => _share(
-                      context,
-                      'My $month on Elsewhrr: $first $second',
-                    ),
-                  ),
+                  AppButton.secondary(label: 'Share to your story', expand: false, onPressed: () => _share(context, 'My $month on Elsewhrr: $first $second')),
                 ],
               ),
             ),
@@ -1117,10 +964,7 @@ class _HomeSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           SizedBox(height: AppSpacing.lg),
-          Padding(
-            padding: AppSpacing.pageInsets,
-            child: SkeletonBox(width: 180, height: 24),
-          ),
+          Padding(padding: AppSpacing.pageInsets, child: SkeletonBox(width: 180, height: 24)),
           SizedBox(height: AppSpacing.lg),
           Padding(
             padding: AppSpacing.pageInsets,
@@ -1128,29 +972,16 @@ class _HomeSkeleton extends StatelessWidget {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: <Widget>[
-                SkeletonBox(
-                  width: 90,
-                  height: AppSizes.chipHeight,
-                  radius: AppRadii.pill,
-                ),
-                SkeletonBox(
-                  width: 90,
-                  height: AppSizes.chipHeight,
-                  radius: AppRadii.pill,
-                ),
-                SkeletonBox(
-                  width: 90,
-                  height: AppSizes.chipHeight,
-                  radius: AppRadii.pill,
-                ),
+                SkeletonBox(width: 90, height: AppSizes.chipHeight, radius: AppRadii.pill),
+                SkeletonBox(width: 90, height: AppSizes.chipHeight, radius: AppRadii.pill),
+                SkeletonBox(width: 90, height: AppSizes.chipHeight, radius: AppRadii.pill),
               ],
             ),
           ),
           SizedBox(height: AppSpacing.md),
           Padding(
             padding: AppSpacing.pageInsets,
-            child: SkeletonBox(
-                width: double.infinity, height: 240, radius: AppRadii.card),
+            child: SkeletonBox(width: double.infinity, height: 240, radius: AppRadii.card),
           ),
         ],
       ),

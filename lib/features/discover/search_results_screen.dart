@@ -91,21 +91,13 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm, AppSpacing.sm, 0),
             child: Row(
               children: <Widget>[
-                AppIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  label: 'Back',
-                  onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore),
+                AppIconButton(icon: Icons.arrow_back_rounded, label: 'Back', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore)),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: _SearchPill(search: s, onTap: () => _edit(s)),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Expanded(child: _SearchPill(search: s, onTap: () => _edit(s))),
-                const SizedBox(width: AppSpacing.xs),
-                AppIconButton(
-                  icon: Icons.tune_rounded,
-                  label: 'Filters',
-                  outlined: true,
-                  badgeCount: _filters.refineCount,
-                  onPressed: () => _openFilters(s),
-                ),
+                AppIconButton(icon: Icons.tune_rounded, label: 'Filters', outlined: true, badgeCount: _filters.refineCount, onPressed: () => _openFilters(s)),
               ],
             ),
           ),
@@ -149,9 +141,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                     ? 'Try another word, another day or fewer guests.'
                     : 'Try another day, fewer guests, or the whole city.',
                 actionLabel: _filters.refineCount > 0 ? 'Clear filters' : 'Change search',
-                onAction: _filters.refineCount > 0
-                    ? () => setState(() => _filters = const ExperienceQuery())
-                    : () => _edit(s),
+                onAction: _filters.refineCount > 0 ? () => setState(() => _filters = const ExperienceQuery()) : () => _edit(s),
               ),
               builder: (context, list) {
                 final sorted = from == null ? list : _byDistance(list, from);
@@ -160,14 +150,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                   itemCount: sorted.length + 1,
                   separatorBuilder: (_, i) => SizedBox(height: i == 0 ? AppSpacing.md : AppSpacing.xl),
                   itemBuilder: (context, i) => i == 0
-                      ? Text(
-                          '${sorted.length} ${sorted.length == 1 ? 'experience' : 'experiences'}',
-                          style: AppText.smallMuted,
-                        )
-                      : ExperienceRow(
-                          vm: sorted[i - 1],
-                          heroScope: 'search',
-                        ),
+                      ? Text('${sorted.length} ${sorted.length == 1 ? 'experience' : 'experiences'}', style: AppText.smallMuted)
+                      : ExperienceRow(vm: sorted[i - 1], heroScope: 'search'),
                 );
               },
             ),
@@ -239,14 +223,13 @@ class ExperienceRow extends ConsumerWidget {
     final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(e.id) ?? vm.isWishlisted));
     final when = vm.nextSlot?.slot.startsAt;
     final meta = <String>[formatDurationMinutes(e.durationMinutes), if (when != null) when.time].join(' · ');
-    final rating = e.ratingCount == 0
-        ? 'New'
-        : '${e.ratingAvg.toStringAsFixed(2)} · ${e.ratingCount} ${e.ratingCount == 1 ? 'rating' : 'ratings'}';
+    final rating = e.ratingCount == 0 ? 'New' : '${e.ratingAvg.toStringAsFixed(2)} · ${e.ratingCount} ${e.ratingCount == 1 ? 'rating' : 'ratings'}';
     final photo = photoOf(context);
     final open = (vm.nextSlot?.seatsLeft ?? 0) > 0 ? when?.nextOn(watchNow(ref)) : null;
     return Semantics(
       button: true,
-      label: '${e.title}. $meta. ${e.ratingCount == 0 ? 'New' : 'Rated $rating'}. From ${Money.format(vm.pricePaise)} per guest'
+      label:
+          '${e.title}. $meta. ${e.ratingCount == 0 ? 'New' : 'Rated $rating'}. From ${Money.format(vm.pricePaise)} per guest'
           '${vm.percentOff == null ? '' : ', ${vm.percentOff}% off'}',
       excludeSemantics: true,
       child: InkWell(
@@ -274,7 +257,9 @@ class ExperienceRow extends ConsumerWidget {
                       left: AppSpacing.md,
                       top: AppSpacing.md,
                       right: AppSizes.tapTarget,
-                      child: IgnorePointer(child: Align(alignment: Alignment.centerLeft, child: PhotoTag(open))),
+                      child: IgnorePointer(
+                        child: Align(alignment: Alignment.centerLeft, child: PhotoTag(open)),
+                      ),
                     ),
                   Positioned(
                     right: AppSpacing.xxs,
@@ -311,10 +296,7 @@ class ExperienceRow extends ConsumerWidget {
                     ),
                   const SizedBox(height: AppSpacing.xxs),
                   ActivityPrice(vm, showRating: false),
-                  if (vm.percentOff case final p?) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xs),
-                    OfferTag(p),
-                  ],
+                  if (vm.percentOff case final p?) ...<Widget>[const SizedBox(height: AppSpacing.xs), OfferTag(p)],
                 ],
               ),
             ),
@@ -408,10 +390,10 @@ final List<_Featured> _featured = <_Featured>[
 const List<int> _durationStops = <int>[30, 60, 90, 120, 180, 240, 300];
 
 String _stopLabel(int m) => switch (m) {
-      300 => '5h+',
-      < 60 => '${m}m',
-      _ => m % 60 == 0 ? '${m ~/ 60}h' : '${m / 60}h',
-    };
+  300 => '5h+',
+  < 60 => '${m}m',
+  _ => m % 60 == 0 ? '${m ~/ 60}h' : '${m / 60}h',
+};
 
 /// Every filter, or only the [only] part. Offers only what listings in
 /// [scope] actually have, plus whatever is already picked.
@@ -457,10 +439,10 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
   bool _waiting = false;
 
   void _toggle<T>(Set<T> current, T key, ExperienceQuery Function(Set<T>) apply) => setState(() {
-        final next = <T>{...current};
-        next.contains(key) ? next.remove(key) : next.add(key);
-        _q = apply(next);
-      });
+    final next = <T>{...current};
+    next.contains(key) ? next.remove(key) : next.add(key);
+    _q = apply(next);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -495,7 +477,9 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
             padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.md, 0),
             child: Row(
               children: <Widget>[
-                Expanded(child: Semantics(header: true, child: Text(t, style: AppText.h2))),
+                Expanded(
+                  child: Semantics(header: true, child: Text(t, style: AppText.h2)),
+                ),
                 AppIconButton(icon: Icons.close_rounded, label: 'Close', onPressed: () => Navigator.of(context).pop()),
               ],
             ),
@@ -511,7 +495,9 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
         SafeArea(
           top: false,
           child: Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.line))),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.line)),
+            ),
             padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.md, AppSpacing.xxl, AppSpacing.lg),
             child: Row(
               children: <Widget>[
@@ -545,12 +531,7 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
   static Set<ExperienceTimeOfDay> _timesFor(ExperienceTimeOfDay t) =>
       t == ExperienceTimeOfDay.evening ? <ExperienceTimeOfDay>{t, ExperienceTimeOfDay.night} : <ExperienceTimeOfDay>{t};
 
-  List<Widget> _all(
-    ExperienceQuery scope,
-    List<ExperienceCardVm>? listings,
-    List<_Option> types,
-    List<(ExperienceTimeOfDay, String, String)> times,
-  ) {
+  List<Widget> _all(ExperienceQuery scope, List<ExperienceCardVm>? listings, List<_Option> types, List<(ExperienceTimeOfDay, String, String)> times) {
     final goodFor = <_Option>[
       for (final g in _goodFor)
         if (_q.goodFor.contains(g.key) || _has(scope, (s) => s.copyWith(goodFor: <String>{g.key}))) g,
@@ -559,11 +540,11 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
       for (final a in _accessibility)
         if (_q.accessibility.contains(a.key) || (listings?.any((c) => c.experience.tags.contains(a.key)) ?? false)) a,
     ];
-    final spoken = <String>{
-      for (final c in listings ?? const <ExperienceCardVm>[]) ...ListingLanguages.of(c.experience.tags),
-      ..._q.languages,
-    };
-    final languages = <String>[for (final l in ListingLanguages.all) if (spoken.contains(l)) l];
+    final spoken = <String>{for (final c in listings ?? const <ExperienceCardVm>[]) ...ListingLanguages.of(c.experience.tags), ..._q.languages};
+    final languages = <String>[
+      for (final l in ListingLanguages.all)
+        if (spoken.contains(l)) l,
+    ];
     final out = <Widget>[];
     void section(String title, Widget body, {String? note}) {
       if (out.isNotEmpty) out.add(const Divider(height: AppSpacing.xxxl * 1.5, color: AppColors.line));
@@ -586,12 +567,7 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
           runSpacing: AppSpacing.sm,
           children: <Widget>[
             for (final (label, icon, isOn, turnOn, turnOff) in featured)
-              AppChip(
-                label: label,
-                icon: icon,
-                selected: isOn(_q),
-                onTap: () => setState(() => _q = isOn(_q) ? turnOff(_q) : turnOn(_q)),
-              ),
+              AppChip(label: label, icon: icon, selected: isOn(_q), onTap: () => setState(() => _q = isOn(_q) ? turnOff(_q) : turnOn(_q))),
           ],
         ),
       );
@@ -617,8 +593,11 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
     }
     final prices = <int>[for (final c in listings ?? const <ExperienceCardVm>[]) c.pricePaise];
     if (prices.isNotEmpty) {
-      section('Price per guest', _PriceRange(prices: prices, query: _q, onChanged: (q) => setState(() => _q = q)),
-          note: 'Before fees and taxes');
+      section(
+        'Price per guest',
+        _PriceRange(prices: prices, query: _q, onChanged: (q) => setState(() => _q = q)),
+        note: 'Before fees and taxes',
+      );
     }
     final durations = <int>{for (final c in listings ?? const <ExperienceCardVm>[]) c.experience.durationMinutes};
     if (durations.isNotEmpty || _q.minDurationMinutes != null || _q.maxDurationMinutes != null) {
@@ -724,36 +703,36 @@ class _CheckRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        checked: value,
-        label: subtitle == null ? title : '$title, $subtitle',
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: onChanged,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(title, style: AppText.bodyStrong),
-                      if (subtitle case final s?) Text(s, style: AppText.smallMuted),
-                    ],
-                  ),
-                ),
-                Checkbox(
-                  value: value,
-                  onChanged: (_) => onChanged(),
-                  activeColor: AppColors.ink,
-                  side: const BorderSide(color: AppColors.ink, width: AppSizes.outline),
-                  shape: const RoundedRectangleBorder(borderRadius: AppRadii.xsR),
-                ),
-              ],
+    checked: value,
+    label: subtitle == null ? title : '$title, $subtitle',
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onChanged,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(title, style: AppText.bodyStrong),
+                  if (subtitle case final s?) Text(s, style: AppText.smallMuted),
+                ],
+              ),
             ),
-          ),
+            Checkbox(
+              value: value,
+              onChanged: (_) => onChanged(),
+              activeColor: AppColors.ink,
+              side: const BorderSide(color: AppColors.ink, width: AppSizes.outline),
+              shape: const RoundedRectangleBorder(borderRadius: AppRadii.xsR),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Bars for how many listings sit at each price, with two handles under them.
@@ -819,16 +798,21 @@ class _PriceRange extends StatelessWidget {
           activeColor: AppColors.ink,
           inactiveColor: AppColors.line,
           labels: RangeLabels(say(start), say(end, top: end >= high)),
-          onChanged: (v) => onChanged(query.copyWith(
-            minPricePaise: () => v.start <= low ? null : Money.rupees(v.start.round()),
-            maxPricePaise: () => v.end >= high ? null : Money.rupees(v.end.round()),
-          )),
+          onChanged: (v) => onChanged(
+            query.copyWith(
+              minPricePaise: () => v.start <= low ? null : Money.rupees(v.start.round()),
+              maxPricePaise: () => v.end >= high ? null : Money.rupees(v.end.round()),
+            ),
+          ),
         ),
         Row(
           children: <Widget>[
             _Box(label: 'Minimum', value: say(start)),
             const Spacer(),
-            _Box(label: 'Maximum', value: say(end, top: end >= high)),
+            _Box(
+              label: 'Maximum',
+              value: say(end, top: end >= high),
+            ),
           ],
         ),
       ],
@@ -846,20 +830,20 @@ class _Box extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        children: <Widget>[
-          Text(label, style: AppText.caption),
-          const SizedBox(height: AppSpacing.xs),
-          Container(
-            constraints: const BoxConstraints(minWidth: 112),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-            decoration: BoxDecoration(
-              borderRadius: AppRadii.pillR,
-              border: Border.all(color: AppColors.line, width: AppSizes.outline),
-            ),
-            child: Text(value, style: AppText.bodyStrong, textAlign: TextAlign.center),
-          ),
-        ],
-      );
+    children: <Widget>[
+      Text(label, style: AppText.caption),
+      const SizedBox(height: AppSpacing.xs),
+      Container(
+        constraints: const BoxConstraints(minWidth: 112),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+        decoration: BoxDecoration(
+          borderRadius: AppRadii.pillR,
+          border: Border.all(color: AppColors.line, width: AppSizes.outline),
+        ),
+        child: Text(value, style: AppText.bodyStrong, textAlign: TextAlign.center),
+      ),
+    ],
+  );
 }
 
 /// Two handles on the [stops]; the ends mean no limit.
@@ -890,10 +874,12 @@ class _DurationRange extends StatelessWidget {
           activeColor: AppColors.ink,
           inactiveColor: AppColors.line,
           labels: RangeLabels(_stopLabel(stops[a.round()]), _stopLabel(stops[b.round()])),
-          onChanged: (v) => onChanged(query.copyWith(
-            minDurationMinutes: () => v.start.round() == 0 ? null : stops[v.start.round()],
-            maxDurationMinutes: () => v.end.round() == last ? null : stops[v.end.round()],
-          )),
+          onChanged: (v) => onChanged(
+            query.copyWith(
+              minDurationMinutes: () => v.start.round() == 0 ? null : stops[v.start.round()],
+              maxDurationMinutes: () => v.end.round() == last ? null : stops[v.end.round()],
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -916,26 +902,25 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Loading filters',
-        child: Skeleton(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              for (var i = 0; i < rows; i++) ...<Widget>[
-                if (i > 0) const SizedBox(height: AppSpacing.xxl),
-                const SkeletonBox(width: 140, height: 20),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: <Widget>[
-                    for (final w in const <double>[110, 90, 130, 100, 120, 80])
-                      SkeletonBox(width: w, height: 40, radius: AppRadii.pill),
-                  ],
-                ),
+    label: 'Loading filters',
+    child: Skeleton(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          for (var i = 0; i < rows; i++) ...<Widget>[
+            if (i > 0) const SizedBox(height: AppSpacing.xxl),
+            const SkeletonBox(width: 140, height: 20),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final w in const <double>[110, 90, 130, 100, 120, 80]) SkeletonBox(width: w, height: 40, radius: AppRadii.pill),
               ],
-            ],
-          ),
-        ),
-      );
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }

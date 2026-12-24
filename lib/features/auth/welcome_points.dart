@@ -50,11 +50,11 @@ class _WelcomeLoopState extends State<WelcomeLoop> with SingleTickerProviderStat
   }
 
   Widget _art(PointArt art, {Color color = AppColors.ink}) => RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) => PointArtView(art, color: color, t: ((_c.value * _loopMs - _waitMs - art.index * _playMs) / _playMs).clamp(0.0, 1.0)),
-        ),
-      );
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => PointArtView(art, color: color, t: ((_c.value * _loopMs - _waitMs - art.index * _playMs) / _playMs).clamp(0.0, 1.0)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => widget.builder(context, _art);
@@ -162,23 +162,16 @@ class _ArtPainter extends CustomPainter {
     }
     seal.close();
 
-    _burst(
-        canvas,
-        Offset.zero,
-        _seg(0.62, 1, Curves.easeOut),
-        17,
-        24,
-        const <Color>[
-          AppColors.sun,
-          AppColors.coral,
-          AppColors.royal,
-          AppColors.sun,
-          AppColors.coral,
-          AppColors.royal,
-          AppColors.sun,
-          AppColors.coral,
-        ],
-        start: math.pi / 8);
+    _burst(canvas, Offset.zero, _seg(0.62, 1, Curves.easeOut), 17, 24, const <Color>[
+      AppColors.sun,
+      AppColors.coral,
+      AppColors.royal,
+      AppColors.sun,
+      AppColors.coral,
+      AppColors.royal,
+      AppColors.sun,
+      AppColors.coral,
+    ], start: math.pi / 8);
 
     final scale = t < 0.4 ? 1 - 0.2 * _seg(0, 0.4) : 0.8 + 0.2 * _seg(0.4, 0.75, Curves.easeOutBack);
     final turned = seal.transform((Matrix4.diagonal3Values(scale, scale, 1)..rotateZ(math.pi * 2 * _seg(0, 0.62, Curves.easeInOutCubic))).storage);

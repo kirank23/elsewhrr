@@ -219,8 +219,16 @@ class HostLinkVm {
 
 /// One IST month. Bookings count in the month their session runs.
 class MonthEarningsVm {
-  const MonthEarningsVm(
-      {required this.month, this.grossPaise = 0, this.commissionPaise = 0, this.feeGstPaise = 0, this.linkFeePaise = 0, this.paidPaise = 0, this.sessions = 0, this.guests = 0});
+  const MonthEarningsVm({
+    required this.month,
+    this.grossPaise = 0,
+    this.commissionPaise = 0,
+    this.feeGstPaise = 0,
+    this.linkFeePaise = 0,
+    this.paidPaise = 0,
+    this.sessions = 0,
+    this.guests = 0,
+  });
 
   /// The first of the month (fields only).
   final DateTime month;

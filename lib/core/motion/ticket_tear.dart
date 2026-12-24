@@ -6,12 +6,7 @@ import 'motion_tokens.dart';
 
 /// Reveals a completed paper ticket with a small separation and settle.
 class TicketTear extends StatefulWidget {
-  const TicketTear(
-      {super.key,
-      required this.child,
-      this.onComplete,
-      this.autoPlay = true,
-      this.reverse = false});
+  const TicketTear({super.key, required this.child, this.onComplete, this.autoPlay = true, this.reverse = false});
 
   final Widget child;
   final VoidCallback? onComplete;
@@ -24,10 +19,8 @@ class TicketTear extends StatefulWidget {
   State<TicketTear> createState() => _TicketTearState();
 }
 
-class _TicketTearState extends State<TicketTear>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: MotionTokens.slow);
+class _TicketTearState extends State<TicketTear> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: MotionTokens.slow);
   bool _completed = false;
 
   @override
@@ -40,9 +33,7 @@ class _TicketTearState extends State<TicketTear>
   }
 
   void _status(AnimationStatus status) {
-    final done = widget.reverse
-        ? status == AnimationStatus.dismissed
-        : status == AnimationStatus.completed;
+    final done = widget.reverse ? status == AnimationStatus.dismissed : status == AnimationStatus.completed;
     if (done && !_completed) {
       _completed = true;
       Haptics.instance.mediumImpact();
@@ -80,8 +71,7 @@ class _TicketTearState extends State<TicketTear>
 
   @override
   Widget build(BuildContext context) {
-    final still = MotionSettings.instance.reduceMotion ||
-        MediaQuery.disableAnimationsOf(context);
+    final still = MotionSettings.instance.reduceMotion || MediaQuery.disableAnimationsOf(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _skip,
@@ -91,13 +81,10 @@ class _TicketTearState extends State<TicketTear>
         animation: _controller,
         child: widget.child,
         builder: (context, child) {
-          final raw =
-              CurvedAnimation(parent: _controller, curve: MotionTokens.settle)
-                  .value;
+          final raw = CurvedAnimation(parent: _controller, curve: MotionTokens.settle).value;
           final t = widget.reverse ? 1 - raw : raw;
           if (still) {
-            return AnimatedOpacity(
-                opacity: t, duration: MotionTokens.reduced, child: child);
+            return AnimatedOpacity(opacity: t, duration: MotionTokens.reduced, child: child);
           }
           return Opacity(
             opacity: t,

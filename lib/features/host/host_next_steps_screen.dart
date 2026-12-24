@@ -367,19 +367,11 @@ class _Keep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          rate == null ? 'You keep most of every booking' : 'You keep ${Money.formatBps(10000 - rate)} of every booking',
-          style: AppText.h2,
-        ),
+        Text(rate == null ? 'You keep most of every booking' : 'You keep ${Money.formatBps(10000 - rate)} of every booking', style: AppText.h2),
         const SizedBox(height: AppSpacing.xs),
-        Text('Before GST on our fee. No fees until you get bookings, and we pay every Friday.', style: AppText.smallMuted),
+        const Text('Before GST on our fee. No fees until you get bookings, and we pay every Friday.', style: AppText.smallMuted),
         const SizedBox(height: AppSpacing.md),
-        AppButton(
-          label: 'How commission works',
-          variant: AppButtonVariant.sun,
-          expand: false,
-          onPressed: () => context.push(Routes.hostCommission),
-        ),
+        AppButton(label: 'How commission works', variant: AppButtonVariant.sun, expand: false, onPressed: () => context.push(Routes.hostCommission)),
       ],
     );
   }

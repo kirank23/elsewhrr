@@ -938,12 +938,7 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
   }
 
   List<Widget> _findSpot() => <Widget>[
-    AppButton.secondary(
-      label: 'I’m there now',
-      icon: Icons.my_location_rounded,
-      loading: _finding,
-      onPressed: _finding ? null : _here,
-    ),
+    AppButton.secondary(label: 'I’m there now', icon: Icons.my_location_rounded, loading: _finding, onPressed: _finding ? null : _here),
     const SizedBox(height: AppSpacing.sm),
     AppButton.secondary(
       label: 'Find it on Google Maps',
@@ -962,7 +957,11 @@ class _MeetingSheetState extends ConsumerState<_MeetingSheet> {
       onSubmitted: (_) => _pasted(),
     ),
     const SizedBox(height: AppSpacing.sm),
-    AppButton.secondary(label: 'Use this spot', loading: _finding && _paste.text.trim().isNotEmpty, onPressed: _finding || _paste.text.trim().isEmpty ? null : _pasted),
+    AppButton.secondary(
+      label: 'Use this spot',
+      loading: _finding && _paste.text.trim().isNotEmpty,
+      onPressed: _finding || _paste.text.trim().isEmpty ? null : _pasted,
+    ),
   ];
 
   @override

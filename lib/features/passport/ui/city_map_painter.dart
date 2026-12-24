@@ -99,34 +99,26 @@ class CityMapPainter extends CustomPainter {
       if (a.id == inkAreaId && inkProgress < 1) {
         _drawArea(canvas, a, inkFrom, px, alpha);
         canvas.save();
-        canvas.clipPath(Path()
-          ..addOval(Rect.fromCircle(
-              center: a.label, radius: a.bounds.longestSide * 1.5 * inkProgress)));
+        canvas.clipPath(Path()..addOval(Rect.fromCircle(center: a.label, radius: a.bounds.longestSide * 1.5 * inkProgress)));
         _drawArea(canvas, a, p, px, alpha);
         canvas.restore();
       } else {
         _drawArea(canvas, a, p, px, alpha);
       }
       if (p != null && p.isLive) continue;
-      final paint = hatch.putIfAbsent(
-          alpha, () => stroke(AppColors.mapHatch.withValues(alpha: alpha), 2));
+      final paint = hatch.putIfAbsent(alpha, () => stroke(AppColors.mapHatch.withValues(alpha: alpha), 2));
       canvas
         ..save()
         ..clipPath(a.path);
       final b = a.bounds;
       for (double x = b.left - b.height; x < b.right; x += 6) {
-        canvas.drawLine(
-            Offset(x, b.bottom), Offset(x + b.height, b.top), paint);
+        canvas.drawLine(Offset(x, b.bottom), Offset(x + b.height, b.top), paint);
       }
       canvas.restore();
     }
     for (final a in map.areas) {
       if (a.id == selectedId) continue;
-      canvas.drawPath(
-        a.path,
-        stroke(AppColors.ink.withValues(alpha: selectedId == null ? 1 : dimmed),
-            border),
-      );
+      canvas.drawPath(a.path, stroke(AppColors.ink.withValues(alpha: selectedId == null ? 1 : dimmed), border));
     }
     if (selectedId case final id?) {
       if (map.area(id) case final a?) {
@@ -136,30 +128,27 @@ class CityMapPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _drawArea(
-      Canvas canvas, MapArea area, AreaProgress? p, double px, double alpha) {
-    canvas.drawPath(
-        area.path, Paint()..color = areaFill(p).withValues(alpha: alpha));
+  void _drawArea(Canvas canvas, MapArea area, AreaProgress? p, double px, double alpha) {
+    canvas.drawPath(area.path, Paint()..color = areaFill(p).withValues(alpha: alpha));
     _drawHalftone(canvas, area, p, px, alpha);
   }
 
-  void _drawHalftone(
-      Canvas canvas, MapArea area, AreaProgress? p, double px, double alpha) {
+  void _drawHalftone(Canvas canvas, MapArea area, AreaProgress? p, double px, double alpha) {
     if (p == null || !p.isLive || p.isGold) {
       if (p?.isGold ?? false) {
         canvas.drawPath(
-            area.path.shift(const Offset(2, 2)),
-            Paint()
-              ..color = AppColors.sun.withValues(alpha: 0.35 * alpha)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2 * px);
+          area.path.shift(const Offset(2, 2)),
+          Paint()
+            ..color = AppColors.sun.withValues(alpha: 0.35 * alpha)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2 * px,
+        );
       }
       return;
     }
     final radius = halftoneRadius(p);
     final paint = Paint()
-      ..color = (p.completed == 0 ? const Color(0xFFE4E9F1) : AppColors.sky)
-          .withValues(alpha: alpha)
+      ..color = (p.completed == 0 ? const Color(0xFFE4E9F1) : AppColors.sky).withValues(alpha: alpha)
       ..strokeCap = StrokeCap.round
       ..strokeWidth = (radius == 0 ? 1 : radius * 2) * px;
     final points = <Offset>[];

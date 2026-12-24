@@ -71,20 +71,12 @@ class PassportRules {
   Tier? nextAfter(Tier t) => t == Tier.gold ? null : Tier.values[t.index + 1];
 
   /// An area opens by itself with enough quests that can be done all year.
-  bool canGoLive(Iterable<AreaQuest> quests) =>
-      quests.where((q) => q.kind != QuestKind.seasonal).length >=
-      minNonSeasonal;
+  bool canGoLive(Iterable<AreaQuest> quests) => quests.where((q) => q.kind != QuestKind.seasonal).length >= minNonSeasonal;
 }
 
 @immutable
 class AreaProgress {
-  const AreaProgress({
-    required this.areaId,
-    required this.status,
-    required this.completed,
-    required this.tier,
-    required this.rules,
-  });
+  const AreaProgress({required this.areaId, required this.status, required this.completed, required this.tier, required this.rules});
 
   final String areaId;
   final AreaStatus status;
@@ -105,12 +97,7 @@ class AreaProgress {
 
 @immutable
 class CityPassport {
-  const CityPassport({
-    required this.cityId,
-    required this.areas,
-    required this.recentAreaIds,
-    required this.rules,
-  });
+  const CityPassport({required this.cityId, required this.areas, required this.recentAreaIds, required this.rules});
 
   final String cityId;
   final Map<String, AreaProgress> areas;
@@ -134,14 +121,7 @@ class CityPassport {
 /// An area with its quests.
 @immutable
 class AreaDetail {
-  const AreaDetail({
-    required this.id,
-    required this.name,
-    required this.progress,
-    required this.quests,
-    this.regionLabel,
-    this.description,
-  });
+  const AreaDetail({required this.id, required this.name, required this.progress, required this.quests, this.regionLabel, this.description});
 
   final String id;
   final String name;

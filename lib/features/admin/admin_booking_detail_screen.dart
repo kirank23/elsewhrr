@@ -73,7 +73,10 @@ class AdminBookingDetailScreen extends ConsumerWidget {
                   label: bk.viaHostLink ? 'Payment fee (host’s link, no commission)' : 'Commission (${AdminCommissionScreen.scopeLabel(bk.commissionRule)})',
                   value: bk.viaHostLink ? Money.format(bk.commissionPaise) : '${Money.format(bk.commissionPaise)} at ${Money.formatBps(bk.commissionRateBps)}',
                 ),
-                KeyValueRow(label: bk.viaHostLink ? 'GST on the payment fee' : 'GST on commission', value: Money.format(bk.commissionBasePaise - bk.commissionPaise - bk.hostSharePaise)),
+                KeyValueRow(
+                  label: bk.viaHostLink ? 'GST on the payment fee' : 'GST on commission',
+                  value: Money.format(bk.commissionBasePaise - bk.commissionPaise - bk.hostSharePaise),
+                ),
                 KeyValueRow(label: 'Host share', value: Money.format(bk.hostSharePaise)),
                 KeyValueRow(
                   label: 'Platform net',

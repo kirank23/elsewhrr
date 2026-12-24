@@ -5,14 +5,7 @@
 import '../../../domain/discovery/rain_plan.dart';
 
 class CitySeed {
-  const CitySeed(
-    this.slug,
-    this.name,
-    this.state,
-    this.lat,
-    this.lng,
-    this.neighbourhoods,
-  );
+  const CitySeed(this.slug, this.name, this.state, this.lat, this.lng, this.neighbourhoods);
   final String slug;
   final String name;
   final String state;
@@ -38,15 +31,7 @@ const List<CitySeed> citySeeds = <CitySeed>[
     'Juhu',
     'Andheri',
   ]),
-  CitySeed('pune', 'Pune', 'Maharashtra', 18.5204, 73.8567, <String>[
-    'Shaniwar Peth',
-    'Koregaon Park',
-    'Kothrud',
-    'Aundh',
-    'Camp',
-    'Baner',
-    'Sinhagad Road',
-  ]),
+  CitySeed('pune', 'Pune', 'Maharashtra', 18.5204, 73.8567, <String>['Shaniwar Peth', 'Koregaon Park', 'Kothrud', 'Aundh', 'Camp', 'Baner', 'Sinhagad Road']),
   CitySeed('bengaluru', 'Bengaluru', 'Karnataka', 12.9716, 77.5946, <String>[
     'Malleshwaram',
     'Basavanagudi',
@@ -65,23 +50,8 @@ const List<CitySeed> citySeeds = <CitySeed>[
     'Connaught Place',
     'Shahpur Jat',
   ]),
-  CitySeed('jaipur', 'Jaipur', 'Rajasthan', 26.9124, 75.7873, <String>[
-    'Amer',
-    'Pink City',
-    'Sanganer',
-    'Nahargarh',
-    'C-Scheme',
-    'Raja Park',
-  ]),
-  CitySeed('goa', 'Goa', 'Goa', 15.4909, 73.8278, <String>[
-    'Fontainhas',
-    'Divar',
-    'Chorao',
-    'Assagao',
-    'Anjuna',
-    'Panjim',
-    'Old Goa',
-  ]),
+  CitySeed('jaipur', 'Jaipur', 'Rajasthan', 26.9124, 75.7873, <String>['Amer', 'Pink City', 'Sanganer', 'Nahargarh', 'C-Scheme', 'Raja Park']),
+  CitySeed('goa', 'Goa', 'Goa', 15.4909, 73.8278, <String>['Fontainhas', 'Divar', 'Chorao', 'Assagao', 'Anjuna', 'Panjim', 'Old Goa']),
 ];
 
 class CategorySeed {
@@ -314,12 +284,7 @@ const List<HostSeed> hostSeeds = <HostSeed>[
 
 /// Weekly pattern: weekday numbers (1 = Mon … 7 = Sun) and start times (IST).
 class SlotPattern {
-  const SlotPattern(
-    this.weekdays,
-    this.times, {
-    this.capacity,
-    this.daily = false,
-  });
+  const SlotPattern(this.weekdays, this.times, {this.capacity, this.daily = false});
   final List<int> weekdays;
   final List<(int, int)> times;
   final int? capacity;
@@ -423,34 +388,15 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 12,
     summary: 'Walk Worli Koliwada at dawn with a Koli fisherman as the boats come in.',
     description: 'Meet Ravi at the Worli Koliwada gate as the first boats return with the night’s catch. You’ll wind through narrow lanes of painted homes, watch the women of the village sort bombil and pomfret at the auction, and climb the 17th-century Worli Fort for a sunrise view of the Sea Link. Ravi shares how his family has fished these waters for generations and how the village is changing. The walk ends with cutting chai and a plate of fresh fried fish at a family kitchen.',
-    inclusions: <String>[
-      'Local Koli host',
-      'Cutting chai and fried fish tasting',
-      'Entry to Worli Fort',
-      'Small group (max 12)',
-    ],
-    bring: <String>[
-      'Comfortable shoes that can get wet',
-      'Water bottle',
-      'Cash for souvenirs (optional)',
-    ],
-    tags: <String>[
-      'sunrise',
-      'heritage',
-      'monsoon',
-      'photography',
-      'local community',
-    ],
+    inclusions: <String>['Local Koli host', 'Cutting chai and fried fish tasting', 'Entry to Worli Fort', 'Small group (max 12)'],
+    bring: <String>['Comfortable shoes that can get wet', 'Water bottle', 'Cash for souvenirs (optional)'],
+    tags: <String>['sunrise', 'heritage', 'monsoon', 'photography', 'local community'],
     meetingPoint: 'Worli Koliwada main gate, near Worli Fort',
     soloSafety: 'We meet at the main gate, which is lit and busy from 5 am. If you come alone, Ravi waits with you until the group is there.',
     rain: RainPlan.goAhead,
     at: (lat: 19.0235, lng: 72.817),
     safety: 'Steps near the fort get slippery in the rain. We walk on the road edge for 5 minutes, so wear bright colours.',
-    pattern: SlotPattern(
-      <int>[1, 2, 3, 4, 5, 6, 7],
-      <(int, int)>[(6, 0)],
-      daily: true,
-    ),
+    pattern: SlotPattern(<int>[1, 2, 3, 4, 5, 6, 7], <(int, int)>[(6, 0)], daily: true),
     rating: 4.9,
     ratingCount: 212,
   ),
@@ -487,15 +433,9 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 1299,
     durationMinutes: 150,
     maxGroup: 8,
-    summary:
-        'Get your hands muddy on the wheel in a sunlit Bandra bungalow studio.',
+    summary: 'Get your hands muddy on the wheel in a sunlit Bandra bungalow studio.',
     description: 'Studio Mitti sits in a 1920s bungalow on a quiet Pali Hill lane. Anaya starts with how clay behaves, then gets you centring and throwing on your own wheel within the first half hour. Expect a few collapsed bowls and a lot of laughter before you shape two pieces to keep. Your favourite is glazed and fired, ready for pickup or courier in three weeks.',
-    inclusions: <String>[
-      'Your own wheel and clay',
-      'Apron and tools',
-      'Glazing and firing of one piece',
-      'Cold coffee',
-    ],
+    inclusions: <String>['Your own wheel and clay', 'Apron and tools', 'Glazing and firing of one piece', 'Cold coffee'],
     bring: <String>['Clothes you don’t mind getting muddy', 'Short nails help'],
     tags: <String>['hands-on', 'date idea', 'beginner', 'indoor'],
     meetingPoint: 'Studio Mitti, Pali Hill, Bandra West',
@@ -518,19 +458,8 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     beginner: false,
     summary: 'Steep rock-cut steps to one of the Sahyadris’ most dramatic pinnacles.',
     description: 'We leave Panvel at 4 am and start up from Thakurwadi village by headtorch. After the Prabalmachi plateau, the climb to Kalavantin Durg is a series of steep rock-cut steps with exposure on one side, so we rope up where needed. Sunrise from the top looks over Prabalgad, Matheran and, on a clear day, the sea. Mahesh’s team carries first aid, ropes and harnesses, and a local family serves a hot Maharashtrian breakfast on the way down.',
-    inclusions: <String>[
-      'Certified trek leaders (1:8 ratio)',
-      'Safety ropes and harnesses',
-      'Breakfast and lunch',
-      'Forest entry fees',
-    ],
-    bring: <String>[
-      'Trekking shoes with good grip',
-      '2 litres of water',
-      'Headtorch',
-      'Light rain jacket',
-      'ID card',
-    ],
+    inclusions: <String>['Certified trek leaders (1:8 ratio)', 'Safety ropes and harnesses', 'Breakfast and lunch', 'Forest entry fees'],
+    bring: <String>['Trekking shoes with good grip', '2 litres of water', 'Headtorch', 'Light rain jacket', 'ID card'],
     tags: <String>['sunrise', 'monsoon', 'fort', 'adventure', 'cliff'],
     meetingPoint: 'Panvel railway station, east exit',
     soloSafety: 'One trek leader stays at the back, so nobody walks alone. We wait at Panvel station until everyone has a train or a ride.',
@@ -551,20 +480,10 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 12,
     difficulty: 'moderate',
     minAge: 16,
-    summary:
-        'Abseil down a 90-foot monsoon waterfall with certified instructors.',
+    summary: 'Abseil down a 90-foot monsoon waterfall with certified instructors.',
     description: 'A short forest walk from Karjat brings us to a seasonal waterfall that only runs from June to October. After a full safety briefing and a practice drop on dry rock, you’ll rappel 90 feet down through the falls on a double-rope system. No experience is needed, just the nerve to lean back over the edge. We dry off with hot pohe and chai at a farmhouse.',
-    inclusions: <String>[
-      'Certified rappelling instructors',
-      'Harness, helmet and gloves',
-      'Breakfast and lunch',
-      'Transport from Karjat station',
-    ],
-    bring: <String>[
-      'Quick-dry clothes and a change',
-      'Shoes with grip (no flip-flops)',
-      'Waterproof pouch for your phone',
-    ],
+    inclusions: <String>['Certified rappelling instructors', 'Harness, helmet and gloves', 'Breakfast and lunch', 'Transport from Karjat station'],
+    bring: <String>['Quick-dry clothes and a change', 'Shoes with grip (no flip-flops)', 'Waterproof pouch for your phone'],
     tags: <String>['monsoon', 'adventure', 'waterfall'],
     meetingPoint: 'Karjat railway station, platform 1 exit',
     soloSafety: 'There are separate changing rooms at the base. Instructors ask before they check your harness.',
@@ -584,19 +503,10 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 1199,
     durationMinutes: 180,
     maxGroup: 10,
-    summary:
-        'Kebabs, nalli nihari and malpua through the lanes Farhan grew up in.',
+    summary: 'Kebabs, nalli nihari and malpua through the lanes Farhan grew up in.',
     description: 'As the evening rain clears, Mohammed Ali Road lights up with charcoal grills. Farhan takes you to eight family-run stalls, from smoky seekh kebabs and bheja fry to nalli nihari that simmers all night. You’ll finish with malpua and phirni at a 100-year-old sweet shop and hear the stories of the families behind each counter. Vegetarian options are available at most stops; tell us in advance.',
-    inclusions: <String>[
-      '8 tasting stops',
-      'All food and drinks on the route',
-      'Bottled water',
-    ],
-    bring: <String>[
-      'An empty stomach',
-      'Umbrella in monsoon',
-      'Comfortable shoes',
-    ],
+    inclusions: <String>['8 tasting stops', 'All food and drinks on the route', 'Bottled water'],
+    bring: <String>['An empty stomach', 'Umbrella in monsoon', 'Comfortable shoes'],
     tags: <String>['food', 'monsoon', 'evening', 'street food'],
     meetingPoint: 'Minara Masjid, Mohammed Ali Road',
     soloSafety: 'We stay on the main road and finish near a taxi stand. Farhan waits until everyone has a ride.',
@@ -617,18 +527,8 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 20,
     summary: 'A night under dark skies with telescopes, a bonfire and an astronomer.',
     description: 'Two hours from Mumbai, our farm campsite near Karjat has some of the darkest skies within reach of the city. An amateur astronomer sets up two telescopes and walks you through Saturn’s rings, the Orion Nebula and how to find your way by the stars. Dinner is cooked over a wood fire, and you sleep in clean two-person tents. Wake up to a misty sunrise over the paddy fields.',
-    inclusions: <String>[
-      'Tent stay (twin sharing)',
-      'Dinner, breakfast and evening snacks',
-      'Telescope session with an astronomer',
-      'Bonfire',
-    ],
-    bring: <String>[
-      'Warm layer for the night',
-      'Torch',
-      'Mosquito repellent',
-      'Personal medicines',
-    ],
+    inclusions: <String>['Tent stay (twin sharing)', 'Dinner, breakfast and evening snacks', 'Telescope session with an astronomer', 'Bonfire'],
+    bring: <String>['Warm layer for the night', 'Torch', 'Mosquito repellent', 'Personal medicines'],
     tags: <String>['overnight', 'stars', 'bonfire', 'friends'],
     meetingPoint: 'Karjat railway station, platform 1 exit',
     soloSafety: 'Women and solo guests can ask for their own tent or share with someone of the same gender. Toilets are lit all night.',
@@ -651,17 +551,8 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 10,
     summary: 'Learn to paddle a sit-on-top kayak with a national-level coach.',
     description: 'Kavya starts on the bank with how to hold a paddle and get in without tipping. Then it’s out onto the lake in stable sit-on-top kayaks, looking for kingfishers, egrets and, if you’re lucky, the lake’s resident crocodile at a very safe distance. You’ll learn forward strokes, turns and how to rescue yourself if you flip. Life jackets are worn at all times.',
-    inclusions: <String>[
-      'Kayak, paddle and life jacket',
-      'Certified coach',
-      'Locker and changing room',
-      'Energy bar and water',
-    ],
-    bring: <String>[
-      'Clothes that can get wet',
-      'Sunscreen',
-      'Change of clothes',
-    ],
+    inclusions: <String>['Kayak, paddle and life jacket', 'Certified coach', 'Locker and changing room', 'Energy bar and water'],
+    bring: <String>['Clothes that can get wet', 'Sunscreen', 'Change of clothes'],
     tags: <String>['water', 'sunrise', 'beginner', 'fitness'],
     meetingPoint: 'Powai Lake boat club, opposite IIT main gate',
     soloSafety: 'Changing rooms lock from the inside. A coach stays on the water with first-timers.',
@@ -683,12 +574,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 40,
     summary: 'Ring in the new year by Pawna lake with a bonfire, live music and 40 new friends.',
     description: 'Skip the crowded parties. We set up lakeside tents at Pawna on 31 December with a barbecue dinner, an acoustic band and a big bonfire for the countdown. Six of the guests are coming solo, so it’s easy to make friends. Wake up on 1 January to mist over the water and Tung fort in the distance, then head home after a hot breakfast.',
-    inclusions: <String>[
-      'Lakeside tent (twin sharing)',
-      'Barbecue dinner and breakfast',
-      'Live acoustic music',
-      'Bonfire and countdown',
-    ],
+    inclusions: <String>['Lakeside tent (twin sharing)', 'Barbecue dinner and breakfast', 'Live acoustic music', 'Bonfire and countdown'],
     bring: <String>['Warm jacket', 'Torch', 'Personal toiletries', 'ID card'],
     tags: <String>['group event', 'new year', 'overnight', 'solo friendly'],
     meetingPoint: 'Lonavala railway station, then shared cabs',
@@ -757,11 +643,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 15,
     summary: 'Old chawls, Portuguese-era wadis and the birthplace of Marathi theatre.',
     description: 'Girgaon’s wadis are tiny villages inside the city, each with its own temple, well and family feuds. We visit Khotachi Wadi’s East Indian cottages, a 150-year-old chawl where families still share a balcony, and the theatre where Marathi drama found its voice. Rustom brings old maps and photos so you can see what has and hasn’t changed.',
-    inclusions: <String>[
-      'Expert host',
-      'Sol kadhi and snacks',
-      'Printed heritage map',
-    ],
+    inclusions: <String>['Expert host', 'Sol kadhi and snacks', 'Printed heritage map'],
     bring: <String>['Comfortable shoes', 'Water bottle'],
     tags: <String>['heritage', 'culture', 'old Bombay'],
     meetingPoint: 'Thakurdwar Naka, Girgaon',
@@ -783,15 +665,8 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 10,
     summary: 'Potters, leather workers and recyclers powering a billion-dollar economy.',
     description: 'This is a respectful, no-photos-of-homes walk led with residents. You’ll meet Kumbharwada potters whose families came from Gujarat a century ago, leather artisans and the recycling units that process a large share of Mumbai’s plastic. Part of every booking goes to a community learning centre run by a local NGO. Ends with chai at a potter’s home.',
-    inclusions: <String>[
-      'Resident co-host',
-      'Chai with a potter family',
-      'Contribution to a community centre',
-    ],
-    bring: <String>[
-      'Closed shoes',
-      'Respectful attitude: no photos inside homes',
-    ],
+    inclusions: <String>['Resident co-host', 'Chai with a potter family', 'Contribution to a community centre'],
+    bring: <String>['Closed shoes', 'Respectful attitude: no photos inside homes'],
     tags: <String>['community', 'crafts', 'social impact'],
     meetingPoint: 'Mahim station, west exit',
     rain: RainPlan.goAhead,
@@ -838,11 +713,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     difficulty: 'moderate',
     summary: 'Climb Tanaji’s fort by torchlight and watch the sun rise over Khadakwasla.',
     description: 'We start from Atkarwadi at 3:30 am and climb by headtorch through scrub forest. At the top, Omkar tells the story of Tanaji Malusare’s 1670 night assault while we wait for sunrise over Khadakwasla dam. After exploring Kalyan Darwaja and the cliffside bastions, we head down for the fort’s famous pitla bhakri and matka dahi.',
-    inclusions: <String>[
-      'Trek leader',
-      'Breakfast at the fort',
-      'First-aid kit',
-    ],
+    inclusions: <String>['Trek leader', 'Breakfast at the fort', 'First-aid kit'],
     bring: <String>['Headtorch', 'Trekking shoes', '1.5 litres of water'],
     tags: <String>['fort', 'sunrise', 'history'],
     meetingPoint: 'Atkarwadi base village parking',
@@ -883,11 +754,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 10,
     summary: 'Four legendary misal joints and the great Puneri spice debate.',
     description: 'Pune takes its misal very seriously, and Sneha has opinions. We taste four styles, from fiery Kolhapuri to sweet-sour Puneri, at joints that have been ladling tarri since the 1950s. Between stops you’ll learn why Pune shop signs are famously rude and where to buy the best bakarwadi.',
-    inclusions: <String>[
-      '4 misal tastings',
-      'Chai and a sweet',
-      'Bakarwadi to take home',
-    ],
+    inclusions: <String>['4 misal tastings', 'Chai and a sweet', 'Bakarwadi to take home'],
     bring: <String>['Appetite', 'Comfortable shoes'],
     tags: <String>['food', 'breakfast', 'local favourite'],
     meetingPoint: 'Tulshibaug Ram Mandir gate',
@@ -904,14 +771,9 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 1499,
     durationMinutes: 240,
     maxGroup: 12,
-    summary:
-        'Paddle glassy backwaters ringed by Sahyadri hills, an hour from Pune.',
+    summary: 'Paddle glassy backwaters ringed by Sahyadri hills, an hour from Pune.',
     description: 'Mulshi lake is calm in the early morning, with mist lifting off the hills. Sneha’s team gives a short lesson on land before we paddle to a small island for breakfast. You’ll spot cormorants and kingfishers and maybe hear a malabar whistling thrush. Doubles are available if you’d rather share.',
-    inclusions: <String>[
-      'Kayak and life jacket',
-      'Instructor',
-      'Breakfast on the island',
-    ],
+    inclusions: <String>['Kayak and life jacket', 'Instructor', 'Breakfast on the island'],
     bring: <String>['Quick-dry clothes', 'Sunscreen', 'Change of clothes'],
     tags: <String>['water', 'morning', 'nature'],
     meetingPoint: 'Mulshi dam view point, Tamhini road',
@@ -929,14 +791,9 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 899,
     durationMinutes: 150,
     maxGroup: 12,
-    summary:
-        'Learn the 2,500-year-old tribal art with a Warli artist from Dahanu.',
+    summary: 'Learn the 2,500-year-old tribal art with a Warli artist from Dahanu.',
     description: 'Warli art uses just a circle, a triangle and a line to tell stories of harvests, weddings and the tarpa dance. A visiting artist from Dahanu explains the symbols and helps you paint your own scene on a cloth panel with rice paste and gerua. You take your painting home, framed.',
-    inclusions: <String>[
-      'All materials',
-      'Framed painting to take home',
-      'Tea and snacks',
-    ],
+    inclusions: <String>['All materials', 'Framed painting to take home', 'Tea and snacks'],
     bring: <String>['Nothing, just yourself'],
     tags: <String>['art', 'indoor', 'craft'],
     meetingPoint: 'Peth Stories studio, Lane 6, Koregaon Park',
@@ -956,11 +813,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     difficulty: 'moderate',
     summary: 'Pre-monsoon nights when the forest lights up with millions of fireflies.',
     description: 'For a few weeks before the rains, the forests around Rajmachi glow with synchronised fireflies. We hike in from Udhewadi in the afternoon, set up camp at a village homestay and walk quietly into the woods after dinner with red torches only. In the morning we explore the twin forts of Shrivardhan and Manaranjan.',
-    inclusions: <String>[
-      'Homestay tents',
-      'Dinner and breakfast',
-      'Trek leader',
-    ],
+    inclusions: <String>['Homestay tents', 'Dinner and breakfast', 'Trek leader'],
     bring: <String>['Red-light torch', 'Trekking shoes', 'Mosquito repellent'],
     tags: <String>['overnight', 'nature', 'fireflies'],
     meetingPoint: 'Lonavala station, then jeep to Udhewadi',
@@ -981,11 +834,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 10,
     summary: 'Benne dosa, filter coffee and the old-Bangalore mornings of 8th Cross.',
     description: 'Malleshwaram is where old Bangalore still has breakfast. Lakshmi takes you to five institutions for butter-soaked benne dosa, idli-vada, kesari bath and the city’s best filter coffee. Between bites, wander the flower market and the 17th-century Kadu Malleshwara temple.',
-    inclusions: <String>[
-      '5 tasting stops',
-      'Filter coffee',
-      'Flower market visit',
-    ],
+    inclusions: <String>['5 tasting stops', 'Filter coffee', 'Flower market visit'],
     bring: <String>['Appetite', 'Cash for flowers (optional)'],
     tags: <String>['food', 'breakfast', 'heritage'],
     meetingPoint: 'Malleshwaram 8th Cross, near the circle',
@@ -1026,10 +875,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     summary: 'A slow, phone-free walk to reset your senses under 6,000 trees.',
     description: 'Shinrin-yoku, or forest bathing, is about noticing rather than walking. Lakshmi guides you through a series of gentle invitations under the bamboo groves and old rain trees of Cubbon Park. It ends with a tea ceremony using lemongrass grown nearby.',
     inclusions: <String>['Guide', 'Herbal tea ceremony', 'Sit mat'],
-    bring: <String>[
-      'Comfortable clothes',
-      'Willingness to switch off your phone',
-    ],
+    bring: <String>['Comfortable clothes', 'Willingness to switch off your phone'],
     tags: <String>['wellness', 'nature', 'solo friendly'],
     meetingPoint: 'Cubbon Park, Queen Victoria statue gate',
     pattern: SlotPattern(<int>[6, 7], <(int, int)>[(7, 0)]),
@@ -1048,14 +894,9 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 15,
     difficulty: 'hard',
     beginner: false,
-    summary:
-        'Scramble up one of Asia’s largest monolith hills before the heat.',
+    summary: 'Scramble up one of Asia’s largest monolith hills before the heat.',
     description: 'Savandurga is a single enormous granite dome. The climb is steep and slabby, following old fort walls, so good shoes matter. Karthik sets a steady pace, and we reach the top in time for sunrise over the Arkavathy valley. Breakfast is ragi mudde and chutney at a village kitchen.',
-    inclusions: <String>[
-      'Trek leader',
-      'Breakfast',
-      'Transport from Bengaluru',
-    ],
+    inclusions: <String>['Trek leader', 'Breakfast', 'Transport from Bengaluru'],
     bring: <String>['Shoes with grip', '2 litres of water', 'Cap'],
     tags: <String>['trek', 'sunrise', 'fort'],
     meetingPoint: 'Mysore Road metro station',
@@ -1094,8 +935,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     durationMinutes: 180,
     maxGroup: 12,
     minAge: 21,
-    summary:
-        'Three microbreweries and the story of India’s craft beer capital.',
+    summary: 'Three microbreweries and the story of India’s craft beer capital.',
     description: 'Taste flights at three microbreweries and meet a brewer who explains mash tuns and hops. Includes alcohol tasting flights; 21+ only.',
     inclusions: <String>['Tasting flights at 3 breweries', 'Brewery tour'],
     bring: <String>[],
@@ -1117,8 +957,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 1299,
     durationMinutes: 180,
     maxGroup: 10,
-    summary:
-        'Parathe wali gali, daulat ki chaat and the kebabs of Matia Mahal.',
+    summary: 'Parathe wali gali, daulat ki chaat and the kebabs of Matia Mahal.',
     description: 'From the Jama Masjid steps, Ayesha leads you through Chandni Chowk’s lanes for stuffed parathas, nihari, airy daulat ki chaat (winter only) and the city’s oldest jalebis. Expect history with every bite: the Mughal kitchens, partition-era migrants and the families who still run these stalls.',
     inclusions: <String>['7 tasting stops', 'Cycle rickshaw ride', 'Water'],
     bring: <String>['Comfortable shoes', 'Hand sanitiser'],
@@ -1158,8 +997,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 899,
     durationMinutes: 120,
     maxGroup: 12,
-    summary:
-        'Cycle past 50+ murals and the 15th-century tombs of Lodhi Garden.',
+    summary: 'Cycle past 50+ murals and the 15th-century tombs of Lodhi Garden.',
     description: 'Lodhi Colony’s walls are India’s first public art district. We cycle past murals by Indian and international artists, then roll into Lodhi Garden for the tombs of the Sayyid and Lodi dynasties. Cycles and helmets provided.',
     inclusions: <String>['Cycle and helmet', 'Guide', 'Coffee'],
     bring: <String>['Comfortable clothes', 'Sunglasses'],
@@ -1243,11 +1081,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     maxGroup: 10,
     summary: 'Visit a printers’ family and print your own dupatta.',
     description: 'Sanganer has printed cloth for 500 years. Visit a family workshop, see blocks being carved, then print your own dupatta with natural dyes under the family’s master printer. Includes lunch at their home.',
-    inclusions: <String>[
-      'Dupatta to take home',
-      'Home-cooked lunch',
-      'Transport',
-    ],
+    inclusions: <String>['Dupatta to take home', 'Home-cooked lunch', 'Transport'],
     bring: <String>['Old clothes'],
     tags: <String>['craft', 'hands-on'],
     meetingPoint: 'Hawa Mahal, front gate',
@@ -1286,8 +1120,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 999,
     durationMinutes: 150,
     maxGroup: 10,
-    summary:
-        'Pyaaz kachori, ghewar and lassi in kulhads through Johari Bazaar.',
+    summary: 'Pyaaz kachori, ghewar and lassi in kulhads through Johari Bazaar.',
     description: 'Taste your way through the Pink City’s bazaars: the famous pyaaz kachori, mirchi vada, ghewar, and lassi served in clay kulhads. Vikram explains the trading families behind each shop and how the bazaars were laid out by Sawai Jai Singh.',
     inclusions: <String>['6 tastings', 'Lassi', 'Water'],
     bring: <String>['Appetite'],
@@ -1329,8 +1162,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 799,
     durationMinutes: 120,
     maxGroup: 12,
-    summary:
-        'Pastel houses, azulejos and a bakery that’s been open since 1930.',
+    summary: 'Pastel houses, azulejos and a bakery that’s been open since 1930.',
     description: 'Fontainhas is Panjim’s Portuguese-era Latin quarter. Maria walks you past ochre and indigo houses, hand-painted azulejo tiles and the chapel of St Sebastian, telling stories of the families inside. We stop for bebinca at a 1930s bakery and end at a tiny feni bar (non-alcoholic kokum option available).',
     inclusions: <String>['Local host', 'Bakery tasting'],
     bring: <String>['Hat', 'Camera'],
@@ -1350,8 +1182,7 @@ const List<ExperienceSeed> experienceSeeds = <ExperienceSeed>[
     priceRupees: 1199,
     durationMinutes: 210,
     maxGroup: 12,
-    summary:
-        'Take the ferry to a sleepy island of paddy fields and old churches.',
+    summary: 'Take the ferry to a sleepy island of paddy fields and old churches.',
     description: 'A free government ferry takes us to Divar, where time slows down. We cycle past paddy fields, old Goan homes and the hilltop Church of Our Lady of Compassion, then have a home-cooked Goan lunch with a family who have lived on the island for generations.',
     inclusions: <String>['Cycle and helmet', 'Goan lunch', 'Ferry'],
     bring: <String>['Sunscreen', 'Water'],
@@ -1416,8 +1247,7 @@ const List<ExperienceSeed> moreMumbaiSeeds = <ExperienceSeed>[
     priceRupees: 999,
     durationMinutes: 120,
     maxGroup: 8,
-    summary:
-        'Glide out past the fishing boats and watch the sun drop behind Madh.',
+    summary: 'Glide out past the fishing boats and watch the sun drop behind Madh.',
     description: 'Glide out past the fishing boats and watch the sun drop behind Madh. Small group, easy pace, and time to ask questions.',
     inclusions: <String>['Local host', 'Safety briefing'],
     bring: <String>['Water bottle', 'A change of clothes'],
@@ -1551,8 +1381,7 @@ const List<ExperienceSeed> moreMumbaiSeeds = <ExperienceSeed>[
     priceRupees: 749,
     durationMinutes: 120,
     maxGroup: 10,
-    summary:
-        'Filter coffee, podi idli and temple lanes before the crowd wakes up.',
+    summary: 'Filter coffee, podi idli and temple lanes before the crowd wakes up.',
     description: 'Filter coffee, podi idli and temple lanes before the crowd wakes up. Small group, easy pace, and time to ask questions.',
     inclusions: <String>['Local host', 'All tastings'],
     bring: <String>['Water bottle'],

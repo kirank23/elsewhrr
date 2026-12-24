@@ -23,12 +23,7 @@ class ThingsToKnow extends StatelessWidget {
   /// Asks our team: guests can't write to the host before they book.
   final VoidCallback? onAccessibility;
 
-  static const List<String> _access = <String>[
-    'step-free access',
-    'sign language options',
-    'designated sighted guide',
-    'no extreme sensory stimuli',
-  ];
+  static const List<String> _access = <String>['step-free access', 'sign language options', 'designated sighted guide', 'no extreme sensory stimuli'];
 
   @override
   Widget build(BuildContext context) {
@@ -137,8 +132,7 @@ class SafetyCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           for (final (icon, text) in checks) _line(icon, AppColors.green, text),
-          if (host.onboardingSteps[OnboardingSteps.sosHelp] ?? true)
-            _line(Icons.sos_rounded, AppColors.danger, 'SOS help in the app on the day.'),
+          if (host.onboardingSteps[OnboardingSteps.sosHelp] ?? true) _line(Icons.sos_rounded, AppColors.danger, 'SOS help in the app on the day.'),
           if (solo.isNotEmpty) _note('For women and solo guests', solo, AppColors.violetLight),
           if (notes.isNotEmpty) _note('Good to know', notes, AppColors.bg),
           if (solo.isNotEmpty || notes.isNotEmpty) ...<Widget>[

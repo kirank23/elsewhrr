@@ -23,18 +23,18 @@ class AdminListingReviewsScreen extends ConsumerStatefulWidget {
   static String waiting(Duration d) => d.inHours >= 1 ? '${d.inHours} h waiting' : '${d.inMinutes} min waiting';
 
   static String kind(String k) => switch (k) {
-        'new' => 'New',
-        'big_edit' => 'Big edit',
-        'small_edit' => 'Small edit',
-        _ => k,
-      };
+    'new' => 'New',
+    'big_edit' => 'Big edit',
+    'small_edit' => 'Small edit',
+    _ => k,
+  };
 
   static (String, Color) decision(ListingReviewStatus s) => switch (s) {
-        ListingReviewStatus.pending => ('Pending', AppColors.skyLight),
-        ListingReviewStatus.approved => ('Approved', AppColors.greenLight),
-        ListingReviewStatus.changesRequested => ('Changes requested', AppColors.sunLight),
-        ListingReviewStatus.rejected => ('Rejected', AppColors.dangerLight),
-      };
+    ListingReviewStatus.pending => ('Pending', AppColors.skyLight),
+    ListingReviewStatus.approved => ('Approved', AppColors.greenLight),
+    ListingReviewStatus.changesRequested => ('Changes requested', AppColors.sunLight),
+    ListingReviewStatus.rejected => ('Rejected', AppColors.dangerLight),
+  };
 
   @override
   ConsumerState<AdminListingReviewsScreen> createState() => _AdminListingReviewsScreenState();
@@ -52,9 +52,9 @@ class _AdminListingReviewsScreenState extends ConsumerState<AdminListingReviewsS
 
   /// A changed filter starts again from the first page.
   void _set(VoidCallback change) => setState(() {
-        change();
-        _page = 0;
-      });
+    change();
+    _page = 0;
+  });
 
   void _onSearch(String v) {
     _debounce?.cancel();
@@ -148,33 +148,36 @@ class _AdminListingReviewsScreenState extends ConsumerState<AdminListingReviewsS
                 children: <Widget>[
                   Text('${Money.groupIndian(list.total)} ${list.total == 1 ? 'listing' : 'listings'}', style: AppText.caption),
                   const SizedBox(height: AppSpacing.sm),
-                  AdminGrid(minTileWidth: 420, children: <Widget>[
-                    for (final r in list.items)
-                      AdminRow(
-                        leading: ExperienceImage(
-                          url: r.experience.id,
-                          categoryId: r.experience.categoryId,
-                          alt: r.experience.title,
-                          width: 56,
-                          height: 56,
-                          borderRadius: AppRadii.smR,
-                          cacheWidth: 160,
+                  AdminGrid(
+                    minTileWidth: 420,
+                    children: <Widget>[
+                      for (final r in list.items)
+                        AdminRow(
+                          leading: ExperienceImage(
+                            url: r.experience.id,
+                            categoryId: r.experience.categoryId,
+                            alt: r.experience.title,
+                            width: 56,
+                            height: 56,
+                            borderRadius: AppRadii.smR,
+                            cacheWidth: 160,
+                          ),
+                          title: r.experience.title,
+                          subtitle:
+                              '${r.hostName} · ${AdminListingReviewsScreen.kind(r.changeKind)}${_decided ? '' : ' · ${AdminListingReviewsScreen.waiting(r.waiting)}'}',
+                          pills: <Widget>[
+                            if (_decided)
+                              StatusPill(
+                                label: AdminListingReviewsScreen.decision(r.review.status).$1,
+                                color: AdminListingReviewsScreen.decision(r.review.status).$2,
+                              ),
+                            if (r.review.aiFlags.isNotEmpty) StatusPill(label: '${r.review.aiFlags.length} AI flags', color: AppColors.dangerLight),
+                            if (!_decided && r.waiting.inHours >= 12) const StatusPill(label: 'Over SLA', color: AppColors.sunLight),
+                          ],
+                          onTap: () => context.push(Routes.adminListingReview(r.review.id)),
                         ),
-                        title: r.experience.title,
-                        subtitle:
-                            '${r.hostName} · ${AdminListingReviewsScreen.kind(r.changeKind)}${_decided ? '' : ' · ${AdminListingReviewsScreen.waiting(r.waiting)}'}',
-                        pills: <Widget>[
-                          if (_decided)
-                            StatusPill(
-                              label: AdminListingReviewsScreen.decision(r.review.status).$1,
-                              color: AdminListingReviewsScreen.decision(r.review.status).$2,
-                            ),
-                          if (r.review.aiFlags.isNotEmpty) StatusPill(label: '${r.review.aiFlags.length} AI flags', color: AppColors.dangerLight),
-                          if (!_decided && r.waiting.inHours >= 12) const StatusPill(label: 'Over SLA', color: AppColors.sunLight),
-                        ],
-                        onTap: () => context.push(Routes.adminListingReview(r.review.id)),
-                      )
-                  ]),
+                    ],
+                  ),
                   Pager(page: list, onPage: (p) => setState(() => _page = p)),
                 ],
               ),

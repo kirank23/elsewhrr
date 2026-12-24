@@ -23,12 +23,12 @@ class AdminCommissionScreen extends ConsumerWidget {
   const AdminCommissionScreen({super.key});
 
   static String scopeLabel(CommissionScope s) => switch (s) {
-        CommissionScope.standard => 'Standard',
-        CommissionScope.category => 'Category',
-        CommissionScope.host => 'Host-specific',
-        CommissionScope.starHost => 'Star Host',
-        CommissionScope.deal => 'Deal',
-      };
+    CommissionScope.standard => 'Standard',
+    CommissionScope.category => 'Category',
+    CommissionScope.host => 'Host-specific',
+    CommissionScope.starHost => 'Star Host',
+    CommissionScope.deal => 'Deal',
+  };
 
   Future<void> _schedule(BuildContext context, WidgetRef ref) async {
     final ok = await BottomSheetX.show<bool>(context, title: 'Schedule a rate change', builder: (_) => const _ScheduleSheet());
@@ -51,10 +51,10 @@ class AdminCommissionScreen extends ConsumerWidget {
         skeleton: const SkeletonList(count: 5, withAvatar: false),
         builder: (context, all) {
           String target(CommissionRule r) => switch (r.scope) {
-                CommissionScope.category => cats[r.categoryId] ?? 'Category',
-                CommissionScope.host => hosts[r.hostId] ?? 'Host-specific',
-                _ => scopeLabel(r.scope),
-              };
+            CommissionScope.category => cats[r.categoryId] ?? 'Category',
+            CommissionScope.host => hosts[r.hostId] ?? 'Host-specific',
+            _ => scopeLabel(r.scope),
+          };
           bool effective(CommissionRule r) => !now.isBefore(r.effectiveFrom) && (r.effectiveTo == null || now.isBefore(r.effectiveTo!));
           final current = all.where(effective).toList()..sort((a, b) => a.scope.index.compareTo(b.scope.index));
           final scheduled = all.where((r) => r.effectiveFrom.isAfter(now)).toList()..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
@@ -146,16 +146,20 @@ class AdminCommissionScreen extends ConsumerWidget {
                   padding: EdgeInsets.only(bottom: AppSpacing.sm),
                 ),
                 ShowMore<CommissionRule>(
-                    items: past,
-                    resetKey: null,
-                    builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-                          for (final r in shown)
-                            AdminRow(
-                              leading: const AppIcon(Icons.history_rounded, color: AppColors.muted),
-                              title: '${target(r)} · ${Money.formatBps(r.rateBps)} (v${r.version})',
-                              subtitle: '${r.effectiveFrom.longDate} – ${r.effectiveTo!.longDate}${r.reason == null ? '' : ' · ${r.reason}'}',
-                            )
-                        ])),
+                  items: past,
+                  resetKey: null,
+                  builder: (context, shown) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (final r in shown)
+                        AdminRow(
+                          leading: const AppIcon(Icons.history_rounded, color: AppColors.muted),
+                          title: '${target(r)} · ${Money.formatBps(r.rateBps)} (v${r.version})',
+                          subtitle: '${r.effectiveFrom.longDate} – ${r.effectiveTo!.longDate}${r.reason == null ? '' : ' · ${r.reason}'}',
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ],
           );
@@ -228,7 +232,10 @@ class _CheckBookingState extends ConsumerState<_CheckBooking> {
             KeyValueRow(label: 'Rate', value: r.booking.viaHostLink ? 'Host’s link, payment fee only' : Money.formatBps(r.booking.commissionRateBps)),
             KeyValueRow(label: 'Base', value: Money.format(r.booking.commissionBasePaise)),
             KeyValueRow(label: r.booking.viaHostLink ? 'Payment fee' : 'Commission', value: Money.format(r.booking.commissionPaise), emphasis: true),
-            KeyValueRow(label: r.booking.viaHostLink ? 'GST on the payment fee' : 'GST on commission', value: Money.format(r.booking.commissionBasePaise - r.booking.commissionPaise - r.booking.hostSharePaise)),
+            KeyValueRow(
+              label: r.booking.viaHostLink ? 'GST on the payment fee' : 'GST on commission',
+              value: Money.format(r.booking.commissionBasePaise - r.booking.commissionPaise - r.booking.hostSharePaise),
+            ),
             KeyValueRow(label: 'Host share', value: Money.format(r.booking.hostSharePaise)),
             Align(
               alignment: Alignment.centerLeft,
@@ -276,7 +283,9 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
     if (bps == null) return;
     setState(() => _busy = true);
     final from = startOfIstDay(ref.read(clockProvider).now()).add(Duration(days: _days));
-    final r = await ref.read(commissionRepositoryProvider).scheduleChange(
+    final r = await ref
+        .read(commissionRepositoryProvider)
+        .scheduleChange(
           scope: _scope,
           categoryId: _scope == CommissionScope.category ? _categoryId : null,
           hostId: _scope == CommissionScope.host ? _hostId : null,
@@ -293,17 +302,18 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
   Widget build(BuildContext context) {
     final cats = ref.watch(categoriesProvider).value ?? const <ExperienceCategory>[];
     final bps = _bps;
-    final valid = bps != null &&
+    final valid =
+        bps != null &&
         bps > 0 &&
         bps <= 5000 &&
         _reason.text.trim().length >= 3 &&
         (_scope != CommissionScope.category || _categoryId != null) &&
         (_scope != CommissionScope.host || _hostId != null);
-    final hosts = (ref.watch(hostNamesProvider).value ?? const <String, String>{})
-        .entries
-        .where((h) => h.key == _hostId || h.value.toLowerCase().contains(_hostText))
-        .toList()
-      ..sort((a, b) => a.key == _hostId ? -1 : (b.key == _hostId ? 1 : a.value.compareTo(b.value)));
+    final hosts =
+        (ref.watch(hostNamesProvider).value ?? const <String, String>{}).entries
+            .where((h) => h.key == _hostId || h.value.toLowerCase().contains(_hostText))
+            .toList()
+          ..sort((a, b) => a.key == _hostId ? -1 : (b.key == _hostId ? 1 : a.value.compareTo(b.value)));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, 0, AppSpacing.xxl, AppSpacing.xl),
       child: SafeArea(
@@ -323,7 +333,7 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
                   CommissionScope.category,
                   CommissionScope.host,
                   CommissionScope.starHost,
-                  CommissionScope.deal
+                  CommissionScope.deal,
                 ])
                   AppChip(label: AdminCommissionScreen.scopeLabel(s), selected: _scope == s, onTap: () => setState(() => _scope = s)),
               ],

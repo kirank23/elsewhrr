@@ -7,18 +7,12 @@ import 'motion_settings.dart';
 typedef HapticCall = Future<void> Function();
 
 class Haptics {
-  Haptics(
-      {this.enabledOverride,
-      DateTime Function()? now,
-      HapticCall? selection,
-      HapticCall? light,
-      HapticCall? medium,
-      HapticCall? heavy})
-      : _now = now ?? DateTime.now,
-        _selection = selection ?? HapticFeedback.selectionClick,
-        _light = light ?? HapticFeedback.lightImpact,
-        _medium = medium ?? HapticFeedback.mediumImpact,
-        _heavy = heavy ?? HapticFeedback.heavyImpact;
+  Haptics({this.enabledOverride, DateTime Function()? now, HapticCall? selection, HapticCall? light, HapticCall? medium, HapticCall? heavy})
+    : _now = now ?? DateTime.now,
+      _selection = selection ?? HapticFeedback.selectionClick,
+      _light = light ?? HapticFeedback.lightImpact,
+      _medium = medium ?? HapticFeedback.mediumImpact,
+      _heavy = heavy ?? HapticFeedback.heavyImpact;
 
   static final Haptics instance = Haptics();
 

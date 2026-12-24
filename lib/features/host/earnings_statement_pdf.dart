@@ -12,11 +12,11 @@ import '../money/invoice_pdf.dart';
 /// One month's earnings and payouts as a PDF.
 abstract final class EarningsStatementPdf {
   static String _status(PayoutStatus s) => switch (s) {
-        PayoutStatus.onHold => 'On hold',
-        PayoutStatus.scheduled => 'Scheduled',
-        PayoutStatus.paid => 'Paid',
-        PayoutStatus.reversed => 'Reversed',
-      };
+    PayoutStatus.onHold => 'On hold',
+    PayoutStatus.scheduled => 'Scheduled',
+    PayoutStatus.paid => 'Paid',
+    PayoutStatus.reversed => 'Reversed',
+  };
 
   static Future<void> share({required Host host, required MonthEarningsVm month, required List<PayoutVm> payouts, required DateTime now}) async {
     final name = DateFormat('MMMM y', 'en_US').format(month.month);
@@ -26,22 +26,22 @@ abstract final class EarningsStatementPdf {
     const muted = PdfColor.fromInt(0xFF5B6472);
     const line = PdfColor.fromInt(0xFFE6EAF0);
     pw.Widget kv(String k, String v, {bool bold = false}) => pw.Padding(
-          padding: const pw.EdgeInsets.symmetric(vertical: 3),
-          child: pw.Row(
-            children: <pw.Widget>[
-              pw.Expanded(
-                child: pw.Text(
-                  k,
-                  style: pw.TextStyle(color: bold ? ink : muted, fontWeight: bold ? pw.FontWeight.bold : null),
-                ),
-              ),
-              pw.Text(
-                v,
-                style: pw.TextStyle(color: ink, fontWeight: bold ? pw.FontWeight.bold : null),
-              ),
-            ],
+      padding: const pw.EdgeInsets.symmetric(vertical: 3),
+      child: pw.Row(
+        children: <pw.Widget>[
+          pw.Expanded(
+            child: pw.Text(
+              k,
+              style: pw.TextStyle(color: bold ? ink : muted, fontWeight: bold ? pw.FontWeight.bold : null),
+            ),
           ),
-        );
+          pw.Text(
+            v,
+            style: pw.TextStyle(color: ink, fontWeight: bold ? pw.FontWeight.bold : null),
+          ),
+        ],
+      ),
+    );
     doc.addPage(
       pw.MultiPage(
         theme: theme,
@@ -83,7 +83,7 @@ abstract final class EarningsStatementPdf {
                   p.experienceTitle,
                   (p.payout.paidAt ?? p.payout.releaseAt).longDate,
                   _status(p.payout.status),
-                  InvoicePdf.inr(p.payout.amountPaise)
+                  InvoicePdf.inr(p.payout.amountPaise),
                 ],
             ],
             headerStyle: const pw.TextStyle(color: ink, fontWeight: pw.FontWeight.bold),

@@ -8,12 +8,7 @@ enum StampKind { bronze, silver, gold }
 
 /// Drops a stamp into place. Tapping skips to the settled state.
 class StampDrop extends StatefulWidget {
-  const StampDrop(
-      {super.key,
-      required this.child,
-      this.kind = StampKind.bronze,
-      this.onComplete,
-      this.autoPlay = true});
+  const StampDrop({super.key, required this.child, this.kind = StampKind.bronze, this.onComplete, this.autoPlay = true});
 
   final Widget child;
   final StampKind kind;
@@ -24,10 +19,8 @@ class StampDrop extends StatefulWidget {
   State<StampDrop> createState() => _StampDropState();
 }
 
-class _StampDropState extends State<StampDrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: MotionTokens.base);
+class _StampDropState extends State<StampDrop> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: MotionTokens.base);
   bool _completed = false;
 
   @override
@@ -78,8 +71,7 @@ class _StampDropState extends State<StampDrop>
 
   @override
   Widget build(BuildContext context) {
-    final still = MotionSettings.instance.reduceMotion ||
-        MediaQuery.disableAnimationsOf(context);
+    final still = MotionSettings.instance.reduceMotion || MediaQuery.disableAnimationsOf(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _skip,
@@ -87,14 +79,11 @@ class _StampDropState extends State<StampDrop>
         animation: _controller,
         child: widget.child,
         builder: (context, child) {
-          final t =
-              CurvedAnimation(parent: _controller, curve: MotionTokens.snap)
-                  .value;
+          final t = CurvedAnimation(parent: _controller, curve: MotionTokens.snap).value;
           // The snap curve overshoots 1; opacity must not.
           final opacity = t.clamp(0.0, 1.0);
           if (still) {
-            return AnimatedOpacity(
-                opacity: opacity, duration: MotionTokens.reduced, child: child);
+            return AnimatedOpacity(opacity: opacity, duration: MotionTokens.reduced, child: child);
           }
           return Opacity(
             opacity: opacity,

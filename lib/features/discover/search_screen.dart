@@ -31,16 +31,12 @@ class SearchScreen extends ConsumerStatefulWidget {
   final ValueChanged<ExploreSearch>? onDone;
 
   /// Edits [current] as a full-screen page. Null when closed.
-  static Future<ExploreSearch?> edit(BuildContext context, ExploreSearch current) =>
-      Navigator.of(context, rootNavigator: true).push<ExploreSearch>(
-        MaterialPageRoute<ExploreSearch>(
-          fullscreenDialog: true,
-          builder: (ctx) => SearchScreen(
-            initial: current,
-            onDone: (s) => Navigator.of(ctx).pop(s),
-          ),
-        ),
-      );
+  static Future<ExploreSearch?> edit(BuildContext context, ExploreSearch current) => Navigator.of(context, rootNavigator: true).push<ExploreSearch>(
+    MaterialPageRoute<ExploreSearch>(
+      fullscreenDialog: true,
+      builder: (ctx) => SearchScreen(initial: current, onDone: (s) => Navigator.of(ctx).pop(s)),
+    ),
+  );
 
   /// Grows the search out of [origin], the pill it was opened from. Null
   /// when closed.
@@ -81,12 +77,13 @@ class _Expand extends StatelessWidget {
             final rect = Rect.lerp(origin, full, t)!;
             return Stack(
               children: <Widget>[
-                Positioned.fill(child: ColoredBox(color: AppColors.scrim.withValues(alpha: 0.5 * (1 - t)))),
+                Positioned.fill(
+                  child: ColoredBox(color: AppColors.scrim.withValues(alpha: 0.5 * (1 - t))),
+                ),
                 Positioned.fromRect(
                   rect: rect,
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(lerpDouble(AppRadii.pill, 0, t)!.clamp(0, rect.shortestSide / 2)),
+                    borderRadius: BorderRadius.circular(lerpDouble(AppRadii.pill, 0, t)!.clamp(0, rect.shortestSide / 2)),
                     child: OverflowBox(
                       alignment: Alignment.topCenter,
                       minWidth: full.width,
@@ -152,14 +149,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   void _clear() => setState(() {
-        _where = null;
-        _date = null;
-        _weekend = false;
-        _guests = 1;
-        _who = null;
-        _text.clear();
-        _step = _Step.where;
-      });
+    _where = null;
+    _date = null;
+    _weekend = false;
+    _guests = 1;
+    _who = null;
+    _text.clear();
+    _step = _Step.where;
+  });
 
   Future<void> _search() async {
     final ExploreSearch where;
@@ -258,8 +255,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       _Panel(
                         open: _step == _Step.who,
                         label: 'Who',
-                        value:
-                            _who != null ? _WhoPanel.label(_who!) : (_guests <= 1 ? 'Add guests' : '$_guests guests'),
+                        value: _who != null ? _WhoPanel.label(_who!) : (_guests <= 1 ? 'Add guests' : '$_guests guests'),
                         onOpen: () => setState(() => _step = _Step.who),
                         child: _WhoPanel(
                           guests: _guests,
@@ -284,12 +280,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   AppButton.ghost(label: 'Clear all', expand: false, onPressed: _clear),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: AppButton(
-                      label: 'Search',
-                      icon: Icons.search_rounded,
-                      variant: AppButtonVariant.sun,
-                      onPressed: _search,
-                    ),
+                    child: AppButton(label: 'Search', icon: Icons.search_rounded, variant: AppButtonVariant.sun, onPressed: _search),
                   ),
                 ],
               ),
@@ -303,13 +294,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
 /// A step: a row with its answer when closed, the [child] when open.
 class _Panel extends StatelessWidget {
-  const _Panel({
-    required this.open,
-    required this.label,
-    required this.value,
-    required this.onOpen,
-    required this.child,
-  });
+  const _Panel({required this.open, required this.label, required this.value, required this.onOpen, required this.child});
 
   final bool open;
   final String label;
@@ -335,39 +320,24 @@ class _Panel extends StatelessWidget {
             )
           : Row(
               children: <Widget>[
-                Text(label, style: AppText.cardTitle.copyWith(color: AppColors.muted, fontWeight: FontWeight.w700)),
+                Text(
+                  label,
+                  style: AppText.cardTitle.copyWith(color: AppColors.muted, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Text(
-                    value,
-                    style: AppText.cardTitle,
-                    textAlign: TextAlign.end,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(value, style: AppText.cardTitle, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ],
             ),
     );
     if (MediaQuery.disableAnimationsOf(context)) return card;
-    return AnimatedSize(
-      duration: AppDurations.state,
-      curve: AppDurations.enter,
-      alignment: Alignment.topCenter,
-      child: card,
-    );
+    return AnimatedSize(duration: AppDurations.state, curve: AppDurations.enter, alignment: Alignment.topCenter, child: card);
   }
 }
 
 class _WherePanel extends ConsumerWidget {
-  const _WherePanel({
-    required this.text,
-    required this.locating,
-    required this.onPick,
-    required this.onText,
-    required this.onNearby,
-    required this.onType,
-  });
+  const _WherePanel({required this.text, required this.locating, required this.onPick, required this.onText, required this.onNearby, required this.onType});
 
   final TextEditingController text;
   final bool locating;
@@ -382,19 +352,12 @@ class _WherePanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(currentCityProvider).value;
     final cities = ref.watch(citiesProvider).value ?? const <City>[];
-    final hoods = city == null
-        ? const <Neighbourhood>[]
-        : ref.watch(neighbourhoodsProvider(city.id)).value ?? const <Neighbourhood>[];
+    final hoods = city == null ? const <Neighbourhood>[] : ref.watch(neighbourhoodsProvider(city.id)).value ?? const <Neighbourhood>[];
     final recent = ref.watch(recentSearchesProvider);
     final typed = text.text.trim().toLowerCase();
 
     ExploreSearch inCity(City c) => ExploreSearch(cityId: c.id, cityName: c.name);
-    ExploreSearch inHood(Neighbourhood n) => ExploreSearch(
-          cityId: n.cityId,
-          cityName: city?.name ?? '',
-          areaId: n.id,
-          areaName: n.name,
-        );
+    ExploreSearch inHood(Neighbourhood n) => ExploreSearch(cityId: n.cityId, cityName: city?.name ?? '', areaId: n.id, areaName: n.name);
 
     final places = <Widget>[
       for (final c in cities)
@@ -453,21 +416,8 @@ class _WherePanel extends ConsumerWidget {
     ];
     final kinds = <Widget>[
       for (final c in types)
-        _PlaceRow(
-          icon: Icons.category_rounded,
-          tint: AppColors.greenLight,
-          title: c.name,
-          subtitle: 'Type of activity',
-          onTap: () => onText(c.name),
-        ),
-      for (final h in hosts.take(3))
-        _PlaceRow(
-          icon: Icons.person_rounded,
-          tint: AppColors.violetLight,
-          title: h,
-          subtitle: 'Host',
-          onTap: () => onText(h),
-        ),
+        _PlaceRow(icon: Icons.category_rounded, tint: AppColors.greenLight, title: c.name, subtitle: 'Type of activity', onTap: () => onText(c.name)),
+      for (final h in hosts.take(3)) _PlaceRow(icon: Icons.person_rounded, tint: AppColors.violetLight, title: h, subtitle: 'Host', onTap: () => onText(h)),
     ];
 
     return Column(
@@ -520,9 +470,7 @@ class _WherePanel extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             child: Text(
-              found.isLoading
-                  ? 'Searching…'
-                  : 'Nothing matches “${text.text.trim()}”. Try an activity, a host or a neighbourhood.',
+              found.isLoading ? 'Searching…' : 'Nothing matches “${text.text.trim()}”. Try an activity, a host or a neighbourhood.',
               style: AppText.bodyMuted,
             ),
           )
@@ -540,20 +488,16 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xs),
-        child: Semantics(header: true, child: Text(text.toUpperCase(), style: AppText.overline.copyWith(color: AppColors.muted))),
-      );
+    padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xs),
+    child: Semantics(
+      header: true,
+      child: Text(text.toUpperCase(), style: AppText.overline.copyWith(color: AppColors.muted)),
+    ),
+  );
 }
 
 class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({
-    required this.icon,
-    required this.tint,
-    required this.title,
-    this.subtitle,
-    this.onTap,
-    this.iconColor = AppColors.ink,
-  });
+  const _PlaceRow({required this.icon, required this.tint, required this.title, this.subtitle, this.onTap, this.iconColor = AppColors.ink});
 
   final IconData icon;
   final Color tint;
@@ -604,13 +548,7 @@ class _PlaceRow extends StatelessWidget {
 }
 
 class _WhenPanel extends StatelessWidget {
-  const _WhenPanel({
-    required this.today,
-    required this.date,
-    required this.weekend,
-    required this.onChanged,
-    required this.onNext,
-  });
+  const _WhenPanel({required this.today, required this.date, required this.weekend, required this.onChanged, required this.onNext});
 
   final DateTime today;
   final DateTime? date;
@@ -669,12 +607,7 @@ class _WhenPanel extends StatelessWidget {
                 onNext();
               },
             ),
-            AppChip(
-              label: picked ? date!.dayMonth : 'Pick a date',
-              icon: Icons.calendar_month_rounded,
-              selected: picked,
-              onTap: () => _pick(context),
-            ),
+            AppChip(label: picked ? date!.dayMonth : 'Pick a date', icon: Icons.calendar_month_rounded, selected: picked, onTap: () => _pick(context)),
           ],
         ),
       ],
@@ -704,11 +637,11 @@ class _WhoPanel extends StatelessWidget {
   static String label(PlanWho w) => _options.firstWhere((o) => o.$1 == w).$2;
 
   static int guestsFor(PlanWho w) => switch (w) {
-        PlanWho.solo => 1,
-        PlanWho.couple => 2,
-        PlanWho.friends => 4,
-        PlanWho.family => 4,
-      };
+    PlanWho.solo => 1,
+    PlanWho.couple => 2,
+    PlanWho.friends => 4,
+    PlanWho.family => 4,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -718,10 +651,7 @@ class _WhoPanel extends StatelessWidget {
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            for (final (value, text, icon) in _options)
-              AppChip(label: text, icon: icon, selected: who == value, onTap: () => onWho(value)),
-          ],
+          children: <Widget>[for (final (value, text, icon) in _options) AppChip(label: text, icon: icon, selected: who == value, onTap: () => onWho(value))],
         ),
         const SizedBox(height: AppSpacing.lg),
         Row(
@@ -735,22 +665,12 @@ class _WhoPanel extends StatelessWidget {
                 ],
               ),
             ),
-            AppIconButton(
-              icon: Icons.remove_rounded,
-              label: 'One fewer guest',
-              outlined: true,
-              onPressed: guests > 1 ? () => onChanged(guests - 1) : null,
-            ),
+            AppIconButton(icon: Icons.remove_rounded, label: 'One fewer guest', outlined: true, onPressed: guests > 1 ? () => onChanged(guests - 1) : null),
             SizedBox(
               width: 40,
               child: Text('$guests', style: AppText.h3, textAlign: TextAlign.center, semanticsLabel: '$guests guests'),
             ),
-            AppIconButton(
-              icon: Icons.add_rounded,
-              label: 'One more guest',
-              outlined: true,
-              onPressed: guests < _most ? () => onChanged(guests + 1) : null,
-            ),
+            AppIconButton(icon: Icons.add_rounded, label: 'One more guest', outlined: true, onPressed: guests < _most ? () => onChanged(guests + 1) : null),
           ],
         ),
       ],

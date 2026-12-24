@@ -34,9 +34,7 @@ class MockPassportRepository extends MockRepo implements PassportRepository {
     var map = _maps[slug];
     if (map == null) {
       final raw = await rootBundle.load('assets/passport/${slug}_map.json');
-      map = _maps[slug] = CityMap.fromJson(
-        jsonDecode(utf8.decode(Uint8List.sublistView(raw))) as Map<String, dynamic>,
-      );
+      map = _maps[slug] = CityMap.fromJson(jsonDecode(utf8.decode(Uint8List.sublistView(raw))) as Map<String, dynamic>);
     }
     final file = map;
     final added = db.areas.where((a) => a.cityId == _city(slug).id && a.lat != null && a.lng != null && file.area(a.slug) == null).toList();
@@ -47,9 +45,7 @@ class MockPassportRepository extends MockRepo implements PassportRepository {
       _added = (
         key,
         file,
-        file.plus(<MapArea>[
-          for (final a in added) MapArea.round(id: a.slug, name: a.name, shortName: a.shortName, at: file.projection.toMap(a.lat!, a.lng!)),
-        ]),
+        file.plus(<MapArea>[for (final a in added) MapArea.round(id: a.slug, name: a.name, shortName: a.shortName, at: file.projection.toMap(a.lat!, a.lng!))]),
       );
     }
     return _added!.$3;
@@ -88,11 +84,7 @@ class MockPassportRepository extends MockRepo implements PassportRepository {
       regionLabel: a.regionLabel,
       description: a.description,
       progress: progress,
-      quests: progress.isLive
-          ? <AreaQuest>[
-              for (final q in _engine.liveQuests(a.id, id)) _engine.quest(q, id),
-            ]
-          : const <AreaQuest>[],
+      quests: progress.isLive ? <AreaQuest>[for (final q in _engine.liveQuests(a.id, id)) _engine.quest(q, id)] : const <AreaQuest>[],
     );
   });
 

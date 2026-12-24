@@ -158,12 +158,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                           const SizedBox(width: AppSpacing.sm),
                         ],
                         Expanded(
-                          child: AppButton.secondary(
-                            label: 'Demo',
-                            icon: Icons.bolt_rounded,
-                            loading: _busy,
-                            onPressed: _busy ? null : () => _simulate(vm),
-                          ),
+                          child: AppButton.secondary(label: 'Demo', icon: Icons.bolt_rounded, loading: _busy, onPressed: _busy ? null : () => _simulate(vm)),
                         ),
                       ],
                     ),
@@ -182,9 +177,7 @@ class _GuestCheckInScreenState extends ConsumerState<GuestCheckInScreen> {
                                     const SizedBox(
                                       width: 48,
                                       height: 48,
-                                      child: TicketTear(
-                                        child: AppLottie(AppLotties.successTick, decorative: false, semanticLabel: 'Checked in'),
-                                      ),
+                                      child: TicketTear(child: AppLottie(AppLotties.successTick, decorative: false, semanticLabel: 'Checked in')),
                                     ),
                                     const SizedBox(width: AppSpacing.md),
                                     Expanded(

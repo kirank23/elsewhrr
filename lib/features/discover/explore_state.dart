@@ -45,23 +45,21 @@ class ExploreSearch {
   String get title => text != null
       ? '“$text” in ${areaName ?? cityName}'
       : nearby
-          ? 'Experiences near you'
-          : 'Experiences in ${areaName ?? cityName}';
+      ? 'Experiences near you'
+      : 'Experiences in ${areaName ?? cityName}';
 
   /// "“pottery”", "Nearby", "Bandra" or "Mumbai".
-  String get whereLabel =>
-      text != null ? '“$text”' : (nearby ? 'Nearby' : (areaName ?? cityName));
+  String get whereLabel => text != null ? '“$text”' : (nearby ? 'Nearby' : (areaName ?? cityName));
 
   /// "Sat 27 Dec", "This weekend" or "Any date".
   String get dateLabel => weekend
       ? 'This weekend'
       : date == null
-          ? 'Any date'
-          : DateFormat('EEE d MMM', 'en_US').format(date!);
+      ? 'Any date'
+      : DateFormat('EEE d MMM', 'en_US').format(date!);
 
   /// "2 guests", or "Add guests" for one.
-  String get guestsLabel =>
-      guests <= 1 ? 'Add guests' : '$guests guests';
+  String get guestsLabel => guests <= 1 ? 'Add guests' : '$guests guests';
 
   String get subtitle => '$dateLabel · $guestsLabel';
 
@@ -91,35 +89,30 @@ class ExploreSearch {
     return (from.isBefore(now) ? now : from, to);
   }
 
-  ExploreSearch copyWith({
-    DateTime? Function()? date,
-    bool? weekend,
-    int? guests,
-  }) =>
-      ExploreSearch(
-        cityId: cityId,
-        cityName: cityName,
-        areaId: areaId,
-        areaName: areaName,
-        text: text,
-        date: date != null ? date() : this.date,
-        weekend: weekend ?? this.weekend,
-        guests: guests ?? this.guests,
-        nearby: nearby,
-      );
+  ExploreSearch copyWith({DateTime? Function()? date, bool? weekend, int? guests}) => ExploreSearch(
+    cityId: cityId,
+    cityName: cityName,
+    areaId: areaId,
+    areaName: areaName,
+    text: text,
+    date: date != null ? date() : this.date,
+    weekend: weekend ?? this.weekend,
+    guests: guests ?? this.guests,
+    nearby: nearby,
+  );
 
   /// For the results route.
   Map<String, String> toParams() => <String, String>{
-        'city': cityId,
-        'cityName': cityName,
-        'area': ?areaId,
-        'areaName': ?areaName,
-        'q': ?text,
-        if (date case final d?) 'date': DateFormat('yyyy-MM-dd').format(d),
-        if (weekend) 'weekend': '1',
-        if (guests > 1) 'guests': '$guests',
-        if (nearby) 'near': '1',
-      };
+    'city': cityId,
+    'cityName': cityName,
+    'area': ?areaId,
+    'areaName': ?areaName,
+    'q': ?text,
+    if (date case final d?) 'date': DateFormat('yyyy-MM-dd').format(d),
+    if (weekend) 'weekend': '1',
+    if (guests > 1) 'guests': '$guests',
+    if (nearby) 'near': '1',
+  };
 
   static ExploreSearch? fromParams(Map<String, String> p) {
     final city = p['city'];
@@ -138,8 +131,7 @@ class ExploreSearch {
     );
   }
 
-  bool sameWhere(ExploreSearch o) =>
-      o.cityId == cityId && o.areaId == areaId && o.nearby == nearby && o.text == text;
+  bool sameWhere(ExploreSearch o) => o.cityId == cityId && o.areaId == areaId && o.nearby == nearby && o.text == text;
 }
 
 /// Searches made this session, newest first. Feeds "Recent searches" and
@@ -148,14 +140,10 @@ class RecentSearches extends Notifier<List<ExploreSearch>> {
   @override
   List<ExploreSearch> build() => const <ExploreSearch>[];
 
-  void remember(ExploreSearch s) => state = <ExploreSearch>[
-        s,
-        ...state.where((o) => !o.sameWhere(s)),
-      ].take(6).toList();
+  void remember(ExploreSearch s) => state = <ExploreSearch>[s, ...state.where((o) => !o.sameWhere(s))].take(6).toList();
 }
 
-final recentSearchesProvider =
-    NotifierProvider<RecentSearches, List<ExploreSearch>>(RecentSearches.new);
+final recentSearchesProvider = NotifierProvider<RecentSearches, List<ExploreSearch>>(RecentSearches.new);
 
 /// What Plan my day suggested last, best first. "For you" on Explore starts
 /// from these.
@@ -163,45 +151,32 @@ class PlanPicks extends Notifier<List<String>> {
   @override
   List<String> build() => const <String>[];
 
-  void remember(Iterable<String> experienceIds) =>
-      state = experienceIds.toSet().toList();
+  void remember(Iterable<String> experienceIds) => state = experienceIds.toSet().toList();
 }
 
-final planPicksProvider =
-    NotifierProvider<PlanPicks, List<String>>(PlanPicks.new);
+final planPicksProvider = NotifierProvider<PlanPicks, List<String>>(PlanPicks.new);
 
 /// "For you": the plan's picks, then more of the same kinds of thing.
 /// Empty until a day has been planned.
-final forYouCardsProvider =
-    FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>(
-  (ref, cityId) async {
-    final picks = ref.watch(planPicksProvider);
-    if (picks.isEmpty) return const <ExperienceCardVm>[];
-    final cards = await ref.watch(cityExperiencesProvider(cityId).future);
-    final byId = <String, ExperienceCardVm>{
-      for (final c in cards) c.experience.id: c,
-    };
-    final picked = <ExperienceCardVm>[
-      for (final id in picks) ?byId[id],
-    ];
-    final kinds = <String>{for (final c in picked) c.category.id};
-    return <ExperienceCardVm>[
-      ...picked,
-      for (final c in cards)
-        if (kinds.contains(c.category.id) && !picks.contains(c.experience.id)) c,
-    ];
-  },
-);
+final forYouCardsProvider = FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>((ref, cityId) async {
+  final picks = ref.watch(planPicksProvider);
+  if (picks.isEmpty) return const <ExperienceCardVm>[];
+  final cards = await ref.watch(cityExperiencesProvider(cityId).future);
+  final byId = <String, ExperienceCardVm>{for (final c in cards) c.experience.id: c};
+  final picked = <ExperienceCardVm>[for (final id in picks) ?byId[id]];
+  final kinds = <String>{for (final c in picked) c.category.id};
+  return <ExperienceCardVm>[
+    ...picked,
+    for (final c in cards)
+      if (kinds.contains(c.category.id) && !picks.contains(c.experience.id)) c,
+  ];
+});
 
 /// Looked at, not booked: browsing only.
-final browsingOnlyProvider =
-    FutureProvider.autoDispose<List<ExperienceCardVm>>((ref) async {
+final browsingOnlyProvider = FutureProvider.autoDispose<List<ExperienceCardVm>>((ref) async {
   final viewed = await ref.watch(recentlyViewedCardsProvider.future);
   if (viewed.isEmpty) return viewed;
-  final booked = <String>{
-    for (final t in ref.watch(myTripsProvider).value ?? const <TripVm>[])
-      t.experience.id,
-  };
+  final booked = <String>{for (final t in ref.watch(myTripsProvider).value ?? const <TripVm>[]) t.experience.id};
   return <ExperienceCardVm>[
     for (final c in viewed)
       if (!booked.contains(c.experience.id)) c,
@@ -209,23 +184,14 @@ final browsingOnlyProvider =
 });
 
 /// The most booked listings in the city this month. They wear "Trending".
-final trendingIdsProvider =
-    FutureProvider.autoDispose.family<Set<String>, String>((ref, cityId) async {
-  final cards = await ref.watch(
-    searchResultsProvider(
-      ExperienceQuery(cityId: cityId, quick: const <QuickFilter>{QuickFilter.trending}),
-    ).future,
-  );
+final trendingIdsProvider = FutureProvider.autoDispose.family<Set<String>, String>((ref, cityId) async {
+  final cards = await ref.watch(searchResultsProvider(ExperienceQuery(cityId: cityId, quick: const <QuickFilter>{QuickFilter.trending})).future);
   return <String>{for (final c in cards) c.experience.id};
 });
 
 /// Hosted by a Star Host.
-final originalsProvider =
-    FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>(
-  (ref, cityId) => ref.watch(
-    searchResultsProvider(ExperienceQuery(cityId: cityId, originalsOnly: true))
-        .future,
-  ),
+final originalsProvider = FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>(
+  (ref, cityId) => ref.watch(searchResultsProvider(ExperienceQuery(cityId: cityId, originalsOnly: true)).future),
 );
 
 /// Everything Explore shows, loaded together: one placeholder, then the whole
@@ -243,11 +209,7 @@ final exploreProvider = FutureProvider.autoDispose<HomeFeed>((ref) async {
     part(ref.watch(originalsProvider(cityId).future)),
     part(ref.watch(forYouCardsProvider(cityId).future)),
     part(ref.watch(browsingOnlyProvider.future)),
-    if (signedIn) ...<Future<void>>[
-      part(ref.watch(meProvider.future)),
-      part(ref.watch(myPromosProvider.future)),
-      part(ref.watch(myTripsProvider.future)),
-    ],
+    if (signedIn) ...<Future<void>>[part(ref.watch(meProvider.future)), part(ref.watch(myPromosProvider.future)), part(ref.watch(myTripsProvider.future))],
   ]);
   return feed;
 });

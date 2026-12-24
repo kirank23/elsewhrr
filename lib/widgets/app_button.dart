@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import '../core/motion/haptics.dart';
 import '../core/responsive.dart';
 import '../theme/theme.dart';
-import 'pressable.dart';
 import 'app_icon.dart';
+import 'pressable.dart';
 
 enum AppButtonVariant { primary, secondary, ghost, danger, sun, violet }
 
@@ -80,31 +80,18 @@ class AppButton extends StatelessWidget {
 
   (Color bg, Color fg, Color? border) _colors() => switch (variant) {
     AppButtonVariant.primary => (AppColors.ink, AppColors.onInk, null),
-    AppButtonVariant.secondary => (
-      AppColors.surface,
-      AppColors.ink,
-      AppColors.ink,
-    ),
+    AppButtonVariant.secondary => (AppColors.surface, AppColors.ink, AppColors.ink),
     AppButtonVariant.ghost => (Colors.transparent, AppColors.ink, null),
-    AppButtonVariant.danger => (
-      AppColors.surface,
-      AppColors.danger,
-      AppColors.danger,
-    ),
+    AppButtonVariant.danger => (AppColors.surface, AppColors.danger, AppColors.danger),
     AppButtonVariant.sun => (AppColors.sun, AppColors.ink, AppColors.ink),
-    AppButtonVariant.violet => (
-      AppColors.violet,
-      AppColors.onInk,
-      AppColors.ink,
-    ),
+    AppButtonVariant.violet => (AppColors.violet, AppColors.onInk, AppColors.ink),
   };
 
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = _colors();
     final enabled = onPressed != null && !loading;
-    final pop =
-        variant == AppButtonVariant.sun || variant == AppButtonVariant.violet;
+    final pop = variant == AppButtonVariant.sun || variant == AppButtonVariant.violet;
     final textStyle = AppText.button.copyWith(color: fg);
     // The shadow under a raised button is extra, so its face matches the rest.
     final drop = pop ? AppResponsive.size(context, 3) : 0.0;
@@ -119,36 +106,16 @@ class AppButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
           )
         else ...<Widget>[
-          if (leading case final w?) ...<Widget>[
-            w,
-            const SizedBox(width: AppSpacing.sm),
-          ] else if (icon != null) ...<Widget>[
-            AppIcon(
-              icon,
-              size: AppResponsive.size(context, AppSizes.iconMd),
-              color: fg,
-            ),
+          if (leading case final w?) ...<Widget>[w, const SizedBox(width: AppSpacing.sm)] else if (icon != null) ...<Widget>[
+            AppIcon(icon, size: AppResponsive.size(context, AppSizes.iconMd), color: fg),
             SizedBox(width: AppResponsive.size(context, AppSpacing.sm)),
           ],
           Flexible(
-            child: Text(
-              label,
-              style: textStyle,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(label, style: textStyle, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
-          if (trailing case final w?) ...<Widget>[
-            const SizedBox(width: AppSpacing.sm),
-            w,
-          ] else if (trailingIcon != null) ...<Widget>[
+          if (trailing case final w?) ...<Widget>[const SizedBox(width: AppSpacing.sm), w] else if (trailingIcon != null) ...<Widget>[
             SizedBox(width: AppResponsive.size(context, AppSpacing.sm)),
-            AppIcon(
-              trailingIcon,
-              size: AppResponsive.size(context, AppSizes.iconMd),
-              color: fg,
-            ),
+            AppIcon(trailingIcon, size: AppResponsive.size(context, AppSizes.iconMd), color: fg),
           ],
         ],
       ],
@@ -169,10 +136,7 @@ class AppButton extends StatelessWidget {
             // Room to tap around buttons that are drawn smaller than a fingertip.
             padding: EdgeInsets.symmetric(vertical: math.max(0, (AppSizes.tapTarget - height) / 2)),
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: height,
-                minWidth: AppSizes.tapTarget,
-              ),
+              constraints: BoxConstraints(minHeight: height, minWidth: AppSizes.tapTarget),
               child: Container(
                 margin: EdgeInsets.only(bottom: drop),
                 padding: AppResponsive.padding(
@@ -186,12 +150,7 @@ class AppButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: AppResponsive.radius(context, AppRadii.pillR),
-                  border: border == null
-                      ? null
-                      : Border.all(
-                          color: border,
-                          width: AppResponsive.size(context, AppSizes.outline),
-                        ),
+                  border: border == null ? null : Border.all(color: border, width: AppResponsive.size(context, AppSizes.outline)),
                   boxShadow: pop ? AppShadows.hard(pressed ? 1.5 : 3) : null,
                 ),
                 alignment: expand ? Alignment.center : null,
@@ -234,23 +193,15 @@ class AppIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconWidget =
-        child ?? AppIcon(icon, color: color ?? AppColors.ink, size: 22);
+    final iconWidget = child ?? AppIcon(icon, color: color ?? AppColors.ink, size: 22);
     return Semantics(
       button: true,
       label: badgeCount > 0 ? '$label, $badgeCount new' : label,
       excludeSemantics: true,
       child: Material(
-        color: filled
-            ? AppColors.surface.withValues(alpha: 0.9)
-            : Colors.transparent,
+        color: filled ? AppColors.surface.withValues(alpha: 0.9) : Colors.transparent,
         shape: CircleBorder(
-          side: outlined
-              ? BorderSide(
-                  color: onPressed == null ? AppColors.line : AppColors.ink,
-                  width: AppSizes.outline,
-                )
-              : BorderSide.none,
+          side: outlined ? BorderSide(color: onPressed == null ? AppColors.line : AppColors.ink, width: AppSizes.outline) : BorderSide.none,
         ),
         elevation: 0,
         child: InkWell(
@@ -272,23 +223,13 @@ class AppIconButton extends StatelessWidget {
                     top: AppSpacing.sm,
                     right: AppSpacing.sm,
                     child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
-                      ),
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: const BoxDecoration(
-                        color: AppColors.accentRed,
-                        borderRadius: AppRadii.pillR,
-                      ),
+                      decoration: const BoxDecoration(color: AppColors.accentRed, borderRadius: AppRadii.pillR),
                       alignment: Alignment.center,
                       child: Text(
                         badgeCount > 9 ? '9+' : '$badgeCount',
-                        style: AppText.caption.copyWith(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                        ),
+                        style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 11),
                       ),
                     ),
                   ),

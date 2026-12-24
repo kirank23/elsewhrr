@@ -16,9 +16,7 @@ import 'domain/city_map.dart';
 /// its areas, not new code.
 /// The city shown on the Passport dashboard. It is a state provider so new
 /// live cities can be selected without changing the map screen.
-final passportCityProvider = NotifierProvider<PassportCity, String>(
-  PassportCity.new,
-);
+final passportCityProvider = NotifierProvider<PassportCity, String>(PassportCity.new);
 
 class PassportCity extends Notifier<String> {
   @override
@@ -50,52 +48,24 @@ final cityMapProvider = FutureProvider.family<CityMap, String>((ref, cityId) {
   return ref.watch(passportRepositoryProvider).cityMap(cityId);
 });
 
-final cityPassportProvider = FutureProvider.autoDispose
-    .family<CityPassport, String>(
-      (ref, cityId) => _cached(
-        ref,
-        'city:$cityId',
-        () => ref.read(passportRepositoryProvider).cityPassport(cityId),
-      ),
-    );
-
-final areaDetailProvider = FutureProvider.autoDispose
-    .family<AreaDetail, String>(
-      (ref, areaId) => _cached(
-        ref,
-        'area:$areaId',
-        () => ref.read(passportRepositoryProvider).area(areaId),
-      ),
-    );
-
-final stampsProvider = FutureProvider<List<AreaStamp>>(
-  (ref) => _cached(
-    ref,
-    'stamps',
-    () => ref.read(passportRepositoryProvider).stamps(),
-  ),
+final cityPassportProvider = FutureProvider.autoDispose.family<CityPassport, String>(
+  (ref, cityId) => _cached(ref, 'city:$cityId', () => ref.read(passportRepositoryProvider).cityPassport(cityId)),
 );
+
+final areaDetailProvider = FutureProvider.autoDispose.family<AreaDetail, String>(
+  (ref, areaId) => _cached(ref, 'area:$areaId', () => ref.read(passportRepositoryProvider).area(areaId)),
+);
+
+final stampsProvider = FutureProvider<List<AreaStamp>>((ref) => _cached(ref, 'stamps', () => ref.read(passportRepositoryProvider).stamps()));
 
 final passportRemindersProvider = FutureProvider.autoDispose<Set<String>>(
-  (ref) => _cached(
-    ref,
-    'reminders',
-    () => ref.read(passportRepositoryProvider).reminders(),
-  ),
+  (ref) => _cached(ref, 'reminders', () => ref.read(passportRepositoryProvider).reminders()),
 );
 
-final cityVoteProvider = FutureProvider.autoDispose<String?>(
-  (ref) => _cached(
-    ref,
-    'vote',
-    () => ref.read(passportRepositoryProvider).cityVote(),
-  ),
-);
+final cityVoteProvider = FutureProvider.autoDispose<String?>((ref) => _cached(ref, 'vote', () => ref.read(passportRepositoryProvider).cityVote()));
 
 /// The `Mumbai | India` switch. Off until a second city opens.
-final indiaViewProvider = Provider<bool>(
-  (ref) => ref.watch(flagsProvider).value?['passport_india_view'] ?? false,
-);
+final indiaViewProvider = Provider<bool>((ref) => ref.watch(flagsProvider).value?['passport_india_view'] ?? false);
 
 /// Demo controls: act as if the phone is at the quest, with a sample photo.
 final demoAtSpotProvider = NotifierProvider<DemoAtSpot, bool>(DemoAtSpot.new);
@@ -108,18 +78,11 @@ class DemoAtSpot extends Notifier<bool> {
 }
 
 /// The phone's location and camera, as check-in uses them.
-final checkInDeviceProvider = Provider<CheckInDevice>(
-  (ref) => ref.watch(demoAtSpotProvider)
-      ? const DemoCheckInDevice()
-      : const PhoneCheckInDevice(),
-);
+final checkInDeviceProvider = Provider<CheckInDevice>((ref) => ref.watch(demoAtSpotProvider) ? const DemoCheckInDevice() : const PhoneCheckInDevice());
 
 /// Check-ins made offline. They are kept in memory only, because each one
 /// holds a position and that is never written to the phone.
-final checkInQueueProvider =
-    NotifierProvider<CheckInQueue, List<(AreaQuest, CheckInRequest)>>(
-      CheckInQueue.new,
-    );
+final checkInQueueProvider = NotifierProvider<CheckInQueue, List<(AreaQuest, CheckInRequest)>>(CheckInQueue.new);
 
 class CheckInQueue extends Notifier<List<(AreaQuest, CheckInRequest)>> {
   Timer? _timer;
@@ -138,14 +101,8 @@ class CheckInQueue extends Notifier<List<(AreaQuest, CheckInRequest)>> {
   }
 
   void add(AreaQuest quest, CheckInRequest request) {
-    state = <(AreaQuest, CheckInRequest)>[
-      ...state.where((x) => x.$1.id != quest.id),
-      (quest, request),
-    ];
-    _timer ??= Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => unawaited(retry()),
-    );
+    state = <(AreaQuest, CheckInRequest)>[...state.where((x) => x.$1.id != quest.id), (quest, request)];
+    _timer ??= Timer.periodic(const Duration(seconds: 30), (_) => unawaited(retry()));
   }
 
   /// Sends what is waiting. Still offline: try again later.
@@ -159,8 +116,9 @@ class CheckInQueue extends Notifier<List<(AreaQuest, CheckInRequest)>> {
           if (!ref.mounted) return;
           ref.read(checkInNewsProvider.notifier).tell(item.$1, r);
         } on AppFailure catch (f) {
-          if (!ref.mounted || f.isOffline || f.kind == FailureKind.network)
+          if (!ref.mounted || f.isOffline || f.kind == FailureKind.network) {
             return;
+          }
           ref.read(checkInNewsProvider.notifier).failed(item.$1, f.message);
         }
         state = state.where((x) => x.$1.id != item.$1.id).toList();
@@ -176,9 +134,7 @@ class CheckInQueue extends Notifier<List<(AreaQuest, CheckInRequest)>> {
 }
 
 /// What to say after a check-in. A gold stamp has its own screen instead.
-final checkInNewsProvider = NotifierProvider<CheckInNews, CheckInNote?>(
-  CheckInNews.new,
-);
+final checkInNewsProvider = NotifierProvider<CheckInNews, CheckInNote?>(CheckInNews.new);
 
 class CheckInNote {
   const CheckInNote(this.quest, {this.result, this.error});
@@ -192,17 +148,12 @@ class CheckInNews extends Notifier<CheckInNote?> {
   @override
   CheckInNote? build() => null;
 
-  void tell(AreaQuest quest, CheckInResult result) =>
-      state = CheckInNote(quest, result: result);
-  void failed(AreaQuest quest, String message) =>
-      state = CheckInNote(quest, error: message);
+  void tell(AreaQuest quest, CheckInResult result) => state = CheckInNote(quest, result: result);
+  void failed(AreaQuest quest, String message) => state = CheckInNote(quest, error: message);
 }
 
 /// What is chosen on the map. Other screens set it before opening Passport.
-final passportPickProvider =
-    NotifierProvider<PassportPick, ({String? areaId, String? questId})>(
-      PassportPick.new,
-    );
+final passportPickProvider = NotifierProvider<PassportPick, ({String? areaId, String? questId})>(PassportPick.new);
 
 class PassportPick extends Notifier<({String? areaId, String? questId})> {
   @override

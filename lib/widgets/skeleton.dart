@@ -249,7 +249,10 @@ class SkeletonGrid extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              AspectRatio(aspectRatio: aspectRatio, child: const SkeletonBox(radius: AppRadii.card)),
+                              AspectRatio(
+                                aspectRatio: aspectRatio,
+                                child: const SkeletonBox(radius: AppRadii.card),
+                              ),
                               const SizedBox(height: AppSpacing.sm),
                               const SkeletonBox(height: 14),
                               const SizedBox(height: AppSpacing.xs),

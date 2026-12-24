@@ -1,6 +1,6 @@
+import '../../core/paging.dart';
 import '../../core/result.dart';
 import '../models/models.dart';
-import '../../core/paging.dart';
 
 enum ListingQueueFilter { all, newListing, bigEdit, spotCheck }
 

@@ -22,14 +22,14 @@ class AdminBookingsScreen extends ConsumerStatefulWidget {
   const AdminBookingsScreen({super.key});
 
   static (String, Color) status(BookingStatus s) => switch (s) {
-        BookingStatus.pendingPayment => ('Awaiting payment', AppColors.line),
-        BookingStatus.awaitingFriends => ('Waiting on friends', AppColors.skyLight),
-        BookingStatus.confirmed => ('Confirmed', AppColors.greenLight),
-        BookingStatus.completed => ('Completed', AppColors.skyLight),
-        BookingStatus.cancelledByUser => ('Cancelled by guest', AppColors.dangerLight),
-        BookingStatus.cancelledByHost => ('Cancelled by host', AppColors.dangerLight),
-        BookingStatus.expired => ('Expired', AppColors.line),
-      };
+    BookingStatus.pendingPayment => ('Awaiting payment', AppColors.line),
+    BookingStatus.awaitingFriends => ('Waiting on friends', AppColors.skyLight),
+    BookingStatus.confirmed => ('Confirmed', AppColors.greenLight),
+    BookingStatus.completed => ('Completed', AppColors.skyLight),
+    BookingStatus.cancelledByUser => ('Cancelled by guest', AppColors.dangerLight),
+    BookingStatus.cancelledByHost => ('Cancelled by host', AppColors.dangerLight),
+    BookingStatus.expired => ('Expired', AppColors.line),
+  };
 
   @override
   ConsumerState<AdminBookingsScreen> createState() => _AdminBookingsScreenState();
@@ -50,9 +50,9 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
 
   /// A changed filter starts again from the first page.
   void _set(VoidCallback change) => setState(() {
-        change();
-        _page = 0;
-      });
+    change();
+    _page = 0;
+  });
 
   void _onSearch(String v) {
     _debounce?.cancel();
@@ -115,11 +115,7 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
           padding: AppSpacing.pageInsets,
           child: ContentWidth(
             maxWidth: 1200,
-            child: SearchField(
-              controller: _q,
-              hint: 'Booking code, name, username or phone',
-              onChanged: _onSearch,
-            ),
+            child: SearchField(controller: _q, hint: 'Booking code, name, username or phone', onChanged: _onSearch),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -154,8 +150,9 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
               key: ValueKey<BookingQuery>(query),
               children: <Widget>[
                 Text(
-                    '${Money.groupIndian(list.total)} ${list.total == 1 ? 'booking' : 'bookings'}${_dates.span == DateSpan.any ? '' : ', by ${_byBookedDay ? 'booked' : 'session'} day'}',
-                    style: AppText.caption),
+                  '${Money.groupIndian(list.total)} ${list.total == 1 ? 'booking' : 'bookings'}${_dates.span == DateSpan.any ? '' : ', by ${_byBookedDay ? 'booked' : 'session'} day'}',
+                  style: AppText.caption,
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 for (final b in list.items)
                   AdminRow(
@@ -168,21 +165,18 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
                         label: b.platformNetPaise < 0
                             ? 'Loss-making'
                             : b.refunds.isNotEmpty
-                                ? 'Refunded'
-                                : AdminBookingsScreen.status(b.booking.status).$1,
+                            ? 'Refunded'
+                            : AdminBookingsScreen.status(b.booking.status).$1,
                         color: b.platformNetPaise < 0
                             ? AppColors.dangerLight
                             : b.refunds.isNotEmpty
-                                ? AppColors.sunLight
-                                : AdminBookingsScreen.status(b.booking.status).$2,
+                            ? AppColors.sunLight
+                            : AdminBookingsScreen.status(b.booking.status).$2,
                       ),
                     ],
                     onTap: () => context.push(Routes.adminBooking(b.booking.id)),
                   ),
-                Pager(
-                  page: list,
-                  onPage: (p) => setState(() => _page = p),
-                ),
+                Pager(page: list, onPage: (p) => setState(() => _page = p)),
               ],
             ),
           ),
@@ -219,26 +213,30 @@ class _ReportsState extends ConsumerState<_Reports> {
           if (!list.any((x) => _dates.has(x.createdAt)))
             const EmptyState(compact: true, icon: Icons.search_off_rounded, title: 'No matches', message: 'No reports in these dates.'),
           ShowMore<Report>(
-              items: list.where((x) => _dates.has(x.createdAt)).toList(),
-              resetKey: _dates,
-              builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-                    for (final r in shown)
-                      AdminRow(
-                        leading: const AppIcon(Icons.flag_outlined),
-                        title: '${r.targetType.dbValue[0].toUpperCase()}${r.targetType.dbValue.substring(1)} · ${r.reason}',
-                        subtitle: '${r.details ?? 'No details'} · ${r.createdAt.dayTime}',
-                        pills: <Widget>[
-                          StatusPill(label: r.status == 'open' ? 'Open' : 'Resolved', color: r.status == 'open' ? AppColors.sunLight : AppColors.greenLight),
-                        ],
-                        trailing: r.status == 'open'
-                            ? AppButton.secondary(
-                                label: 'Resolve',
-                                expand: false,
-                                onPressed: () => adminAction(context, () => ref.read(adminRepositoryProvider).resolveReport(r.id), 'Report resolved'),
-                              )
-                            : null,
-                      )
-                  ])),
+            items: list.where((x) => _dates.has(x.createdAt)).toList(),
+            resetKey: _dates,
+            builder: (context, shown) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final r in shown)
+                  AdminRow(
+                    leading: const AppIcon(Icons.flag_outlined),
+                    title: '${r.targetType.dbValue[0].toUpperCase()}${r.targetType.dbValue.substring(1)} · ${r.reason}',
+                    subtitle: '${r.details ?? 'No details'} · ${r.createdAt.dayTime}',
+                    pills: <Widget>[
+                      StatusPill(label: r.status == 'open' ? 'Open' : 'Resolved', color: r.status == 'open' ? AppColors.sunLight : AppColors.greenLight),
+                    ],
+                    trailing: r.status == 'open'
+                        ? AppButton.secondary(
+                            label: 'Resolve',
+                            expand: false,
+                            onPressed: () => adminAction(context, () => ref.read(adminRepositoryProvider).resolveReport(r.id), 'Report resolved'),
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -271,22 +269,26 @@ class _DeletionsState extends ConsumerState<_Deletions> {
           if (!list.any((x) => _dates.has(x.createdAt)))
             const EmptyState(compact: true, icon: Icons.search_off_rounded, title: 'No matches', message: 'No requests in these dates.'),
           ShowMore<DeletionRequest>(
-              items: list.where((x) => _dates.has(x.createdAt)).toList(),
-              resetKey: _dates,
-              builder: (context, shown) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-                    for (final d in shown)
-                      AdminRow(
-                        leading: const AppIcon(Icons.person_off_outlined),
-                        title: 'User ${d.userId.substring(0, 8)}',
-                        subtitle: 'Requested ${d.createdAt.longDate} · deletes ${d.scheduledFor.longDate}${d.reason == null ? '' : ' · ${d.reason}'}',
-                        pills: <Widget>[
-                          StatusPill(
-                            label: d.status.dbValue[0].toUpperCase() + d.status.dbValue.substring(1),
-                            color: d.status == DeletionStatus.scheduled ? AppColors.sunLight : AppColors.line,
-                          ),
-                        ],
-                      )
-                  ])),
+            items: list.where((x) => _dates.has(x.createdAt)).toList(),
+            resetKey: _dates,
+            builder: (context, shown) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final d in shown)
+                  AdminRow(
+                    leading: const AppIcon(Icons.person_off_outlined),
+                    title: 'User ${d.userId.substring(0, 8)}',
+                    subtitle: 'Requested ${d.createdAt.longDate} · deletes ${d.scheduledFor.longDate}${d.reason == null ? '' : ' · ${d.reason}'}',
+                    pills: <Widget>[
+                      StatusPill(
+                        label: d.status.dbValue[0].toUpperCase() + d.status.dbValue.substring(1),
+                        color: d.status == DeletionStatus.scheduled ? AppColors.sunLight : AppColors.line,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
