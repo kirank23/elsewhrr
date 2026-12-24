@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, elsewhrr-build]
+    branches: [master, elsewhrr-build]
   pull_request:
 
 concurrency:
