@@ -77,6 +77,20 @@ class AdminCommissionScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              SettingsGroup(
+                children: <Widget>[
+                  ToggleRow(
+                    title: 'Hosts’ own links',
+                    subtitle: 'A new customer’s first booking from a host’s link has no commission. The host pays exactly what Razorpay charges.',
+                    icon: Icons.link_rounded,
+                    value: ref.watch(hostLinksOnProvider).value ?? true,
+                    onChanged: finance
+                        ? (v) => adminAction(context, () => ref.read(adminRepositoryProvider).setHostLinksOn(v), v ? 'Host links are on' : 'Host links are off')
+                        : null,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
               const _CheckBooking(),
               const SizedBox(height: AppSpacing.xl),
               const SectionHeader(
@@ -211,10 +225,10 @@ class _CheckBookingState extends ConsumerState<_CheckBooking> {
             const SizedBox(height: AppSpacing.md),
             Text('${r.booking.code} · ${r.experienceTitle} · ${r.hostName}', style: AppText.bodyStrong),
             KeyValueRow(label: 'Rule', value: '${AdminCommissionScreen.scopeLabel(r.rule.scope)} v${r.rule.version}'),
-            KeyValueRow(label: 'Rate', value: Money.formatBps(r.booking.commissionRateBps)),
+            KeyValueRow(label: 'Rate', value: r.booking.viaHostLink ? 'Host’s link, payment fee only' : Money.formatBps(r.booking.commissionRateBps)),
             KeyValueRow(label: 'Base', value: Money.format(r.booking.commissionBasePaise)),
-            KeyValueRow(label: 'Commission', value: Money.format(r.booking.commissionPaise), emphasis: true),
-            KeyValueRow(label: 'GST on commission', value: Money.format(r.booking.commissionBasePaise - r.booking.commissionPaise - r.booking.hostSharePaise)),
+            KeyValueRow(label: r.booking.viaHostLink ? 'Payment fee' : 'Commission', value: Money.format(r.booking.commissionPaise), emphasis: true),
+            KeyValueRow(label: r.booking.viaHostLink ? 'GST on the payment fee' : 'GST on commission', value: Money.format(r.booking.commissionBasePaise - r.booking.commissionPaise - r.booking.hostSharePaise)),
             KeyValueRow(label: 'Host share', value: Money.format(r.booking.hostSharePaise)),
             Align(
               alignment: Alignment.centerLeft,

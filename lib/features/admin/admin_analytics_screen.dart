@@ -141,6 +141,11 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
             value: '${n.cancelledPct}%',
             caption: '${n.cancelled} ${n.cancelled == 1 ? 'booking' : 'bookings'} · ${Money.compact(n.refundedPaise)} refunded',
           ),
+          StatTile(
+            label: 'From hosts’ links',
+            value: Money.groupIndian(n.linkBookings),
+            caption: '${Money.compact(n.linkGivenUpPaise)} commission given up',
+          ),
           StatTile(label: 'Seats filled', value: '${n.filledPct}%', caption: '${n.seatsBooked} of ${n.seats} in past sessions'),
           StatTile(label: 'Booked on a deal', value: '${n.dealPct}%', caption: '${n.dealBookings} of ${n.bookings} bookings'),
         ],

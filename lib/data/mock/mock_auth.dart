@@ -126,8 +126,21 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
     db.notify(<String>{'linked_accounts'});
   }
 
+  static const String _hostLinkKey = 'opened_host_link';
+
+  @override
+  Future<void> openedHostLink(String experienceSlug) async {
+    if (backend.session != null) return;
+    final e = db.experiences.firstWhere((e) => e.slug == experienceSlug || e.id == experienceSlug);
+    if (e == null) return;
+    db.meta[_hostLinkKey] = <String, dynamic>{'host_id': e.hostId, 'at': now.toIso8601String()};
+    db.markMetaChanged();
+  }
+
   Profile _createProfile({String? phone, String? email}) {
     final id = Ids.uuid();
+    final link = db.meta[_hostLinkKey] as Map?;
+    final openedAt = DateTime.tryParse('${link?['at']}');
     final p = Profile(
       id: id,
       fullName: '',
@@ -135,6 +148,8 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
       phoneE164: phone,
       email: email,
       referralCode: 'EL${Ids.token(6).toUpperCase()}',
+      joinedViaHostId: openedAt == null ? null : link!['host_id'] as String,
+      hostLinkOpenedAt: openedAt,
       createdAt: now,
       updatedAt: now,
     );
@@ -159,6 +174,8 @@ class MockAuthRepository extends MockRepo implements AuthRepository {
   }
 
   Future<AppSession> _signIn(Profile p, {bool resumeHosting = true}) async {
+    // Used by a new account, or opened by someone who already had one.
+    if (db.meta.remove(_hostLinkKey) != null) db.markMetaChanged();
     final state = fns.mySessionState(p.id);
     final s = AppSession(
       userId: p.id,

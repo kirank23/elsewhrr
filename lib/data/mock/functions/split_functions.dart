@@ -42,9 +42,11 @@ class DropSplitSeatsFn extends MockFunction {
     final discount = (subtotal - r.totalPaise).clamp(0, subtotal);
     final promo = b.promoCodeId == null ? null : db.promoCodes.get(b.promoCodeId!);
     final qualifies = promo != null && r.guests >= promo.minGuests && subtotal >= promo.minOrderPaise;
-    final fundedBy = discount == 0 ? null : (qualifies ? b.promoFundedBy : FundedBy.platform);
+    // A few rupees left over by whole-rupee shares are ours to cover, except on
+    // a host's link, where we give nothing.
+    final fundedBy = discount == 0 ? null : (qualifies ? b.promoFundedBy : (b.viaHostLink ? FundedBy.host : FundedBy.platform));
     final base = PricingEngine.commissionBase(subtotal: subtotal, total: r.totalPaise, promoFundedBy: fundedBy);
-    final commission = PricingEngine.commission(base, b.commissionRateBps);
+    final (:commission, :hostShare) = backend.commissionOn(b, base);
 
     for (final s in dropped) {
       db.paymentShares.put(s.copyWith(status: ShareStatus.expired));
@@ -70,7 +72,7 @@ class DropSplitSeatsFn extends MockFunction {
         totalPaise: r.totalPaise,
         commissionBasePaise: base,
         commissionPaise: commission,
-        hostSharePaise: PricingEngine.hostShare(base, commission),
+        hostSharePaise: hostShare,
         updatedAt: now,
       ),
     );

@@ -26,7 +26,7 @@ class AdminChartCard extends StatelessWidget {
     final maxY = points.fold<int>(0, (m, p) => p.value > m ? p.value : m);
     final total = points.fold<int>(0, (s, p) => s + p.value);
     // About five labels, whatever the span.
-    final every = byMonth ? (points.length / 12).ceil() : math.max(1, (points.length / 5).ceil());
+    final every = byMonth ? (points.length / 12).ceil() : math.max(1, (points.length / (MediaQuery.textScalerOf(context).scale(1) > 1.15 ? 4 : 5)).ceil());
     return AppCard(
       semanticLabel: '$title chart, ${points.length} ${byMonth ? 'months' : 'days'}, total ${format(total)}',
       child: Column(

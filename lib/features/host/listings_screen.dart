@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/routes.dart';
 import '../../app/shells.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/money.dart';
 import '../../core/result.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../../domain/commission/host_link.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import '../common/host_providers.dart';
@@ -66,6 +69,7 @@ class ListingsScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
             children: <Widget>[
+              if (list.any((l) => l.experience.status == ExperienceStatus.live)) const _LinkCard(),
               ContentWidth(
                 maxWidth: wide ? 1100 : AppSizes.maxContentWidth,
                 child: wide
@@ -79,6 +83,44 @@ class ListingsScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// What sharing your own link does, and what it has brought in.
+class _LinkCard extends ConsumerWidget {
+  const _LinkCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = ref.watch(hostLinkProvider).value;
+    if (v == null || !v.on) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: ContentWidth(
+        child: AppCard(
+          color: AppColors.sunLight,
+          shadow: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const Text('Bring new guests, pay no commission', style: AppText.title),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'When someone new to Elsewhrr joins from your link and books with you within ${HostLink.lasts.inDays} days, you pay only the payment fee. It counts once per person.',
+                style: AppText.small,
+              ),
+              if (v.bookings > 0) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '${v.bookings} ${v.bookings == 1 ? 'booking' : 'bookings'} so far · you saved ${Money.format(v.savedPaise)}',
+                  style: AppText.bodyStrong,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -106,6 +148,14 @@ class _ListingCardState extends ConsumerState<_ListingCard> {
     if (!mounted) return;
     setState(() => _busy = false);
     r.fold((_) => Toast.show(context, done, kind: ToastKind.success), (f) => Toast.show(context, f.message, kind: ToastKind.error));
+  }
+
+  Future<void> _share() async {
+    try {
+      await SharePlus.instance.share(ShareParams(text: 'Join me for ${e.title}: ${Routes.hostLink(e.slug)}', subject: e.title));
+    } on Object {
+      if (mounted) Toast.show(context, 'Couldn’t open sharing on this device.', kind: ToastKind.error);
+    }
   }
 
   Future<void> _delete() async {
@@ -223,6 +273,7 @@ class _ListingCardState extends ConsumerState<_ListingCard> {
             children: switch (e.status) {
               _ when asked.isNotEmpty => <Widget>[main('Fix it now', edit), other('Ask a question', ask)],
               ExperienceStatus.live => <Widget>[
+                if (ref.watch(hostLinkProvider).value?.on ?? false) main('Share my link', _share),
                 other('Edit', () => edit(1)),
                 other('Dates', () => context.push(Routes.calendar(e.id))),
                 other('Pause', _pause),

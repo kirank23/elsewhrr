@@ -52,6 +52,8 @@ final adminPromosProvider = StreamProvider.autoDispose<List<PromoStatsVm>>((ref)
 
 final scratchCardsOnProvider = StreamProvider.autoDispose<bool>((ref) => ref.watch(adminRepositoryProvider).watchScratchCardsOn());
 
+final hostLinksOnProvider = StreamProvider.autoDispose<bool>((ref) => ref.watch(adminRepositoryProvider).watchHostLinksOn());
+
 final dealsOnHomeProvider = StreamProvider.autoDispose<bool>((ref) => ref.watch(adminRepositoryProvider).watchDealsOnHome());
 
 final adminAreasProvider = StreamProvider.autoDispose.family<List<AdminAreaVm>, String>((ref, cityId) => ref.watch(adminRepositoryProvider).watchAreas(cityId));

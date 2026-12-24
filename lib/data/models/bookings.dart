@@ -37,6 +37,7 @@ abstract class Booking with _$Booking {
     @Default(true) bool allowCancellation,
     @Default(true) bool allowDateChange,
     @Default(false) bool whatsappReminder,
+    @Default(false) bool viaHostLink,
     @Default(false) bool isSplit,
     DateTime? holdExpiresAt,
     @Default(BookingStatus.pendingPayment) BookingStatus status,

@@ -6,6 +6,7 @@ import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../core/paging.dart';
 import '../../../core/result.dart';
+import '../../../domain/commission/host_link.dart';
 import '../../../domain/promos/promo_validator.dart';
 import '../../../domain/broadcast/weekend_drop_rules.dart';
 import '../../../domain/deals/deal_rules.dart';
@@ -538,7 +539,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
       count[at] = count[at]! + 1;
       total += b.totalPaise;
       bookings++;
-      commission += b.commissionPaise;
+      commission += b.earnedCommissionPaise;
       base += b.commissionBasePaise;
     }
     return SalesVm(
@@ -1007,6 +1008,16 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
   });
 
   @override
+  Stream<bool> watchHostLinksOn() => watch(<String>{Tables.appConfig}, () => backend.hostLinksOn);
+
+  @override
+  Future<AppResult<void>> setHostLinksOn(bool on) => tx(() {
+    if (!(backend.session?.isFinanceAdmin ?? false)) throw const AppFailure.unauthorized('Changing commission needs the finance admin role.');
+    backend.setHostLinksOn(on);
+    _audit(on ? 'host_links.on' : 'host_links.off', 'app_config', 'host_links');
+  });
+
+  @override
   Stream<bool> watchScratchCardsOn() => watch(<String>{Tables.appConfig}, () => backend.scratchCardsOn);
 
   @override
@@ -1317,7 +1328,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
         gmvPaise: sum((b) => b.totalPaise),
         bookings: paid.length,
         guests: sum((b) => b.guests),
-        commissionPaise: sum((b) => b.commissionPaise),
+        commissionPaise: sum((b) => b.earnedCommissionPaise),
         customers: paid.map((b) => b.userId).toSet().length,
         newCustomers: paid.where((b) => first[b.userId]?.id == b.id).length,
         cancelled: made.where((b) => b.status == BookingStatus.cancelledByUser || b.status == BookingStatus.cancelledByHost).length,
@@ -1325,6 +1336,8 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
         dealBookings: paid.where((b) => b.isDeal).length,
         promoPaise: sum((b) => b.promoFundedBy == FundedBy.platform ? b.promoDiscountPaise : 0),
         creditsPaise: sum((b) => b.creditsUsedPaise),
+        linkBookings: paid.where((b) => b.viaHostLink).length,
+        linkGivenUpPaise: sum(backend.commissionGivenUp),
         seats: held.fold<int>(0, (n, s) => n + s.capacity),
         seatsBooked: held.fold<int>(0, (n, s) => n + s.seatsBooked),
       );
@@ -1344,7 +1357,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
       add(AnalyticsMetric.gmv, b.totalPaise);
       add(AnalyticsMetric.bookings, 1);
       add(AnalyticsMetric.guests, b.guests);
-      add(AnalyticsMetric.commission, b.commissionPaise);
+      add(AnalyticsMetric.commission, b.earnedCommissionPaise);
       if (first[b.userId]?.id == b.id) add(AnalyticsMetric.newCustomers, 1);
       weekdays[db.slots.require(b.slotId).startsAt.istDate.weekday - 1] += b.guests;
       final e = listings[b.experienceId]!;
@@ -1402,7 +1415,7 @@ class MockAdminRepository extends MockRepo implements AdminRepository {
                 bookings: r.value.length,
                 guests: r.value.fold<int>(0, (n, b) => n + b.guests),
                 gmvPaise: r.value.fold<int>(0, (n, b) => n + b.totalPaise),
-                commissionPaise: r.value.fold<int>(0, (n, b) => n + b.commissionPaise),
+                commissionPaise: r.value.fold<int>(0, (n, b) => n + b.earnedCommissionPaise),
               ),
           ],
       },

@@ -12,6 +12,8 @@ final myHostProvider = StreamProvider.autoDispose<Host?>((ref) {
 
 final hostDashboardProvider = StreamProvider.autoDispose<HostDashboardVm?>((ref) => ref.watch(hostRepositoryProvider).watchDashboard());
 
+final hostLinkProvider = StreamProvider.autoDispose<HostLinkVm>((ref) => ref.watch(hostRepositoryProvider).watchHostLink());
+
 final hostListingsProvider = StreamProvider.autoDispose<List<ListingVm>>((ref) => ref.watch(hostRepositoryProvider).watchListings());
 
 final listingDraftProvider = FutureProvider.autoDispose.family<ListingDraft, String?>(

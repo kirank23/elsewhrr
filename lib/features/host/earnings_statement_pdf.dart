@@ -64,6 +64,7 @@ abstract final class EarningsStatementPdf {
           kv('Bookings (gross)', InvoicePdf.inr(month.grossPaise)),
           kv('Elsewhrr fee', InvoicePdf.inr(-month.commissionPaise)),
           kv('GST on the fee (18%)', InvoicePdf.inr(-month.feeGstPaise)),
+          if (month.linkFeePaise > 0) kv('Payment fees, bookings from your link', InvoicePdf.inr(-month.linkFeePaise)),
           kv('Your share', InvoicePdf.inr(month.sharePaise), bold: true),
           pw.SizedBox(height: 8),
           kv('Paid to you this month', InvoicePdf.inr(month.paidPaise)),

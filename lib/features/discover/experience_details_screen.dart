@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -24,6 +26,7 @@ import '../../widgets/widgets.dart';
 import '../common/booking_widgets.dart';
 import '../common/currency_estimate.dart';
 import '../common/customer_providers.dart';
+import '../common/host_providers.dart';
 import '../common/experience_tile.dart';
 import '../common/travel.dart';
 import 'before_you_book.dart';
@@ -33,10 +36,13 @@ import 'meeting_map.dart';
 const int _sessionsShownHere = 8;
 
 class ExperienceDetailsScreen extends ConsumerStatefulWidget {
-  const ExperienceDetailsScreen({super.key, required this.slug, this.heroScope = ''});
+  const ExperienceDetailsScreen({super.key, required this.slug, this.heroScope = '', this.fromHostLink = false});
 
   final String slug;
   final String heroScope;
+
+  /// Opened from the link its host shares.
+  final bool fromHostLink;
 
   @override
   ConsumerState<ExperienceDetailsScreen> createState() => _ExperienceDetailsScreenState();
@@ -48,6 +54,12 @@ class _ExperienceDetailsScreenState extends ConsumerState<ExperienceDetailsScree
   /// Picked from the availability cards.
   String? _slotId;
   String? _remembered;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.fromHostLink) unawaited(ref.read(authRepositoryProvider).openedHostLink(widget.slug));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +167,11 @@ class _Header extends ConsumerWidget {
               icon: Icons.ios_share_rounded,
               label: 'Share',
               onPressed: () => SharePlus.instance.share(
-                ShareParams(text: '${e.title} on Elsewhrr: https://elsewhrr.com/experience/${e.slug}', subject: e.title),
+                ShareParams(
+                  // A host sharing their own page shares their own link.
+                  text: '${e.title} on Elsewhrr: ${ref.read(myHostProvider).value?.id == e.hostId ? Routes.hostLink(e.slug) : 'https://elsewhrr.com/experience/${e.slug}'}',
+                  subject: e.title,
+                ),
               ),
             ),
             AppIconButton(

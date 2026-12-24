@@ -62,6 +62,7 @@ create table profiles (
   show_on_leaderboards boolean not null default true,
   friends_can_see_trips boolean not null default true,
   is_deleted boolean not null default false,
+  joined_via_host_id uuid, host_link_opened_at timestamptz,   -- signed up from this host's own link. Server-set
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -194,6 +195,7 @@ create table bookings (
   commission_paise integer not null, host_share_paise integer not null,   -- host share is after commission and 18% GST on it
   cancellation_hours integer not null default 24, allow_cancellation boolean not null default true, allow_date_change boolean not null default true,   -- the rules when they booked. See backend migration 0010
   whatsapp_reminder boolean not null default false,   -- they asked for it at checkout. Not in the backend schema yet
+  via_host_link boolean not null default false,       -- the host pays only the payment fee: commission_paise + GST = gateway fee
   is_split boolean not null default false, hold_expires_at timestamptz,
   status booking_status not null default 'pending_payment',
   cancelled_at timestamptz, cancel_reason text,
@@ -201,7 +203,7 @@ create table bookings (
 );
 create table booking_guests (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, user_id uuid references profiles(id), name text not null, is_organiser boolean not null default false, note text, status guest_status not null default 'booked', checked_in_at timestamptz, qr_token text unique not null);
 create table payment_shares (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, payer_user_id uuid references profiles(id), payer_name text not null, amount_paise integer not null, credits_used_paise integer not null default 0, status share_status not null default 'pending', payment_link_url text, paid_at timestamptz, reminder_sent_at timestamptz);
-create table payments (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id), share_id uuid references payment_shares(id), gateway text not null default 'razorpay', gateway_order_id text not null, gateway_payment_id text, method payment_method_type, amount_paise integer not null, status payment_status not null default 'created', failure_reason text, created_at timestamptz not null default now(), captured_at timestamptz);
+create table payments (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id), share_id uuid references payment_shares(id), gateway text not null default 'razorpay', gateway_order_id text not null, gateway_payment_id text, method payment_method_type, amount_paise integer not null, status payment_status not null default 'created', failure_reason text, created_at timestamptz not null default now(), captured_at timestamptz, gateway_fee_paise integer, gateway_tax_paise integer); -- as Razorpay reports them on capture; the fee includes the tax
 -- payment_id, hold_expires_at and applied_at: a change that costs more waits here until the difference is paid.
 create table booking_changes (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id) on delete cascade, from_slot_id uuid not null references slots(id), to_slot_id uuid not null references slots(id), price_diff_paise integer not null, changed_by uuid references profiles(id), by_host boolean not null default false, payment_id uuid references payments(id), hold_expires_at timestamptz, applied_at timestamptz, created_at timestamptz not null default now());
 create table refunds (id uuid primary key default gen_random_uuid(), booking_id uuid not null references bookings(id), payment_id uuid references payments(id), amount_paise integer not null, credits_returned_paise integer not null default 0, reason text not null, status refund_status not null default 'pending', gateway_refund_id text, created_at timestamptz not null default now(), processed_at timestamptz);

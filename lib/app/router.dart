@@ -99,6 +99,7 @@ import '../features/safety/sos_screen.dart';
 import '../features/social/add_friends_screen.dart';
 import '../features/social/friend_profile_screen.dart';
 import '../features/social/friends_screen.dart';
+import '../domain/commission/host_link.dart';
 import '../features/social/invite_screen.dart';
 import '../features/social/notifications_screen.dart';
 import '../features/social/squad_screen.dart';
@@ -361,6 +362,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         (s) => ExperienceDetailsScreen(
           slug: s.pathParameters['slug']!,
           heroScope: s.extra is String ? s.extra! as String : '',
+          fromHostLink: s.uri.queryParameters[HostLink.key] == HostLink.value,
         ),
         routes: <RouteBase>[
           _route(

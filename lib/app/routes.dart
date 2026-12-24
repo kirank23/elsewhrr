@@ -1,3 +1,4 @@
+import '../domain/commission/host_link.dart';
 import '../data/enums/enums.dart';
 
 /// Why we are asking someone to sign in (shown on the Login screen).
@@ -69,6 +70,9 @@ abstract final class Routes {
   static String seeAll(String rail, {String? area}) =>
       Uri(path: '/see-all/$rail', queryParameters: area == null ? null : <String, String>{'area': area}).toString();
   static String experience(String slug) => '/experience/$slug';
+
+  /// The link a host shares. See `HostLink` for what it does.
+  static String hostLink(String slug) => 'https://elsewhrr.com/experience/$slug?${HostLink.key}=${HostLink.value}';
   static String pickDate(String slug, {String? slotId}) =>
       slotId == null ? '/experience/$slug/dates' : Uri(path: '/experience/$slug/dates', queryParameters: <String, String>{'slot': slotId}).toString();
   static String experienceReviews(String slug) => '/experience/$slug/reviews';

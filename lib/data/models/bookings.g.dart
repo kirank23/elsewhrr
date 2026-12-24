@@ -38,6 +38,7 @@ _Booking _$BookingFromJson(Map<String, dynamic> json) => _Booking(
   allowCancellation: json['allow_cancellation'] as bool? ?? true,
   allowDateChange: json['allow_date_change'] as bool? ?? true,
   whatsappReminder: json['whatsapp_reminder'] as bool? ?? false,
+  viaHostLink: json['via_host_link'] as bool? ?? false,
   isSplit: json['is_split'] as bool? ?? false,
   holdExpiresAt: json['hold_expires_at'] == null
       ? null
@@ -79,6 +80,7 @@ Map<String, dynamic> _$BookingToJson(_Booking instance) => <String, dynamic>{
   'allow_cancellation': instance.allowCancellation,
   'allow_date_change': instance.allowDateChange,
   'whatsapp_reminder': instance.whatsappReminder,
+  'via_host_link': instance.viaHostLink,
   'is_split': instance.isSplit,
   'hold_expires_at': instance.holdExpiresAt?.toIso8601String(),
   'status': _$BookingStatusEnumMap[instance.status]!,

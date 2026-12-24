@@ -14,6 +14,7 @@ There were two: a short one the app's models came from, with no access rules, an
 - `0017_keep_mystery_secret` hides mystery listings until 24 hours before the start. Before it, anyone could read the host and meeting point.
 - `0018_admin_list_indexes` keeps the admin's bookings, payouts and review lists fast as they grow.
 - `0019_admin_areas_and_promos` lets an admin add Passport areas with a place, and delete promo codes that bookings still point at.
+- `0020_host_links` stores what hosts' own links need. The rules still have to be added to the order and payment functions.
 - Not carried over: commission columns on `bookings` (kept in `booking_financials`, which guests can't read) and the `payouts` table
   (replaced by `host_ledger`, `settlements` and `payout_batches`). The app's `Booking` and `Payout` models must be mapped when it is connected.
 - `docs/05 Backend/app_model_schema.sql` is the old short file. It only feeds `tool/gen_models.py`; never apply it.

@@ -229,7 +229,7 @@ class DateChangeFn extends MockFunction {
     final subtotal = seat * b.guests;
     final total = b.totalPaise + diff;
     final base = PricingEngine.commissionBase(subtotal: subtotal, total: total, promoFundedBy: b.promoFundedBy);
-    final commission = PricingEngine.commission(base, b.commissionRateBps);
+    final (:commission, :hostShare) = backend.commissionOn(b, base);
     db.bookings.put(
       b.copyWith(
         slotId: to.id,
@@ -239,7 +239,7 @@ class DateChangeFn extends MockFunction {
         totalPaise: total,
         commissionBasePaise: base,
         commissionPaise: commission,
-        hostSharePaise: PricingEngine.hostShare(base, commission),
+        hostSharePaise: hostShare,
         updatedAt: now,
       ),
     );
@@ -248,7 +248,7 @@ class DateChangeFn extends MockFunction {
     if (payout != null) {
       db.payouts.put(
         payout.copyWith(
-          amountPaise: PricingEngine.hostShare(base, commission),
+          amountPaise: hostShare,
           releaseAt: PayoutSchedule.releaseAt(to.endsAt, waitHours: backend.configInt('payout_release_hours', 24)),
         ),
       );

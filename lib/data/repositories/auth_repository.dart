@@ -101,6 +101,10 @@ abstract interface class AuthRepository {
   Future<AppResult<AppSession>> signInWith(SocialProvider provider, {bool resumeHosting = true});
   Future<void> signOut();
 
+  /// A visitor opened a host's own link. Remembered on this device until they
+  /// sign up; does nothing for someone signed in.
+  Future<void> openedHostLink(String experienceSlug);
+
   /// Social accounts linked to the signed-in user.
   Stream<Set<SocialProvider>> watchLinked();
   Future<AppResult<void>> link(SocialProvider provider);

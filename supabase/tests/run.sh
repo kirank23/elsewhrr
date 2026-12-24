@@ -28,7 +28,7 @@ suite flow 81 $(m 0013) $SEED $FSEED $T/flow_tests/flow_test.sql &
 suite passport 52 $SEED $FSEED $(m 0008) $T/passport_tests/passport_test.sql &
 suite discover 8 $T/disc_tests/disc_test_data.sql $(m 0008) "$OUT/helpers.sql" $T/passport_tests/discover_test.sql &
 suite referral 20 $SEED $(m 0013 0014) $T/referral_tests/referral_test.sql &
-suite app 46 $SEED $FSEED $(m 0008 0009 0010 0011 0013 0014 0015 0016 0017 0018 0019) "$OUT/app_helpers.sql" $T/app_tests/app_test.sql &
+suite app 46 $SEED $FSEED $(m 0008 0009 0010 0011 0013 0014 0015 0016 0017 0018 0019 0020) "$OUT/app_helpers.sql" $T/app_tests/app_test.sql &
 wait
 for d in base rls six disc seven flow passport discover referral app; do dropdb --if-exists "els_test_$d" 2>/dev/null; done
 [ ! -e "$OUT/bad" ] && echo "All passed."

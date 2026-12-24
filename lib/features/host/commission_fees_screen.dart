@@ -130,6 +130,8 @@ class _CommissionFeesScreenState extends ConsumerState<CommissionFeesScreen> {
                                 'Promos Elsewhrr runs come out of our share, not yours.',
                                 'Last-minute deals use a lower deal rate so a discounted seat still pays.',
                                 'Payment gateway fees are paid by ${c.gatewayFeesPaidBy}.',
+                                if (ref.watch(hostLinkProvider).value?.on ?? false)
+                                  'When someone new joins from your own link, their first booking has no commission. You pay only the payment fee, exactly as charged.',
                                 'We give at least 30 days’ notice before raising your rate.',
                               ])
                                 Padding(

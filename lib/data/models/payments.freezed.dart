@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Payment {
 
- String get id; String get bookingId; String? get shareId; String get gateway; String get gatewayOrderId; String? get gatewayPaymentId; PaymentMethodType? get method; int get amountPaise; PaymentStatus get status; String? get failureReason; DateTime get createdAt; DateTime? get capturedAt;
+ String get id; String get bookingId; String? get shareId; String get gateway; String get gatewayOrderId; String? get gatewayPaymentId; PaymentMethodType? get method; int get amountPaise; PaymentStatus get status; String? get failureReason; DateTime get createdAt; DateTime? get capturedAt; int? get gatewayFeePaise; int? get gatewayTaxPaise;
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $PaymentCopyWith<Payment> get copyWith => _$PaymentCopyWithImpl<Payment>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Payment;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Payment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.bookingId, _this.bookingId) || other.bookingId == _this.bookingId)&&(identical(other.shareId, _this.shareId) || other.shareId == _this.shareId)&&(identical(other.gateway, _this.gateway) || other.gateway == _this.gateway)&&(identical(other.gatewayOrderId, _this.gatewayOrderId) || other.gatewayOrderId == _this.gatewayOrderId)&&(identical(other.gatewayPaymentId, _this.gatewayPaymentId) || other.gatewayPaymentId == _this.gatewayPaymentId)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.amountPaise, _this.amountPaise) || other.amountPaise == _this.amountPaise)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.failureReason, _this.failureReason) || other.failureReason == _this.failureReason)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.capturedAt, _this.capturedAt) || other.capturedAt == _this.capturedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Payment&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.bookingId, _this.bookingId) || other.bookingId == _this.bookingId)&&(identical(other.shareId, _this.shareId) || other.shareId == _this.shareId)&&(identical(other.gateway, _this.gateway) || other.gateway == _this.gateway)&&(identical(other.gatewayOrderId, _this.gatewayOrderId) || other.gatewayOrderId == _this.gatewayOrderId)&&(identical(other.gatewayPaymentId, _this.gatewayPaymentId) || other.gatewayPaymentId == _this.gatewayPaymentId)&&(identical(other.method, _this.method) || other.method == _this.method)&&(identical(other.amountPaise, _this.amountPaise) || other.amountPaise == _this.amountPaise)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.failureReason, _this.failureReason) || other.failureReason == _this.failureReason)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.capturedAt, _this.capturedAt) || other.capturedAt == _this.capturedAt)&&(identical(other.gatewayFeePaise, _this.gatewayFeePaise) || other.gatewayFeePaise == _this.gatewayFeePaise)&&(identical(other.gatewayTaxPaise, _this.gatewayTaxPaise) || other.gatewayTaxPaise == _this.gatewayTaxPaise));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Payment;
-  return Object.hash(runtimeType,_this.id,_this.bookingId,_this.shareId,_this.gateway,_this.gatewayOrderId,_this.gatewayPaymentId,_this.method,_this.amountPaise,_this.status,_this.failureReason,_this.createdAt,_this.capturedAt);
+  return Object.hash(runtimeType,_this.id,_this.bookingId,_this.shareId,_this.gateway,_this.gatewayOrderId,_this.gatewayPaymentId,_this.method,_this.amountPaise,_this.status,_this.failureReason,_this.createdAt,_this.capturedAt,_this.gatewayFeePaise,_this.gatewayTaxPaise);
 }
 
 @override
 String toString() {
   final _this = this as Payment;
-  return 'Payment(id: ${_this.id}, bookingId: ${_this.bookingId}, shareId: ${_this.shareId}, gateway: ${_this.gateway}, gatewayOrderId: ${_this.gatewayOrderId}, gatewayPaymentId: ${_this.gatewayPaymentId}, method: ${_this.method}, amountPaise: ${_this.amountPaise}, status: ${_this.status}, failureReason: ${_this.failureReason}, createdAt: ${_this.createdAt}, capturedAt: ${_this.capturedAt})';
+  return 'Payment(id: ${_this.id}, bookingId: ${_this.bookingId}, shareId: ${_this.shareId}, gateway: ${_this.gateway}, gatewayOrderId: ${_this.gatewayOrderId}, gatewayPaymentId: ${_this.gatewayPaymentId}, method: ${_this.method}, amountPaise: ${_this.amountPaise}, status: ${_this.status}, failureReason: ${_this.failureReason}, createdAt: ${_this.createdAt}, capturedAt: ${_this.capturedAt}, gatewayFeePaise: ${_this.gatewayFeePaise}, gatewayTaxPaise: ${_this.gatewayTaxPaise})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $PaymentCopyWith<$Res>  {
   factory $PaymentCopyWith(Payment value, $Res Function(Payment) _then) = _$PaymentCopyWithImpl;
 @useResult
 $Res call({
- String id, String bookingId, String? shareId, String gateway, String gatewayOrderId, String? gatewayPaymentId, PaymentMethodType? method, int amountPaise, PaymentStatus status, String? failureReason, DateTime createdAt, DateTime? capturedAt
+ String id, String bookingId, String? shareId, String gateway, String gatewayOrderId, String? gatewayPaymentId, PaymentMethodType? method, int amountPaise, PaymentStatus status, String? failureReason, DateTime createdAt, DateTime? capturedAt, int? gatewayFeePaise, int? gatewayTaxPaise
 });
 
 
@@ -71,7 +71,7 @@ class _$PaymentCopyWithImpl<$Res>
 
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? bookingId = null,Object? shareId = freezed,Object? gateway = null,Object? gatewayOrderId = null,Object? gatewayPaymentId = freezed,Object? method = freezed,Object? amountPaise = null,Object? status = null,Object? failureReason = freezed,Object? createdAt = null,Object? capturedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? bookingId = null,Object? shareId = freezed,Object? gateway = null,Object? gatewayOrderId = null,Object? gatewayPaymentId = freezed,Object? method = freezed,Object? amountPaise = null,Object? status = null,Object? failureReason = freezed,Object? createdAt = null,Object? capturedAt = freezed,Object? gatewayFeePaise = freezed,Object? gatewayTaxPaise = freezed,}) {
   return _then(Payment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,bookingId: null == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
@@ -85,7 +85,9 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as PaymentStatus,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,capturedAt: freezed == capturedAt ? _self.capturedAt : capturedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,gatewayFeePaise: freezed == gatewayFeePaise ? _self.gatewayFeePaise : gatewayFeePaise // ignore: cast_nullable_to_non_nullable
+as int?,gatewayTaxPaise: freezed == gatewayTaxPaise ? _self.gatewayTaxPaise : gatewayTaxPaise // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -170,10 +172,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String bookingId,  String? shareId,  String gateway,  String gatewayOrderId,  String? gatewayPaymentId,  PaymentMethodType? method,  int amountPaise,  PaymentStatus status,  String? failureReason,  DateTime createdAt,  DateTime? capturedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String bookingId,  String? shareId,  String gateway,  String gatewayOrderId,  String? gatewayPaymentId,  PaymentMethodType? method,  int amountPaise,  PaymentStatus status,  String? failureReason,  DateTime createdAt,  DateTime? capturedAt,  int? gatewayFeePaise,  int? gatewayTaxPaise)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Payment() when $default != null:
-return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatewayOrderId,_that.gatewayPaymentId,_that.method,_that.amountPaise,_that.status,_that.failureReason,_that.createdAt,_that.capturedAt);case _:
+return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatewayOrderId,_that.gatewayPaymentId,_that.method,_that.amountPaise,_that.status,_that.failureReason,_that.createdAt,_that.capturedAt,_that.gatewayFeePaise,_that.gatewayTaxPaise);case _:
   return orElse();
 
 }
@@ -191,10 +193,10 @@ return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatew
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String bookingId,  String? shareId,  String gateway,  String gatewayOrderId,  String? gatewayPaymentId,  PaymentMethodType? method,  int amountPaise,  PaymentStatus status,  String? failureReason,  DateTime createdAt,  DateTime? capturedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String bookingId,  String? shareId,  String gateway,  String gatewayOrderId,  String? gatewayPaymentId,  PaymentMethodType? method,  int amountPaise,  PaymentStatus status,  String? failureReason,  DateTime createdAt,  DateTime? capturedAt,  int? gatewayFeePaise,  int? gatewayTaxPaise)  $default,) {final _that = this;
 switch (_that) {
 case _Payment():
-return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatewayOrderId,_that.gatewayPaymentId,_that.method,_that.amountPaise,_that.status,_that.failureReason,_that.createdAt,_that.capturedAt);case _:
+return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatewayOrderId,_that.gatewayPaymentId,_that.method,_that.amountPaise,_that.status,_that.failureReason,_that.createdAt,_that.capturedAt,_that.gatewayFeePaise,_that.gatewayTaxPaise);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -211,10 +213,10 @@ return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatew
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String bookingId,  String? shareId,  String gateway,  String gatewayOrderId,  String? gatewayPaymentId,  PaymentMethodType? method,  int amountPaise,  PaymentStatus status,  String? failureReason,  DateTime createdAt,  DateTime? capturedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String bookingId,  String? shareId,  String gateway,  String gatewayOrderId,  String? gatewayPaymentId,  PaymentMethodType? method,  int amountPaise,  PaymentStatus status,  String? failureReason,  DateTime createdAt,  DateTime? capturedAt,  int? gatewayFeePaise,  int? gatewayTaxPaise)?  $default,) {final _that = this;
 switch (_that) {
 case _Payment() when $default != null:
-return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatewayOrderId,_that.gatewayPaymentId,_that.method,_that.amountPaise,_that.status,_that.failureReason,_that.createdAt,_that.capturedAt);case _:
+return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatewayOrderId,_that.gatewayPaymentId,_that.method,_that.amountPaise,_that.status,_that.failureReason,_that.createdAt,_that.capturedAt,_that.gatewayFeePaise,_that.gatewayTaxPaise);case _:
   return null;
 
 }
@@ -226,7 +228,7 @@ return $default(_that.id,_that.bookingId,_that.shareId,_that.gateway,_that.gatew
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class _Payment extends Payment {
-  const _Payment({required this.id, required this.bookingId, this.shareId, this.gateway = 'razorpay', required this.gatewayOrderId, this.gatewayPaymentId, this.method, required this.amountPaise, this.status = PaymentStatus.created, this.failureReason, required this.createdAt, this.capturedAt}): super._();
+  const _Payment({required this.id, required this.bookingId, this.shareId, this.gateway = 'razorpay', required this.gatewayOrderId, this.gatewayPaymentId, this.method, required this.amountPaise, this.status = PaymentStatus.created, this.failureReason, required this.createdAt, this.capturedAt, this.gatewayFeePaise, this.gatewayTaxPaise}): super._();
   factory _Payment.fromJson(Map<String, dynamic> json) => _$PaymentFromJson(json);
 
 @override final  String id;
@@ -241,6 +243,8 @@ class _Payment extends Payment {
 @override final  String? failureReason;
 @override final  DateTime createdAt;
 @override final  DateTime? capturedAt;
+@override final  int? gatewayFeePaise;
+@override final  int? gatewayTaxPaise;
 
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
@@ -255,18 +259,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Payment&&(identical(other.id, id) || other.id == id)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.shareId, shareId) || other.shareId == shareId)&&(identical(other.gateway, gateway) || other.gateway == gateway)&&(identical(other.gatewayOrderId, gatewayOrderId) || other.gatewayOrderId == gatewayOrderId)&&(identical(other.gatewayPaymentId, gatewayPaymentId) || other.gatewayPaymentId == gatewayPaymentId)&&(identical(other.method, method) || other.method == method)&&(identical(other.amountPaise, amountPaise) || other.amountPaise == amountPaise)&&(identical(other.status, status) || other.status == status)&&(identical(other.failureReason, failureReason) || other.failureReason == failureReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.capturedAt, capturedAt) || other.capturedAt == capturedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Payment&&(identical(other.id, id) || other.id == id)&&(identical(other.bookingId, bookingId) || other.bookingId == bookingId)&&(identical(other.shareId, shareId) || other.shareId == shareId)&&(identical(other.gateway, gateway) || other.gateway == gateway)&&(identical(other.gatewayOrderId, gatewayOrderId) || other.gatewayOrderId == gatewayOrderId)&&(identical(other.gatewayPaymentId, gatewayPaymentId) || other.gatewayPaymentId == gatewayPaymentId)&&(identical(other.method, method) || other.method == method)&&(identical(other.amountPaise, amountPaise) || other.amountPaise == amountPaise)&&(identical(other.status, status) || other.status == status)&&(identical(other.failureReason, failureReason) || other.failureReason == failureReason)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.capturedAt, capturedAt) || other.capturedAt == capturedAt)&&(identical(other.gatewayFeePaise, gatewayFeePaise) || other.gatewayFeePaise == gatewayFeePaise)&&(identical(other.gatewayTaxPaise, gatewayTaxPaise) || other.gatewayTaxPaise == gatewayTaxPaise));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,bookingId,shareId,gateway,gatewayOrderId,gatewayPaymentId,method,amountPaise,status,failureReason,createdAt,capturedAt);
+    return Object.hash(runtimeType,id,bookingId,shareId,gateway,gatewayOrderId,gatewayPaymentId,method,amountPaise,status,failureReason,createdAt,capturedAt,gatewayFeePaise,gatewayTaxPaise);
 }
 
 @override
 String toString() {
-    return 'Payment(id: $id, bookingId: $bookingId, shareId: $shareId, gateway: $gateway, gatewayOrderId: $gatewayOrderId, gatewayPaymentId: $gatewayPaymentId, method: $method, amountPaise: $amountPaise, status: $status, failureReason: $failureReason, createdAt: $createdAt, capturedAt: $capturedAt)';
+    return 'Payment(id: $id, bookingId: $bookingId, shareId: $shareId, gateway: $gateway, gatewayOrderId: $gatewayOrderId, gatewayPaymentId: $gatewayPaymentId, method: $method, amountPaise: $amountPaise, status: $status, failureReason: $failureReason, createdAt: $createdAt, capturedAt: $capturedAt, gatewayFeePaise: $gatewayFeePaise, gatewayTaxPaise: $gatewayTaxPaise)';
 }
 
 
@@ -277,7 +281,7 @@ abstract mixin class _$PaymentCopyWith<$Res> implements $PaymentCopyWith<$Res> {
   factory _$PaymentCopyWith(_Payment value, $Res Function(_Payment) _then) = __$PaymentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String bookingId, String? shareId, String gateway, String gatewayOrderId, String? gatewayPaymentId, PaymentMethodType? method, int amountPaise, PaymentStatus status, String? failureReason, DateTime createdAt, DateTime? capturedAt
+ String id, String bookingId, String? shareId, String gateway, String gatewayOrderId, String? gatewayPaymentId, PaymentMethodType? method, int amountPaise, PaymentStatus status, String? failureReason, DateTime createdAt, DateTime? capturedAt, int? gatewayFeePaise, int? gatewayTaxPaise
 });
 
 
@@ -294,7 +298,7 @@ class __$PaymentCopyWithImpl<$Res>
 
 /// Create a copy of Payment
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? bookingId = null,Object? shareId = freezed,Object? gateway = null,Object? gatewayOrderId = null,Object? gatewayPaymentId = freezed,Object? method = freezed,Object? amountPaise = null,Object? status = null,Object? failureReason = freezed,Object? createdAt = null,Object? capturedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? bookingId = null,Object? shareId = freezed,Object? gateway = null,Object? gatewayOrderId = null,Object? gatewayPaymentId = freezed,Object? method = freezed,Object? amountPaise = null,Object? status = null,Object? failureReason = freezed,Object? createdAt = null,Object? capturedAt = freezed,Object? gatewayFeePaise = freezed,Object? gatewayTaxPaise = freezed,}) {
   return _then(_Payment(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,bookingId: null == bookingId ? _self.bookingId : bookingId // ignore: cast_nullable_to_non_nullable
@@ -308,7 +312,9 @@ as int,status: null == status ? _self.status : status // ignore: cast_nullable_t
 as PaymentStatus,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,capturedAt: freezed == capturedAt ? _self.capturedAt : capturedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,gatewayFeePaise: freezed == gatewayFeePaise ? _self.gatewayFeePaise : gatewayFeePaise // ignore: cast_nullable_to_non_nullable
+as int?,gatewayTaxPaise: freezed == gatewayTaxPaise ? _self.gatewayTaxPaise : gatewayTaxPaise // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

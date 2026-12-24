@@ -41,13 +41,16 @@ class CheckoutRequest {
 
 /// Server-computed quote for checkout.
 class CheckoutQuote {
-  const CheckoutQuote({required this.quote, required this.slot, required this.experience, required this.creditsAvailablePaise, this.promo});
+  const CheckoutQuote({required this.quote, required this.slot, required this.experience, required this.creditsAvailablePaise, this.promo, this.viaHostLink = false});
 
   final PriceQuote quote;
   final SlotVm slot;
   final Experience experience;
   final int creditsAvailablePaise;
   final PromoCheck? promo;
+
+  /// A new customer's first booking, from the host's own link.
+  final bool viaHostLink;
 }
 
 /// An order for the payment gateway.

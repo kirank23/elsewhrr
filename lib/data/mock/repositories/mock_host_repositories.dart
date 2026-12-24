@@ -9,6 +9,7 @@ import '../../../domain/deals/deal_rules.dart';
 import '../../../domain/gamification/xp_rules.dart';
 import '../../../domain/hosts/onboarding_steps.dart';
 import '../../../domain/hosts/star_host_rules.dart';
+import '../../../domain/commission/host_link.dart';
 import '../../../domain/pricing/pricing_engine.dart';
 import '../../../domain/refunds/refund_calculator.dart';
 import '../../../domain/travel/meeting_spot.dart';
@@ -127,7 +128,7 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     return HostDashboardVm(
       host: h,
       earningsThisMonthPaise: month.fold<int>(0, (a, b) => a + b.hostSharePaise),
-      commissionThisMonthPaise: month.fold<int>(0, (a, b) => a + b.commissionPaise),
+      commissionThisMonthPaise: month.fold<int>(0, (a, b) => a + b.earnedCommissionPaise),
       nextPayoutPaise: nextSum,
       nextPayoutAt: nextAt,
       onHoldPaise: payouts.where((p) => p.status == PayoutStatus.onHold).fold<int>(0, (a, p) => a + p.amountPaise),
@@ -160,6 +161,17 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
     ExperienceStatus.rejected => 'Not approved',
     ExperienceStatus.archived => 'Archived',
   };
+
+  @override
+  Stream<HostLinkVm> watchHostLink() => watch(<String>{Tables.bookings, Tables.hosts, Tables.appConfig}, () {
+    final h = backend.myHost;
+    final mine = db.bookings.where((b) => b.hostId == h?.id && b.viaHostLink && _activeBooking(b));
+    return HostLinkVm(
+      on: backend.hostLinksOn,
+      bookings: mine.length,
+      savedPaise: mine.fold<int>(0, (a, b) => a + b.hostSharePaise - PricingEngine.hostShare(b.commissionBasePaise, backend.commissionGivenUp(b))),
+    );
+  });
 
   @override
   Stream<List<ListingVm>> watchListings() => watch(<String>{Tables.experiences, Tables.listingReviews, Tables.slots}, () {
@@ -602,8 +614,9 @@ class MockHostRepository extends MockRepo with _HostHelpers implements HostRepos
             MonthEarningsVm(
               month: DateTime.utc(m ~/ 12, m % 12 + 1),
               grossPaise: sum(list, (b) => b.commissionBasePaise),
-              commissionPaise: sum(list, (b) => b.commissionPaise),
-              feeGstPaise: sum(list, (b) => b.commissionBasePaise - b.commissionPaise - b.hostSharePaise),
+              commissionPaise: sum(list, (b) => b.earnedCommissionPaise),
+              feeGstPaise: sum(list, (b) => b.viaHostLink ? 0 : b.commissionBasePaise - b.commissionPaise - b.hostSharePaise),
+              linkFeePaise: sum(list, (b) => b.linkFeePaise),
               paidPaise: paid[m] ?? 0,
               sessions: list.map((b) => b.slotId).toSet().length,
               guests: sum(list, (b) => b.guests),

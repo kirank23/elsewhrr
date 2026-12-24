@@ -24,6 +24,8 @@ abstract class Payment with _$Payment {
     String? failureReason,
     required DateTime createdAt,
     DateTime? capturedAt,
+    int? gatewayFeePaise,
+    int? gatewayTaxPaise,
   }) = _Payment;
 
   const Payment._();

@@ -4,6 +4,7 @@ import '../../../core/extensions/datetime_x.dart';
 import '../../../core/ids.dart';
 import '../../../core/money.dart';
 import '../../../core/result.dart';
+import '../../../domain/commission/host_link.dart';
 import '../../../domain/commission/commission_resolver.dart';
 import '../../../domain/credits/credit_allocator.dart';
 import '../../../domain/payouts/payout_schedule.dart';
@@ -109,7 +110,12 @@ class QuotePriceFn extends MockFunction {
       at: t,
     );
     if (commission == null) throw const AppFailure.server('Pricing is unavailable right now.');
-    final credits = backend.creditBalance(userId);
+    // The host earns us a new customer, so nothing else is given away on top.
+    final viaLink = backend.hostLinkApplies(userId, host.id);
+    if (viaLink && (promo?.isOk ?? false) && promo!.fundedBy != FundedBy.host) {
+      promo = const PromoCheck.fail(PromoFailure.notWithHostLink);
+    }
+    final credits = viaLink ? 0 : backend.creditBalance(userId);
     final quote = PricingEngine.quote(
       PricingInput(
         experiencePricePaise: e.pricePaise,
@@ -123,7 +129,7 @@ class QuotePriceFn extends MockFunction {
         commission: commission,
       ),
     );
-    return CheckoutQuote(quote: quote, slot: vm, experience: e, creditsAvailablePaise: credits, promo: promo);
+    return CheckoutQuote(quote: quote, slot: vm, experience: e, creditsAvailablePaise: credits, promo: promo, viaHostLink: viaLink);
   }
 }
 
@@ -184,7 +190,7 @@ class CreateOrderFn extends MockFunction {
     return db.transaction(() async {
       final slot = db.slots.require(req.slotId);
       db.slots.put(slot.copyWith(seatsHeld: slot.seatsHeld + req.guests));
-      final booking = Booking(
+      var booking = Booking(
         id: Ids.uuid(),
         code: _uniqueCode(),
         userId: userId,
@@ -213,8 +219,13 @@ class CreateOrderFn extends MockFunction {
         isSplit: split,
         holdExpiresAt: now.add(Duration(minutes: holdMinutes)),
         createdAt: now,
+        viaHostLink: q.viaHostLink,
         updatedAt: now,
       );
+      if (booking.viaHostLink) {
+        final c = backend.commissionOn(booking, booking.commissionBasePaise);
+        booking = booking.copyWith(commissionRateBps: HostLink.standardFeeBps, commissionPaise: c.commission, hostSharePaise: c.hostShare);
+      }
       db.bookings.put(booking);
 
       // Guests: organiser, then friends, then named/unnamed extra guests.
@@ -354,7 +365,11 @@ class PaymentWebhookFn extends MockFunction {
         case 'payment.captured':
           final p = db.payments.firstWhere((x) => x.gatewayOrderId == orderId);
           if (p == null || (p.status != PaymentStatus.created && p.status != PaymentStatus.failed)) return;
+          // Razorpay sends its own fee and tax with this event. Here they're worked out.
+          final charged = HostLink.standardFee(p.amountPaise);
           final paid = p.copyWith(
+            gatewayFeePaise: charged.fee,
+            gatewayTaxPaise: charged.tax,
             status: PaymentStatus.captured,
             failureReason: null,
             capturedAt: now,
@@ -415,8 +430,17 @@ class PaymentWebhookFn extends MockFunction {
   /// Moves a booking forward once money arrives: confirmed when everyone has
   /// paid, else awaiting friends.
   Future<void> settle(String bookingId) async {
-    final b = db.bookings.require(bookingId);
+    var b = db.bookings.require(bookingId);
     if (b.status != BookingStatus.pendingPayment && b.status != BookingStatus.awaitingFriends) return;
+    if (b.viaHostLink) {
+      // Two checkouts open at once: only the first one paid counts.
+      if (b.status == BookingStatus.pendingPayment && backend.hasBookedBefore(b.userId, except: b.id)) {
+        b = b.copyWith(viaHostLink: false, commissionRateBps: db.commissionRules.require(b.commissionVersionId).rateBps);
+      }
+      final c = backend.commissionOn(b, b.commissionBasePaise);
+      b = b.copyWith(commissionPaise: c.commission, hostSharePaise: c.hostShare);
+      db.bookings.put(b);
+    }
     // Dropped seats (expired shares) no longer count.
     final shares = db.paymentShares.where((s) => s.bookingId == b.id && s.status != ShareStatus.expired);
     final organiserPaid = shares.isEmpty
@@ -453,7 +477,7 @@ class PaymentWebhookFn extends MockFunction {
         host.userId,
         NotificationType.host,
         'New booking: ${b.guests} guest${b.guests == 1 ? '' : 's'}',
-        '${backend.displayName(b.userId)} booked ${e.title} for ${slot.startsAt.dayTime}.',
+        '${backend.displayName(b.userId)} booked ${e.title} for ${slot.startsAt.dayTime}.${b.viaHostLink ? ' They came from your link, so there’s no commission.' : ''}',
         '/host',
       );
       _notifyFriends(b, e);
@@ -579,8 +603,7 @@ class CancelBookingFn extends MockFunction {
 
   /// Updates the booking to the money the host keeps, and returns their share.
   int _keep(Booking b, int base) {
-    final commission = PricingEngine.commission(base, b.commissionRateBps);
-    final share = PricingEngine.hostShare(base, commission);
+    final (:commission, hostShare: share) = backend.commissionOn(b, base);
     db.bookings.put(db.bookings.require(b.id).copyWith(commissionBasePaise: base, commissionPaise: commission, hostSharePaise: share));
     return share;
   }
@@ -701,7 +724,7 @@ class CancelBookingFn extends MockFunction {
         final base = PricingEngine.commissionBase(subtotal: newSubtotal, total: q.newTotalPaise, promoFundedBy: keptDiscount > 0 ? b.promoFundedBy : null);
         // Seats given up late still pay the host their part.
         final kept = base + (b.commissionBasePaise - base) * (100 - q.refundPercent) ~/ 100;
-        final commission = PricingEngine.commission(kept, b.commissionRateBps);
+        final (:commission, :hostShare) = backend.commissionOn(b, kept);
         db.bookings.put(
           b.copyWith(
             guests: newGuests,
@@ -712,7 +735,7 @@ class CancelBookingFn extends MockFunction {
             totalPaise: q.newTotalPaise,
             commissionBasePaise: kept,
             commissionPaise: commission,
-            hostSharePaise: PricingEngine.hostShare(kept, commission),
+            hostSharePaise: hostShare,
             updatedAt: now,
           ),
         );
@@ -721,7 +744,7 @@ class CancelBookingFn extends MockFunction {
           db.bookingGuests.put(g.copyWith(status: GuestStatus.cancelled));
         }
         final payout = db.payouts.firstWhere((p) => p.bookingId == b.id);
-        if (payout != null) db.payouts.put(payout.copyWith(amountPaise: PricingEngine.hostShare(kept, commission)));
+        if (payout != null) db.payouts.put(payout.copyWith(amountPaise: hostShare));
         if (q.eligible && q.totalPaise > 0) writer.apply(b, q, webhook, reason: 'Removed $removed guest${removed == 1 ? '' : 's'}');
       }
     });

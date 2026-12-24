@@ -275,6 +275,8 @@ class _MonthsState extends ConsumerState<_Months> {
               KeyValueRow(label: 'Bookings', value: Money.format(sum((m) => m.grossPaise))),
               KeyValueRow(label: 'Elsewhrr fee', value: '−${Money.format(sum((m) => m.commissionPaise))}'),
               KeyValueRow(label: 'GST on the fee', value: '−${Money.format(sum((m) => m.feeGstPaise))}'),
+              if (sum((m) => m.linkFeePaise) > 0)
+                KeyValueRow(label: 'Payment fees, your link', value: '−${Money.format(sum((m) => m.linkFeePaise))}'),
               const Divider(color: AppColors.divider),
               KeyValueRow(
                 label: 'Your share',

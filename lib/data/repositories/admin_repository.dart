@@ -1,3 +1,4 @@
+import '../../domain/commission/host_link.dart';
 import '../../core/paging.dart';
 import '../../core/result.dart';
 import '../../domain/discovery/ranking.dart';
@@ -128,7 +129,7 @@ class AdminBookingVm {
   final List<Payment> payments;
 
   int get platformNetPaise =>
-      booking.commissionPaise - (booking.promoFundedBy == FundedBy.platform ? booking.promoDiscountPaise : 0) - booking.creditsUsedPaise;
+      booking.earnedCommissionPaise - (booking.promoFundedBy == FundedBy.platform ? booking.promoDiscountPaise : 0) - booking.creditsUsedPaise;
 }
 
 class AdminPayoutVm {
@@ -273,6 +274,8 @@ class AnalyticsTotals {
     required this.dealBookings,
     required this.promoPaise,
     required this.creditsPaise,
+    required this.linkBookings,
+    required this.linkGivenUpPaise,
     required this.seats,
     required this.seatsBooked,
   });
@@ -292,6 +295,11 @@ class AnalyticsTotals {
   /// Discounts and credits Elsewhrr paid for.
   final int promoPaise;
   final int creditsPaise;
+
+  /// New customers' bookings from hosts' own links, and the commission they'd
+  /// have earned.
+  final int linkBookings;
+  final int linkGivenUpPaise;
 
   /// In sessions already held.
   final int seats;
@@ -575,6 +583,11 @@ abstract interface class AdminRepository {
   /// Every scratch card at once. Off hides the ones nobody has scratched yet;
   /// codes already revealed keep working.
   Stream<bool> watchScratchCardsOn();
+
+  /// Hosts' own links: a new customer's first booking costs the host only the
+  /// payment fee. Bookings already made keep what they were promised.
+  Stream<bool> watchHostLinksOn();
+  Future<AppResult<void>> setHostLinksOn(bool on);
   Future<AppResult<void>> setScratchCardsOn(bool on);
   Stream<bool> watchDealsOnHome();
   Future<AppResult<void>> setDealsOnHome(bool show);

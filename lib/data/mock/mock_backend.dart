@@ -8,6 +8,7 @@ import '../../core/extensions/host_x.dart';
 import '../../core/result.dart';
 import '../../domain/credits/credit_allocator.dart';
 import '../../domain/discovery/ranking.dart';
+import '../../domain/commission/host_link.dart';
 import '../../domain/pricing/pricing_engine.dart';
 import '../enums/enums.dart';
 import '../models/models.dart';
@@ -292,6 +293,56 @@ class MockBackend {
   /// A code given to one person works only for them.
   bool canUsePromo(PromoCode p, String userId) =>
       !p.requiresEntitlement || db.userAreaStamps.where((s) => s.userId == userId && s.rewardPromoId == p.id).isNotEmpty;
+
+  // ------------------------------------------------------------ host links
+
+  bool get hostLinksOn => ((db.appConfig.get('host_links')?.value as Map?)?['on'] as bool?) ?? true;
+  void setHostLinksOn(bool on) => db.appConfig.put(AppConfig(key: 'host_links', value: <String, dynamic>{'on': on}, updatedAt: now));
+
+  /// Paid for something before, even if it was cancelled later.
+  bool hasBookedBefore(String userId, {String? except}) =>
+      db.bookings.firstWhere(
+        (b) => b.userId == userId && b.id != except && b.status != BookingStatus.pendingPayment && b.status != BookingStatus.expired,
+      ) !=
+      null;
+
+  bool hostLinkApplies(String userId, String hostId, {String? exceptBooking}) {
+    final p = db.profiles.require(userId);
+    return HostLink.applies(
+      on: hostLinksOn,
+      hostId: hostId,
+      joinedViaHostId: p.joinedViaHostId,
+      openedAt: p.hostLinkOpenedAt,
+      phoneVerified: p.phoneE164 != null,
+      hasBookedBefore: hasBookedBefore(userId, except: exceptBooking),
+      now: now,
+    );
+  }
+
+  /// Commission and host share when a booking is worth [base] to the host.
+  /// From the host's link it's what Razorpay took on every payment so far.
+  ({int commission, int hostShare}) commissionOn(Booking b, int base) {
+    if (!b.viaHostLink) {
+      final c = PricingEngine.commission(base, b.commissionRateBps);
+      return (commission: c, hostShare: PricingEngine.hostShare(base, c));
+    }
+    final paid = db.payments.where(
+      (p) => p.bookingId == b.id && (p.status == PaymentStatus.captured || p.status == PaymentStatus.partiallyRefunded) && p.gatewayFeePaise != null,
+    );
+    if (paid.isEmpty) {
+      final f = HostLink.standardFee(base);
+      return HostLink.split(base, fee: f.fee, tax: f.tax);
+    }
+    return HostLink.split(
+      base,
+      fee: paid.fold<int>(0, (a, p) => a + p.gatewayFeePaise!),
+      tax: paid.fold<int>(0, (a, p) => a + (p.gatewayTaxPaise ?? 0)),
+    );
+  }
+
+  /// What the usual rate would have earned on a booking from a host's link.
+  int commissionGivenUp(Booking b) =>
+      b.viaHostLink ? PricingEngine.commission(b.commissionBasePaise, db.commissionRules.require(b.commissionVersionId).rateBps) : 0;
 
   /// What a promo code has given away: used, plus held by bookings still
   /// waiting to be paid.

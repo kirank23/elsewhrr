@@ -205,10 +205,22 @@ class EarningsVm {
   final int starRateBps;
 }
 
+class HostLinkVm {
+  const HostLinkVm({required this.on, this.bookings = 0, this.savedPaise = 0});
+
+  /// Off hides the link; an admin decides.
+  final bool on;
+  final int bookings;
+
+  /// Commission and GST the host would have paid at their usual rate, minus
+  /// the payment fee they did pay.
+  final int savedPaise;
+}
+
 /// One IST month. Bookings count in the month their session runs.
 class MonthEarningsVm {
   const MonthEarningsVm(
-      {required this.month, this.grossPaise = 0, this.commissionPaise = 0, this.feeGstPaise = 0, this.paidPaise = 0, this.sessions = 0, this.guests = 0});
+      {required this.month, this.grossPaise = 0, this.commissionPaise = 0, this.feeGstPaise = 0, this.linkFeePaise = 0, this.paidPaise = 0, this.sessions = 0, this.guests = 0});
 
   /// The first of the month (fields only).
   final DateTime month;
@@ -216,12 +228,15 @@ class MonthEarningsVm {
   final int commissionPaise;
   final int feeGstPaise;
 
+  /// Payment fees on bookings from the host's own link.
+  final int linkFeePaise;
+
   /// Sent to the host in this month, whenever the sessions were.
   final int paidPaise;
   final int sessions;
   final int guests;
 
-  int get sharePaise => grossPaise - commissionPaise - feeGstPaise;
+  int get sharePaise => grossPaise - commissionPaise - feeGstPaise - linkFeePaise;
 }
 
 /// A host's payouts, filtered. [month] is when they were paid or are due.
@@ -334,6 +349,9 @@ abstract interface class HostRepository {
   Stream<Host?> watchMyHost();
   Stream<HostDashboardVm?> watchDashboard();
   Stream<List<ListingVm>> watchListings();
+
+  /// What the host's own link has brought in.
+  Stream<HostLinkVm> watchHostLink();
   Future<AppResult<ListingDraft>> draftFor(String? experienceId);
   Future<AppResult<ListingSuggestion>> writeListing(String roughNotes, {String? categoryId});
   Future<AppResult<Experience>> saveDraft(ListingDraft draft);

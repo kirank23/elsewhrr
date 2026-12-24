@@ -12,7 +12,8 @@ enum PromoFailure {
   wrongCity('wrong_city', 'This code doesn’t work in this city.'),
   wrongCategory('wrong_category', 'This code doesn’t work for this kind of experience.'),
   limitReached('limit_reached', 'This code has been fully used.'),
-  notWithDeals('not_with_deals', 'This code can’t be used with a last-minute deal.');
+  notWithDeals('not_with_deals', 'This code can’t be used with a last-minute deal.'),
+  notWithHostLink('not_with_host_link', 'You came from a host’s link, so our codes start from your next booking.');
 
   const PromoFailure(this.code, this.message);
 

@@ -28,6 +28,8 @@ abstract class Profile with _$Profile {
     @Default(true) bool showOnLeaderboards,
     @Default(true) bool friendsCanSeeTrips,
     @Default(false) bool isDeleted,
+    String? joinedViaHostId,
+    DateTime? hostLinkOpenedAt,
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _Profile;
