@@ -78,7 +78,7 @@ class ExperienceTicket extends StatelessWidget {
     final e = vm.experience;
     final next = _nextOn;
     return '${e.title}, ${vm.city.name}. ${vm.category.name}, ${formatDurationMinutes(e.durationMinutes)}. '
-        '${vm.nextSlot?.slot.startsAt.dayTime ?? 'No dates yet'}, from ${Money.format(vm.pricePaise)} per guest'
+        '${vm.nextSlot?.slot.startsAt.dayTime ?? 'No dates yet'}, from ${Money.format(vm.pricePaise)}'
         '${vm.percentOff == null ? '' : ', ${vm.percentOff}% off'}${vm.isNew ? ', new' : ''}${next == null ? '' : ', next on $next'}. '
         'Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. ${travel!.replaceFirst('~', 'about ')}'}';
   }
@@ -212,7 +212,6 @@ class ExperienceTicket extends StatelessWidget {
       children: <InlineSpan>[
         const TextSpan(text: 'From '),
         TextSpan(text: Money.format(vm.pricePaise), style: _lead ? AppText.priceCard : AppText.ticketTitle),
-        const TextSpan(text: ' / guest'),
       ],
     ),
   );

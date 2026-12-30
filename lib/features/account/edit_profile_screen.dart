@@ -104,6 +104,7 @@ class _FormState extends ConsumerState<_Form> {
       return;
     }
     setState(() => _saving = true);
+    final container = ProviderScope.containerOf(context, listen: false);
     final r = await ref
         .read(profileRepositoryProvider)
         .update(
@@ -114,6 +115,8 @@ class _FormState extends ConsumerState<_Form> {
           avatarUrl: _avatar,
           interests: _interests.toList(),
         );
+    // "For you" on Explore follows the interests.
+    if (r.isOk) container.invalidate(homeFeedProvider);
     if (!mounted) return;
     setState(() => _saving = false);
     r.fold((_) {

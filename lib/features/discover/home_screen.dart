@@ -129,13 +129,13 @@ class _HomeHeader extends ConsumerWidget {
               _ProfileButton(name: me?.profile.fullName, url: me?.profile.avatarUrl),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           _Headline(day: DateFormat('EEEE', 'en_US').format(today), answer: phrases.answer),
           const SizedBox(height: AppSpacing.xs),
           Text('Small-group plans, hosted by ${city?.name ?? 'Mumbai'} locals.', style: AppText.lead.copyWith(color: AppColors.inkSoft)),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.xl),
           _StartSearch(label: l.searchHint),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           _DayShortcuts(city: city, today: today),
         ],
       ),
@@ -425,8 +425,8 @@ Future<void> showCityPicker(BuildContext context, WidgetRef ref) async {
   if (picked != null) await ref.read(cityRepositoryProvider).selectCity(picked);
 }
 
-/// Explore: carry on where you left off, the lead row of experiences, offers,
-/// more rows, then Passport and Mystery.
+/// Explore: For you, carry on where you left off, offers, Popular,
+/// All experiences and Originals, then Passport and Mystery.
 class _HomeBody extends ConsumerWidget {
   const _HomeBody({required this.feed});
 
@@ -442,17 +442,19 @@ class _HomeBody extends ConsumerWidget {
         if (trending.contains(c.experience.id)) c,
     ];
     final planned = ref.watch(forYouCardsProvider(city.id)).value ?? const <ExperienceCardVm>[];
-    final forYou = planned.isNotEmpty
-        ? planned
-        : feed.personalised
-        ? <ExperienceCardVm>[for (final i in feed.picked) i.card]
-        : const <ExperienceCardVm>[];
+    // Ranked by the interests they picked and what they book and save. Until
+    // there are any, what Plan my day suggested.
+    final favourites = <ExperienceCardVm>[
+      if (feed.personalised)
+        for (final i in feed.picked) i.card,
+    ];
+    final forYou = favourites.isNotEmpty ? favourites : planned;
     final originals = ref.watch(originalsProvider(city.id)).value ?? const <ExperienceCardVm>[];
     final recent = ref.watch(browsingOnlyProvider).value ?? const <ExperienceCardVm>[];
     final lastSearch = ref.watch(recentSearchesProvider).firstOrNull;
     // Cards that already led a row above wait behind the others, so each row
     // opens with something new.
-    final led = <String>{for (final c in recent.take(2)) c.experience.id};
+    final led = <String>{};
     List<ExperienceCardVm> fresh(List<ExperienceCardVm> items) {
       bool seen(ExperienceCardVm c) => led.contains(c.experience.id);
       final row = <ExperienceCardVm>[...items.where((c) => !seen(c)), ...items.where(seen)];
@@ -460,9 +462,11 @@ class _HomeBody extends ConsumerWidget {
       return row;
     }
 
-    final allRow = fresh(all);
-    final popularRow = fresh(popular);
+    // In the order they show.
     final forYouRow = fresh(forYou);
+    led.addAll(recent.take(2).map((c) => c.experience.id));
+    final popularRow = fresh(popular);
+    final allRow = fresh(all);
     final originalsRow = fresh(originals);
     void results([ExploreSearch? s]) => context.push(Routes.searchResults((s ?? ExploreSearch(cityId: city.id, cityName: city.name)).toParams()));
     final cards = <Widget>[
@@ -470,12 +474,22 @@ class _HomeBody extends ConsumerWidget {
       if (feed.areaNudge case final a?) _AreaCard(vm: a),
       if (feed.wrapped case final w? when gameOn(ref, LaterGame.wrapped)) _WrappedCard(vm: w),
     ];
+    final offers = OffersStrip(bestDealPercent: feed.bestDealPercent, cityId: city.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // Hidden, like every row, until there is something in it.
+        _Rail(
+          title: 'For you',
+          subtitle: favourites.isNotEmpty ? 'Based on what you like' : 'From your Plan my day answers',
+          items: forYouRow,
+          scope: 'for-you',
+          row: SeeAllRow.forYou,
+          onAll: () => context.push(Routes.seeAll(DiscoverRail.forYou.name)),
+        ),
         if (lastSearch != null)
           Padding(
-            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.xl),
+            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.xxxl),
             child: _ContinueSearch(search: lastSearch, cover: recent.firstOrNull ?? all.firstOrNull, onTap: () => results(lastSearch)),
           ),
         if (recent.isNotEmpty)
@@ -487,8 +501,8 @@ class _HomeBody extends ConsumerWidget {
             durationLine: true,
             onAll: () => context.push(Routes.wishlistGroup('recent')),
           ),
-        _Rail(title: 'All experiences', items: allRow, scope: 'all', row: SeeAllRow.all, size: TicketSize.lead, onAll: results),
-        OffersStrip(bestDealPercent: feed.bestDealPercent, cityId: city.id),
+        // After the first row there is.
+        if (forYouRow.isNotEmpty) offers,
         _Rail(
           title: 'Popular experiences',
           items: popularRow,
@@ -496,15 +510,8 @@ class _HomeBody extends ConsumerWidget {
           row: SeeAllRow.popular,
           onAll: () => context.push(Routes.seeAll(DiscoverRail.trending.name)),
         ),
-        // Hidden, like every row, until there is something in it.
-        _Rail(
-          title: 'For you',
-          subtitle: planned.isNotEmpty ? 'From your Plan my day answers' : 'Based on what you like',
-          items: forYouRow,
-          scope: 'for-you',
-          row: SeeAllRow.forYou,
-          onAll: () => context.push(Routes.seeAll(DiscoverRail.forYou.name)),
-        ),
+        if (forYouRow.isEmpty) offers,
+        _Rail(title: 'All experiences', items: allRow, scope: 'all', row: SeeAllRow.all, onAll: results),
         _Rail(
           title: 'Elsewhrr Originals',
           subtitle: 'Hosted by ${city.name}’s Star Hosts',
@@ -514,10 +521,10 @@ class _HomeBody extends ConsumerWidget {
           onAll: () =>
               context.push(Routes.searchResults(<String, String>{...ExploreSearch(cityId: city.id, cityName: city.name).toParams(), 'originals': '1'})),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.xl),
         for (final c in cards)
           Padding(
-            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.md),
+            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.lg),
             child: c,
           ),
       ],
@@ -527,24 +534,13 @@ class _HomeBody extends ConsumerWidget {
 
 /// A row of tickets that scrolls sideways, ending in "See all".
 class _Rail extends ConsumerWidget {
-  const _Rail({
-    required this.title,
-    required this.items,
-    required this.scope,
-    required this.row,
-    this.subtitle,
-    this.size = TicketSize.quiet,
-    this.durationLine = false,
-    this.onAll,
-  });
+  const _Rail({required this.title, required this.items, required this.scope, required this.row, this.subtitle, this.durationLine = false, this.onAll});
 
   final String title;
   final String? subtitle;
   final List<ExperienceCardVm> items;
   final String scope;
   final SeeAllRow row;
-
-  final TicketSize size;
   final bool durationLine;
   final VoidCallback? onAll;
 
@@ -554,9 +550,9 @@ class _Rail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (items.isEmpty) return const SizedBox.shrink();
     final pictures = ref.watch(seeAllImagesProvider).value?[row] ?? const <String>[];
-    final width = size.widthOf(context);
+    final width = TicketSize.quiet.widthOf(context);
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl),
+      padding: const EdgeInsets.only(top: AppSpacing.xxxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -576,7 +572,7 @@ class _Rail extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -586,7 +582,7 @@ class _Rail extends ConsumerWidget {
               children: <Widget>[
                 for (final (i, item) in items.take(_most).indexed) ...<Widget>[
                   if (i > 0) const SizedBox(width: AppSpacing.md),
-                  ExperienceTile(vm: item, heroScope: scope, durationLine: durationLine, ticket: size),
+                  ExperienceTile(vm: item, heroScope: scope, durationLine: durationLine),
                 ],
                 if (onAll != null && items.length > 2) ...<Widget>[
                   const SizedBox(width: AppSpacing.md),
@@ -985,9 +981,9 @@ class _HomeSkeleton extends StatelessWidget {
             padding: AppSpacing.pageInsets,
             child: Row(
               children: <Widget>[
-                SkeletonBox(width: 272, height: 280, radius: AppRadii.group),
+                SkeletonBox(width: 183, height: 260, radius: AppRadii.group),
                 SizedBox(width: AppSpacing.md),
-                SkeletonBox(width: 272, height: 280, radius: AppRadii.group),
+                SkeletonBox(width: 183, height: 260, radius: AppRadii.group),
               ],
             ),
           ),

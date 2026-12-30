@@ -145,8 +145,8 @@ class RecentSearches extends Notifier<List<ExploreSearch>> {
 
 final recentSearchesProvider = NotifierProvider<RecentSearches, List<ExploreSearch>>(RecentSearches.new);
 
-/// What Plan my day suggested last, best first. "For you" on Explore starts
-/// from these.
+/// What Plan my day suggested last, best first. "For you" on Explore shows
+/// these until it knows what the person likes.
 class PlanPicks extends Notifier<List<String>> {
   @override
   List<String> build() => const <String>[];
@@ -156,7 +156,7 @@ class PlanPicks extends Notifier<List<String>> {
 
 final planPicksProvider = NotifierProvider<PlanPicks, List<String>>(PlanPicks.new);
 
-/// "For you": the plan's picks, then more of the same kinds of thing.
+/// "For you" before any favourites: the plan's picks, then more of the same kinds of thing.
 /// Empty until a day has been planned.
 final forYouCardsProvider = FutureProvider.autoDispose.family<List<ExperienceCardVm>, String>((ref, cityId) async {
   final picks = ref.watch(planPicksProvider);

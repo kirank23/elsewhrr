@@ -1239,7 +1239,7 @@ class ReviewTile extends StatelessWidget {
   }
 }
 
-/// "From ₹1,800 / guest" and the button. Names a date only once one is picked.
+/// "From ₹1,800" and the button. Names a date only once one is picked.
 /// Whether [s] can still be cancelled for a full refund.
 bool _refundable(Experience e, SlotVm s, DateTime now) =>
     CancellationPolicy.isOpen(allowed: e.allowCancellation, startsAt: s.slot.startsAt, hours: e.cancellationHours, now: now);
@@ -1293,7 +1293,6 @@ class _BookBar extends ConsumerWidget {
             children: <InlineSpan>[
               if (s == null) const TextSpan(text: 'From '),
               TextSpan(text: Money.format(price), style: AppText.priceTotal),
-              const TextSpan(text: ' / guest'),
             ],
           ),
         ),
@@ -1305,7 +1304,7 @@ class _BookBar extends ConsumerWidget {
           )
         else if (open.isNotEmpty)
           Text(s != null ? 'No refund on this date' : 'No refund at this price', style: AppText.fact.copyWith(fontWeight: FontWeight.w700)),
-        CurrencyEstimate(paise: price, suffix: ' / guest'),
+        CurrencyEstimate(paise: price),
       ],
     );
     // Large text needs the whole width for each.

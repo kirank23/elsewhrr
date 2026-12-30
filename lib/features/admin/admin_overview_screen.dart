@@ -47,6 +47,7 @@ class AdminOverviewScreen extends ConsumerWidget {
           children: <Widget>[
             const AdminSection(title: 'Needs attention', note: 'Payments confirm themselves through Razorpay. Only exceptions land here.'),
             AdminGrid(
+              gap: AppSpacing.lg,
               children: <Widget>[
                 StatTile(
                   label: 'Payment issues',
@@ -88,7 +89,7 @@ class AdminOverviewScreen extends ConsumerWidget {
                   ),
               ],
             ),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.xxl),
             const AdminSection(title: 'Sales'),
             _Sales(activeHosts: o.activeHosts),
           ],
@@ -138,7 +139,7 @@ class _SalesState extends ConsumerState<_Sales> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SearchField(controller: _search, hint: 'Host or experience', onChanged: _onSearch),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         AdminDateChips(
           value: _dates,
           spans: const <DateSpan>[DateSpan.today, DateSpan.last30, DateSpan.month, DateSpan.year, DateSpan.custom],
@@ -146,13 +147,14 @@ class _SalesState extends ConsumerState<_Sales> {
           future: false,
           onChanged: (d) => setState(() => _dates = d),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.lg),
         if (async.hasError && !async.isLoading)
           ErrorState(error: async.error, compact: true, onRetry: () => ref.invalidate(salesProvider(query)))
         else if (s == null)
           const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()))
         else ...<Widget>[
           AdminGrid(
+            gap: AppSpacing.lg,
             children: <Widget>[
               StatTile(label: 'GMV', value: Money.compact(s.gmvPaise), icon: Icons.currency_rupee_rounded),
               StatTile(label: 'Bookings', value: Money.groupIndian(s.bookings), icon: Icons.confirmation_number_outlined),
@@ -165,8 +167,9 @@ class _SalesState extends ConsumerState<_Sales> {
               StatTile(label: 'Active hosts', value: '${widget.activeHosts}', caption: 'right now', icon: Icons.storefront_outlined),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           AdminGrid(
+            gap: AppSpacing.lg,
             minTileWidth: 420,
             children: <Widget>[
               AdminChartCard(title: 'GMV per $per', points: s.gmvPoints, byMonth: s.byMonth, format: (v) => Money.compact(v), color: AppColors.royal),

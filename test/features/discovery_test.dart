@@ -308,6 +308,49 @@ void main() {
       expect(h.router.state.uri.path, Routes.passport);
     });
 
+    testWidgets('rows run For you, Popular, All, Originals, with cards of one size and plain From prices', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 5000));
+      await h.visit(Routes.explore);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      final tops = <double>[
+        for (final row in <String>['For you', 'Popular experiences', 'All experiences', 'Elsewhrr Originals']) tester.getTopLeft(find.text(row)).dy,
+      ];
+      expect(tops, orderedEquals(<double>[...tops]..sort()));
+      expect(find.text('Based on what you like'), findsOneWidget);
+      final widths = <double>{for (final e in find.byType(ExperienceTicket).evaluate()) e.size!.width};
+      expect(widths, hasLength(1));
+      expect(widths.single, lessThan(390 / 2));
+      expect(find.textContaining('From ₹', findRichText: true), findsWidgets);
+      expect(find.textContaining('/ guest', findRichText: true), findsNothing);
+    });
+
+    testWidgets('For you starts from the interests picked at sign-up, above Recently viewed', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 5000));
+      final db = h.backend.db;
+      // As new as someone just out of profile setup: interests, no history.
+      for (final w in db.wishlists.where((w) => w.userId == SeedIds.rohan).toList()) {
+        db.wishlists.put(w.copyWith(createdAt: h.backend.now.subtract(const Duration(days: 400))));
+      }
+      for (final b in db.bookings.where((b) => b.userId == SeedIds.rohan).toList()) {
+        db.bookings.put(b.copyWith(createdAt: h.backend.now.subtract(const Duration(days: 400))));
+      }
+      final treks = db.categories.firstWhere((c) => c.name == 'Treks')!;
+      db.profiles.put(db.profiles.get(SeedIds.rohan)!.copyWith(interests: <String>[treks.id]));
+      await h.visit(Routes.experience('pottery-wheel-bandra'));
+      await tester.pump(const Duration(seconds: 2));
+      await h.visit(Routes.explore);
+      ProviderScope.containerOf(tester.element(find.byType(AppScaffold).last)).invalidate(homeFeedProvider);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      final first = tester.widgetList<ExperienceTicket>(find.byType(ExperienceTicket)).first;
+      expect(first.heroScope, 'for-you');
+      expect(first.vm.category.id, treks.id);
+      expect(tester.getTopLeft(find.text('For you')).dy, lessThan(tester.getTopLeft(find.text('Recently viewed')).dy));
+    });
+
     testWidgets('a visitor sees the day shortcuts and rows of experiences, and no price filters', (tester) async {
       final h = await AppHarness.pump(tester, size: const Size(390, 5000));
       await h.visit(Routes.explore);

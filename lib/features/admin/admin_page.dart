@@ -52,20 +52,23 @@ class AdminBody extends StatelessWidget {
 
 /// Lays out tiles in 1–4 columns by width.
 class AdminGrid extends StatelessWidget {
-  const AdminGrid({super.key, required this.children, this.minTileWidth = 220});
+  const AdminGrid({super.key, required this.children, this.minTileWidth = 220, this.gap = AppSpacing.sm});
 
   final List<Widget> children;
   final double minTileWidth;
+
+  /// Between tiles, both ways.
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
         final cols = (c.maxWidth / minTileWidth).floor().clamp(1, 4);
-        final w = (c.maxWidth - AppSpacing.sm * (cols - 1)) / cols;
+        final w = (c.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+          spacing: gap,
+          runSpacing: gap,
           children: <Widget>[for (final child in children) SizedBox(width: w, child: child)],
         );
       },

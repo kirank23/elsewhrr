@@ -10,7 +10,7 @@ import 'app_icon.dart';
 /// Hero tag shared by the card image and the details gallery.
 String experienceHeroTag(String experienceId, [String scope = '']) => 'exp-$scope-$experienceId';
 
-/// The price line of an experience in a list: "From ₹1,200 / guest · ★ 4.96", with
+/// The price line of an experience in a list: "From ₹1,200 · ★ 4.96", with
 /// the old price struck through on a deal, or "3 hours · ★ 4.96" with
 /// [durationLine].
 class ActivityPrice extends StatelessWidget {
@@ -38,7 +38,6 @@ class ActivityPrice extends StatelessWidget {
             const TextSpan(text: 'From '),
             if (showWas && was != null && was > vm.pricePaise) TextSpan(text: '${Money.format(was)} ', style: AppText.priceStrike),
             TextSpan(text: Money.format(vm.pricePaise), style: AppText.ticketTitle),
-            const TextSpan(text: ' / guest'),
           ],
           // The star is an icon: not every font has one.
           if (showRating && e.ratingCount > 0) ...<InlineSpan>[const TextSpan(text: ' · '), starRatingSpan(e.ratingAvg.toStringAsFixed(2), AppText.fact)],

@@ -119,13 +119,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.lg),
                     Row(
                       children: <Widget>[
                         Expanded(
                           child: StatTile(label: 'Trips', value: '${m.tripsCompleted}', onTap: () => context.go(Routes.trips)),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
+                        const SizedBox(width: AppSpacing.md),
                         if (gameOn(ref, LaterGame.streaks))
                           Expanded(
                             child: StatTile(label: 'Months in a row', value: '${m.streakMonths}', onTap: () => context.push(Routes.levels)),
@@ -135,14 +135,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             child: StatTile(label: 'Gold stamps', value: '${m.goldCount}', onTap: () => context.push(Routes.stamps)),
                           ),
                         if (gameOn(ref, LaterGame.xpLevels)) ...<Widget>[
-                          const SizedBox(width: AppSpacing.sm),
+                          const SizedBox(width: AppSpacing.md),
                           Expanded(
                             child: StatTile(label: 'XP', value: Money.groupIndian(p.xp), onTap: () => context.push(Routes.levels)),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.lg),
                     SettingsGroup(
                       children: <Widget>[
                         SettingsRow(
@@ -153,7 +153,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.xl),
                     ShortcutGrid(
                       items: <Shortcut>[
                         Shortcut(label: l.wishlist, icon: Icons.favorite_rounded, onTap: () => context.push(Routes.wishlist), color: AppColors.coral),
@@ -167,7 +167,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.xl),
                     if (session?.isHost ?? false)
                       AppCard(
                         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
@@ -181,7 +181,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       )
                     else
                       BecomeHostCard(title: l.becomeAHost, onTap: () => context.push(Routes.hostApply)),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.xl),
                     if (hostMode) ...<Widget>[
                       SettingsGroup(
                         title: l.sectionHosting,

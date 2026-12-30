@@ -230,7 +230,7 @@ class ExperienceRow extends ConsumerWidget {
     return Semantics(
       button: true,
       label:
-          '${e.title}. $meta. ${e.ratingCount == 0 ? 'New' : 'Rated $rating'}. From ${Money.format(vm.pricePaise)} per guest'
+          '${e.title}. $meta. ${e.ratingCount == 0 ? 'New' : 'Rated $rating'}. From ${Money.format(vm.pricePaise)}'
           '${vm.percentOff == null ? '' : ', ${vm.percentOff}% off'}',
       excludeSemantics: true,
       child: InkWell(

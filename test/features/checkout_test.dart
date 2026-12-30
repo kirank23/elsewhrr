@@ -31,6 +31,7 @@ void main() {
     expect(find.text('₹3,596'), findsWidgets);
 
     await tester.ensureVisible(find.text('Promo code'));
+    await settle();
     await tester.tap(find.text('Promo code'));
     await settle();
     await tester.ensureVisible(find.text('Apply'));
