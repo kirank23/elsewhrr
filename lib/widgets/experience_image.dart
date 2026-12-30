@@ -8,9 +8,10 @@ import 'package:flutter/material.dart';
 import '../core/asset_catalog.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
+import 'category_art.dart';
 
 /// Shows an experience photo: a bundled asset if present, a user photo
-/// (file/http), else a painted gradient + category-icon placeholder.
+/// (file/http), else our drawing for its category.
 class ExperienceImage extends StatelessWidget {
   const ExperienceImage({
     super.key,
@@ -45,7 +46,9 @@ class ExperienceImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget img;
-    final placeholder = ImagePlaceholder(categoryId: categoryId, seed: url.hashCode + variant);
+    final Widget placeholder = categoryId.isEmpty
+        ? ImagePlaceholder(categoryId: categoryId, seed: url.hashCode + variant)
+        : CategoryArt(categoryId, about: alt);
     if (url.startsWith('assets/') && AssetCatalog.has(url)) {
       img = Image.asset(url, fit: BoxFit.cover, cacheWidth: cacheWidth, width: width, height: height, errorBuilder: (_, _, _) => placeholder);
     } else if (url.startsWith('http')) {
@@ -82,7 +85,7 @@ class ExperienceImage extends StatelessWidget {
   }
 }
 
-/// Tasteful generated art: category gradient, soft shapes and a big icon.
+/// For a photo with no category, such as one sent in a chat: soft shapes.
 class ImagePlaceholder extends StatelessWidget {
   const ImagePlaceholder({super.key, required this.categoryId, this.seed = 0});
 

@@ -315,7 +315,7 @@ void main() {
     expect(findHeadline('Your bookings live here'), findsOneWidget);
     await h.visit(Routes.passport);
     await settle(tester);
-    expect(findHeadline('Your passport is waiting'), findsOneWidget);
+    expect(findHeadline('Your sidequests are waiting'), findsOneWidget);
     await tapText(tester, 'Log in');
     await signInWithOtp(tester, SeedIds.rohanPhone.substring(3));
     expect(top(), Routes.passport);

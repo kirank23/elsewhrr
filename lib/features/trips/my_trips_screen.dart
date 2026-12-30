@@ -258,14 +258,16 @@ class _TripCard extends ConsumerWidget {
     final hold = b.holdExpiresAt;
     final rate = b.status == BookingStatus.completed && !trip.hasReview;
     final today = trip.slot.startsAt.isSameIstDay(now) && b.status == BookingStatus.confirmed;
-    return AppCard(
-      onTap: onTap,
-      pop: selected || today,
-      semanticLabel: '${trip.experience.title}, ${trip.slot.startsAt.dayTime}, ${b.status.label}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${trip.experience.title}, ${trip.slot.startsAt.dayTime}, ${b.status.label}',
+      child: Pressable(
+        onTap: onTap,
+        builder: (context, pressed) => TicketPanel(
+          loud: selected || today,
+          pressed: pressed,
+          main: Row(
             children: <Widget>[
               ExperienceImage(
                 url: trip.coverImage,
@@ -291,53 +293,58 @@ class _TripCard extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(trip.experience.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    Text(
-                      '${trip.slot.startsAt.time} · ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'} · ${Money.format(b.totalPaise)}',
-                      style: AppText.caption,
-                    ),
+                    Text(trip.experience.title, style: AppText.ticketTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
             ],
           ),
-          if (pendingFriends > 0 && hold != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: const BoxDecoration(color: AppColors.sunLight, borderRadius: AppRadii.mdR),
-              child: Row(
-                children: <Widget>[
-                  const AppIcon(Icons.timer_rounded, size: AppSizes.iconMd),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      '$pendingFriends ${pendingFriends == 1 ? 'friend hasn’t' : 'friends haven’t'} paid · ${formatCountdown(hold.difference(now))} left',
-                      style: AppText.small.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
+          stub: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                '${trip.slot.startsAt.time} · ${b.guests} ${b.guests == 1 ? 'guest' : 'guests'} · ${Money.format(b.totalPaise)}',
+                style: AppText.fact.copyWith(color: AppColors.ink),
               ),
-            ),
-          ],
-          if (b.status == BookingStatus.pendingPayment) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            Text('Payment pending. Tap to complete or check status.', style: AppText.small.copyWith(color: AppColors.danger)),
-          ],
-          if (today) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            AppButton(label: 'It’s today! Show my ticket', onPressed: () => context.push(Routes.tripDay(b.code))),
-          ],
-          if (rate) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Rate it${xpNote(ref, 30)}',
-              icon: Icons.star_rounded,
-              variant: AppButtonVariant.sun,
-              onPressed: () => context.push(Routes.writeReview(b.code)),
-            ),
-          ],
-        ],
+              if (pendingFriends > 0 && hold != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: const BoxDecoration(color: AppColors.sunLight, borderRadius: AppRadii.mdR),
+                  child: Row(
+                    children: <Widget>[
+                      const AppIcon(Icons.timer_rounded, size: AppSizes.iconMd),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          '$pendingFriends ${pendingFriends == 1 ? 'friend hasn’t' : 'friends haven’t'} paid · ${formatCountdown(hold.difference(now))} left',
+                          style: AppText.small.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (b.status == BookingStatus.pendingPayment) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                Text('Payment pending. Tap to complete or check status.', style: AppText.small.copyWith(color: AppColors.danger)),
+              ],
+              if (today) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                AppButton(label: 'It’s today! Show my ticket', onPressed: () => context.push(Routes.tripDay(b.code))),
+              ],
+              if (rate) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                AppButton(
+                  label: 'Rate it${xpNote(ref, 30)}',
+                  icon: Icons.star_rounded,
+                  variant: AppButtonVariant.sun,
+                  onPressed: () => context.push(Routes.writeReview(b.code)),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

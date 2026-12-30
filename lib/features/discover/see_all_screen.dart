@@ -122,7 +122,7 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
       DiscoverRail.nearWeekend => ('OPEN SEATS', 'Near you this weekend', 'weekend', 'Friday evening to Sunday night.'),
       DiscoverRail.trending => ('MOST BOOKED', 'Popular in ${city?.name ?? 'your city'}', 'Popular', 'What people booked in the last 30 days.'),
       DiscoverRail.quest => (
-        'YOUR PASSPORT',
+        'YOUR SIDEQUESTS',
         area == null ? 'Quests you can book' : 'Quests in ${area.name}',
         area?.name.split(' ').last ?? 'book',
         area == null
@@ -191,7 +191,7 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
               child: AsyncView<DiscoverList>(
                 value: list,
                 onRetry: () => request == null ? ref.invalidate(currentCityProvider) : ref.invalidate(discoverListProvider(request)),
-                skeleton: SkeletonCards(imageHeight: DiscoverTile.photoOf(context)),
+                skeleton: const SkeletonCards(imageHeight: DiscoverTile.photo),
                 builder: (context, _) => EmptyState(
                   icon: Icons.search_off_rounded,
                   title: filters > 0 ? 'No matches' : 'Nothing open right now',

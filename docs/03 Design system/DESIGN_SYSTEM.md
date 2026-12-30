@@ -46,7 +46,8 @@ Put these in `lib/theme/` (the build prompt's theme folder) and expose them thro
 | `ink` | `#0E1726` | Main text, outlines, hard shadows, primary buttons, host nav |
 | `inkSoft` | `#33415A` | Secondary text on light backgrounds |
 | `muted` | `#556070` | Captions, meta text, inactive icons |
-| `line` | `#D9E0EA` | Unselected chip borders, input borders |
+| `line` | `#D9E0EA` | Decoration only: quiet card and input edges |
+| `outlineQuiet` | `#8391A6` | Edge of an unselected chip: 3.2:1 on white, so it is easy to see |
 | `divider` | `#EEF1F6` | List row dividers |
 | `track` | `#E4E9F1` | Progress bar tracks, switch "off", skeletons |
 | `bg` | `#F3F6FB` | Default page background |
@@ -88,15 +89,17 @@ Package: `google_fonts`. Bundle the font files for release builds (do not rely o
 | Role | Font | Weight | Size / line height | Letter spacing |
 |------|------|--------|--------------------|----------------|
 | Display (big numbers, hero) | Bricolage Grotesque | 800 | 44–58 / 0.95–1.0 | −2% |
-| H1 (screen title) | Bricolage Grotesque | 800 | 26 / 1.1 (up to 35 on Home) | −2% |
+| H1 (screen title) | Bricolage Grotesque | 800 | 28 / 1.1 | −2% |
 | H2 (card title) | Bricolage Grotesque | 800 | 18 / 1.1 | −2% |
-| H3 (section title) | Bricolage Grotesque | 800 | 18 / 1.2 | −2% |
-| List title | DM Sans | 700 | 14 / 1.3 | 0 |
-| Body | DM Sans | 400–500 | 14 / 1.5 | 0 |
-| Caption | DM Sans | 400–600 | 12 / 1.4 (map credit 10) | 0 |
+| H3 (section title) | Bricolage Grotesque | 800 | 20 / 1.2 | −2% |
+| Ticket title | Bricolage Grotesque | 800 | 16 / 1.2 | −2% |
+| List title | DM Sans | 700 | 15 / 1.3 | 0 |
+| Body | DM Sans | 400–500 | 15 / 1.5 | 0 |
+| Caption, facts | DM Sans | 400–600 | 13 / 1.4 (map credit 10) | 0 |
+| Status tag | DM Sans | 800 | 12 | 0 |
 | Kicker (overline) | DM Sans | 800 | 11, uppercase | +12% |
 | Sticker text | DM Sans | 800 | 10, uppercase | +6% |
-| Button | DM Sans | 700–800 | 13–15 | 0 |
+| Button | DM Sans | 800 | 14, or 16 on the tall main button | 0 |
 
 Prices and amounts use Bricolage Grotesque 800. Rupee amounts use Indian grouping (`₹1,24,500`) via `NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0)`.
 
@@ -148,8 +151,8 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 | `Highlight(word)` | Inline marigold block behind one word of a headline: padding 0×8, radius 12, rotate −2°, hard 3px shadow. Build with `Text.rich` + `WidgetSpan`. |
 | `SkyHeader(kicker, title, subtitle, leading, trailing)` | Sky header background (2.2), padding 18/20/22, optional icon buttons on the top row, kicker, H1 title (may contain a `Highlight`), subtitle in `inkSoft`. |
 | `AppIconButton(icon, label)` | 44×44 circle, white at 90% opacity, ink icon 22px. Always pass a semantic label. |
-| `AppButton(text, style)` | Height 48–58, fully round. Styles: `primary` (ink bg, white text), `sun` (marigold bg, ink text, 2px ink border, hard 3px shadow), `outline` (white bg, 2px ink or line border), `danger` (2px danger border, danger text), `dangerSolid` (danger bg, white text: Log out only). |
-| `AppChip(label, selected)` | Height 36 (44 touch area), padding 0×14, fully round. Selected: marigold bg, 2px ink border, hard 3px shadow, DM Sans 800. Unselected: white bg, 2px `line` border, DM Sans 600. Single-select and multi-select variants. |
+| `AppButton(text, style)` | Height 40, or 50 with `tall`, fully round. The one main action in a bottom bar is `sun` and `tall`. Styles: `primary` (ink bg, white text), `sun` (marigold bg, ink text, 2px ink border, hard 3px shadow), `secondary` (white bg, 2px ink border), `danger` (2px danger border, danger text), `ghost` (text only). |
+| `AppChip(label, selected)` | Height 36 (44 touch area), padding 0×14, fully round. Selected: marigold bg, 2px ink border, hard 3px shadow, DM Sans 800. Unselected: white bg, 2px `outlineQuiet` border, DM Sans 600. Single-select and multi-select variants. |
 | `SegmentedTabs(tabs)` | White track with 2px ink border and hard 3px shadow, radius 24, padding 4. Active tab: ink pill with white bold text; inactive: transparent, `muted` text. Height 42. |
 | `AppCard(pop: bool)` | White, radius 22, padding 14. `pop: true` adds the 2px ink border and hard 4px shadow; `pop: false` uses the soft shadow. |
 | `SettingsGroup(title, rows)` | Section title (H3) and a white card (radius 20, soft shadow) holding `SettingsRow`s separated by `divider`. |
@@ -158,9 +161,11 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 | `ProgressBar(value)` | Height 10–18, radius = height/2, `track` or white fill, 2px ink border, `sun` fill (green for check-in). |
 | `StepBar(done, total)` | Row of equal segments, height 10, 2px ink border; done = `sun`, to-do = white. |
 | `Avatar(initials or photo, bg, size)` | Circle with 2px ink ring, drawn over the photo, which is cut to the circle. Initials DM Sans 700 in `ink`. `AvatarStack` overlaps by −8. |
-| `ExperienceCard(image, title, meta, sticker)` | Tall card, radius 20, bottom gradient `ink 0% → 85%` from 45% height, white title (Bricolage 15/800) and meta, optional sticker top-left and heart button top-right. |
-| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating solid white pill (the page fades out behind it; it slides away while scrolling down), height 62, 18px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Active tab is an ink pill (height 48) with icon and label; others are 48 px high icons in `muted`. Tabs: Explore → Home, Plan → Plan my weekend, Passport → Quests, Trips → My trips. |
-| `FloatingPillNav(mode: host, active)` | Same shape, but bg is `ink`; the active tab is a marigold pill with ink text and a white 2px border; inactive icons `#C9D3E3`. Tabs: Today → Host dashboard, Calendar, Inbox → Host messages, Earnings. This replaces the build prompt's host tabs (Today, Listings, Earnings, Profile): the Listings list opens from a "Listings" quick action on Host dashboard, and Profile (with the host mode switch) opens from the host's avatar on Host dashboard. |
+| `TicketPanel(picture, main, stub)` | The Elsewhrr ticket: optional picture, details, dashed tear line with two bites, stub. `loud` (ink outline, hard shadow) is for the one hero on a screen; otherwise it is quiet. Used for the Experience facts, Checkout summary, Bookings and See all. |
+| `ExperienceTicket(vm, size)` | An experience as a `TicketPanel`: picture with the next date, title, area and duration, then price on the stub. `lead` opens a page, `quiet` is for every row after it, `fill` is for grids. |
+| `CategoryArt(category)` | Our own drawing, shown wherever an experience has no photo yet. |
+| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating solid white pill (the page fades out behind it; it slides away while scrolling down), height 62, 18px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Every tab shows its icon over its label; the active one is an ink pill (height 48) with a marigold icon. Tabs: Explore → Home, Plan → Plan my weekend, Sidequests → Quests, Trips → My trips. |
+| `FloatingPillNav(mode: host, active)` | Same shape, but bg is `ink`; every tab shows its label; the active one is a marigold pill with ink text and a white 2px border; inactive icons and labels `#C9D3E3`. Tabs: Today → Host dashboard, Calendar, Inbox → Host messages, Earnings. This replaces the build prompt's host tabs (Today, Listings, Earnings, Profile): the Listings list opens from a "Listings" quick action on Host dashboard, and Profile (with the host mode switch) opens from the host's avatar on Host dashboard. |
 | `BookBar(price, cta)` | Fixed bar for booking screens: white, 2px ink top border, padding 14/20/24. Price on the left (Bricolage 24/800 plus "per person"), `sun` pill CTA on the right. |
 | `SlideToPay(amount)` | Ink track, height 60, with a marigold round thumb carrying an arrow. Label "Slide to pay ₹X". On release past 85%, fire the payment; otherwise spring back. Provide a "Pay ₹X" tap button for accessibility (screen readers and switch access). |
 | `TicketCard` | Coupon or ticket shape: 2px ink border, dashed vertical divider, two 22px half-circle notches cut at the divider in the page bg colour. Used for promo codes, referral code and the booking ticket. |
@@ -204,7 +209,7 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 
 ## 5. Content and copy rules
 
-- Voice: short, warm, second person. "Lock it in", "Weekend? Sorted.", "Nothing for tonight yet".
+- Voice: short, warm, second person. "Weekend? Sorted.", "Nothing for tonight yet".
 - Use sentence case everywhere except stickers and kickers (uppercase).
 - One highlighted word per headline, never a full sentence.
 - Numbers: Indian format, ₹ before the amount, no decimals for rupees.
@@ -232,15 +237,15 @@ Screen names match the canvas boards. "Nav" says which bottom nav and active tab
 | Trip day | Countdown, meeting point, ticket QR, host contact, SOS, trivia warm-up link. | none |
 | Manage booking | Change date, cancel (with refund preview), invite to split. | none |
 
-### 6.2 Passport, quests and social
+### 6.2 Sidequests, quests and social
 
 | Screen | Key decisions | Nav |
 |--------|---------------|-----|
-| Passport | Area map of the city in a 22px-radius card: gold = sun, in progress = sky, not started = white, coming soon = hatched grey. Sheet (radius 20, hard shadow) below, or beside from 700px. Squad card with a moving picture, streak, credits and ink referral card underneath. | Consumer · Passport |
-| Levels | Huge level number, XP bar, coral streak card with month tiles and "1 freeze left", perk ladder (your level highlighted marigold, future levels faded), limited and secret badges. | Consumer · Passport |
+| Sidequests (code: `passport`) | Area map of the city in a 22px-radius card: gold = sun, in progress = sky, not started = white, coming soon = hatched grey. Sheet (radius 20, hard shadow) below, or beside from 700px. Squad card with a moving picture, streak, credits and ink referral card underneath. | Consumer · Sidequests |
+| Levels | Huge level number, XP bar, coral streak card with month tiles and "1 freeze left", perk ladder (your level highlighted marigold, future levels faded), limited and secret badges. | Consumer · Sidequests |
 | Gold area | Full screen on ink: gold stamp, "Ghatkopar is gold.", reward card, "Share to your story", and the next area. | none |
-| Squad | Squad goal card with outing tiles (done = green with tick, to-do = dashed "?"); leaderboard with tabs (This month / Friends / Bandra); "You" row highlighted. Copy: "XP only comes from experiences you actually go to." | Consumer · Passport |
-| Area quests | Sky hero with the area name, stamp ladder (Bronze, Silver, Gold), filter chips and quest rows. | Consumer · Passport |
+| Squad | Squad goal card with outing tiles (done = green with tick, to-do = dashed "?"); leaderboard with tabs (This month / Friends / Bandra); "You" row highlighted. Copy: "XP only comes from experiences you actually go to." | Consumer · Sidequests |
+| Area quests | Sky hero with the area name, stamp ladder (Bronze, Silver, Gold), filter chips and quest rows. | Consumer · Sidequests |
 | Friends | Segmented Friends / Requests; level stickers; Accept (marigold) and Ignore (outline); squad card and invite card. | Consumer (no active tab) |
 | Add friends | Search; three tiles (From contacts, Scan QR, My QR); "People you went with"; "Add" toggles to "Requested". Contacts note: we only check which numbers are on Elsewhrr. | none |
 | Friend profile | Big avatar ring, level sticker, stats (trips together), "Going next" card with Join. Privacy note when the friend chose to share. | none |
@@ -316,7 +321,7 @@ Admin panel, Listing reviews, Bookings and users, Commission and fees, Quest bui
 
 ## 7. Navigation map
 
-- Consumer tabs: Explore (Home) · Plan (Plan my weekend) · Passport (Quests) · Bookings.
+- Consumer tabs: Explore (Home) · Plan (Plan my weekend) · Sidequests (Quests) · Bookings.
 - Host tabs: Today (Host dashboard) · Calendar · Inbox (Host messages) · Earnings.
 - Profile is reached from the avatar on Home; Notifications from the bell on Home.
 - Celebrate → Story card (share) and Home. Trip day → Trivia. Checkout → Promo codes ("Change").
@@ -343,7 +348,7 @@ Log every choice you make while building in `DECISIONS.md`, as the build prompt 
 - Dark mode is out of scope for the investor demo. Light only.
 - Photos: follow the build prompt's image rule (bundled JPEGs, or gradient and category-icon placeholders with the list of files needed in `DECISIONS.md`). Keep the tall card aspect ratios from this file.
 
-## Passport map tokens
+## Sidequests map tokens
 | Token | Value | Use |
 |---|---|---|
 | `AppColors.mint` / `mintLight` | `#9BE0B0` / `#EFFBF3` | Quest done: pin / row |

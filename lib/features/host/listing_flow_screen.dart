@@ -343,12 +343,7 @@ class _FlowState extends ConsumerState<_Flow> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            AppButton(
-              label: next,
-              variant: last ? AppButtonVariant.sun : AppButtonVariant.primary,
-              loading: _busy,
-              onPressed: _busy || _writing ? null : _next,
-            ),
+            AppButton(label: next, variant: AppButtonVariant.sun, tall: true, loading: _busy, onPressed: _busy || _writing ? null : _next),
             if (last) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               Text(

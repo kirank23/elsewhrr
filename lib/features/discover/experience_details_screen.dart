@@ -97,24 +97,32 @@ class _ExperienceDetailsScreenState extends ConsumerState<ExperienceDetailsScree
     final wished = ref.watch(wishlistIdsProvider.select((v) => v.value?.contains(e.id) ?? d.isWishlisted));
     return Column(
       children: <Widget>[
-        _Header(detail: d, wished: wished),
         Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              children: <Widget>[
-                ContentWidth(
-                  child: _Info(
-                    detail: d,
-                    heroScope: widget.heroScope,
-                    sessions: sessions,
-                    datesKey: _dates,
-                    picked: picked,
-                    onPick: (id) => setState(() => _slotId = _slotId == id ? null : id),
-                  ),
+          child: CustomScrollView(
+            slivers: <Widget>[
+              // Pinned, not floating over the page, so anything scrolled into
+              // view stops below it.
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _PictureHeader(detail: d, heroScope: widget.heroScope, wished: wished, height: _pictureHeight(MediaQuery.sizeOf(context).width)),
+              ),
+              SliverToBoxAdapter(
+                child: Column(
+                  children: <Widget>[
+                    ContentWidth(
+                      child: _Info(
+                        detail: d,
+                        sessions: sessions,
+                        datesKey: _dates,
+                        picked: picked,
+                        onPick: (id) => setState(() => _slotId = _slotId == id ? null : id),
+                      ),
+                    ),
+                    _Footer(detail: d),
+                  ],
                 ),
-                _Footer(detail: d),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         _BookBar(
@@ -129,38 +137,98 @@ class _ExperienceDetailsScreenState extends ConsumerState<ExperienceDetailsScree
   }
 }
 
-/// Back, "Mumbai · Food", share and save.
+/// The picture runs edge to edge, but never takes over a tablet.
+double _pictureHeight(double width) => math.min(width * 0.68, AppSizes.heroImage);
+
+/// The picture, which scrolls away, and the buttons on it, which stay.
+class _PictureHeader extends SliverPersistentHeaderDelegate {
+  const _PictureHeader({required this.detail, required this.heroScope, required this.wished, required this.height});
+
+  final ExperienceDetailVm detail;
+  final String heroScope;
+  final bool wished;
+  final double height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  double get minExtent => AppSizes.tapTarget + AppSpacing.sm * 2;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ClipRect(
+    child: Stack(
+      children: <Widget>[
+        Positioned(
+          left: 0,
+          right: 0,
+          top: -shrinkOffset,
+          height: height,
+          child: _Gallery(detail: detail, heroScope: heroScope),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: minExtent,
+          child: _Header(detail: detail, wished: wished, solid: shrinkOffset >= maxExtent - minExtent),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  bool shouldRebuild(_PictureHeader old) => old.detail != detail || old.heroScope != heroScope || old.wished != wished || old.height != height;
+}
+
+/// Back, share and save on the picture; "Mumbai · Food" joins them on white
+/// once the picture has scrolled away.
 class _Header extends ConsumerWidget {
-  const _Header({required this.detail, required this.wished});
+  const _Header({required this.detail, required this.wished, required this.solid});
 
   final ExperienceDetailVm detail;
   final bool wished;
+  final bool solid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final e = detail.experience;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.divider)),
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.tap;
+    return AnimatedContainer(
+      duration: duration,
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: solid ? 1 : 0),
+        border: Border(
+          bottom: BorderSide(color: AppColors.line.withValues(alpha: solid ? 1 : 0)),
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xs),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
         child: Row(
           children: <Widget>[
-            AppIconButton(icon: Icons.arrow_back_rounded, label: 'Back', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore)),
+            AppIconButton(
+              icon: Icons.arrow_back_rounded,
+              label: 'Back',
+              filled: true,
+              onPressed: () => context.canPop() ? context.pop() : context.go(Routes.explore),
+            ),
             Expanded(
-              child: Text(
-                '${detail.city.name} · ${detail.category.name}',
-                style: AppText.small.copyWith(color: AppColors.inkSoft),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: AnimatedOpacity(
+                opacity: solid ? 1 : 0,
+                duration: duration,
+                child: Text(
+                  '${detail.city.name} · ${detail.category.name}',
+                  style: AppText.fact,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             AppIconButton(
               icon: Icons.ios_share_rounded,
               label: 'Share',
+              filled: true,
               onPressed: () => SharePlus.instance.share(
                 ShareParams(
                   // A host sharing their own page shares their own link.
@@ -170,8 +238,10 @@ class _Header extends ConsumerWidget {
                 ),
               ),
             ),
+            const SizedBox(width: AppSpacing.sm),
             AppIconButton(
               icon: Icons.favorite_rounded,
+              filled: true,
               label: wished ? 'Remove from wishlist' : 'Save to wishlist',
               onPressed: () => toggleWishlist(context, ref, e.id, wasWished: wished),
               child: HeartIcon(saved: wished),
@@ -183,7 +253,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Rounded photos that swipe, with dots.
+/// Photos that swipe, edge to edge, with dots.
 class _Gallery extends StatefulWidget {
   const _Gallery({required this.detail, required this.heroScope});
 
@@ -202,55 +272,46 @@ class _GalleryState extends State<_Gallery> {
     final d = widget.detail;
     final e = d.experience;
     final photos = _photos(d);
-    return LayoutBuilder(
-      builder: (context, c) => SizedBox(
-        height: math.min(c.maxWidth * 0.95, AppSizes.heroImage + 40),
-        child: ClipRRect(
-          borderRadius: AppRadii.cardR,
-          child: Stack(
-            children: <Widget>[
-              Positioned.fill(
-                child: PageView.builder(
-                  itemCount: photos.length,
-                  onPageChanged: (i) => setState(() => _page = i),
-                  itemBuilder: (context, i) => ExperienceImage(
-                    url: photos[i].url,
-                    categoryId: e.categoryId,
-                    alt: photos[i].alt ?? e.title,
-                    heroTag: i == 0 ? experienceHeroTag(e.id, widget.heroScope) : null,
-                    variant: i,
-                    cacheWidth: 1200,
-                  ),
+    return ClipRect(
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: PageView.builder(
+              itemCount: photos.length,
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (context, i) => ExperienceImage(
+                url: photos[i].url,
+                categoryId: e.categoryId,
+                alt: photos[i].alt ?? e.title,
+                heroTag: i == 0 ? experienceHeroTag(e.id, widget.heroScope) : null,
+                variant: i,
+                cacheWidth: 1200,
+              ),
+            ),
+          ),
+          if (photos.length > 1)
+            Positioned(
+              bottom: AppSpacing.md,
+              left: 0,
+              right: 0,
+              child: Semantics(
+                label: 'Photo ${_page + 1} of ${photos.length}',
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    for (int i = 0; i < photos.length; i++)
+                      AnimatedContainer(
+                        duration: AppDurations.state,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == _page ? 8 : 6,
+                        height: i == _page ? 8 : 6,
+                        decoration: BoxDecoration(color: i == _page ? AppColors.surface : AppColors.mutedOnInk.withValues(alpha: 0.8), shape: BoxShape.circle),
+                      ),
+                  ],
                 ),
               ),
-              if (photos.length > 1)
-                Positioned(
-                  bottom: AppSpacing.md,
-                  left: 0,
-                  right: 0,
-                  child: Semantics(
-                    label: 'Photo ${_page + 1} of ${photos.length}',
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        for (int i = 0; i < photos.length; i++)
-                          AnimatedContainer(
-                            duration: AppDurations.state,
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            width: i == _page ? 8 : 6,
-                            height: i == _page ? 8 : 6,
-                            decoration: BoxDecoration(
-                              color: i == _page ? AppColors.surface : AppColors.mutedOnInk.withValues(alpha: 0.8),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -274,10 +335,9 @@ List<ExperiencePhoto> _photos(ExperienceDetailVm d) {
 }
 
 class _Info extends ConsumerWidget {
-  const _Info({required this.detail, required this.heroScope, required this.sessions, required this.datesKey, required this.picked, required this.onPick});
+  const _Info({required this.detail, required this.sessions, required this.datesKey, required this.picked, required this.onPick});
 
   final ExperienceDetailVm detail;
-  final String heroScope;
   final List<SlotVm> sessions;
   final Key datesKey;
   final SlotVm? picked;
@@ -294,53 +354,38 @@ class _Info extends ConsumerWidget {
     final review = d.reviewsPreview.where((r) => (r.review.body ?? '').trim().isNotEmpty).firstOrNull;
     final years = _yearsHosting(d.host, now);
     final hostLine = <String>[if (d.host.isStarHost) 'Star Host', '${years < 1 ? 1 : years} ${years <= 1 ? 'year' : 'years'} hosting'].join(' · ');
-    final where = <String>[?d.neighbourhoodName, d.city.name].join(', ');
+    final cancel = _cancelPill(e, sessions, now);
     final pills = <String>[
       'Private groups welcome',
-      ?_cancelPill(e, sessions, now),
       if (d.isPopular) 'Community favourite',
       if (d.slots.any((s) => s.hasDeal)) 'Deal on some dates',
       if (e.beginnerFriendly) 'Beginner friendly',
     ];
     const divider = Divider(height: AppSpacing.xxxl * 2, color: AppColors.line);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.xxl),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.xl, AppSpacing.page, AppSpacing.xxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _Gallery(detail: d, heroScope: heroScope),
-          const SizedBox(height: AppSpacing.xxl),
-          Text(e.title, style: AppText.h1, textAlign: TextAlign.center),
-          const SizedBox(height: AppSpacing.md),
-          Text(e.summary.sentence, style: AppText.bodyMuted, textAlign: TextAlign.center),
-          const SizedBox(height: AppSpacing.lg),
+          HighlightText(e.title, style: AppText.pageTitle),
+          const SizedBox(height: AppSpacing.xs),
+          _RatingLine(detail: d),
+          const SizedBox(height: AppSpacing.sm),
+          Text(e.summary.sentence, style: AppText.lead.copyWith(color: AppColors.inkSoft)),
+          const SizedBox(height: AppSpacing.xl),
+          _FactsTicket(detail: d, next: next, cancel: cancel, travel: travel),
+          const SizedBox(height: AppSpacing.xl),
           Wrap(
-            alignment: WrapAlignment.center,
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: <Widget>[for (final p in pills) StatusPill(label: p, color: AppColors.bg)],
           ),
-          divider,
+          const SizedBox(height: AppSpacing.md),
           _Fact(
             leading: Avatar(name: d.host.displayName, url: d.hostProfile.avatarUrl, size: AppSizes.factTile, ring: d.host.isStarHost),
             title: 'Hosted by ${d.host.displayName}',
             line: hostLine,
           ),
-          _Fact(
-            icon: Icons.place_rounded,
-            tint: AppColors.greenLight,
-            title: e.isMystery ? 'Meeting point revealed 24 hours before' : e.meetingPointName,
-            line: where,
-            extra: travel == null ? null : Semantics(label: spoken(travel), excludeSemantics: true, child: HintLine.travel(travel)),
-          ),
-          _Fact(
-            icon: Icons.schedule_rounded,
-            tint: AppColors.skyLight,
-            title: 'Around ${_longDuration(e.durationMinutes)}',
-            line: 'Hosted in ${ListingLanguages.say(ListingLanguages.of(e.tags))}',
-          ),
-          if (e.inclusions.isNotEmpty)
-            _Fact(icon: Icons.assignment_outlined, tint: AppColors.sunLight, title: 'What’s included', line: e.inclusions.join(', ').sentence),
           if (review case final r?)
             _Fact(
               icon: Icons.rate_review_rounded,
@@ -378,13 +423,14 @@ class _Info extends ConsumerWidget {
           divider,
           const _Heading('What you’ll do'),
           _WhatYoullDo(detail: d),
-          divider,
-          _Ratings(detail: d),
+          if (e.inclusions.isNotEmpty) ...<Widget>[const SizedBox(height: AppSpacing.md), const _Heading('What’s included'), _Included(e.inclusions)],
           divider,
           KeyedSubtree(
             key: datesKey,
             child: _Availability(experience: e, sessions: sessions, picked: picked, onPick: onPick),
           ),
+          divider,
+          _Ratings(detail: d),
           divider,
           const _Heading('Where we’ll meet'),
           _WhereWeMeet(detail: d),
@@ -422,20 +468,182 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-    child: Semantics(header: true, child: Text(text, style: AppText.h2)),
+    child: Semantics(header: true, child: Text(text, style: AppText.section)),
+  );
+}
+
+/// "★ 4.90 · 212 ratings · Worli · Walks".
+class _RatingLine extends StatelessWidget {
+  const _RatingLine({required this.detail});
+
+  final ExperienceDetailVm detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = detail;
+    final n = d.experience.ratingCount;
+    final style = AppText.fact.copyWith(fontWeight: FontWeight.w600);
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: <InlineSpan>[
+          // The average waits for three ratings, as it does further down.
+          if (n >= 3) ...<InlineSpan>[
+            starRatingSpan(d.experience.ratingAvg.toStringAsFixed(2), style.copyWith(color: AppColors.ink)),
+            const TextSpan(text: ' · '),
+          ],
+          TextSpan(text: <String>[if (n > 0) '$n ${n == 1 ? 'rating' : 'ratings'}', d.neighbourhoodName ?? d.city.name, d.category.name].join(' · ')),
+        ],
+      ),
+    );
+  }
+}
+
+/// When, how long, where to meet and whether it can be cancelled: what people
+/// need before they decide, on one ticket.
+class _FactsTicket extends StatelessWidget {
+  const _FactsTicket({required this.detail, required this.next, required this.cancel, required this.travel});
+
+  final ExperienceDetailVm detail;
+
+  /// The next session with seats, else the next one; null with no dates.
+  final SlotVm? next;
+
+  /// Null when none of the dates can be cancelled for a refund.
+  final String? cancel;
+  final String? travel;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = detail.experience;
+    final when = _TicketFact(
+      icon: Icons.event_rounded,
+      label: 'Next date',
+      value: switch (next) {
+        null => 'No dates yet',
+        SlotVm(isFull: true, :final slot) => '${slot.startsAt.dayTime} · Full',
+        SlotVm(:final slot) => slot.startsAt.dayTime,
+      },
+    );
+    final takes = _TicketFact(
+      icon: Icons.schedule_rounded,
+      label: 'Takes around',
+      value: _longDuration(e.durationMinutes),
+      line: 'In ${ListingLanguages.say(ListingLanguages.of(e.tags))}',
+    );
+    return TicketPanel(
+      loud: true,
+      pageColor: AppColors.surface,
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          LayoutBuilder(
+            builder: (context, c) => c.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 330
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      when,
+                      const SizedBox(height: AppSpacing.md),
+                      takes,
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(flex: 4, child: when),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(flex: 3, child: takes),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _TicketFact(
+            icon: Icons.place_rounded,
+            label: 'Meet at',
+            value: e.isMystery ? 'Meeting point revealed 24 hours before' : e.meetingPointName,
+            line: <String>[?detail.neighbourhoodName, detail.city.name].join(', '),
+            extra: travel == null ? null : Semantics(label: spoken(travel!), excludeSemantics: true, child: HintLine.travel(travel!)),
+          ),
+        ],
+      ),
+      stub: Row(
+        children: <Widget>[
+          AppIcon(cancel == null ? Icons.event_busy_outlined : Icons.event_available_rounded, size: AppSizes.emoji, color: AppColors.ink),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: Text(cancel ?? (next == null ? 'Dates open soon' : 'No refund on these dates'), style: AppText.leadStrong)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small label over the answer.
+class _TicketFact extends StatelessWidget {
+  const _TicketFact({required this.icon, required this.label, required this.value, this.line, this.extra});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? line;
+  final Widget? extra;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        AppIcon(icon, size: AppSizes.emoji, color: AppColors.ink),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(label, style: AppText.fact),
+              Text(value, style: AppText.bodyStrong),
+              if (line case final l?) Text(l, style: AppText.fact),
+              ?extra,
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A tick for each thing in the price.
+class _Included extends StatelessWidget {
+  const _Included(this.items);
+
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: <Widget>[
+      for (final i in items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Icon(Icons.check_rounded, size: AppSizes.emoji, color: AppColors.green),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: Text(i.sentence, style: AppText.lead)),
+            ],
+          ),
+        ),
+    ],
   );
 }
 
 /// An icon tile (or a photo), a heading and a line under it.
 class _Fact extends StatelessWidget {
-  const _Fact({required this.title, required this.line, this.icon, this.tint = AppColors.bg, this.leading, this.extra, this.maxLines = 2});
+  const _Fact({required this.title, required this.line, this.icon, this.tint = AppColors.bg, this.leading, this.maxLines = 2});
 
   final IconData? icon;
   final Color tint;
   final Widget? leading;
   final String title;
   final String line;
-  final Widget? extra;
   final int maxLines;
 
   @override
@@ -464,7 +672,6 @@ class _Fact extends StatelessWidget {
                 Text(title, style: AppText.bodyStrong),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(line, style: AppText.bodyMuted, maxLines: maxLines, overflow: TextOverflow.ellipsis),
-                ?extra,
               ],
             ),
           ),
@@ -532,7 +739,7 @@ class _WhatYoullDo extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(title, style: body == null ? AppText.body : AppText.bodyStrong),
+                        Text(title, style: body == null ? AppText.lead : AppText.leadStrong),
                         if (body != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), Text(body, style: AppText.bodyMuted)],
                       ],
                     ),
@@ -566,9 +773,9 @@ class _Ratings extends StatelessWidget {
               if (n >= 3) ...<Widget>[
                 const AppIcon(Icons.star_rounded, color: AppColors.sun, size: AppSizes.iconLg),
                 const SizedBox(width: AppSpacing.xs),
-                Text('${e.ratingAvg.toStringAsFixed(2)} · ', style: AppText.h2),
+                Text('${e.ratingAvg.toStringAsFixed(2)} · ', style: AppText.section),
               ],
-              Text(n == 0 ? 'No ratings yet' : '$n ${n == 1 ? 'rating' : 'ratings'}', style: AppText.h2),
+              Text(n == 0 ? 'No ratings yet' : '$n ${n == 1 ? 'rating' : 'ratings'}', style: AppText.section),
             ],
           ),
         ),
@@ -693,7 +900,7 @@ class _SessionCard extends ConsumerWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.sunLight : AppColors.surface,
             borderRadius: AppRadii.cardR,
-            border: Border.all(color: selected ? AppColors.ink : AppColors.line, width: AppSizes.outline),
+            border: Border.all(color: selected ? AppColors.ink : AppColors.outlineQuiet, width: AppSizes.outline),
             boxShadow: selected ? AppShadows.popSmall : AppShadows.none,
           ),
           child: Column(
@@ -785,12 +992,11 @@ class _MoreNearby extends ConsumerWidget {
   }
 
   Widget _rail(BuildContext context, String title, List<ExperienceCardVm> items, String scope) {
-    final width = activityCardWidth(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const Divider(height: AppSpacing.xxxl * 2, color: AppColors.line),
-        Semantics(header: true, child: Text(title, style: AppText.h2)),
+        Semantics(header: true, child: Text(title, style: AppText.section)),
         const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -800,10 +1006,7 @@ class _MoreNearby extends ConsumerWidget {
             children: <Widget>[
               for (final (i, item) in items.indexed) ...<Widget>[
                 if (i > 0) const SizedBox(width: AppSpacing.md),
-                SizedBox(
-                  width: width,
-                  child: ExperienceTile(vm: item, heroScope: scope),
-                ),
+                ExperienceTile(vm: item, heroScope: scope, ticket: TicketSize.quiet),
               ],
             ],
           ),
@@ -1072,54 +1275,58 @@ class _BookBar extends ConsumerWidget {
       // One guest, so the price on the button is the price at checkout.
       SlotVm() => ('Book · ${Money.format(price)}', () => openCheckout(context, ref, s.slot.id, guests: 1)),
       null => (
-        open.isEmpty ? 'Check dates · all full' : 'Check dates · from ${Money.format(price)}',
+        // The price is beside the button, so it isn't said twice.
+        open.isEmpty ? 'Check dates · all full' : 'Check dates',
         onShowDates ?? () => context.push(Routes.pickDate(experience.slug)),
       ),
     };
+    final terms = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text.rich(
+          TextSpan(
+            style: AppText.fact,
+            children: <InlineSpan>[
+              if (s == null) const TextSpan(text: 'From '),
+              TextSpan(text: Money.format(price), style: AppText.priceTotal),
+              const TextSpan(text: ' / guest'),
+            ],
+          ),
+        ),
+        if (s != null) Text(s.slot.startsAt.dayTime, style: AppText.fact),
+        if (refundable)
+          Text(
+            'Free cancellation',
+            style: AppText.fact.copyWith(color: AppColors.green, fontWeight: FontWeight.w700),
+          )
+        else if (open.isNotEmpty)
+          Text(s != null ? 'No refund on this date' : 'No refund at this price', style: AppText.fact.copyWith(fontWeight: FontWeight.w700)),
+        CurrencyEstimate(paise: price, suffix: ' / guest'),
+      ],
+    );
+    // Large text needs the whole width for each.
+    final stacked = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 280;
+    final button = AppButton(label: label, variant: AppButtonVariant.sun, tall: true, expand: stacked, onPressed: onTap);
     return StickyBar(
       child: ContentWidth(
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text.rich(
-                    TextSpan(
-                      style: AppText.body,
-                      children: <InlineSpan>[
-                        if (s == null) const TextSpan(text: 'From '),
-                        TextSpan(
-                          text: Money.format(price),
-                          style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const TextSpan(text: ' / guest', style: AppText.smallMuted),
-                      ],
-                    ),
-                  ),
-                  if (s != null) Text(s.slot.startsAt.dayTime, style: AppText.caption),
-                  if (refundable)
-                    Text(
-                      'Free cancellation',
-                      style: AppText.caption.copyWith(color: AppColors.green, fontWeight: FontWeight.w700),
-                    )
-                  else if (open.isNotEmpty)
-                    Text(
-                      s != null ? 'No refund on this date' : 'No refund at this price',
-                      style: AppText.caption.copyWith(color: AppColors.inkSoft, fontWeight: FontWeight.w700),
-                    ),
-                  CurrencyEstimate(paise: price, suffix: ' / guest'),
+                  terms,
+                  const SizedBox(height: AppSpacing.sm),
+                  button,
+                ],
+              )
+            : Row(
+                children: <Widget>[
+                  Expanded(child: terms),
+                  const SizedBox(width: AppSpacing.md),
+                  button,
                 ],
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Flexible(
-              flex: 2,
-              child: AppButton(label: label, variant: AppButtonVariant.sun, onPressed: onTap),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1158,17 +1365,17 @@ class _DetailSkeleton extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            SkeletonBox(height: AppSizes.heroImage, radius: 0),
+            AspectRatio(aspectRatio: 1 / 0.68, child: SkeletonBox(radius: 0)),
             Padding(
               padding: EdgeInsets.all(AppSpacing.page),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  SkeletonBox(width: 120, height: 24, radius: AppRadii.pill),
-                  SizedBox(height: AppSpacing.md),
-                  SkeletonBox(height: 28),
+                  SkeletonBox(width: 260, height: 28),
                   SizedBox(height: AppSpacing.sm),
                   SkeletonBox(width: 200, height: 16),
+                  SizedBox(height: AppSpacing.xl),
+                  SkeletonBox(height: 190, radius: AppRadii.group),
                   SizedBox(height: AppSpacing.xl),
                   SkeletonText(lines: 4),
                 ],

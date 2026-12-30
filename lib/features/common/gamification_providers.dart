@@ -50,8 +50,8 @@ class GameGate extends ConsumerWidget {
       body: EmptyState(
         icon: Icons.hourglass_empty_rounded,
         title: 'Coming later',
-        message: 'For now there are area quests in your Passport.',
-        actionLabel: 'Open Passport',
+        message: 'For now there are area quests in your Sidequests.',
+        actionLabel: 'Open Sidequests',
         onAction: () => context.go(Routes.passport),
       ),
     );

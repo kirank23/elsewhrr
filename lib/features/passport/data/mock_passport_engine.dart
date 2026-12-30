@@ -147,7 +147,7 @@ class MockPassportEngine extends MockFunction {
     if (up) _stamp(userId, area, after.tier);
     if (up && after.isGold) {
       awardXp(userId, XpSource.quest, XpRules.areaGold, refId: area.id);
-      notify(userId, NotificationType.quest, '${area.shortName} is gold', 'Your stamp and reward are in your Passport.', '/passport/area/${area.slug}');
+      notify(userId, NotificationType.quest, '${area.shortName} is gold', 'Your stamp and reward are in your Sidequests.', '/passport/area/${area.slug}');
     } else {
       final next = after.next;
       notify(
@@ -199,7 +199,7 @@ class MockPassportEngine extends MockFunction {
         id: Ids.uuid(),
         code: 'GOLD${Ids.token(8).toUpperCase()}',
         title: '${area.shortName} gold reward',
-        description: 'For completing ${area.name} in your Passport. Works on any experience.',
+        description: 'For completing ${area.name} in your Sidequests. Works on any experience.',
         type: PromoType.fixed,
         amountOffPaise: r.rewardPaise,
         totalLimit: 1,

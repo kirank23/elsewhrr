@@ -56,7 +56,7 @@ class OffersStrip extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SectionHeader(title: 'Offers for you', onAction: codes.isEmpty ? null : () => context.push(Routes.promoCodes)),
+          SectionHeader(title: 'Offers for you', style: AppText.section, onAction: codes.isEmpty ? null : () => context.push(Routes.promoCodes)),
           const SizedBox(height: AppSpacing.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

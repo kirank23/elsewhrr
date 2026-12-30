@@ -9,7 +9,17 @@ import 'pressable.dart';
 /// Pill chip. Selected: marigold with an ink outline and hard shadow.
 /// Otherwise white with a quiet outline.
 class AppChip extends StatelessWidget {
-  const AppChip({super.key, required this.label, this.selected = false, this.onTap, this.icon, this.trailing, this.dense = false});
+  const AppChip({
+    super.key,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+    this.icon,
+    this.trailing,
+    this.dense = false,
+    this.tall = false,
+    this.expand = false,
+  });
 
   final String label;
   final bool selected;
@@ -17,6 +27,12 @@ class AppChip extends StatelessWidget {
   final IconData? icon;
   final Widget? trailing;
   final bool dense;
+
+  /// Drawn as tall as its tap area.
+  final bool tall;
+
+  /// Fills the width it is given.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -35,16 +51,18 @@ class AppChip extends StatelessWidget {
             heightFactor: 1,
             child: AnimatedContainer(
               duration: AppDurations.tap,
-              constraints: BoxConstraints(minHeight: dense ? 32 : AppSizes.chipHeight),
-              padding: EdgeInsets.symmetric(horizontal: dense ? 10 : 14, vertical: dense ? AppSpacing.xs : AppSpacing.sm),
+              width: expand ? double.infinity : null,
+              constraints: BoxConstraints(minHeight: tall ? AppSizes.tapTarget : (dense ? 32 : AppSizes.chipHeight)),
+              padding: EdgeInsets.symmetric(horizontal: expand ? AppSpacing.xs : (dense ? 10 : 14), vertical: dense ? AppSpacing.xs : AppSpacing.sm),
               decoration: BoxDecoration(
                 color: selected ? AppColors.sun : AppColors.surface,
                 borderRadius: AppRadii.pillR,
-                border: Border.all(color: selected ? AppColors.ink : AppColors.line, width: AppSizes.outline),
+                border: Border.all(color: selected ? AppColors.ink : (onTap == null ? AppColors.line : AppColors.outlineQuiet), width: AppSizes.outline),
                 boxShadow: selected ? AppShadows.hard(pressed ? 1.5 : 3) : AppShadows.none,
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   if (icon != null) ...<Widget>[AppIcon(icon, size: AppSizes.iconSm, color: AppColors.ink), const SizedBox(width: AppSpacing.xs + 2)],
                   Flexible(
@@ -93,7 +111,7 @@ class StatusPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w800, fontSize: compact ? 11 : null),
+              style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w800, fontSize: compact ? 11 : 12),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

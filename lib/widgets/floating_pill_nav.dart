@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -77,8 +79,8 @@ class PillNavItem {
   final TabMotion motion;
 }
 
-/// Floating pill with 4 items; the active one is a filled pill with icon and
-/// label, animated between positions.
+/// Floating pill with 4 items; the active one is a filled pill. Every tab
+/// shows its label under the icon.
 class FloatingPillNav extends StatelessWidget {
   const FloatingPillNav({super.key, required this.items, required this.index, required this.onTap, this.host = false, this.itemKeys});
 
@@ -92,6 +94,25 @@ class FloatingPillNav extends StatelessWidget {
   /// Host mode: an ink bar with a marigold tab, so it's never mistaken for
   /// guest mode.
   final bool host;
+
+  /// One text size for every label: the person's own, or the largest at which
+  /// the longest label fits [width].
+  TextScaler _labels(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    var fit = 1.0;
+    for (final item in items) {
+      final text = TextPainter(
+        text: TextSpan(text: item.label, style: _NavButton.label),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      fit = math.min(fit, math.min(width / text.width, _NavButton.labelHeight / text.height));
+      text.dispose();
+    }
+    final size = _NavButton.label.fontSize!;
+    return TextScaler.linear(scaler.scale(size) / size * fit);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,23 +130,25 @@ class FloatingPillNav extends StatelessWidget {
             child: Semantics(
               container: true,
               explicitChildNodes: true,
-              child: Row(
-                children: <Widget>[
-                  for (int i = 0; i < items.length; i++)
-                    Expanded(
-                      flex: i == index ? 5 : 2,
-                      child: _NavButton(
-                        key: itemKeys?[i],
-                        item: items[i],
-                        active: i == index,
-                        host: host,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          onTap(i);
-                        },
+              child: LayoutBuilder(
+                builder: (context, c) => Row(
+                  children: <Widget>[
+                    for (int i = 0; i < items.length; i++)
+                      Expanded(
+                        child: _NavButton(
+                          key: itemKeys?[i],
+                          item: items[i],
+                          active: i == index,
+                          host: host,
+                          labels: _labels(context, c.maxWidth / items.length - _NavButton.side * 2),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            onTap(i);
+                          },
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -156,8 +179,13 @@ class FloatingPillNav extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({super.key, required this.item, required this.active, required this.host, required this.onTap});
+  const _NavButton({super.key, required this.item, required this.active, required this.host, required this.labels, required this.onTap});
 
+  static const double side = AppSpacing.sm;
+  static const double labelHeight = 18;
+  static final TextStyle label = AppText.caption.copyWith(height: 1.2, fontWeight: FontWeight.w800);
+
+  final TextScaler labels;
   final PillNavItem item;
   final bool active;
   final bool host;
@@ -167,7 +195,7 @@ class _NavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = switch ((host, active)) {
       (false, true) => AppColors.onInk,
-      (false, false) => AppColors.muted,
+      (false, false) => AppColors.inkSoft,
       (true, true) => AppColors.ink,
       (true, false) => AppColors.mutedOnInk,
     };
@@ -188,24 +216,31 @@ class _NavButton extends StatelessWidget {
             borderRadius: AppRadii.pillR,
             border: host && active ? Border.all(color: AppColors.onInk, width: AppSizes.outline) : null,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: fg),
-              if (active) ...<Widget>[
-                const SizedBox(width: AppSpacing.xs + 2),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(item.label, style: AppText.navLabel.copyWith(color: fg), maxLines: 1),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: side),
+          child: _stacked(fg),
         ),
       ),
     );
   }
+
+  /// Icon over label. The icons keep one size; large text shrinks to fit, as
+  /// the bar has one height.
+  Widget _stacked(Color fg) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: <Widget>[
+      TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: active && !host ? AppColors.sun : fg),
+      SizedBox(
+        height: labelHeight,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            item.label,
+            style: label.copyWith(color: fg),
+            textScaler: labels,
+            maxLines: 1,
+          ),
+        ),
+      ),
+    ],
+  );
 }

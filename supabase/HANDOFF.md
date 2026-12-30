@@ -6,7 +6,7 @@ Updated 24 Dec 2026. For the developer connecting the app to Supabase and Razorp
 
 | Part | State |
 | --- | --- |
-| Database: tables, access rules, storage folders, search and ranking | Written. 18 migration files, 523 checks on a local Postgres 17. Not yet loaded into a real Supabase project |
+| Database: tables, access rules, storage folders, search and ranking | Written. 19 migration files, 524 checks on a local Postgres 17. Not yet loaded into a real Supabase project |
 | Server functions (Edge Functions) | **Not written.** The list is below |
 | Razorpay, SMS, push, email | **Not connected** |
 | Flutter app | Complete on sample data. Its repositories have to be swapped for Supabase ones |
@@ -34,7 +34,7 @@ Where files disagree: the migrations win for the database, and the Dart code and
 
 ## Migrations
 
-Apply in number order, with `pg_cron` on first. Never edit one that has been applied; add the next number (`0021`).
+Apply in number order, with `pg_cron` on first. Never edit one that has been applied; add the next number (`0022`).
 
 | File | What it does |
 | --- | --- |
@@ -56,6 +56,7 @@ Apply in number order, with `pg_cron` on first. Never edit one that has been app
 | `0018_admin_list_indexes` | Indexes for the admin's long lists |
 | `0019_admin_areas_and_promos` | Areas added by an admin; deleting promo codes |
 | `0020_host_links` | Columns for hosts' own links |
+| `0021_sidequests_name` | Reward text says Sidequests, the app's new name for the Passport |
 
 `0012` (deleting old bookings) is left out on purpose. **Don't delete bookings or payments**; how long to keep them hasn't been decided.
 

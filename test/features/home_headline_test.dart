@@ -9,7 +9,7 @@ import '../support/app_harness.dart';
 
 void main() {
   // What follows the weekday changes from person to person.
-  Finder day(String name) => find.byWidgetPredicate((w) => w is Text && (w.textSpan?.toPlainText() ?? w.data ?? '').startsWith('$name?\n'));
+  Finder day(String name) => find.byWidgetPredicate((w) => w is Text && (w.textSpan?.toPlainText() ?? w.data ?? '').startsWith(RegExp('$name\\?[ \n]')));
 
   test('phrases: right for the weekday, steady all day, different between people and weeks', () {
     final all = <String>{};

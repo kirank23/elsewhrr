@@ -245,7 +245,7 @@ void main() {
       }
       expect(find.textContaining('Guests aged 14 and over'), findsOneWidget);
       expect(find.byType(MeetingMap), findsOneWidget);
-      expect(find.textContaining('Check dates · from ₹'), findsOneWidget);
+      expect(find.text('Check dates'), findsOneWidget);
       final firstSession = find.descendant(of: find.byType(SingleChildScrollView), matching: find.textContaining(' – ')).first;
       await tester.tap(firstSession);
       await tester.pump(const Duration(milliseconds: 500));

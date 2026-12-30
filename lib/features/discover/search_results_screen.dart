@@ -279,20 +279,20 @@ class ExperienceRow extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(e.title, style: AppText.title, maxLines: 3, overflow: TextOverflow.ellipsis),
+                  Text(e.title, style: AppText.ticketTitle, maxLines: 3, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: AppSpacing.xxs),
-                  Text(meta, style: AppText.smallMuted),
+                  Text(meta, style: AppText.fact),
                   if (e.ratingCount == 0)
-                    Text(rating, style: AppText.smallMuted)
+                    Text(rating, style: AppText.fact)
                   else
                     Text.rich(
                       TextSpan(
                         children: <InlineSpan>[
-                          starRatingSpan(e.ratingAvg.toStringAsFixed(2), AppText.smallMuted),
+                          starRatingSpan(e.ratingAvg.toStringAsFixed(2), AppText.fact),
                           TextSpan(text: ' · ${e.ratingCount} ${e.ratingCount == 1 ? 'rating' : 'ratings'}'),
                         ],
                       ),
-                      style: AppText.smallMuted,
+                      style: AppText.fact,
                     ),
                   const SizedBox(height: AppSpacing.xxs),
                   ActivityPrice(vm, showRating: false),

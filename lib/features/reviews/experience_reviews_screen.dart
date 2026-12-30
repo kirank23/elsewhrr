@@ -59,7 +59,7 @@ class _ExperienceReviewsScreenState extends ConsumerState<ExperienceReviewsScree
           ? null
           : StickyBar(
               child: ContentWidth(
-                child: AppButton(label: 'Check dates', onPressed: () => context.push(Routes.pickDate(widget.slug))),
+                child: AppButton(label: 'Check dates', variant: AppButtonVariant.sun, tall: true, onPressed: () => context.push(Routes.pickDate(widget.slug))),
               ),
             ),
       body: id == null

@@ -74,6 +74,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen> {
         label: 'Chat with us',
         icon: Icons.chat_rounded,
         variant: AppButtonVariant.sun,
+        tall: true,
         loading: _starting,
         onPressed: _starting ? null : () => _chat(),
       ),

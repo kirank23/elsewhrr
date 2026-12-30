@@ -84,6 +84,8 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = !enabled ? AppColors.muted : (destructive ? AppColors.danger : AppColors.ink);
+    // Large text puts the value under the title, so neither breaks mid-word.
+    final under = MediaQuery.textScalerOf(context).scale(1) > 1.4;
     return MergeSemantics(
       child: Semantics(
         button: onTap != null,
@@ -109,10 +111,11 @@ class SettingsRow extends StatelessWidget {
                         children: <Widget>[
                           Text(title, style: AppText.title.copyWith(color: color)),
                           if (subtitle != null) Text(subtitle!, style: AppText.caption),
+                          if (value != null && under) Text(value!, style: AppText.smallMuted.copyWith(fontWeight: FontWeight.w700)),
                         ],
                       ),
                     ),
-                    if (value != null) ...<Widget>[
+                    if (value != null && !under) ...<Widget>[
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
@@ -142,7 +145,16 @@ class SettingsRow extends StatelessWidget {
 
 /// Label on the left, value on the right (price breakdowns).
 class KeyValueRow extends StatelessWidget {
-  const KeyValueRow({super.key, required this.label, required this.value, this.emphasis = false, this.valueColor, this.hint, this.labelStyle});
+  const KeyValueRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.emphasis = false,
+    this.valueColor,
+    this.hint,
+    this.labelStyle,
+    this.total = false,
+  });
 
   final String label;
   final String value;
@@ -151,10 +163,19 @@ class KeyValueRow extends StatelessWidget {
   final String? hint;
   final TextStyle? labelStyle;
 
+  /// The amount someone is about to pay: the largest number in the list.
+  final bool total;
+
   @override
   Widget build(BuildContext context) {
     final ls = labelStyle ?? (emphasis ? AppText.title : AppText.bodyMuted);
-    final vs = (emphasis ? AppText.price.copyWith(fontSize: 16) : AppText.bodyStrong).copyWith(color: valueColor);
+    final vs =
+        (total
+                ? AppText.priceTotal
+                : emphasis
+                ? AppText.price.copyWith(fontSize: 16)
+                : AppText.bodyStrong)
+            .copyWith(color: valueColor);
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),

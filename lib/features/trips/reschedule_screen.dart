@@ -195,6 +195,8 @@ class _RescheduleScreenState extends ConsumerState<RescheduleScreen> {
                   : diff > 0
                   ? 'Pay ${Money.format(diff)} and move'
                   : 'Move my booking',
+              variant: AppButtonVariant.sun,
+              tall: true,
               loading: _busy,
               onPressed: _busy || o == null ? null : () => _move(vm, o),
             ),

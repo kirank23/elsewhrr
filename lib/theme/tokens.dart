@@ -6,6 +6,10 @@ abstract final class AppColors {
   static const Color inkSoft = Color(0xFF33415A);
   static const Color muted = Color(0xFF556070);
   static const Color line = Color(0xFFD9E0EA);
+
+  /// Edge of a control someone can tap or type in: 3.2:1 on white. [line] is
+  /// only for decoration.
+  static const Color outlineQuiet = Color(0xFF8391A6);
   static const Color divider = Color(0xFFEEF1F6);
   static const Color track = Color(0xFFE4E9F1);
   static const Color bg = Color(0xFFF3F6FB);
@@ -171,6 +175,9 @@ abstract final class AppDurations {
 abstract final class AppSizes {
   /// Every filled and outlined button.
   static const double buttonHeight = 40;
+
+  /// The one main action on a screen.
+  static const double buttonTall = 50;
 
   /// Ink outline width on pop elements and line width on quiet inputs.
   static const double outline = 2;
