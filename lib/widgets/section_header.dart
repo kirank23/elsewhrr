@@ -4,13 +4,22 @@ import '../theme/theme.dart';
 
 /// Section title with optional "See all".
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, this.subtitle, this.actionLabel = 'See all', this.onAction, this.padding = AppSpacing.pageInsets});
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actionLabel = 'See all',
+    this.onAction,
+    this.padding = AppSpacing.pageInsets,
+    this.style = AppText.h3,
+  });
 
   final String title;
   final String? subtitle;
   final String actionLabel;
   final VoidCallback? onAction;
   final EdgeInsetsGeometry padding;
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +32,7 @@ class SectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Semantics(header: true, child: Text(title, style: AppText.h3)),
+                Semantics(header: true, child: Text(title, style: style)),
                 if (subtitle != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), Text(subtitle!, style: AppText.smallMuted)],
               ],
             ),

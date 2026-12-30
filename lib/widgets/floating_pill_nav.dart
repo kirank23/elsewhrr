@@ -77,8 +77,8 @@ class PillNavItem {
   final TabMotion motion;
 }
 
-/// Floating pill with 4 items; the active one is a filled pill with icon and
-/// label, animated between positions.
+/// Floating pill with 4 items; the active one is a filled pill. Guest tabs all
+/// show their label under the icon; host tabs label only the active one.
 class FloatingPillNav extends StatelessWidget {
   const FloatingPillNav({super.key, required this.items, required this.index, required this.onTap, this.host = false, this.itemKeys});
 
@@ -113,7 +113,7 @@ class FloatingPillNav extends StatelessWidget {
                 children: <Widget>[
                   for (int i = 0; i < items.length; i++)
                     Expanded(
-                      flex: i == index ? 5 : 2,
+                      flex: host && i == index ? 5 : 2,
                       child: _NavButton(
                         key: itemKeys?[i],
                         item: items[i],
@@ -167,7 +167,7 @@ class _NavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = switch ((host, active)) {
       (false, true) => AppColors.onInk,
-      (false, false) => AppColors.muted,
+      (false, false) => AppColors.inkSoft,
       (true, true) => AppColors.ink,
       (true, false) => AppColors.mutedOnInk,
     };
@@ -188,24 +188,46 @@ class _NavButton extends StatelessWidget {
             borderRadius: AppRadii.pillR,
             border: host && active ? Border.all(color: AppColors.onInk, width: AppSizes.outline) : null,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: fg),
-              if (active) ...<Widget>[
-                const SizedBox(width: AppSpacing.xs + 2),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(item.label, style: AppText.navLabel.copyWith(color: fg), maxLines: 1),
-                  ),
+          padding: EdgeInsets.symmetric(horizontal: host ? AppSpacing.sm : AppSpacing.xs),
+          child: !host
+              ? _stacked(fg)
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: fg),
+                    if (active) ...<Widget>[
+                      const SizedBox(width: AppSpacing.xs + 2),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(item.label, style: AppText.navLabel.copyWith(color: fg), maxLines: 1),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ],
-          ),
         ),
       ),
     );
   }
+
+  /// Icon over label. The icons keep one size; large text shrinks to fit, as
+  /// the bar has one height.
+  Widget _stacked(Color fg) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: <Widget>[
+      TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: active ? AppColors.sun : fg),
+      SizedBox(
+        height: 18,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            item.label,
+            style: AppText.caption.copyWith(color: fg, height: 1.2, fontWeight: FontWeight.w800),
+            maxLines: 1,
+          ),
+        ),
+      ),
+    ],
+  );
 }

@@ -24,6 +24,7 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
     this.semanticLabel,
+    this.tall = false,
   });
 
   const AppButton.secondary({
@@ -37,6 +38,7 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
     this.semanticLabel,
+    this.tall = false,
   }) : variant = AppButtonVariant.secondary;
 
   const AppButton.ghost({
@@ -48,6 +50,7 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.expand = false,
     this.semanticLabel,
+    this.tall = false,
   }) : variant = AppButtonVariant.ghost,
        leading = null,
        trailing = null;
@@ -61,6 +64,7 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.expand = true,
     this.semanticLabel,
+    this.tall = false,
   }) : variant = AppButtonVariant.danger,
        leading = null,
        trailing = null;
@@ -78,6 +82,9 @@ class AppButton extends StatelessWidget {
   final bool expand;
   final String? semanticLabel;
 
+  /// For the one main action on a screen: 50 high with a 16 label.
+  final bool tall;
+
   (Color bg, Color fg, Color? border) _colors() => switch (variant) {
     AppButtonVariant.primary => (AppColors.ink, AppColors.onInk, null),
     AppButtonVariant.secondary => (AppColors.surface, AppColors.ink, AppColors.ink),
@@ -92,10 +99,10 @@ class AppButton extends StatelessWidget {
     final (bg, fg, border) = _colors();
     final enabled = onPressed != null && !loading;
     final pop = variant == AppButtonVariant.sun || variant == AppButtonVariant.violet;
-    final textStyle = AppText.button.copyWith(color: fg);
+    final textStyle = (tall ? AppText.buttonTall : AppText.button).copyWith(color: fg);
     // The shadow under a raised button is extra, so its face matches the rest.
     final drop = pop ? AppResponsive.size(context, 3) : 0.0;
-    final height = AppResponsive.size(context, AppSizes.buttonHeight) + drop;
+    final height = (tall ? AppSizes.buttonTall : AppResponsive.size(context, AppSizes.buttonHeight)) + drop;
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -143,7 +150,7 @@ class AppButton extends StatelessWidget {
                   context,
                   EdgeInsets.symmetric(
                     // Large text needs the width more than the air.
-                    horizontal: MediaQuery.textScalerOf(context).scale(1) > 1.15 ? AppSpacing.md : AppSpacing.lg,
+                    horizontal: MediaQuery.textScalerOf(context).scale(1) > 1.15 ? AppSpacing.md : (tall ? AppSpacing.xxl : AppSpacing.lg),
                     vertical: AppSpacing.xs,
                   ),
                 ),

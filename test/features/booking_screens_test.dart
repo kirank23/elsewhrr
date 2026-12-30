@@ -55,7 +55,7 @@ void main() {
   testWidgets('Check dates → Pick date → Checkout → failed → try again → confirmed', (tester) async {
     await start(tester);
     await h.visit(Routes.experience(koliSlug));
-    expect(button('Check dates · from ₹'), findsOneWidget);
+    expect(button('Check dates'), findsOneWidget);
     expect(find.textContaining('Book'), findsNothing, reason: 'no date is picked yet');
     await tap(tester, button('Check dates'));
     expect(top(), Routes.pickDate(koliSlug));
@@ -83,7 +83,7 @@ void main() {
       db.slots.put(s.copyWith(status: SlotStatus.cancelled));
     }
     await h.visit(Routes.experience(koliSlug));
-    await tap(tester, button('Check dates · from ₹'));
+    await tap(tester, button('Check dates'));
     expect(top(), Routes.experience(koliSlug), reason: 'it scrolls to the dates');
     await tap(tester, find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('session-')));
     final price = button('Book · ₹899');

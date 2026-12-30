@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../core/asset_catalog.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
+import 'category_art.dart';
 
 /// Shows an experience photo: a bundled asset if present, a user photo
 /// (file/http), else a painted gradient + category-icon placeholder.
@@ -23,6 +24,7 @@ class ExperienceImage extends StatelessWidget {
     this.borderRadius = BorderRadius.zero,
     this.cacheWidth = 900,
     this.variant = 0,
+    this.drawn = false,
   });
 
   /// Whether [url] is a photo that can be shown, not drawn artwork.
@@ -42,10 +44,13 @@ class ExperienceImage extends StatelessWidget {
   final int cacheWidth;
   final int variant;
 
+  /// With no photo, shows our own drawing for the category instead of an icon.
+  final bool drawn;
+
   @override
   Widget build(BuildContext context) {
     Widget img;
-    final placeholder = ImagePlaceholder(categoryId: categoryId, seed: url.hashCode + variant);
+    final Widget placeholder = drawn ? CategoryArt(categoryId, about: alt) : ImagePlaceholder(categoryId: categoryId, seed: url.hashCode + variant);
     if (url.startsWith('assets/') && AssetCatalog.has(url)) {
       img = Image.asset(url, fit: BoxFit.cover, cacheWidth: cacheWidth, width: width, height: height, errorBuilder: (_, _, _) => placeholder);
     } else if (url.startsWith('http')) {

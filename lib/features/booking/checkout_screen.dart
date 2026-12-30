@@ -203,6 +203,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
+      // Calm: this is where people check what they pay.
+      gradient: false,
       topBar: const TopBar(title: 'Lock it in', kicker: 'Step 2 of 2', fallbackRoute: Routes.explore),
       body: AsyncView<CheckoutQuote>(
         value: _quote,
@@ -236,19 +238,25 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    _Summary(quote: q),
-                    if (locked) ...<Widget>[const SizedBox(height: AppSpacing.md), _HoldBanner(until: _created!.booking.holdExpiresAt)],
-                    const SizedBox(height: AppSpacing.xl),
-                    _Group(
-                      title: 'Guests',
-                      child: Row(
+                    _Summary(
+                      quote: q,
+                      guests: Row(
                         children: <Widget>[
-                          Expanded(child: Text(q.slot.seatsLeft <= 3 ? 'Only ${q.slot.seatsLeft} seats left' : 'Up to $maxGuests', style: AppText.smallMuted)),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Semantics(header: true, child: const Text('Guests', style: AppText.leadStrong)),
+                                Text(q.slot.seatsLeft <= 3 ? 'Only ${q.slot.seatsLeft} seats left' : 'Up to $maxGuests', style: AppText.fact),
+                              ],
+                            ),
+                          ),
                           GuestStepper(value: _guests, min: _payers, max: maxGuests, enabled: !locked && !_quoting, onChanged: _setGuests),
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    if (locked) ...<Widget>[const SizedBox(height: AppSpacing.md), _HoldBanner(until: _created!.booking.holdExpiresAt)],
+                    const SizedBox(height: AppSpacing.xl),
                     _Breakdown(quote: q, promoCode: _promo, updating: _quoting),
                     const SizedBox(height: AppSpacing.md),
                     Text(
@@ -495,35 +503,40 @@ IconData methodIcon(PaymentMethod m) => switch (m.type.dbValue) {
   _ => Icons.qr_code_2_rounded,
 };
 
+/// What is being booked, on a ticket with the guests on its stub.
 class _Summary extends StatelessWidget {
-  const _Summary({required this.quote});
+  const _Summary({required this.quote, required this.guests});
 
   final CheckoutQuote quote;
+  final Widget guests;
 
   @override
   Widget build(BuildContext context) {
     final e = quote.experience;
-    return AppCard(
-      child: Row(
+    return TicketPanel(
+      loud: true,
+      stub: guests,
+      main: Row(
         children: <Widget>[
           ExperienceImage(
             url: 'assets/images/experiences/${e.slug}.jpg',
             categoryId: e.categoryId,
             alt: e.title,
-            width: 66,
-            height: 66,
+            width: 72,
+            height: 72,
             borderRadius: AppRadii.mdR,
             cacheWidth: 200,
+            drawn: true,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(e.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(e.title, style: AppText.ticketTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: AppSpacing.xxs),
-                Text(quote.slot.slot.startsAt.dayTime, style: AppText.small),
-                Text(e.meetingPointName, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(quote.slot.slot.startsAt.dayTime, style: AppText.bodyStrong),
+                Text(e.meetingPointName, style: AppText.fact),
               ],
             ),
           ),
@@ -550,27 +563,6 @@ class _HoldBanner extends StatelessWidget {
           left == formatClock(Duration.zero) ? 'Your hold has ended. Tap Pay to try again.' : 'Seats held for you · $left left',
           style: AppText.small.copyWith(fontWeight: FontWeight.w700),
         ),
-      ),
-    );
-  }
-}
-
-class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Semantics(header: true, child: Text(title, style: AppText.title)),
-          const SizedBox(height: AppSpacing.sm),
-          child,
-        ],
       ),
     );
   }
@@ -614,7 +606,7 @@ class _OptionRow extends StatelessWidget {
                           spacing: AppSpacing.sm,
                           children: <Widget>[
                             Text(title, style: AppText.bodyStrong),
-                            Text(value, style: AppText.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(value, style: AppText.fact, maxLines: 1, overflow: TextOverflow.ellipsis),
                           ],
                         ),
                       ),
@@ -693,7 +685,7 @@ class _Breakdown extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Semantics(header: true, child: const Text('Price details', style: AppText.title)),
+            Semantics(header: true, child: const Text('Price details', style: AppText.leadStrong)),
             const SizedBox(height: AppSpacing.sm),
             KeyValueRow(
               label: '${Money.format(p.seatPricePaise)} × ${p.guests} ${p.guests == 1 ? 'guest' : 'guests'}',
@@ -703,7 +695,14 @@ class _Breakdown extends StatelessWidget {
             if (p.promoDiscountPaise > 0 && promoCode != null) Align(alignment: Alignment.centerLeft, child: Sticker(promoCode!, angle: 0, shadow: false)),
             if (p.promoDiscountPaise > 0) KeyValueRow(label: 'Promo discount', value: '−${Money.format(p.promoDiscountPaise)}', valueColor: AppColors.green),
             const Divider(color: AppColors.divider, height: AppSpacing.xl),
-            KeyValueRow(label: 'Total', value: Money.format(p.totalPaise), emphasis: true, hint: 'No booking fee.'),
+            KeyValueRow(
+              label: 'Total',
+              value: Money.format(p.totalPaise),
+              emphasis: true,
+              // Only one amount is the biggest: what this person pays now.
+              total: p.organiserCashPaise == p.totalPaise,
+              hint: 'No booking fee.',
+            ),
             Align(
               alignment: Alignment.centerRight,
               child: CurrencyEstimate(paise: p.totalPaise, suffix: ' · charged in INR'),
@@ -716,7 +715,7 @@ class _Breakdown extends StatelessWidget {
             // The same as the total for most people, so it only shows when it differs.
             if (p.organiserCashPaise != p.totalPaise) ...<Widget>[
               const Divider(color: AppColors.divider, height: AppSpacing.xl),
-              KeyValueRow(label: 'You pay now', value: Money.format(p.organiserCashPaise), emphasis: true),
+              KeyValueRow(label: 'You pay now', value: Money.format(p.organiserCashPaise), emphasis: true, total: true),
             ],
           ],
         ),
@@ -743,7 +742,14 @@ class _PayBar extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            AppButton(label: label, icon: amount == 0 ? null : Icons.lock_rounded, variant: AppButtonVariant.sun, loading: loading, onPressed: ready),
+            AppButton(
+              label: label,
+              icon: amount == 0 ? null : Icons.lock_rounded,
+              variant: AppButtonVariant.sun,
+              tall: true,
+              loading: loading,
+              onPressed: ready,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               amount == 0 || method == null ? 'Secure payment · Test mode' : '${method!.label} · Secure payment · Test mode',

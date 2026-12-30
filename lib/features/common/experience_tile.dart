@@ -13,13 +13,16 @@ import 'travel.dart';
 
 /// [ExperienceCard] wired to navigation and the live wishlist.
 class ExperienceTile extends ConsumerWidget {
-  const ExperienceTile({super.key, required this.vm, this.compact = false, this.width, this.heroScope = '', this.durationLine = false});
+  const ExperienceTile({super.key, required this.vm, this.compact = false, this.width, this.heroScope = '', this.durationLine = false, this.ticket});
 
   final ExperienceCardVm vm;
   final bool compact;
   final double? width;
   final String heroScope;
   final bool durationLine;
+
+  /// Drawn as a ticket of this size; null keeps the photo card.
+  final TicketSize? ticket;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +40,21 @@ class ExperienceTile extends ConsumerWidget {
       isNew: vm.isNew,
       friendsGoing: vm.friendsGoing,
     );
+    void open() => context.push(Routes.experience(vm.experience.slug), extra: heroScope);
+    void save() => toggleWishlist(context, ref, id, wasWished: wished);
+    final travel = vm.travelLineFrom(ref.watch(sharedPositionProvider), short: true);
+    if (ticket case final size?) {
+      return ExperienceTicket(
+        vm: card,
+        size: size,
+        heroScope: heroScope,
+        durationLine: durationLine,
+        now: watchNow(ref),
+        travel: travel,
+        onTap: open,
+        onWishlist: save,
+      );
+    }
     return ExperienceCard(
       vm: card,
       compact: compact,
@@ -44,9 +62,9 @@ class ExperienceTile extends ConsumerWidget {
       heroScope: heroScope,
       durationLine: durationLine,
       now: watchNow(ref),
-      travel: vm.travelLineFrom(ref.watch(sharedPositionProvider), short: true),
-      onTap: () => context.push(Routes.experience(vm.experience.slug), extra: heroScope),
-      onWishlist: () => toggleWishlist(context, ref, id, wasWished: wished),
+      travel: travel,
+      onTap: open,
+      onWishlist: save,
     );
   }
 }

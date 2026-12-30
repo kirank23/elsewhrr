@@ -57,7 +57,7 @@ class ExperienceCard extends StatelessWidget {
   final DateTime? now;
 
   /// When the next session with seats starts; null when none has seats.
-  String? get _next {
+  String? get nextOn {
     final n = vm.nextSlot;
     if (n == null || n.seatsLeft <= 0) return null;
     return n.slot.startsAt.nextOn(now ?? DateTime.now());
@@ -69,12 +69,13 @@ class ExperienceCard extends StatelessWidget {
     return slot.slot.startsAt.dayTime;
   }
 
-  String get _semantic {
+  /// Everything on the card in one sentence, for screen readers.
+  String get spokenLabel {
     final e = vm.experience;
     final price = ', from ${Money.format(vm.pricePaise)} per guest';
     final deal = vm.percentOff == null ? '' : ', ${vm.percentOff}% off';
     final fresh = vm.isNew ? ', new' : '';
-    final seats = _next == null ? '' : ', next on $_next';
+    final seats = nextOn == null ? '' : ', next on $nextOn';
     final meta = '${vm.category.name}, ${formatDurationMinutes(e.durationMinutes)}';
     return '${e.title}, ${vm.city.name}. $meta. $_when$price$deal$fresh$seats. Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. ${travel!.replaceFirst('~', 'about ')}'}';
   }
@@ -116,7 +117,7 @@ class ExperienceCard extends StatelessWidget {
                     cacheWidth: 600,
                     borderRadius: AppRadii.cardR,
                   ),
-                  if (_next case final next?)
+                  if (nextOn case final next?)
                     Positioned(
                       left: AppSpacing.md,
                       top: AppSpacing.md,
@@ -148,7 +149,7 @@ class ExperienceCard extends StatelessWidget {
     );
     return SizedBox(
       width: width,
-      child: Semantics(button: true, label: _semantic, excludeSemantics: true, child: card),
+      child: Semantics(button: true, label: spokenLabel, excludeSemantics: true, child: card),
     );
   }
 
@@ -157,7 +158,7 @@ class ExperienceCard extends StatelessWidget {
     final scaleFactor = AppResponsive.scale(context);
     return Semantics(
       button: true,
-      label: _semantic,
+      label: spokenLabel,
       child: DecoratedBox(
         decoration: BoxDecoration(borderRadius: AppResponsive.radius(context, AppRadii.cardR), boxShadow: AppShadows.card),
         child: Material(
@@ -192,7 +193,7 @@ class ExperienceCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          if (_next case final next?)
+                          if (nextOn case final next?)
                             Padding(
                               padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                               child: PhotoTag(next),

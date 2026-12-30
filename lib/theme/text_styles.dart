@@ -223,4 +223,102 @@ abstract final class AppText {
     fontWeight: FontWeight.w800,
     color: AppColors.onInk,
   );
+
+  // The refined scale: 12 tags, 13 facts, 15 body, 16 card title, 20 section,
+  // 28 page title. Home, Experience and Checkout use it first.
+
+  /// Page title.
+  static const TextStyle pageTitle = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 28,
+    height: 1.1,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.67,
+  );
+
+  /// Section heading.
+  static const TextStyle section = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 20,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.4,
+  );
+
+  /// Title on an experience ticket.
+  static const TextStyle ticketTitle = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 16,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.3,
+  );
+
+  /// Body copy meant for reading.
+  static const TextStyle lead = TextStyle(
+    fontFamily: family,
+    fontFamilyFallback: fallback,
+    fontSize: 15,
+    height: 1.45,
+    fontWeight: FontWeight.w400,
+    color: AppColors.ink,
+  );
+
+  /// A value worth finding at a glance.
+  static const TextStyle leadStrong = TextStyle(
+    fontFamily: family,
+    fontFamilyFallback: fallback,
+    fontSize: 15,
+    height: 1.35,
+    fontWeight: FontWeight.w700,
+    color: AppColors.ink,
+  );
+
+  /// Facts: area, duration, labels.
+  static const TextStyle fact = TextStyle(
+    fontFamily: family,
+    fontFamilyFallback: fallback,
+    fontSize: 13,
+    height: 1.4,
+    fontWeight: FontWeight.w500,
+    color: AppColors.inkSoft,
+  );
+
+  /// Label on a tall button.
+  static const TextStyle buttonTall = TextStyle(
+    fontFamily: family,
+    fontFamilyFallback: fallback,
+    fontSize: 16,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+  );
+
+  /// Price on a ticket.
+  static const TextStyle priceCard = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 17,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.3,
+  );
+
+  /// The amount someone is about to pay.
+  static const TextStyle priceTotal = TextStyle(
+    fontFamily: headingFamily,
+    fontFamilyFallback: fallback,
+    fontSize: 22,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.44,
+  );
 }

@@ -131,8 +131,8 @@ class _HomeHeader extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           _Headline(day: DateFormat('EEEE', 'en_US').format(today), answer: phrases.answer),
-          const SizedBox(height: AppSpacing.sm),
-          Text(phrases.line, style: AppText.body),
+          const SizedBox(height: AppSpacing.xs),
+          Text('Small-group plans, hosted by ${city?.name ?? 'Mumbai'} locals.', style: AppText.lead.copyWith(color: AppColors.inkSoft)),
           const SizedBox(height: AppSpacing.md),
           _StartSearch(label: l.searchHint),
           const SizedBox(height: AppSpacing.md),
@@ -163,18 +163,28 @@ class _DayShortcuts extends ConsumerWidget {
       context.push(Routes.searchResults(s.toParams()));
     }
 
-    return Wrap(
-      spacing: AppSpacing.sm,
+    final days = <(String, VoidCallback)>[
+      ('Today', () => open(date: today)),
+      ('Tomorrow', () => open(date: today.add(const Duration(days: 1)))),
+      ('This weekend', () => open(weekend: true)),
+    ];
+    // Side by side while the words fit; large text and tablets let them wrap.
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.1 || MediaQuery.sizeOf(context).width >= Breakpoints.compact) {
+      return Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: <Widget>[for (final (label, onTap) in days) AppChip(label: label, tall: true, onTap: onTap)],
+      );
+    }
+    return Row(
       children: <Widget>[
-        AppChip(
-          label: 'Today',
-          onTap: () => open(date: today),
-        ),
-        AppChip(
-          label: 'Tomorrow',
-          onTap: () => open(date: today.add(const Duration(days: 1))),
-        ),
-        AppChip(label: 'This weekend', onTap: () => open(weekend: true)),
+        for (final (i, (label, onTap)) in days.indexed) ...<Widget>[
+          if (i > 0) const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            flex: i == 2 ? 4 : 3,
+            child: AppChip(label: label, tall: true, expand: true, onTap: onTap),
+          ),
+        ],
       ],
     );
   }
@@ -211,13 +221,13 @@ class _StartSearch extends StatelessWidget {
             border: Border.all(color: AppColors.ink, width: AppSizes.outline),
             boxShadow: pressed ? AppShadows.none : AppShadows.pop,
           ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               const AppIcon(Icons.search_rounded, color: AppColors.ink, size: AppSizes.iconLg),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Text(label, style: AppText.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(label, style: AppText.leadStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ],
           ),
@@ -227,8 +237,9 @@ class _StartSearch extends StatelessWidget {
   }
 }
 
-/// "Thursday? Sorted." Shrinks only when a line is wider than the screen
-/// (Wednesday on a small phone with large text), so it never breaks mid-word.
+/// "Thursday? Sorted." on one line, or two when it doesn't fit. Shrinks only
+/// when a line is wider than the screen (Wednesday on a small phone with large
+/// text), so it never breaks mid-word.
 class _Headline extends StatelessWidget {
   const _Headline({required this.day, required this.answer});
 
@@ -237,21 +248,27 @@ class _Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppText.display.copyWith(fontSize: 32, letterSpacing: -0.65);
+    const style = AppText.pageTitle;
     return LayoutBuilder(
       builder: (context, c) {
-        final lines = TextPainter(
-          text: TextSpan(text: '$day?\n$answer', style: DefaultTextStyle.of(context).style.merge(style)),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
-        final width = lines.width;
-        lines.dispose();
+        double widthOf(String text) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        }
+
+        if (widthOf('$day? $answer') < c.maxWidth) return HighlightText('$day? $answer', style: style);
+        final width = widthOf('$day?\n$answer');
         // A pixel to spare for rounding.
         final fit = width < c.maxWidth ? 1.0 : (c.maxWidth - 1) / width;
         return HighlightText(
           '$day?\n$answer',
-          style: style.copyWith(fontSize: 32 * fit, letterSpacing: -0.65 * fit),
+          style: style.copyWith(fontSize: style.fontSize! * fit, letterSpacing: style.letterSpacing! * fit),
         );
       },
     );
@@ -408,8 +425,8 @@ Future<void> showCityPicker(BuildContext context, WidgetRef ref) async {
   if (picked != null) await ref.read(cityRepositoryProvider).selectCity(picked);
 }
 
-/// Explore: carry on where you left off, offers, then rows of experiences,
-/// then Passport and Mystery.
+/// Explore: carry on where you left off, the lead row of experiences, offers,
+/// more rows, then Passport and Mystery.
 class _HomeBody extends ConsumerWidget {
   const _HomeBody({required this.feed});
 
@@ -467,12 +484,11 @@ class _HomeBody extends ConsumerWidget {
             items: recent,
             scope: 'recent',
             row: SeeAllRow.recent,
-            small: true,
             durationLine: true,
             onAll: () => context.push(Routes.wishlistGroup('recent')),
           ),
+        _Rail(title: 'All experiences', items: allRow, scope: 'all', row: SeeAllRow.all, size: TicketSize.lead, onAll: results),
         OffersStrip(bestDealPercent: feed.bestDealPercent, cityId: city.id),
-        _Rail(title: 'All experiences', items: allRow, scope: 'all', row: SeeAllRow.all, onAll: results),
         _Rail(
           title: 'Popular experiences',
           items: popularRow,
@@ -509,7 +525,7 @@ class _HomeBody extends ConsumerWidget {
   }
 }
 
-/// A row of photo cards that scrolls sideways, ending in "See all".
+/// A row of tickets that scrolls sideways, ending in "See all".
 class _Rail extends ConsumerWidget {
   const _Rail({
     required this.title,
@@ -517,7 +533,7 @@ class _Rail extends ConsumerWidget {
     required this.scope,
     required this.row,
     this.subtitle,
-    this.small = false,
+    this.size = TicketSize.quiet,
     this.durationLine = false,
     this.onAll,
   });
@@ -528,8 +544,7 @@ class _Rail extends ConsumerWidget {
   final String scope;
   final SeeAllRow row;
 
-  /// Three to a screen instead of two.
-  final bool small;
+  final TicketSize size;
   final bool durationLine;
   final VoidCallback? onAll;
 
@@ -539,7 +554,7 @@ class _Rail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (items.isEmpty) return const SizedBox.shrink();
     final pictures = ref.watch(seeAllImagesProvider).value?[row] ?? const <String>[];
-    final width = activityCardWidth(context, small: small);
+    final width = size.widthOf(context);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xxl),
       child: Column(
@@ -553,8 +568,8 @@ class _Rail extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Semantics(header: true, child: Text(title, style: AppText.h3)),
-                      if (subtitle case final s?) Text(s, style: AppText.smallMuted),
+                      Semantics(header: true, child: Text(title, style: AppText.section)),
+                      if (subtitle case final s?) Text(s, style: AppText.fact),
                     ],
                   ),
                 ),
@@ -571,10 +586,7 @@ class _Rail extends ConsumerWidget {
               children: <Widget>[
                 for (final (i, item) in items.take(_most).indexed) ...<Widget>[
                   if (i > 0) const SizedBox(width: AppSpacing.md),
-                  SizedBox(
-                    width: width,
-                    child: ExperienceTile(vm: item, heroScope: scope, durationLine: durationLine),
-                  ),
+                  ExperienceTile(vm: item, heroScope: scope, durationLine: durationLine, ticket: size),
                 ],
                 if (onAll != null && items.length > 2) ...<Widget>[
                   const SizedBox(width: AppSpacing.md),
@@ -646,7 +658,7 @@ class _SeeAllCard extends StatelessWidget {
                                 border: Border.all(color: AppColors.surface, width: 3),
                                 boxShadow: AppShadows.card,
                               ),
-                              child: ExperienceImage(url: url, categoryId: categoryId, alt: '', borderRadius: AppRadii.smR, cacheWidth: 200),
+                              child: ExperienceImage(url: url, categoryId: categoryId, alt: '', borderRadius: AppRadii.smR, cacheWidth: 200, drawn: true),
                             ),
                           ),
                         ),
@@ -721,7 +733,14 @@ class _ContinueSearch extends StatelessWidget {
                   border: Border.all(color: AppColors.surface, width: 3),
                   boxShadow: AppShadows.card,
                 ),
-                child: ExperienceImage(url: c.coverImage, categoryId: c.category.id, alt: c.experience.title, borderRadius: AppRadii.smR, cacheWidth: 200),
+                child: ExperienceImage(
+                  url: c.coverImage,
+                  categoryId: c.category.id,
+                  alt: c.experience.title,
+                  borderRadius: AppRadii.smR,
+                  cacheWidth: 200,
+                  drawn: true,
+                ),
               ),
             ),
           ],
@@ -965,24 +984,22 @@ class _HomeSkeleton extends StatelessWidget {
         children: <Widget>[
           SizedBox(height: AppSpacing.lg),
           Padding(padding: AppSpacing.pageInsets, child: SkeletonBox(width: 180, height: 24)),
-          SizedBox(height: AppSpacing.lg),
-          Padding(
+          SizedBox(height: AppSpacing.md),
+          // A ticket, and the edge of the next one.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: NeverScrollableScrollPhysics(),
             padding: AppSpacing.pageInsets,
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
+            child: Row(
               children: <Widget>[
-                SkeletonBox(width: 90, height: AppSizes.chipHeight, radius: AppRadii.pill),
-                SkeletonBox(width: 90, height: AppSizes.chipHeight, radius: AppRadii.pill),
-                SkeletonBox(width: 90, height: AppSizes.chipHeight, radius: AppRadii.pill),
+                SkeletonBox(width: 272, height: 280, radius: AppRadii.group),
+                SizedBox(width: AppSpacing.md),
+                SkeletonBox(width: 272, height: 280, radius: AppRadii.group),
               ],
             ),
           ),
-          SizedBox(height: AppSpacing.md),
-          Padding(
-            padding: AppSpacing.pageInsets,
-            child: SkeletonBox(width: double.infinity, height: 240, radius: AppRadii.card),
-          ),
+          SizedBox(height: AppSpacing.xxl),
+          Padding(padding: AppSpacing.pageInsets, child: SkeletonBox(width: 140, height: 24)),
         ],
       ),
     );

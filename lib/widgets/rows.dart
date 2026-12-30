@@ -142,7 +142,16 @@ class SettingsRow extends StatelessWidget {
 
 /// Label on the left, value on the right (price breakdowns).
 class KeyValueRow extends StatelessWidget {
-  const KeyValueRow({super.key, required this.label, required this.value, this.emphasis = false, this.valueColor, this.hint, this.labelStyle});
+  const KeyValueRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.emphasis = false,
+    this.valueColor,
+    this.hint,
+    this.labelStyle,
+    this.total = false,
+  });
 
   final String label;
   final String value;
@@ -151,10 +160,19 @@ class KeyValueRow extends StatelessWidget {
   final String? hint;
   final TextStyle? labelStyle;
 
+  /// The amount someone is about to pay: the largest number in the list.
+  final bool total;
+
   @override
   Widget build(BuildContext context) {
     final ls = labelStyle ?? (emphasis ? AppText.title : AppText.bodyMuted);
-    final vs = (emphasis ? AppText.price.copyWith(fontSize: 16) : AppText.bodyStrong).copyWith(color: valueColor);
+    final vs =
+        (total
+                ? AppText.priceTotal
+                : emphasis
+                ? AppText.price.copyWith(fontSize: 16)
+                : AppText.bodyStrong)
+            .copyWith(color: valueColor);
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
