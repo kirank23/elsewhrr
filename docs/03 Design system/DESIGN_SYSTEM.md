@@ -106,7 +106,7 @@ Prices and amounts use Bricolage Grotesque 800. Rupee amounts use Indian groupin
 ### 2.4 Shape, spacing and shadow
 
 - Page side padding: 18.
-- Vertical rhythm: 8 / 12 / 14 / 18 / 22 / 28.
+- Vertical rhythm: 8 / 12 / 16 / 24 / 32 / 40. Tight inside a group, 16 between cards, 32 between sections, 40 between rows on Explore.
 - Radii: chips and pills 999 (fully round), cards 20–22, small cards and inputs 16–18, icon tiles 12–18, stickers 10.
 - Hard shadow ("pop"): `BoxShadow(color: ink, offset: Offset(0, 3), blurRadius: 0)`. Use offset 4 for big cards, 2 for small stickers.
 - Soft shadow (quiet cards): `BoxShadow(color: ink.withOpacity(0.06), offset: Offset(0, 6), blurRadius: 20)`.

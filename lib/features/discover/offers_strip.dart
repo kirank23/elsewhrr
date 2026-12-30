@@ -53,12 +53,12 @@ class OffersStrip extends ConsumerWidget {
     ];
     if (cards.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl),
+      padding: const EdgeInsets.only(top: AppSpacing.xxxl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SectionHeader(title: 'Offers for you', style: AppText.section, onAction: codes.isEmpty ? null : () => context.push(Routes.promoCodes)),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -67,7 +67,7 @@ class OffersStrip extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  for (final (i, c) in cards.indexed) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.sm), SizedBox(width: 164, child: c)],
+                  for (final (i, c) in cards.indexed) ...<Widget>[if (i > 0) const SizedBox(width: AppSpacing.md), SizedBox(width: 172, child: c)],
                 ],
               ),
             ),

@@ -82,6 +82,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       _joined = r.valueOrNull;
     }
     final repo = ref.read(profileRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     // The photo goes first: finishing setup can close this screen.
     var failure = _avatar == null ? null : (await repo.update(avatarUrl: _avatar)).failureOrNull;
     failure ??= (await repo.completeSetup(
@@ -90,6 +91,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       interests: _interests.toList(),
       dealAlerts: _dealAlerts,
     )).failureOrNull;
+    // "For you" on Explore follows the interests, even if this screen has closed.
+    if (failure == null) container.invalidate(homeFeedProvider);
     if (!mounted) return;
     setState(() => _saving = false);
     if (failure != null) return Toast.show(context, failure.message, kind: ToastKind.error);

@@ -47,6 +47,7 @@ void main() {
     expect(reminders(), <String>['Tomorrow, 6:00 am: Koli village sunrise walk'], reason: 'once');
     await settle(tester);
     await tester.ensureVisible(button('Group chat'));
+    await settle(tester);
     await tester.tap(button('Group chat'));
     await settle(tester);
     expect(h.router.routerDelegate.currentConfiguration.last.matchedLocation, startsWith('/messages/'));

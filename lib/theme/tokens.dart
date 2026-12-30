@@ -99,11 +99,11 @@ abstract final class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
-  static const double lg = 14;
-  static const double xl = 18;
-  static const double xxl = 22;
-  static const double xxxl = 28;
-  static const double huge = 44;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+  static const double xxxl = 40;
+  static const double huge = 48;
 
   /// Horizontal page padding.
   static const double page = 18;

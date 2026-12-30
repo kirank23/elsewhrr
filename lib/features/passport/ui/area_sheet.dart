@@ -125,7 +125,7 @@ class AreaSheet extends ConsumerWidget {
       liveRegion: area != null,
       child: Container(
         margin: const EdgeInsets.only(bottom: 4),
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: AppRadii.panelR,
