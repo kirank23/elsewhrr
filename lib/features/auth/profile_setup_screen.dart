@@ -124,6 +124,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         child: AppButton(
           label: widget.booking ? 'Continue to payment' : 'Start exploring',
           variant: AppButtonVariant.sun,
+          tall: true,
           loading: _saving,
           onPressed: _saving ? null : _finish,
         ),

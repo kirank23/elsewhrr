@@ -28,7 +28,7 @@ class AppChip extends StatelessWidget {
   final Widget? trailing;
   final bool dense;
 
-  /// Drawn as tall as its tap area, with an edge that is easy to see.
+  /// Drawn as tall as its tap area.
   final bool tall;
 
   /// Fills the width it is given.
@@ -57,7 +57,7 @@ class AppChip extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected ? AppColors.sun : AppColors.surface,
                 borderRadius: AppRadii.pillR,
-                border: Border.all(color: selected ? AppColors.ink : (tall ? AppColors.outlineQuiet : AppColors.line), width: AppSizes.outline),
+                border: Border.all(color: selected ? AppColors.ink : (onTap == null ? AppColors.line : AppColors.outlineQuiet), width: AppSizes.outline),
                 boxShadow: selected ? AppShadows.hard(pressed ? 1.5 : 3) : AppShadows.none,
               ),
               child: Row(
@@ -111,7 +111,7 @@ class StatusPill extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w800, fontSize: compact ? 11 : null),
+              style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w800, fontSize: compact ? 11 : 12),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

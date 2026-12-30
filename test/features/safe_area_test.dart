@@ -29,21 +29,30 @@ Iterable<(String, Rect)> _buttons(WidgetTester tester) sync* {
   }
 }
 
+/// Every page or list that scrolls up and down, on screen right now.
+List<ScrollPosition> _vertical() => <ScrollPosition>[
+  for (final e in find.byType(Scrollable).evaluate())
+    if (((e as StatefulElement).state as ScrollableState).position case final p when p.axis == Axis.vertical && p.hasContentDimensions) p,
+];
+
 Future<void> _check(WidgetTester tester, String userId, List<String> Function(MockBackend) locations, {bool hostMode = false}) async {
   final h = await AppHarness.pump(tester, userId: userId, hostMode: hostMode, size: _phone, insets: _insets);
   final bad = <String>[];
   for (final l in locations(h.backend)) {
     await h.visit(l);
+    // The same page can stay open between two links, still scrolled to its end.
+    for (final p in _vertical()) {
+      p.jumpTo(p.minScrollExtent);
+    }
+    await tester.pump(const Duration(milliseconds: 400));
     for (final (name, r) in _buttons(tester)) {
       if (r.top < _insets.top) bad.add('$l: under the notch $name');
     }
     // More than once: a long list only knows its real length once the end is
     // built, and the page title shrinks on the way down.
     for (var i = 0; i < 4; i++) {
-      final lists = find.byType(Scrollable).evaluate().where((e) => axisDirectionToAxis((e.widget as Scrollable).axisDirection) == Axis.vertical).toList();
-      for (final e in lists) {
-        final p = ((e as StatefulElement).state as ScrollableState).position;
-        if (p.hasContentDimensions) p.jumpTo(p.maxScrollExtent);
+      for (final p in _vertical()) {
+        p.jumpTo(p.maxScrollExtent);
       }
       await tester.pump(const Duration(milliseconds: 400));
     }

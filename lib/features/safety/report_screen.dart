@@ -93,7 +93,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    AppButton(label: 'Send report', loading: _busy, onPressed: _reason == null || _busy ? null : () => _send(s)),
+                    AppButton(
+                      label: 'Send report',
+                      variant: AppButtonVariant.sun,
+                      tall: true,
+                      loading: _busy,
+                      onPressed: _reason == null || _busy ? null : () => _send(s),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     const Text('We look at every report within 24 hours.', style: AppText.caption, textAlign: TextAlign.center),
                   ],

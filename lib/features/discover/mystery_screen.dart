@@ -88,6 +88,7 @@ class _MysteryScreenState extends ConsumerState<MysteryScreen> {
             cta: AppButton(
               label: 'Book blind',
               variant: AppButtonVariant.sun,
+              tall: true,
               expand: false,
               onPressed: () => openCheckout(context, ref, vm.card.nextSlot!.slot.id),
             ),

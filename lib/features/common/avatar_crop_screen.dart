@@ -85,7 +85,7 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       topBar: TopBar(title: 'Crop your photo', subtitle: 'Drag to move, pinch to zoom.', onBack: () => Navigator.of(context).pop()),
-      bottomBar: AppButton(label: 'Use photo', variant: AppButtonVariant.sun, loading: _saving, onPressed: _saving ? null : _save),
+      bottomBar: AppButton(label: 'Use photo', variant: AppButtonVariant.sun, tall: true, loading: _saving, onPressed: _saving ? null : _save),
       body: LayoutBuilder(
         builder: (context, c) {
           final side = math.min(math.min(c.maxWidth - AppSpacing.page * 2, 440), math.max(160, c.maxHeight - 110)).toDouble();

@@ -589,7 +589,7 @@ class _Tile extends StatelessWidget {
         children: <Widget>[
           AppIcon(icon, size: AppSizes.iconMd),
           const SizedBox(height: AppSpacing.sm),
-          Text(title, style: AppText.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
           Text(detail, style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
         ],
       ),

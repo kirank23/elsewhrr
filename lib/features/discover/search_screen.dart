@@ -280,7 +280,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   AppButton.ghost(label: 'Clear all', expand: false, onPressed: _clear),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: AppButton(label: 'Search', icon: Icons.search_rounded, variant: AppButtonVariant.sun, onPressed: _search),
+                    child: AppButton(label: 'Search', icon: Icons.search_rounded, variant: AppButtonVariant.sun, tall: true, onPressed: _search),
                   ),
                 ],
               ),

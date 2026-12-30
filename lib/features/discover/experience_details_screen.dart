@@ -550,9 +550,9 @@ class _FactsTicket extends StatelessWidget {
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Expanded(flex: 6, child: when),
+                      Expanded(flex: 4, child: when),
                       const SizedBox(width: AppSpacing.sm),
-                      Expanded(flex: 5, child: takes),
+                      Expanded(flex: 3, child: takes),
                     ],
                   ),
           ),

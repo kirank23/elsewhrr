@@ -115,6 +115,7 @@ class _CancelSessionScreenState extends ConsumerState<CancelSessionScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 AppButton.danger(
+                  tall: true,
                   label: vm.guests == 0
                       ? 'Cancel session'
                       : _offered(vm) == null

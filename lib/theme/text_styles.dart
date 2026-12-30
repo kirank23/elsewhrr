@@ -46,7 +46,7 @@ abstract final class AppText {
   static const TextStyle h1 = TextStyle(
     fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 26,
+    fontSize: 28,
     height: 1.1,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,
@@ -68,7 +68,7 @@ abstract final class AppText {
   static const TextStyle h3 = TextStyle(
     fontFamily: headingFamily,
     fontFamilyFallback: fallback,
-    fontSize: 18,
+    fontSize: 20,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: AppColors.ink,
@@ -88,7 +88,7 @@ abstract final class AppText {
   static const TextStyle title = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 14,
+    fontSize: 15,
     height: 1.3,
     fontWeight: FontWeight.w700,
     color: AppColors.ink,
@@ -96,7 +96,7 @@ abstract final class AppText {
   static const TextStyle body = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 14,
+    fontSize: 15,
     height: 1.5,
     fontWeight: FontWeight.w400,
     color: AppColors.ink,
@@ -104,7 +104,7 @@ abstract final class AppText {
   static const TextStyle bodyStrong = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 14,
+    fontSize: 15,
     height: 1.4,
     fontWeight: FontWeight.w700,
     color: AppColors.ink,
@@ -112,7 +112,7 @@ abstract final class AppText {
   static const TextStyle bodyMuted = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 14,
+    fontSize: 15,
     height: 1.5,
     fontWeight: FontWeight.w400,
     color: AppColors.inkSoft,
@@ -120,7 +120,7 @@ abstract final class AppText {
   static const TextStyle small = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 12,
+    fontSize: 13,
     height: 1.4,
     fontWeight: FontWeight.w500,
     color: AppColors.ink,
@@ -128,7 +128,7 @@ abstract final class AppText {
   static const TextStyle smallMuted = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 12,
+    fontSize: 13,
     height: 1.4,
     fontWeight: FontWeight.w500,
     color: AppColors.muted,
@@ -136,7 +136,7 @@ abstract final class AppText {
   static const TextStyle caption = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 12,
+    fontSize: 13,
     height: 1.4,
     fontWeight: FontWeight.w500,
     color: AppColors.muted,
@@ -191,7 +191,7 @@ abstract final class AppText {
   static const TextStyle priceStrike = TextStyle(
     fontFamily: family,
     fontFamilyFallback: fallback,
-    fontSize: 12,
+    fontSize: 13,
     height: 1.3,
     fontWeight: FontWeight.w500,
     color: AppColors.muted,
@@ -224,30 +224,13 @@ abstract final class AppText {
     color: AppColors.onInk,
   );
 
-  // The refined scale: 12 tags, 13 facts, 15 body, 16 card title, 20 section,
-  // 28 page title. Home, Experience and Checkout use it first.
+  // The scale: 13 facts, 15 body, 16 card title, 20 section, 28 page title.
 
   /// Page title.
-  static const TextStyle pageTitle = TextStyle(
-    fontFamily: headingFamily,
-    fontFamilyFallback: fallback,
-    fontSize: 28,
-    height: 1.1,
-    fontWeight: FontWeight.w800,
-    color: AppColors.ink,
-    letterSpacing: -0.67,
-  );
+  static const TextStyle pageTitle = h1;
 
   /// Section heading.
-  static const TextStyle section = TextStyle(
-    fontFamily: headingFamily,
-    fontFamilyFallback: fallback,
-    fontSize: 20,
-    height: 1.2,
-    fontWeight: FontWeight.w800,
-    color: AppColors.ink,
-    letterSpacing: -0.4,
-  );
+  static const TextStyle section = h3;
 
   /// Title on an experience ticket.
   static const TextStyle ticketTitle = TextStyle(
@@ -261,24 +244,10 @@ abstract final class AppText {
   );
 
   /// Body copy meant for reading.
-  static const TextStyle lead = TextStyle(
-    fontFamily: family,
-    fontFamilyFallback: fallback,
-    fontSize: 15,
-    height: 1.45,
-    fontWeight: FontWeight.w400,
-    color: AppColors.ink,
-  );
+  static const TextStyle lead = body;
 
   /// A value worth finding at a glance.
-  static const TextStyle leadStrong = TextStyle(
-    fontFamily: family,
-    fontFamilyFallback: fallback,
-    fontSize: 15,
-    height: 1.35,
-    fontWeight: FontWeight.w700,
-    color: AppColors.ink,
-  );
+  static const TextStyle leadStrong = bodyStrong;
 
   /// Facts: area, duration, labels.
   static const TextStyle fact = TextStyle(

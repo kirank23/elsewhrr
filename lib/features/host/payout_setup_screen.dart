@@ -71,7 +71,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 if (active)
-                  AppButton(label: 'Done', onPressed: _leave)
+                  AppButton(label: 'Done', variant: AppButtonVariant.sun, tall: true, onPressed: _leave)
                 else ...<Widget>[
                   AppButton(
                     label: switch (status) {
@@ -80,6 +80,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
                       _ => 'Continue to Razorpay',
                     },
                     variant: AppButtonVariant.sun,
+                    tall: true,
                     trailingIcon: Icons.open_in_new_rounded,
                     loading: _busy,
                     onPressed: _busy ? null : () => _continue(kind),

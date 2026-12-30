@@ -188,15 +188,17 @@ class _PickDateScreenState extends ConsumerState<PickDateScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('${s.slot.startsAt.dayTime} · $guests ${guests == 1 ? 'guest' : 'guests'}', style: AppText.caption, maxLines: 2),
+              Text('${s.slot.startsAt.dayTime} · $guests ${guests == 1 ? 'guest' : 'guests'}', style: AppText.caption, maxLines: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(full ? 'Full' : Money.format(price * guests), style: AppText.price.copyWith(fontSize: 18)),
+                child: Text(full ? 'Full' : Money.format(price * guests), style: AppText.priceTotal),
               ),
             ],
           ),
           cta: AppButton(
             label: 'Continue',
+            variant: AppButtonVariant.sun,
+            tall: true,
             expand: false,
             onPressed: full ? null : () => openCheckout(context, ref, s.slot.id, guests: guests),
           ),

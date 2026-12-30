@@ -77,8 +77,8 @@ class PillNavItem {
   final TabMotion motion;
 }
 
-/// Floating pill with 4 items; the active one is a filled pill. Guest tabs all
-/// show their label under the icon; host tabs label only the active one.
+/// Floating pill with 4 items; the active one is a filled pill. Every tab
+/// shows its label under the icon.
 class FloatingPillNav extends StatelessWidget {
   const FloatingPillNav({super.key, required this.items, required this.index, required this.onTap, this.host = false, this.itemKeys});
 
@@ -113,7 +113,6 @@ class FloatingPillNav extends StatelessWidget {
                 children: <Widget>[
                   for (int i = 0; i < items.length; i++)
                     Expanded(
-                      flex: host && i == index ? 5 : 2,
                       child: _NavButton(
                         key: itemKeys?[i],
                         item: items[i],
@@ -188,24 +187,8 @@ class _NavButton extends StatelessWidget {
             borderRadius: AppRadii.pillR,
             border: host && active ? Border.all(color: AppColors.onInk, width: AppSizes.outline) : null,
           ),
-          padding: EdgeInsets.symmetric(horizontal: host ? AppSpacing.sm : AppSpacing.xs),
-          child: !host
-              ? _stacked(fg)
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: fg),
-                    if (active) ...<Widget>[
-                      const SizedBox(width: AppSpacing.xs + 2),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(item.label, style: AppText.navLabel.copyWith(color: fg), maxLines: 1),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          child: _stacked(fg),
         ),
       ),
     );
@@ -216,7 +199,7 @@ class _NavButton extends StatelessWidget {
   Widget _stacked(Color fg) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     children: <Widget>[
-      TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: active ? AppColors.sun : fg),
+      TabIcon(active ? item.activeIcon : item.icon, motion: item.motion, active: active, color: active && !host ? AppColors.sun : fg),
       SizedBox(
         height: 18,
         child: FittedBox(

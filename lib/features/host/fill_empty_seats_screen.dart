@@ -74,6 +74,7 @@ class _FillEmptySeatsScreenState extends ConsumerState<FillEmptySeatsScreen> {
           : ContentWidth(
               child: AppButton(
                 variant: AppButtonVariant.sun,
+                tall: true,
                 label: okCount == 0 ? 'Fix the issues above' : 'Start $_pct% deal on $okCount ${okCount == 1 ? 'slot' : 'slots'}',
                 loading: _creating,
                 onPressed: okCount == 0 || _creating || _previewing ? null : _create,
