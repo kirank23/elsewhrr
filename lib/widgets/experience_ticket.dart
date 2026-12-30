@@ -11,7 +11,7 @@ import 'animated_icons.dart';
 import 'app_button.dart';
 import 'app_icon.dart';
 import 'experience_card.dart';
-import 'experience_image.dart';
+import 'photo_reel.dart';
 import 'photo_tag.dart';
 import 'pressable.dart';
 import 'ticket_panel.dart';
@@ -84,6 +84,7 @@ class ExperienceTicket extends StatelessWidget {
   }
 
   bool get _lead => size == TicketSize.lead;
+  TextStyle get _priceStyle => _lead ? AppText.priceCard : AppText.ticketTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -115,32 +116,34 @@ class ExperienceTicket extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(e.title, style: AppText.ticketTitle, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+                        Text(e.title, style: AppText.ticketTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          durationLine ? place : '$place · $duration',
-                          style: AppText.fact,
-                          maxLines: AppResponsive.lines(context, 1),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (travel case final t?) Text(t, style: AppText.fact, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
+                        Text(durationLine ? place : '$place · $duration', style: AppText.fact, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        if (travel case final t?) Text(t, style: AppText.fact, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ],
                     ),
                   ),
-                  stub: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.sm,
-                    children: <Widget>[
-                      if (durationLine)
-                        Text(
-                          duration,
-                          style: AppText.fact.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
-                        )
-                      else
-                        _price(),
-                      if (_lead && e.ratingCount > 0) _Rating(e.ratingAvg),
-                    ],
+                  // One line of its own height: a long price shrinks, never cut
+                  // and never making this card taller than the next.
+                  stub: SizedBox(
+                    height: lines(_priceStyle, 1),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: durationLine
+                                ? Text(
+                                    duration,
+                                    style: AppText.fact.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
+                                  )
+                                : _price(),
+                          ),
+                        ),
+                        if (_lead && e.ratingCount > 0) _Rating(e.ratingAvg),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -171,13 +174,7 @@ class ExperienceTicket extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          ExperienceImage(
-            url: vm.coverImage,
-            categoryId: vm.category.id,
-            alt: e.title,
-            heroTag: experienceHeroTag(e.id, heroScope),
-            cacheWidth: _lead ? 800 : 600,
-          ),
+          PhotoReel(urls: vm.photoUrls, categoryId: vm.category.id, alt: e.title, heroTag: experienceHeroTag(e.id, heroScope), cacheWidth: _lead ? 800 : 600),
           if (next != null)
             Positioned(
               left: AppSpacing.sm,
@@ -188,7 +185,8 @@ class ExperienceTicket extends StatelessWidget {
           Positioned(
             left: AppSpacing.sm,
             right: AppSpacing.sm,
-            bottom: AppSpacing.sm,
+            // Clear of the bars.
+            bottom: AppSpacing.lg,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -211,7 +209,7 @@ class ExperienceTicket extends StatelessWidget {
       style: AppText.fact,
       children: <InlineSpan>[
         const TextSpan(text: 'From '),
-        TextSpan(text: Money.format(vm.pricePaise), style: _lead ? AppText.priceCard : AppText.ticketTitle),
+        TextSpan(text: Money.format(vm.pricePaise), style: _priceStyle),
       ],
     ),
   );

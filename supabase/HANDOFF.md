@@ -57,6 +57,7 @@ Apply in number order, with `pg_cron` on first. Never edit one that has been app
 | `0019_admin_areas_and_promos` | Areas added by an admin; deleting promo codes |
 | `0020_host_links` | Columns for hosts' own links |
 | `0021_sidequests_name` | Reward text says Sidequests, the app's new name for the Passport |
+| `0022_quests_name` | Reward text says Quests, the new name for Sidequests |
 
 `0012` (deleting old bookings) is left out on purpose. **Don't delete bookings or payments**; how long to keep them hasn't been decided.
 

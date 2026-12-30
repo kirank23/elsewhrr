@@ -129,13 +129,13 @@ class _HomeHeader extends ConsumerWidget {
               _ProfileButton(name: me?.profile.fullName, url: me?.profile.avatarUrl),
             ],
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
           _Headline(day: DateFormat('EEEE', 'en_US').format(today), answer: phrases.answer),
           const SizedBox(height: AppSpacing.xs),
-          Text('Small-group plans, hosted by ${city?.name ?? 'Mumbai'} locals.', style: AppText.lead.copyWith(color: AppColors.inkSoft)),
-          const SizedBox(height: AppSpacing.xl),
-          _StartSearch(label: l.searchHint),
+          Text('Small-group plans, hosted by ${city?.name ?? 'Mumbai'} locals.', style: AppText.fact),
           const SizedBox(height: AppSpacing.lg),
+          _StartSearch(label: l.searchHint),
+          const SizedBox(height: AppSpacing.md),
           _DayShortcuts(city: city, today: today),
         ],
       ),
@@ -248,7 +248,8 @@ class _Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = AppText.pageTitle;
+    // Smaller than other page titles, so the experiences get the attention.
+    final style = AppText.pageTitle.copyWith(fontSize: 24);
     return LayoutBuilder(
       builder: (context, c) {
         double widthOf(String text) {
@@ -489,7 +490,7 @@ class _HomeBody extends ConsumerWidget {
         ),
         if (lastSearch != null)
           Padding(
-            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.xxxl),
+            padding: AppSpacing.pageInsets.copyWith(top: exploreRowGap),
             child: _ContinueSearch(search: lastSearch, cover: recent.firstOrNull ?? all.firstOrNull, onTap: () => results(lastSearch)),
           ),
         if (recent.isNotEmpty)
@@ -521,10 +522,10 @@ class _HomeBody extends ConsumerWidget {
           onAll: () =>
               context.push(Routes.searchResults(<String, String>{...ExploreSearch(cityId: city.id, cityName: city.name).toParams(), 'originals': '1'})),
         ),
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: exploreRowGap - AppSpacing.md),
         for (final c in cards)
           Padding(
-            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.lg),
+            padding: AppSpacing.pageInsets.copyWith(top: AppSpacing.md),
             child: c,
           ),
       ],
@@ -552,7 +553,7 @@ class _Rail extends ConsumerWidget {
     final pictures = ref.watch(seeAllImagesProvider).value?[row] ?? const <String>[];
     final width = TicketSize.quiet.widthOf(context);
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxxl),
+      padding: const EdgeInsets.only(top: exploreRowGap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -572,7 +573,7 @@ class _Rail extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,

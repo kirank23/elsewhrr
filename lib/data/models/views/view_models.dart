@@ -39,6 +39,7 @@ class ExperienceCardVm {
     required this.city,
     required this.hostName,
     required this.coverImage,
+    this.photoUrls = const <String>[],
     this.nextSlot,
     this.areaName,
     this.isWishlisted = false,
@@ -53,6 +54,9 @@ class ExperienceCardVm {
 
   /// Asset path or file URL of the first photo.
   final String coverImage;
+
+  /// All of its photos, the cover first.
+  final List<String> photoUrls;
   final SlotVm? nextSlot;
 
   /// The Passport area it counts toward.

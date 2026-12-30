@@ -375,12 +375,14 @@ class MockBackend {
     final category = db.categories.require(e.categoryId);
     final city = db.cities.require(e.cityId);
     final host = db.hosts.require(e.hostId);
+    final urls = <String>[for (final p in photos(e.id)) p.url];
     return ExperienceCardVm(
       experience: e,
       category: category,
       city: city,
       hostName: host.displayName,
-      coverImage: coverImage(e.id),
+      coverImage: urls.firstOrNull ?? '',
+      photoUrls: urls,
       nextSlot: slot ?? nextOpenSlot(e.id),
       areaName: areaFor(e.id)?.shortName,
       isWishlisted: (wishlist ?? wishlistIds()).contains(e.id),

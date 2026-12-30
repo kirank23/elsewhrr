@@ -119,7 +119,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabPassport.
   ///
   /// In en, this message translates to:
-  /// **'Sidequests'**
+  /// **'Quests'**
   String get tabPassport;
 
   /// No description provided for @tabTrips.

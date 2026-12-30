@@ -24,7 +24,7 @@ class DemoControlsScreen extends ConsumerStatefulWidget {
     DemoEvent.friendPays: ('Friend pays their share', 'Next unpaid share on Rohan’s split booking', Icons.person_add_alt_1_rounded),
     DemoEvent.allFriendsPay: ('All friends pay', 'Confirms the split booking', Icons.groups_rounded),
     DemoEvent.splitHoldExpires: ('Split hold expires', 'Unpaid seats are dropped, the rest is confirmed', Icons.timer_off_outlined),
-    DemoEvent.hostChecksInRohan: ('Host checks Rohan in', 'Sidequests progress', Icons.qr_code_scanner_rounded),
+    DemoEvent.hostChecksInRohan: ('Host checks Rohan in', 'Quest progress', Icons.qr_code_scanner_rounded),
     DemoEvent.hostCancelsSession: ('Host cancels a session', 'Refund, goodwill credit and a notification', Icons.event_busy_rounded),
     DemoEvent.newDealOnWishlist: ('New deal on a wishlisted experience', 'Sends a deal notification', Icons.local_offer_rounded),
     DemoEvent.listingApproved: ('Listing approved by admin', 'Oldest pending listing goes live', Icons.verified_rounded),
@@ -201,7 +201,7 @@ class _DemoControlsScreenState extends ConsumerState<DemoControlsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 const SectionHeader(
-                  title: 'Sidequests',
+                  title: 'Quests',
                   padding: EdgeInsets.only(bottom: AppSpacing.sm),
                 ),
                 SettingsGroup(

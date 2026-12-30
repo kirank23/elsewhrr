@@ -173,14 +173,14 @@ void main() {
       expect(cover('pottery-wheel-bandra'), contains('assets/location'));
     });
 
-    testWidgets('steps have numbers, not pictures, and missing photos aren’t paged through', (tester) async {
+    testWidgets('steps have numbers, not pictures, and missing photos are made up to three drawings', (tester) async {
       AssetCatalog.debugSet(<String>{});
       final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 6000));
       await h.visit(Routes.experience('koli-village-sunrise-walk'));
       await settle(tester);
       expect(find.text('What you’ll do'), findsOneWidget);
       expect(find.byWidgetPredicate((w) => w is ExperienceImage && w.alt.isEmpty), findsNothing);
-      expect(find.bySemanticsLabel(RegExp(r'^Photo \d+ of ')), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(r'^Photo \d of 3$')), findsOneWidget);
     });
   });
 }

@@ -310,6 +310,7 @@ class MockExperienceRepository extends MockRepo implements ExperienceRepository 
       city: vm.city,
       hostName: vm.hostName,
       coverImage: vm.coverImage,
+      photoUrls: vm.photoUrls,
       nextSlot: vm.nextSlot,
       areaName: vm.areaName,
       isWishlisted: vm.isWishlisted,

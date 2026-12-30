@@ -48,7 +48,7 @@ class ExperienceImage extends StatelessWidget {
     Widget img;
     final Widget placeholder = categoryId.isEmpty
         ? ImagePlaceholder(categoryId: categoryId, seed: url.hashCode + variant)
-        : CategoryArt(categoryId, about: alt);
+        : CategoryArt(categoryId, about: alt, variant: variant);
     if (url.startsWith('assets/') && AssetCatalog.has(url)) {
       img = Image.asset(url, fit: BoxFit.cover, cacheWidth: cacheWidth, width: width, height: height, errorBuilder: (_, _, _) => placeholder);
     } else if (url.startsWith('http')) {

@@ -134,7 +134,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                           : '${upcoming.length} upcoming ${upcoming.length == 1 ? 'booking is' : 'bookings are'} cancelled, with refunds under each cancellation policy.',
                     ),
                     if (i.creditsPaise > 0) _Consequence(icon: Icons.savings_outlined, text: 'Your ${Money.format(i.creditsPaise)} in credits will be lost.'),
-                    if (i.areaQuests > 0) const _Consequence(icon: Icons.map_outlined, text: 'Your Sidequests progress, stamps and photos will be erased.'),
+                    if (i.areaQuests > 0) const _Consequence(icon: Icons.map_outlined, text: 'Your quest progress, stamps and photos will be erased.'),
                     if (i.isHost) const _Consequence(icon: Icons.storefront_outlined, text: 'Your listings are paused. Pending payouts are still paid.'),
                     const _Consequence(icon: Icons.receipt_long_outlined, text: 'We keep invoices for 8 years, as Indian tax law requires.'),
                   ],
