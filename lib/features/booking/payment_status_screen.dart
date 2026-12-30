@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/enums/enums.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -78,7 +79,7 @@ class _PaymentStatusScreenState extends ConsumerState<PaymentStatusScreen> {
               child: Text(
                 '${vm.experience.title} · ${vm.slot.startsAt.dayMonth}'.toUpperCase(),
                 style: AppText.overline,
-                maxLines: 1,
+                maxLines: AppResponsive.lines(context, 1),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

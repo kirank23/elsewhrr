@@ -9,6 +9,7 @@ import '../../app/shells.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/discovery/listing_languages.dart';
@@ -276,28 +277,30 @@ class ExperienceRow extends ConsumerWidget {
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(e.title, style: AppText.ticketTitle, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(meta, style: AppText.fact),
-                  if (e.ratingCount == 0)
-                    Text(rating, style: AppText.fact)
-                  else
-                    Text.rich(
-                      TextSpan(
-                        children: <InlineSpan>[
-                          starRatingSpan(e.ratingAvg.toStringAsFixed(2), AppText.fact),
-                          TextSpan(text: ' · ${e.ratingCount} ${e.ratingCount == 1 ? 'rating' : 'ratings'}'),
-                        ],
+              child: AppResponsive.tight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(e.title, style: AppText.ticketTitle, maxLines: AppResponsive.lines(context, 3), overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(meta, style: AppText.fact),
+                    if (e.ratingCount == 0)
+                      Text(rating, style: AppText.fact)
+                    else
+                      Text.rich(
+                        TextSpan(
+                          children: <InlineSpan>[
+                            starRatingSpan(e.ratingAvg.toStringAsFixed(2), AppText.fact),
+                            TextSpan(text: ' · ${e.ratingCount} ${e.ratingCount == 1 ? 'rating' : 'ratings'}'),
+                          ],
+                        ),
+                        style: AppText.fact,
                       ),
-                      style: AppText.fact,
-                    ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  ActivityPrice(vm, showRating: false),
-                  if (vm.percentOff case final p?) ...<Widget>[const SizedBox(height: AppSpacing.xs), OfferTag(p)],
-                ],
+                    const SizedBox(height: AppSpacing.xxs),
+                    ActivityPrice(vm, showRating: false),
+                    if (vm.percentOff case final p?) ...<Widget>[const SizedBox(height: AppSpacing.xs), OfferTag(p)],
+                  ],
+                ),
               ),
             ),
           ],

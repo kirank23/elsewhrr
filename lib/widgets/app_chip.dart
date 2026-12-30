@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/responsive.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
 import 'pressable.dart';
@@ -69,7 +70,7 @@ class AppChip extends StatelessWidget {
                     child: Text(
                       label,
                       style: AppText.chip.copyWith(fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
-                      maxLines: 1,
+                      maxLines: AppResponsive.lines(context, 1),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -112,7 +113,7 @@ class StatusPill extends StatelessWidget {
             child: Text(
               label,
               style: AppText.caption.copyWith(color: fg, fontWeight: FontWeight.w800, fontSize: compact ? 11 : 12),
-              maxLines: 1,
+              maxLines: AppResponsive.lines(context, 1),
               overflow: TextOverflow.ellipsis,
             ),
           ),

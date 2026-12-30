@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/experience_repository.dart' show ExperienceQuery, PlanWho;
 import '../../theme/theme.dart';
@@ -326,7 +327,13 @@ class _Panel extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Text(value, style: AppText.cardTitle, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    value,
+                    style: AppText.cardTitle,
+                    textAlign: TextAlign.end,
+                    maxLines: AppResponsive.lines(context, 1),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),

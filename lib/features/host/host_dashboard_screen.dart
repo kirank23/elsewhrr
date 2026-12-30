@@ -9,6 +9,7 @@ import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/host_x.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -302,7 +303,7 @@ class _Header extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(greeting, style: AppText.smallMuted),
-                          Text(h.shortName, style: AppText.h2, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(h.shortName, style: AppText.h2, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
                         ],
                       ),
                     ),

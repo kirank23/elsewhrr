@@ -10,6 +10,7 @@ import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/iterable_x.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/refunds/cancellation_policy.dart';
@@ -532,7 +533,7 @@ class _Summary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(e.title, style: AppText.ticketTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(e.title, style: AppText.ticketTitle, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(quote.slot.slot.startsAt.dayTime, style: AppText.bodyStrong),
                 Text(e.meetingPointName, style: AppText.fact),
@@ -605,7 +606,14 @@ class _OptionRow extends StatelessWidget {
                           spacing: AppSpacing.sm,
                           children: <Widget>[
                             Text(title, style: AppText.bodyStrong),
-                            Text(value, style: AppText.fact, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            // A UPI ID shrinks to fit; words take another line.
+                            if (value.contains('@'))
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(value, style: AppText.fact, maxLines: 1),
+                              )
+                            else
+                              Text(value, style: AppText.fact, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
                           ],
                         ),
                       ),

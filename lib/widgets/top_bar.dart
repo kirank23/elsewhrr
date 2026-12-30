@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/responsive.dart';
 import '../theme/theme.dart';
 import 'app_button.dart';
 import 'app_scaffold.dart';
@@ -56,14 +57,17 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
             children: <Widget>[
               Semantics(
                 header: true,
-                child: Text(t, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(t, style: AppText.h3, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
               ),
-              if (plain && subtitle != null) Text(subtitle!, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (plain && subtitle != null)
+                Text(subtitle!, style: AppText.caption, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
             ],
           )
         : showBack
         ? const SizedBox.shrink()
-        : Text(t, style: AppText.h1, maxLines: 2, overflow: TextOverflow.ellipsis);
+        : AppResponsive.tight(
+            child: Text(t, style: AppText.h1, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+          );
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -109,7 +113,10 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 if (kicker != null) Text(kicker!.toUpperCase(), style: AppText.overline),
-                if (showBack) Text(t, style: AppText.h1, maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 4 : 2, overflow: TextOverflow.ellipsis),
+                if (showBack)
+                  AppResponsive.tight(
+                    child: Text(t, style: AppText.h1, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+                  ),
                 if (subtitle != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.xs),
                   Text(subtitle!, style: AppText.small.copyWith(color: AppColors.inkSoft)),

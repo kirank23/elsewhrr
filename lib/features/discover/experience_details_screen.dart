@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/string_x.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -775,7 +776,7 @@ class _Ratings extends StatelessWidget {
                 const SizedBox(width: AppSpacing.xs),
                 Text('${e.ratingAvg.toStringAsFixed(2)} · ', style: AppText.section),
               ],
-              Text(n == 0 ? 'No ratings yet' : '$n ${n == 1 ? 'rating' : 'ratings'}', style: AppText.section),
+              Flexible(child: Text(n == 0 ? 'No ratings yet' : '$n ${n == 1 ? 'rating' : 'ratings'}', style: AppText.section)),
             ],
           ),
         ),
@@ -906,7 +907,7 @@ class _SessionCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(name, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(name, style: AppText.bodyStrong, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
               const SizedBox(height: AppSpacing.xxs),
               Text('${start.time} – ${slot.slot.endsAt.time}', style: AppText.bodyMuted),
               const SizedBox(height: AppSpacing.sm),
@@ -1059,18 +1060,20 @@ class _AboutHost extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              IntrinsicHeight(
-                child: Row(
-                  children: <Widget>[
-                    _HostStat(
-                      value: h.ratingCount == 0 ? 'New' : h.ratingAvg.toStringAsFixed(1),
-                      label: h.ratingCount == 0 ? 'Rating' : '${Money.groupIndian(h.ratingCount)} reviews',
-                    ),
-                    const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
-                    _HostStat(value: Money.groupIndian(h.guestsHosted), label: 'Guests hosted'),
-                    const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
-                    _HostStat(value: '${years < 1 ? 1 : years}', label: years <= 1 ? 'Year hosting' : 'Years hosting'),
-                  ],
+              AppResponsive.tight(
+                child: IntrinsicHeight(
+                  child: Row(
+                    children: <Widget>[
+                      _HostStat(
+                        value: h.ratingCount == 0 ? 'New' : h.ratingAvg.toStringAsFixed(1),
+                        label: h.ratingCount == 0 ? 'Rating' : '${Money.groupIndian(h.ratingCount)} reviews',
+                      ),
+                      const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
+                      _HostStat(value: Money.groupIndian(h.guestsHosted), label: 'Guests hosted'),
+                      const VerticalDivider(width: AppSpacing.lg, thickness: 1, color: AppColors.line),
+                      _HostStat(value: '${years < 1 ? 1 : years}', label: years <= 1 ? 'Year hosting' : 'Years hosting'),
+                    ],
+                  ),
                 ),
               ),
             ],

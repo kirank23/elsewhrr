@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/responsive.dart';
 import '../../core/result.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -89,24 +90,44 @@ class _PersonTileState extends ConsumerState<PersonTile> {
       child: AppCard(
         onTap: state == FriendState.me ? null : () => context.push(Routes.friend(p.profile.username)),
         semanticLabel: '${p.profile.fullName}, $sub',
-        child: Row(
-          children: <Widget>[
-            Avatar(name: p.profile.fullName, url: p.profile.avatarUrl),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(p.profile.fullName, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text(sub, style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
-                ],
+        child: _beside(
+          context,
+          action,
+          Row(
+            children: <Widget>[
+              Avatar(name: p.profile.fullName, url: p.profile.avatarUrl),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(p.profile.fullName, style: AppText.bodyStrong, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
+                    Text(sub, style: AppText.caption, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            action,
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  /// [action] after [person], or under them when text is large.
+  static Widget _beside(BuildContext context, Widget action, Widget person) => AppResponsive.stacks(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            person,
+            const SizedBox(height: AppSpacing.sm),
+            Align(alignment: Alignment.centerRight, child: action),
+          ],
+        )
+      : Row(
+          children: <Widget>[
+            Expanded(child: person),
+            const SizedBox(width: AppSpacing.sm),
+            action,
+          ],
+        );
 }

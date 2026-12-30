@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -164,7 +165,12 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        Text(vm.experience.title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                        Text(
+                                          vm.experience.title,
+                                          style: AppText.bodyStrong,
+                                          maxLines: AppResponsive.lines(context, 2),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                         Text(vm.endedAt.dayMonth, style: AppText.caption),
                                         const SizedBox(height: AppSpacing.xs),
                                         StatusPill(label: 'Rate it${xpNote(ref, 30)}', icon: Icons.star_rounded, color: AppColors.sunLight),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/extensions/datetime_x.dart';
 import '../core/money.dart';
+import '../core/responsive.dart';
 import '../data/models/views/view_models.dart';
 import '../theme/theme.dart';
 import 'animated_icons.dart';
@@ -89,68 +90,75 @@ class ExperienceTicket extends StatelessWidget {
     final e = vm.experience;
     final duration = formatDurationMinutes(e.durationMinutes);
     final place = vm.areaName ?? vm.category.name;
-    final scaler = MediaQuery.textScalerOf(context);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: AppResponsive.maxTightText);
     double lines(TextStyle s, int n) => scaler.scale(s.fontSize!) * s.height! * n;
-    return SizedBox(
-      width: fill ? null : size.widthOf(context),
-      child: Stack(
-        children: <Widget>[
-          Semantics(
-            button: true,
-            label: _spoken,
-            excludeSemantics: true,
-            onTap: onTap,
-            child: Pressable(
+    return AppResponsive.tight(
+      child: SizedBox(
+        width: fill ? null : size.widthOf(context),
+        child: Stack(
+          children: <Widget>[
+            Semantics(
+              button: true,
+              label: _spoken,
+              excludeSemantics: true,
               onTap: onTap,
-              builder: (context, pressed) => TicketPanel(
-                loud: _lead,
-                pressed: pressed,
-                padding: _lead ? AppSpacing.lg : AppSpacing.md,
-                picture: _picture(_nextOn),
-                // Room for two lines of title, so the stubs in a row line up.
-                main: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: lines(AppText.ticketTitle, 2) + AppSpacing.xxs + lines(AppText.fact, 1)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: Pressable(
+                onTap: onTap,
+                builder: (context, pressed) => TicketPanel(
+                  loud: _lead,
+                  pressed: pressed,
+                  padding: _lead ? AppSpacing.lg : AppSpacing.md,
+                  picture: _picture(_nextOn),
+                  // Room for two lines of title, so the stubs in a row line up.
+                  main: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: lines(AppText.ticketTitle, 2) + AppSpacing.xxs + lines(AppText.fact, 1)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(e.title, style: AppText.ticketTitle, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          durationLine ? place : '$place · $duration',
+                          style: AppText.fact,
+                          maxLines: AppResponsive.lines(context, 1),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (travel case final t?) Text(t, style: AppText.fact, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
+                  stub: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
                     children: <Widget>[
-                      Text(e.title, style: AppText.ticketTitle, maxLines: scaler.scale(1) > 1.4 ? 3 : 2, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(durationLine ? place : '$place · $duration', style: AppText.fact, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      if (travel case final t?) Text(t, style: AppText.fact, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      if (durationLine)
+                        Text(
+                          duration,
+                          style: AppText.fact.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
+                        )
+                      else
+                        _price(),
+                      if (_lead && e.ratingCount > 0) _Rating(e.ratingAvg),
                     ],
                   ),
                 ),
-                stub: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.sm,
-                  children: <Widget>[
-                    if (durationLine)
-                      Text(
-                        duration,
-                        style: AppText.fact.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
-                      )
-                    else
-                      _price(),
-                    if (_lead && e.ratingCount > 0) _Rating(e.ratingAvg),
-                  ],
+              ),
+            ),
+            // Beside the ticket, not inside it, so screen readers can reach it.
+            if (onWishlist != null)
+              Positioned(
+                right: AppSpacing.xs,
+                top: AppSpacing.xs,
+                child: AppIconButton(
+                  icon: Icons.favorite_rounded,
+                  label: '${vm.isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}, ${e.title}',
+                  onPressed: onWishlist,
+                  child: HeartIcon(key: ValueKey<String>(e.id), saved: vm.isWishlisted, onPhoto: true),
                 ),
               ),
-            ),
-          ),
-          // Beside the ticket, not inside it, so screen readers can reach it.
-          if (onWishlist != null)
-            Positioned(
-              right: AppSpacing.xs,
-              top: AppSpacing.xs,
-              child: AppIconButton(
-                icon: Icons.favorite_rounded,
-                label: '${vm.isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}, ${e.title}',
-                onPressed: onWishlist,
-                child: HeartIcon(key: ValueKey<String>(e.id), saved: vm.isWishlisted, onPhoto: true),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

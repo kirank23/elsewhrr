@@ -180,6 +180,8 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 
 Accessibility for all widgets: minimum touch target 44×44; every icon-only button has a semantic label; selected states are exposed through `Semantics(selected: …)`, not colour alone; support system text scaling up to 130% without clipping (let cards grow).
 
+Text size: the app shows text at the size set on the phone, on every width. Nothing shrinks it for small screens. Where text is tight, `AppResponsive.lines` allows more lines, `AppResponsive.stacks` puts a label and its value or button on separate lines, and `AppResponsive.tight` stops a word in a narrow column growing past 1.6×. Amounts, codes and UPI IDs never split: use `WholeText`.
+
 ---
 
 ## 4. Motion

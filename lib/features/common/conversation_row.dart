@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/extensions/datetime_x.dart';
+import '../../core/responsive.dart';
 import '../../data/repositories/repositories.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -36,7 +37,7 @@ class ConversationRow extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: Text(vm.title, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    child: Text(vm.title, style: AppText.bodyStrong, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   if (last != null) Text(timeAgo(last.createdAt, now), style: AppText.caption),

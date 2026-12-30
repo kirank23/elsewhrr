@@ -233,7 +233,7 @@ class _DayTile extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.state,
-          width: 66 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.3),
+          width: 66 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: selected ? AppColors.sun : AppColors.surface,

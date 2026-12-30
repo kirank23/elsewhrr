@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/motion/haptics.dart';
+import '../core/responsive.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
 import 'app_switch.dart';
@@ -85,7 +86,7 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = !enabled ? AppColors.muted : (destructive ? AppColors.danger : AppColors.ink);
     // Large text puts the value under the title, so neither breaks mid-word.
-    final under = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    final under = AppResponsive.stacks(context);
     return MergeSemantics(
       child: Semantics(
         button: onTap != null,
@@ -109,7 +110,7 @@ class SettingsRow extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(title, style: AppText.title.copyWith(color: color)),
+                          WholeText(title, style: AppText.title.copyWith(color: color)),
                           if (subtitle != null) Text(subtitle!, style: AppText.caption),
                           if (value != null && under) Text(value!, style: AppText.smallMuted.copyWith(fontWeight: FontWeight.w700)),
                         ],
@@ -141,6 +142,28 @@ class SettingsRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Text that wraps between words. An amount, phone number or UPI ID has no
+/// space to break at, so it shrinks to fit instead of splitting in two.
+class WholeText extends StatelessWidget {
+  const WholeText(this.text, {super.key, required this.style, this.end = false});
+
+  final String text;
+  final TextStyle style;
+  final bool end;
+
+  @override
+  Widget build(BuildContext context) => text.contains(' ')
+      ? Text(text, style: style, textAlign: end ? TextAlign.end : null)
+      : Align(
+          alignment: end ? Alignment.centerRight : Alignment.centerLeft,
+          heightFactor: 1,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(text, style: style, maxLines: 1),
+          ),
+        );
 }
 
 /// Label on the left, value on the right (price breakdowns).
@@ -193,10 +216,7 @@ class KeyValueRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            Expanded(
-              flex: 2,
-              child: Text(value, style: vs, textAlign: TextAlign.end),
-            ),
+            Expanded(flex: 2, child: WholeText(value, style: vs, end: true)),
           ],
         ),
       ),

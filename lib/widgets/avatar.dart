@@ -34,7 +34,12 @@ class Avatar extends StatelessWidget {
       inner = Center(child: BrandLogo(BrandMark.icon, height: size * 0.78, semanticLabel: null));
     } else {
       inner = Center(
-        child: Text(name.initials, style: AppText.title.copyWith(fontSize: size * 0.36, height: 1)),
+        // Sized to the circle, which doesn't grow with the text.
+        child: Text(
+          name.initials,
+          style: AppText.title.copyWith(fontSize: size * 0.36, height: 1),
+          textScaler: TextScaler.noScaling,
+        ),
       );
     }
     return Semantics(
@@ -100,7 +105,11 @@ class AvatarStack extends StatelessWidget {
                     border: Border.all(width: AppSizes.outline),
                   ),
                   alignment: Alignment.center,
-                  child: Text('+$extra', style: AppText.caption.copyWith(color: AppColors.onInk, fontSize: 11, height: 1)),
+                  child: Text(
+                    '+$extra',
+                    style: AppText.caption.copyWith(color: AppColors.onInk, fontSize: 11, height: 1),
+                    textScaler: TextScaler.noScaling,
+                  ),
                 ),
               ),
           ],

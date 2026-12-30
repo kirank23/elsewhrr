@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../app/shells.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -203,7 +204,9 @@ class _ListTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(list.title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+            AppResponsive.tight(
+              child: Text(list.title, style: AppText.title, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+            ),
             Text(list.line, style: AppText.smallMuted),
           ],
         ),

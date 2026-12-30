@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/routes.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../domain/discovery/ranking.dart';
@@ -1112,7 +1113,12 @@ class _ListField extends StatelessWidget {
                 children: <Widget>[
                   for (final i in items)
                     InputChip(
-                      label: Text(i, style: AppText.chip.copyWith(color: AppColors.ink)),
+                      label: Text(
+                        i,
+                        style: AppText.chip.copyWith(color: AppColors.ink),
+                        softWrap: true,
+                        maxLines: AppResponsive.lines(context, 1),
+                      ),
                       onDeleted: () => onChanged(<String>[...items]..remove(i)),
                       deleteButtonTooltipMessage: 'Remove $i',
                       backgroundColor: AppColors.surface,

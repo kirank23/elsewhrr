@@ -120,7 +120,7 @@ class _PromoCodesScreenState extends ConsumerState<PromoCodesScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: <Widget>[
-                                    Text(vm.promo.code, style: AppText.h3),
+                                    WholeText(vm.promo.code, style: AppText.h3),
                                     Text(vm.promo.title, style: AppText.bodyStrong),
                                     Text(describePromo(vm), style: AppText.caption),
                                     Text(

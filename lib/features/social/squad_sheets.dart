@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
+import '../../core/responsive.dart';
 import '../../core/result.dart';
 import '../../data/providers.dart';
 import '../../domain/gamification/squad_rules.dart';
@@ -280,7 +281,12 @@ class SquadMembersCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Text(m.id == s.meId ? 'You' : m.fullName, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(
+                          m.id == s.meId ? 'You' : m.fullName,
+                          style: AppText.bodyStrong,
+                          maxLines: AppResponsive.lines(context, 1),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         if (m.id == s.squad.ownerId) const Text('Started the squad', style: AppText.caption),
                       ],
                     ),
