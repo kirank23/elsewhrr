@@ -205,7 +205,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return AppScaffold(
       // Calm: this is where people check what they pay.
       gradient: false,
-      topBar: const TopBar(title: 'Lock it in', kicker: 'Step 2 of 2', fallbackRoute: Routes.explore),
+      topBar: const TopBar(title: 'Check and pay', kicker: 'Step 2 of 2', fallbackRoute: Routes.explore),
       body: AsyncView<CheckoutQuote>(
         value: _quote,
         onRetry: () {
