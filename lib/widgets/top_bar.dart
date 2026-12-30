@@ -109,7 +109,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 if (kicker != null) Text(kicker!.toUpperCase(), style: AppText.overline),
-                if (showBack) Text(t, style: AppText.h1, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (showBack) Text(t, style: AppText.h1, maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 4 : 2, overflow: TextOverflow.ellipsis),
                 if (subtitle != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.xs),
                   Text(subtitle!, style: AppText.small.copyWith(color: AppColors.inkSoft)),

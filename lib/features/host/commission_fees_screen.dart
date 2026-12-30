@@ -218,13 +218,17 @@ class _RateBlock extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              label,
-              style: AppText.small.copyWith(color: fg, fontWeight: FontWeight.w700),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: AppText.small.copyWith(color: fg, fontWeight: FontWeight.w700),
+                maxLines: 1,
+              ),
             ),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(value, style: AppText.display.copyWith(color: fg)),
+              child: Text(value, style: AppText.display.copyWith(color: fg), maxLines: 1),
             ),
           ],
         ),

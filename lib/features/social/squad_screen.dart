@@ -45,6 +45,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
               builder: (context, v) {
                 final board = _neighbourhood ? v.neighbourhoodBoard : v.friendsBoard;
                 final done = v.tripsDone >= v.tripsTarget;
+                final large = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+                final faces = AvatarStack(names: <String>[for (final m in v.members) m.fullName], urls: <String?>[for (final m in v.members) m.avatarUrl]);
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
                   children: <Widget>[
@@ -70,13 +72,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                                         ],
                                       ),
                                     ),
-                                    const SizedBox(width: AppSpacing.sm),
-                                    AvatarStack(
-                                      names: <String>[for (final m in v.members) m.fullName],
-                                      urls: <String?>[for (final m in v.members) m.avatarUrl],
-                                    ),
+                                    if (!large) ...<Widget>[const SizedBox(width: AppSpacing.sm), faces],
                                   ],
                                 ),
+                                if (large) Align(alignment: Alignment.centerLeft, child: faces),
                                 const SizedBox(height: AppSpacing.lg),
                                 Text('Squad goal: ${v.tripsTarget} trips together', style: AppText.bodyStrong),
                                 const SizedBox(height: AppSpacing.sm),
