@@ -47,6 +47,7 @@ class ExperienceTicket extends StatelessWidget {
     this.heroScope = '',
     this.travel,
     this.durationLine = false,
+    this.fill = false,
   });
 
   final ExperienceCardVm vm;
@@ -62,23 +63,41 @@ class ExperienceTicket extends StatelessWidget {
   /// How long it takes on the stub instead of the price, as in "Recently viewed".
   final bool durationLine;
 
+  /// As wide as its column, for a grid.
+  final bool fill;
+
+  /// When the next session with seats starts; null when none has seats.
+  String? get _nextOn {
+    final n = vm.nextSlot;
+    return n == null || n.seatsLeft <= 0 ? null : n.slot.startsAt.nextOn(now);
+  }
+
+  /// Everything on the ticket in one sentence, for screen readers.
+  String get _spoken {
+    final e = vm.experience;
+    final next = _nextOn;
+    return '${e.title}, ${vm.city.name}. ${vm.category.name}, ${formatDurationMinutes(e.durationMinutes)}. '
+        '${vm.nextSlot?.slot.startsAt.dayTime ?? 'No dates yet'}, from ${Money.format(vm.pricePaise)} per guest'
+        '${vm.percentOff == null ? '' : ', ${vm.percentOff}% off'}${vm.isNew ? ', new' : ''}${next == null ? '' : ', next on $next'}. '
+        'Rated ${e.ratingAvg.toStringAsFixed(1)}${travel == null ? '' : '. ${travel!.replaceFirst('~', 'about ')}'}';
+  }
+
   bool get _lead => size == TicketSize.lead;
 
   @override
   Widget build(BuildContext context) {
     final e = vm.experience;
-    final spoken = ExperienceCard(vm: vm, onTap: onTap, travel: travel, now: now);
     final duration = formatDurationMinutes(e.durationMinutes);
     final place = vm.areaName ?? vm.category.name;
     final scaler = MediaQuery.textScalerOf(context);
     double lines(TextStyle s, int n) => scaler.scale(s.fontSize!) * s.height! * n;
     return SizedBox(
-      width: size.widthOf(context),
+      width: fill ? null : size.widthOf(context),
       child: Stack(
         children: <Widget>[
           Semantics(
             button: true,
-            label: spoken.spokenLabel,
+            label: _spoken,
             excludeSemantics: true,
             onTap: onTap,
             child: Pressable(
@@ -87,7 +106,7 @@ class ExperienceTicket extends StatelessWidget {
                 loud: _lead,
                 pressed: pressed,
                 padding: _lead ? AppSpacing.lg : AppSpacing.md,
-                picture: _picture(spoken.nextOn),
+                picture: _picture(_nextOn),
                 // Room for two lines of title, so the stubs in a row line up.
                 main: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: lines(AppText.ticketTitle, 2) + AppSpacing.xxs + lines(AppText.fact, 1)),
@@ -150,14 +169,13 @@ class ExperienceTicket extends StatelessWidget {
             alt: e.title,
             heroTag: experienceHeroTag(e.id, heroScope),
             cacheWidth: _lead ? 800 : 600,
-            drawn: true,
           ),
           if (next != null)
             Positioned(
               left: AppSpacing.sm,
               top: AppSpacing.sm,
               right: AppSizes.tapTarget + AppSpacing.xs,
-              child: Align(alignment: Alignment.centerLeft, child: _lead ? _DateSticker(next) : PhotoTag(next)),
+              child: Align(alignment: Alignment.centerLeft, child: _lead ? DateSticker(next) : PhotoTag(next)),
             ),
           Positioned(
             left: AppSpacing.sm,
@@ -193,8 +211,8 @@ class ExperienceTicket extends StatelessWidget {
 }
 
 /// The next date on a tilted marigold label. Shrinks before it cuts the time.
-class _DateSticker extends StatelessWidget {
-  const _DateSticker(this.text);
+class DateSticker extends StatelessWidget {
+  const DateSticker(this.text, {super.key});
 
   final String text;
 

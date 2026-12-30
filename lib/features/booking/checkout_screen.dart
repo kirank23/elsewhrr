@@ -526,7 +526,6 @@ class _Summary extends StatelessWidget {
             height: 72,
             borderRadius: AppRadii.mdR,
             cacheWidth: 200,
-            drawn: true,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

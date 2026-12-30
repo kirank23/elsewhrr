@@ -11,18 +11,18 @@ import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
 import 'travel.dart';
 
-/// [ExperienceCard] wired to navigation and the live wishlist.
+/// [ExperienceTicket] wired to navigation and the live wishlist.
 class ExperienceTile extends ConsumerWidget {
-  const ExperienceTile({super.key, required this.vm, this.compact = false, this.width, this.heroScope = '', this.durationLine = false, this.ticket});
+  const ExperienceTile({super.key, required this.vm, this.heroScope = '', this.durationLine = false, this.ticket = TicketSize.quiet, this.fill = false});
 
   final ExperienceCardVm vm;
-  final bool compact;
-  final double? width;
   final String heroScope;
   final bool durationLine;
 
-  /// Drawn as a ticket of this size; null keeps the photo card.
-  final TicketSize? ticket;
+  final TicketSize ticket;
+
+  /// As wide as its column, for a grid.
+  final bool fill;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,31 +40,16 @@ class ExperienceTile extends ConsumerWidget {
       isNew: vm.isNew,
       friendsGoing: vm.friendsGoing,
     );
-    void open() => context.push(Routes.experience(vm.experience.slug), extra: heroScope);
-    void save() => toggleWishlist(context, ref, id, wasWished: wished);
-    final travel = vm.travelLineFrom(ref.watch(sharedPositionProvider), short: true);
-    if (ticket case final size?) {
-      return ExperienceTicket(
-        vm: card,
-        size: size,
-        heroScope: heroScope,
-        durationLine: durationLine,
-        now: watchNow(ref),
-        travel: travel,
-        onTap: open,
-        onWishlist: save,
-      );
-    }
-    return ExperienceCard(
+    return ExperienceTicket(
       vm: card,
-      compact: compact,
-      width: width,
+      size: ticket,
+      fill: fill,
       heroScope: heroScope,
       durationLine: durationLine,
       now: watchNow(ref),
-      travel: travel,
-      onTap: open,
-      onWishlist: save,
+      travel: vm.travelLineFrom(ref.watch(sharedPositionProvider), short: true),
+      onTap: () => context.push(Routes.experience(vm.experience.slug), extra: heroScope),
+      onWishlist: () => toggleWishlist(context, ref, id, wasWished: wished),
     );
   }
 }
@@ -96,7 +81,7 @@ Future<bool?> toggleWishlist(BuildContext context, WidgetRef ref, String experie
   return now;
 }
 
-/// Grid of tall photo cards: two columns on phones, more on wide screens, one
+/// Grid of tickets: two columns on phones, more on wide screens, one
 /// when large text leaves no room for two.
 class ExperienceGrid extends StatelessWidget {
   const ExperienceGrid({super.key, required this.items, required this.scope, this.header, this.bottomPadding = AppSpacing.huge});
@@ -144,7 +129,7 @@ class ExperienceGrid extends StatelessWidget {
                           child: i < items.length
                               ? StaggerIn(
                                   index: i,
-                                  child: ExperienceTile(vm: items[i], heroScope: scope),
+                                  child: ExperienceTile(vm: items[i], heroScope: scope, fill: true),
                                 )
                               : const SizedBox.shrink(),
                         ),

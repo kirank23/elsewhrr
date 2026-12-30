@@ -286,7 +286,6 @@ class _GalleryState extends State<_Gallery> {
                 heroTag: i == 0 ? experienceHeroTag(e.id, widget.heroScope) : null,
                 variant: i,
                 cacheWidth: 1200,
-                drawn: true,
               ),
             ),
           ),
