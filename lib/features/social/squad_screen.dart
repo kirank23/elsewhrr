@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../app/shells.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../core/result.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -45,7 +46,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
               builder: (context, v) {
                 final board = _neighbourhood ? v.neighbourhoodBoard : v.friendsBoard;
                 final done = v.tripsDone >= v.tripsTarget;
-                final large = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+                final large = AppResponsive.stacks(context);
                 final faces = AvatarStack(names: <String>[for (final m in v.members) m.fullName], urls: <String?>[for (final m in v.members) m.avatarUrl]);
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
@@ -201,7 +202,12 @@ class _BoardRow extends StatelessWidget {
               Avatar(name: entry.profile.fullName, url: entry.profile.avatarUrl, size: AppSizes.avatarSm),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(entry.isMe ? 'You' : entry.profile.fullName, style: AppText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  entry.isMe ? 'You' : entry.profile.fullName,
+                  style: AppText.bodyStrong,
+                  maxLines: AppResponsive.lines(context, 1),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               Text('${Money.groupIndian(entry.xp)} XP', style: AppText.bodyStrong),
             ],

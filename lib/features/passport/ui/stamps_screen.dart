@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../app/shells.dart';
 import '../../../core/extensions/datetime_x.dart';
+import '../../../core/responsive.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/area_progress.dart';
@@ -53,7 +54,7 @@ class StampsScreen extends ConsumerWidget {
                             children: <Widget>[
                               PrizeBadge(t, earned: areasAt(t) > 0, size: 84),
                               const SizedBox(height: AppSpacing.xs),
-                              Text(t.label, style: AppText.title),
+                              AppResponsive.tight(child: Text(t.label, style: AppText.title)),
                               Text('${areasAt(t)} ${areasAt(t) == 1 ? 'area' : 'areas'}', style: AppText.caption),
                             ],
                           ),

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/responsive.dart';
 import '../../core/result.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
@@ -145,7 +146,9 @@ class _CalendarSlotsScreenState extends ConsumerState<CalendarSlotsScreen> {
                     const SizedBox(height: AppSpacing.xl),
                     Row(
                       children: <Widget>[
-                        Expanded(child: Text(DateFormat('EEEE d MMMM', 'en_US').format(day), style: AppText.h3)),
+                        Expanded(
+                          child: AppResponsive.tight(child: Text(DateFormat('EEEE d MMMM', 'en_US').format(day), style: AppText.h3)),
+                        ),
                         if (canEdit) AppButton.ghost(label: 'Block day', onPressed: () => _block(day, options)),
                       ],
                     ),
@@ -162,33 +165,35 @@ class _CalendarSlotsScreenState extends ConsumerState<CalendarSlotsScreen> {
                         onCancel: s.slot.startsAt.isAfter(now) ? () => context.push(Routes.cancelSession(s.slot.id)) : null,
                         child: AppCard(
                           pop: s.slot.startsAt.isAfter(now),
-                          child: Row(
-                            children: <Widget>[
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(s.slot.startsAt.time, style: AppText.title),
-                                  Text('to ${s.slot.endsAt.time}', style: AppText.caption),
-                                ],
-                              ),
-                              const SizedBox(width: AppSpacing.lg),
-                              Expanded(
-                                child: Column(
+                          child: AppResponsive.tight(
+                            child: Row(
+                              children: <Widget>[
+                                Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    if (id == null && titles[s.slot.experienceId] != null) Text(titles[s.slot.experienceId]!, style: AppText.bodyStrong),
-                                    Text('${s.slot.seatsBooked} of ${s.slot.capacity} booked', style: id == null ? AppText.small : AppText.bodyStrong),
-                                    if (s.hasDeal) Text('Deal: ${s.deal!.percentOff}% off', style: AppText.caption.copyWith(color: AppColors.green)),
-                                    if (s.slot.repeatRule != null) const Text('Repeats weekly', style: AppText.caption),
+                                    Text(s.slot.startsAt.time, style: AppText.title),
+                                    Text('to ${s.slot.endsAt.time}', style: AppText.caption),
                                   ],
                                 ),
-                              ),
-                              AppIconButton(
-                                icon: Icons.people_outline_rounded,
-                                label: 'Guest list and check-in',
-                                onPressed: () => context.push(Routes.checkIn(s.slot.id)),
-                              ),
-                            ],
+                                const SizedBox(width: AppSpacing.lg),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      if (id == null && titles[s.slot.experienceId] != null) Text(titles[s.slot.experienceId]!, style: AppText.bodyStrong),
+                                      Text('${s.slot.seatsBooked} of ${s.slot.capacity} booked', style: id == null ? AppText.small : AppText.bodyStrong),
+                                      if (s.hasDeal) Text('Deal: ${s.deal!.percentOff}% off', style: AppText.caption.copyWith(color: AppColors.green)),
+                                      if (s.slot.repeatRule != null) const Text('Repeats weekly', style: AppText.caption),
+                                    ],
+                                  ),
+                                ),
+                                AppIconButton(
+                                  icon: Icons.people_outline_rounded,
+                                  label: 'Guest list and check-in',
+                                  onPressed: () => context.push(Routes.checkIn(s.slot.id)),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -275,17 +280,19 @@ class _DayCell extends StatelessWidget {
             border: Border.all(color: selected ? AppColors.ink : AppColors.line, width: AppSizes.outline),
             boxShadow: selected ? AppShadows.pop : AppShadows.none,
           ),
-          child: Column(
-            children: <Widget>[
-              Text(DateFormat('E', 'en_US').format(day).substring(0, 2), style: AppText.caption.copyWith(color: fg)),
-              Text('${day.day}', style: AppText.bodyStrong.copyWith(color: fg)),
-              const SizedBox(height: 2),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: count > 0 ? AppColors.coral : Colors.transparent),
-              ),
-            ],
+          child: AppResponsive.tight(
+            child: Column(
+              children: <Widget>[
+                Text(DateFormat('E', 'en_US').format(day).substring(0, 2), style: AppText.caption.copyWith(color: fg)),
+                Text('${day.day}', style: AppText.bodyStrong.copyWith(color: fg)),
+                const SizedBox(height: 2),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: count > 0 ? AppColors.coral : Colors.transparent),
+                ),
+              ],
+            ),
           ),
         ),
       ),

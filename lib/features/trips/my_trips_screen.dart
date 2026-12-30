@@ -293,7 +293,7 @@ class _TripCard extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    Text(trip.experience.title, style: AppText.ticketTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(trip.experience.title, style: AppText.ticketTitle, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),

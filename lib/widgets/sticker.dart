@@ -36,11 +36,13 @@ class Sticker extends StatelessWidget {
             children: <Widget>[
               if (icon != null) ...<Widget>[AppIcon(icon, size: compact ? 12 : 14, color: fg), const SizedBox(width: AppSpacing.xs)],
               Flexible(
-                child: Text(
-                  text.toUpperCase(),
-                  style: AppText.sticker.copyWith(color: fg, fontSize: compact ? 10 : null),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text.toUpperCase(),
+                    style: AppText.sticker.copyWith(color: fg, fontSize: compact ? 10 : null),
+                    maxLines: 1,
+                  ),
                 ),
               ),
             ],

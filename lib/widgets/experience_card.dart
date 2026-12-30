@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/extensions/datetime_x.dart';
 import '../core/money.dart';
+import '../core/responsive.dart';
 import '../data/models/views/view_models.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
@@ -44,7 +45,7 @@ class ActivityPrice extends StatelessWidget {
         ],
       ),
       style: AppText.fact,
-      maxLines: 2,
+      maxLines: AppResponsive.lines(context, 2),
       overflow: TextOverflow.ellipsis,
     );
   }

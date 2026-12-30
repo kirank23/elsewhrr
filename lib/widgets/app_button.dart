@@ -118,7 +118,9 @@ class AppButton extends StatelessWidget {
             SizedBox(width: AppResponsive.size(context, AppSpacing.sm)),
           ],
           Flexible(
-            child: Text(label, style: textStyle, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+            child: AppResponsive.tight(
+              child: Text(label, style: textStyle, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
           ),
           if (trailing case final w?) ...<Widget>[const SizedBox(width: AppSpacing.sm), w] else if (trailingIcon != null) ...<Widget>[
             SizedBox(width: AppResponsive.size(context, AppSpacing.sm)),

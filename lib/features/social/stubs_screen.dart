@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/motion/ticket_tear.dart';
+import '../../core/responsive.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -253,7 +254,7 @@ class _StubCard extends StatelessWidget {
         Avatar(name: connection.otherName, url: connection.otherAvatarUrl, size: AppSizes.avatarMd),
         const SizedBox(height: AppSpacing.sm),
         Text(connection.otherName, style: AppText.title),
-        Text(connection.experienceName, style: AppText.small, maxLines: 2, overflow: TextOverflow.ellipsis),
+        Text(connection.experienceName, style: AppText.small, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
         const SizedBox(height: AppSpacing.xs),
         Text(connection.metAt.dayMonth, style: AppText.caption),
       ],

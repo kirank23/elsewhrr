@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/responsive.dart';
 import '../theme/theme.dart';
 import 'app_card.dart';
 import 'app_icon.dart';
@@ -30,7 +31,11 @@ class StatTile extends StatelessWidget {
             Row(
               children: <Widget>[
                 if (icon != null) ...<Widget>[AppIcon(icon, size: AppSizes.iconSm, color: AppColors.muted), const SizedBox(width: AppSpacing.xs)],
-                Expanded(child: Text(label, style: AppText.caption, maxLines: 2)),
+                Expanded(
+                  child: AppResponsive.tight(
+                    child: Text(label, style: AppText.caption, maxLines: AppResponsive.lines(context, 2)),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),

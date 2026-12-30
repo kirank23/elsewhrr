@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../app/routes.dart';
 import '../../../app/sign_in.dart';
 import '../../../core/money.dart';
+import '../../../core/responsive.dart';
 import '../../../data/models/models.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/widgets.dart';
@@ -182,7 +183,10 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(0, AppSpacing.sm, AppSpacing.page, AppSpacing.navClearance),
               children: <Widget>[
-                ...top,
+                // A short screen has little height, so large text leaves room for the area.
+                AppResponsive.tight(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: top),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 sheet,
                 const SizedBox(height: AppSpacing.xl),
@@ -515,7 +519,7 @@ class SquadCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const Text('SQUAD', style: AppText.overline),
-                Text(title, style: AppText.h3),
+                AppResponsive.tight(child: Text(title, style: AppText.h3)),
                 Text(line, style: AppText.smallMuted),
                 if (v != null && v.members.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.sm),

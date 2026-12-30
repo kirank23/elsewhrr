@@ -8,8 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
-
 import '../../data/repositories/repositories.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -276,7 +276,7 @@ class _Bar extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(label, style: AppText.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(label, style: AppText.small, maxLines: AppResponsive.lines(context, 1), overflow: TextOverflow.ellipsis),
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(value, style: AppText.small.copyWith(fontWeight: FontWeight.w700)),

@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/motion/motion.dart';
+import '../../core/responsive.dart';
 import '../../data/enums/enums.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -262,6 +263,14 @@ class _GuestRow extends StatelessWidget {
       GuestStatus.noShow => ('No-show', AppColors.dangerLight),
       _ => ('Booked', AppColors.line),
     };
+    final stacked = AppResponsive.stacks(context);
+    final actions = <Widget>[
+      if (g.status == GuestStatus.booked) ...<Widget>[
+        if (canNoShow) AppButton.ghost(label: 'No-show', onPressed: onNoShow),
+        AppButton.secondary(label: 'Check in', expand: false, onPressed: onCheckIn),
+      ] else if (g.status == GuestStatus.checkedIn && !vm.greatGuest)
+        AppIconButton(icon: Icons.star_rounded, label: 'Give ${g.name} a Great Guest award', onPressed: onGreat),
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       child: Row(
@@ -284,14 +293,12 @@ class _GuestRow extends StatelessWidget {
                     if (vm.greatGuest) const StatusPill(label: 'Great Guest', icon: Icons.star_rounded, color: AppColors.sunLight),
                   ],
                 ),
+                // Large text puts these under the name, so neither is squeezed.
+                if (stacked) Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: actions),
               ],
             ),
           ),
-          if (g.status == GuestStatus.booked) ...<Widget>[
-            if (canNoShow) AppButton.ghost(label: 'No-show', onPressed: onNoShow),
-            AppButton.secondary(label: 'Check in', expand: false, onPressed: onCheckIn),
-          ] else if (g.status == GuestStatus.checkedIn && !vm.greatGuest)
-            AppIconButton(icon: Icons.star_rounded, label: 'Give ${g.name} a Great Guest award', onPressed: onGreat),
+          if (!stacked) ...actions,
         ],
       ),
     );

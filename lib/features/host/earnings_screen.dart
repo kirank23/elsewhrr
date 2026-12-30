@@ -11,6 +11,7 @@ import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
 import '../../core/paging.dart';
+import '../../core/responsive.dart';
 import '../../data/enums/enums.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -477,7 +478,7 @@ class _PayoutsState extends ConsumerState<_Payouts> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(p.experienceTitle, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(p.experienceTitle, style: AppText.title, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
                   Text(
                     '${(p.payout.paidAt ?? p.payout.releaseAt).dayMonth} · ${p.booking.code} · $guests ${guests == 1 ? 'guest' : 'guests'}',
                     style: AppText.caption,

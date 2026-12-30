@@ -67,6 +67,7 @@ void main() {
       await tap(tester, find.text('Start the squad'));
       expect(find.textContaining('Pick a name'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Vada Pav Club');
+      await settle(tester);
       await tap(tester, find.byType(CheckboxListTile).first);
       await tap(tester, find.text('Start the squad'));
       expect(db.squads.all.single.name, 'Vada Pav Club');

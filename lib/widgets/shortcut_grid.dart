@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/responsive.dart';
 import '../theme/theme.dart';
 import 'icon_tile.dart';
 import 'pressable.dart';
@@ -78,7 +79,7 @@ class _Tile extends StatelessWidget {
                   item.label,
                   style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
                   textAlign: TextAlign.center,
-                  maxLines: 2,
+                  maxLines: AppResponsive.lines(context, 2),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/shells.dart';
+import '../../core/responsive.dart';
 import '../../core/result.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -97,8 +98,8 @@ class AdminRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (subtitle != null) Text(subtitle!, style: AppText.caption, maxLines: 3, overflow: TextOverflow.ellipsis),
+                  Text(title, style: AppText.bodyStrong, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+                  if (subtitle != null) Text(subtitle!, style: AppText.caption, maxLines: AppResponsive.lines(context, 3), overflow: TextOverflow.ellipsis),
                   if (pills.isNotEmpty) ...<Widget>[const SizedBox(height: AppSpacing.xs), pills.first],
                 ],
               ),

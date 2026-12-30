@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/responsive.dart';
 import '../data/providers.dart';
 import '../features/account/app_languages.dart';
 import '../features/common/customer_providers.dart';
@@ -15,8 +14,6 @@ import 'router.dart';
 /// Root widget: theme, router, localisation (English + Hindi).
 class ElsewhrrApp extends ConsumerWidget {
   const ElsewhrrApp({super.key});
-
-  static const double _compactTextScale = 0.9;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,10 +29,9 @@ class ElsewhrrApp extends ConsumerWidget {
       routerConfig: router,
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        final widthScale = AppResponsive.scaleForWidth(media.size.shortestSide);
-        final systemScale = media.textScaler.scale(1);
+        // Text is the size the person chose on their phone, whatever its width.
         return MediaQuery(
-          data: media.copyWith(textScaler: TextScaler.linear(systemScale * widthScale * _compactTextScale)),
+          data: media.copyWith(textScaler: TextScaler.linear(media.textScaler.scale(1))),
           child: CelebrationListener(router: router, child: child ?? const SizedBox.shrink()),
         );
       },

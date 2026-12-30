@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -182,7 +183,7 @@ class _SlotRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(title, style: AppText.bodyStrong, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
                     Text('${vm.slot.startsAt.dayTime} · ${vm.seatsLeft} of ${vm.slot.capacity} seats left', style: AppText.caption),
                     if (vm.hasDeal) Text('${vm.deal!.percentOff}% deal already live', style: AppText.caption.copyWith(color: AppColors.green)),
                   ],

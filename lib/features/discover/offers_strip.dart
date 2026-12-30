@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/responsive.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -104,7 +105,7 @@ class _OfferCard extends StatelessWidget {
               child: Text(
                 overline,
                 style: AppText.overline.copyWith(color: AppColors.ink),
-                maxLines: 1,
+                maxLines: AppResponsive.lines(context, 1),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

@@ -116,7 +116,7 @@ class AdminPromosScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Text(s.promo.code, style: AppText.title),
+                                WholeText(s.promo.code, style: AppText.title),
                                 Text(s.promo.title, style: AppText.small),
                               ],
                             ),

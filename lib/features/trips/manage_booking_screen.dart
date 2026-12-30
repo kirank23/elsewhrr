@@ -7,6 +7,7 @@ import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/iterable_x.dart';
 import '../../core/money.dart';
+import '../../core/responsive.dart';
 import '../../data/enums/enums.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -589,8 +590,8 @@ class _Tile extends StatelessWidget {
         children: <Widget>[
           AppIcon(icon, size: AppSizes.iconMd),
           const SizedBox(height: AppSpacing.sm),
-          Text(title, style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          Text(detail, style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(title, style: AppText.title, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+          Text(detail, style: AppText.caption, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -74,7 +75,7 @@ class WriteReviewScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Text(v.experience.title, style: AppText.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                Text(v.experience.title, style: AppText.bodyStrong, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
                                 Text('${v.slot.startsAt.dayTime} · hosted by ${v.host.displayName}', style: AppText.caption),
                               ],
                             ),

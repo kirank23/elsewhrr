@@ -86,9 +86,9 @@ class AppTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             helperText: helper,
-            helperMaxLines: 2,
+            helperMaxLines: 8,
             errorText: errorText,
-            errorMaxLines: 2,
+            errorMaxLines: 5,
             prefixText: prefixText,
             prefixStyle: AppText.body.copyWith(color: AppColors.ink, fontWeight: FontWeight.w600),
             prefixIcon: prefixIcon == null ? null : AppIcon(prefixIcon, color: AppColors.muted),

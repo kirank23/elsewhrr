@@ -118,11 +118,7 @@ class _WeightRow extends StatelessWidget {
     );
     final number = SizedBox(
       width: 48,
-      child: Text(
-        value.toStringAsFixed(2),
-        textAlign: TextAlign.right,
-        style: AppText.bodyStrong.copyWith(color: changed ? AppColors.royal : AppColors.ink),
-      ),
+      child: WholeText(value.toStringAsFixed(2), end: true, style: AppText.bodyStrong.copyWith(color: changed ? AppColors.royal : AppColors.ink)),
     );
     return Container(
       decoration: const BoxDecoration(

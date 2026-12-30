@@ -59,7 +59,10 @@ class AdminChartCard extends StatelessWidget {
                               interval: maxY == 0 ? 1 : maxY / 3,
                               // The very top would sit on the line below it.
                               maxIncluded: false,
-                              getTitlesWidget: (v, meta) => Text(format(v.round()), style: AppText.caption),
+                              getTitlesWidget: (v, meta) => FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(format(v.round()), style: AppText.caption),
+                              ),
                             ),
                           ),
                           bottomTitles: AxisTitles(

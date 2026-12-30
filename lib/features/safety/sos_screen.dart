@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../core/clock.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/extensions/host_x.dart';
+import '../../core/responsive.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
@@ -105,21 +106,25 @@ class _SosScreenState extends ConsumerState<SosScreen> {
                         children: <Widget>[
                           if (vm != null) ...<Widget>[
                             Expanded(
-                              child: _Tile(
-                                icon: Icons.call_outlined,
-                                title: 'Call ${vm.host.shortName}',
-                                subtitle: 'Masked number · your host',
-                                onTap: () => callHost(context, vm.host),
+                              child: AppResponsive.tight(
+                                child: _Tile(
+                                  icon: Icons.call_outlined,
+                                  title: 'Call ${vm.host.shortName}',
+                                  subtitle: 'Masked number · your host',
+                                  onTap: () => callHost(context, vm.host),
+                                ),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.md),
                           ],
                           Expanded(
-                            child: _Tile(
-                              icon: Icons.person_outline_rounded,
-                              title: contacts.isEmpty ? 'Add contacts' : 'Edit contacts',
-                              subtitle: contacts.isEmpty ? 'None saved yet' : '${contacts.length} saved',
-                              onTap: () => context.push(Routes.emergencyContacts),
+                            child: AppResponsive.tight(
+                              child: _Tile(
+                                icon: Icons.person_outline_rounded,
+                                title: contacts.isEmpty ? 'Add contacts' : 'Edit contacts',
+                                subtitle: contacts.isEmpty ? 'None saved yet' : '${contacts.length} saved',
+                                onTap: () => context.push(Routes.emergencyContacts),
+                              ),
                             ),
                           ),
                         ],
