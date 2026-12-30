@@ -83,7 +83,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         empty: EmptyState(
           icon: Icons.person_outline_rounded,
           title: 'You’re logged out',
-          message: 'Log in to see your trips and sidequests.',
+          message: 'Log in to see your trips and quests.',
           actionLabel: 'Log in',
           onAction: () => context.go(Routes.login),
         ),

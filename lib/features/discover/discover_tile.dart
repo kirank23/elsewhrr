@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/extensions/datetime_x.dart';
 import '../../core/money.dart';
-import '../../core/responsive.dart';
 import '../../data/providers.dart';
 import '../../theme/theme.dart';
 import '../../widgets/widgets.dart';
@@ -61,20 +60,16 @@ class DiscoverTile extends ConsumerWidget {
         onTap: open,
         builder: (context, pressed) => TicketPanel(
           pressed: pressed,
-          picture: ExperienceImage(
-            url: c.coverImage,
-            categoryId: c.category.id,
-            alt: e.title,
+          picture: SizedBox(
             height: photo,
-            heroTag: experienceHeroTag(e.id, scope),
-            cacheWidth: 900,
+            child: PhotoReel(urls: c.photoUrls, categoryId: c.category.id, alt: e.title, heroTag: experienceHeroTag(e.id, scope), cacheWidth: 900),
           ),
           main: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(e.title, style: AppText.ticketTitle, maxLines: AppResponsive.lines(context, 2), overflow: TextOverflow.ellipsis),
+              Text(e.title, style: AppText.ticketTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: AppSpacing.xxs),
-              Text(<String>[?item.neighbourhood, _meta].join(' · '), style: AppText.fact),
+              Text(<String>[?item.neighbourhood, _meta].join(' · '), style: AppText.fact, maxLines: 1, overflow: TextOverflow.ellipsis),
               if (travel != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.travel(travel)],
               if (rain != null) ...<Widget>[const SizedBox(height: AppSpacing.xxs), HintLine.rain(rain)],
             ],

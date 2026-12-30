@@ -25,6 +25,7 @@ export 'moving_icon.dart';
 export 'otp_field.dart';
 export 'paging.dart';
 export 'pay_bars.dart';
+export 'photo_reel.dart';
 export 'photo_tag.dart';
 export 'picture_painter.dart';
 export 'pressable.dart';

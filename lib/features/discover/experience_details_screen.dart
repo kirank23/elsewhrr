@@ -254,7 +254,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Photos that swipe, edge to edge, with dots.
+/// Photos, edge to edge, that move on by themselves and can be swiped.
 class _Gallery extends StatefulWidget {
   const _Gallery({required this.detail, required this.heroScope});
 
@@ -265,74 +265,80 @@ class _Gallery extends StatefulWidget {
   State<_Gallery> createState() => _GalleryState();
 }
 
-class _GalleryState extends State<_Gallery> {
-  int _page = 0;
+class _GalleryState extends State<_Gallery> with SingleTickerProviderStateMixin, ReelAutoplay {
+  /// Far from either end, so it goes round and round both ways.
+  static const int _laps = 1000;
+
+  late List<ReelPicture> _pictures = _picturesOf(widget.detail);
+  late int _page = _pictures.length * _laps;
+  late final PageController _pages = PageController(initialPage: _page);
+
+  int get _index => _page % _pictures.length;
+
+  /// Every photo the host added, not only the three on its card.
+  static List<ReelPicture> _picturesOf(ExperienceDetailVm d) => reelPictures(d.photos.map((p) => p.url), most: d.photos.length);
+
+  @override
+  bool get reelHasMore => _pictures.length > 1;
+
+  @override
+  void nextPicture() => unawaited(_pages.nextPage(duration: AppDurations.camera, curve: Curves.easeInOutCubic));
+
+  @override
+  void didUpdateWidget(_Gallery old) {
+    super.didUpdateWidget(old);
+    _pictures = _picturesOf(widget.detail);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final d = widget.detail;
-    final e = d.experience;
-    final photos = _photos(d);
+    final e = widget.detail.experience;
+    final n = _pictures.length;
     return ClipRect(
       child: Stack(
         children: <Widget>[
           Positioned.fill(
-            child: PageView.builder(
-              itemCount: photos.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) => ExperienceImage(
-                url: photos[i].url,
-                categoryId: e.categoryId,
-                alt: photos[i].alt ?? e.title,
-                heroTag: i == 0 ? experienceHeroTag(e.id, widget.heroScope) : null,
-                variant: i,
-                cacheWidth: 1200,
-              ),
-            ),
-          ),
-          if (photos.length > 1)
-            Positioned(
-              bottom: AppSpacing.md,
-              left: 0,
-              right: 0,
-              child: Semantics(
-                label: 'Photo ${_page + 1} of ${photos.length}',
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    for (int i = 0; i < photos.length; i++)
-                      AnimatedContainer(
-                        duration: AppDurations.state,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: i == _page ? 8 : 6,
-                        height: i == _page ? 8 : 6,
-                        decoration: BoxDecoration(color: i == _page ? AppColors.surface : AppColors.mutedOnInk.withValues(alpha: 0.8), shape: BoxShape.circle),
-                      ),
-                  ],
+            // A finger on the picture holds it; letting go starts it again.
+            child: Listener(
+              onPointerDown: (_) => holdReel(),
+              onPointerUp: (_) => playReel(),
+              onPointerCancel: (_) => playReel(),
+              child: PageView.builder(
+                controller: _pages,
+                onPageChanged: (i) => setState(() => _page = i),
+                itemBuilder: (context, i) => ExperienceImage(
+                  url: _pictures[i % n].url,
+                  categoryId: e.categoryId,
+                  alt: i % n == 0 ? e.title : '${e.title}, picture ${i % n + 1}',
+                  heroTag: i == _page ? experienceHeroTag(e.id, widget.heroScope) : null,
+                  variant: _pictures[i % n].variant,
+                  cacheWidth: 1200,
                 ),
               ),
             ),
+          ),
+          Positioned(
+            bottom: AppSpacing.md,
+            left: 0,
+            right: 0,
+            child: Semantics(
+              container: true,
+              label: 'Photo ${_index + 1} of $n',
+              child: Center(
+                child: ReelBars(count: n, index: _index, progress: dwell, thick: 6),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
-}
-
-/// The listing's real photos. With none, one piece of artwork: paging through
-/// more of it would look like photos that failed to load.
-List<ExperiencePhoto> _photos(ExperienceDetailVm d) {
-  final real = d.photos.where((p) => ExperienceImage.hasPhoto(p.url)).toList();
-  if (real.isNotEmpty) return real;
-  return <ExperiencePhoto>[
-    d.photos.firstOrNull ??
-        ExperiencePhoto(
-          id: 'cover',
-          experienceId: d.experience.id,
-          url: 'assets/images/experiences/${d.experience.slug}.jpg',
-          sortOrder: 0,
-          alt: d.experience.title,
-        ),
-  ];
 }
 
 class _Info extends ConsumerWidget {

@@ -245,8 +245,8 @@ class ExperienceRow extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
-                  ExperienceImage(
-                    url: vm.coverImage,
+                  PhotoReel(
+                    urls: vm.photoUrls,
                     categoryId: vm.category.id,
                     alt: e.title,
                     heroTag: experienceHeroTag(e.id, heroScope),
@@ -281,7 +281,7 @@ class ExperienceRow extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(e.title, style: AppText.ticketTitle, maxLines: AppResponsive.lines(context, 3), overflow: TextOverflow.ellipsis),
+                    Text(e.title, style: AppText.ticketTitle, maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(meta, style: AppText.fact),
                     if (e.ratingCount == 0)

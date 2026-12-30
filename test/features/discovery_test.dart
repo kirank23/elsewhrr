@@ -351,6 +351,48 @@ void main() {
       expect(tester.getTopLeft(find.text('For you')).dy, lessThan(tester.getTopLeft(find.text('Recently viewed')).dy));
     });
 
+    for (final scale in <double>[1, 1.3]) {
+      testWidgets('cards are one height, however long the title, at $scale text', (tester) async {
+        final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 5000), textScale: scale);
+        await h.visit(Routes.explore);
+        await tester.pump(const Duration(seconds: 1));
+        final heights = <double>{for (final e in find.byType(ExperienceTicket).evaluate()) e.size!.height.roundToDouble()};
+        expect(heights, hasLength(1));
+      });
+    }
+
+    testWidgets('a card goes through three pictures by itself, and so does the experience', (tester) async {
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 844));
+      await h.visit(Routes.explore);
+      int shown(Finder reel) => tester.widget<ReelBars>(find.descendant(of: reel, matching: find.byType(ReelBars))).index;
+      final card = find.byType(PhotoReel).first;
+      expect(tester.widget<ReelBars>(find.descendant(of: card, matching: find.byType(ReelBars))).count, 3);
+      final seen = <int>[shown(card)];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+        if (shown(card) != seen.last) seen.add(shown(card));
+      }
+      expect(seen.take(4), <int>[0, 1, 2, 0]);
+
+      await h.visit(Routes.experience('koli-village-sunrise-walk'));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.bySemanticsLabel(RegExp('^Photo 1 of 3')), findsOneWidget);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.bySemanticsLabel(RegExp('^Photo 2 of 3')), findsOneWidget);
+    });
+
+    testWidgets('with reduced motion the pictures stay still', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final h = await AppHarness.pump(tester, userId: SeedIds.rohan, size: const Size(390, 844));
+      await h.visit(Routes.explore);
+      await tester.pump(const Duration(seconds: 8));
+      expect(find.byType(PhotoReel), findsWidgets);
+      expect(find.byType(ReelBars), findsNothing);
+    });
+
     testWidgets('a visitor sees the day shortcuts and rows of experiences, and no price filters', (tester) async {
       final h = await AppHarness.pump(tester, size: const Size(390, 5000));
       await h.visit(Routes.explore);

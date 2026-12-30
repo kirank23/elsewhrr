@@ -7,13 +7,16 @@ import 'scenes.dart';
 /// Our own drawing for a kind of experience, shown until its host adds a
 /// photo. Still, so a page full of them costs nothing.
 class CategoryArt extends StatelessWidget {
-  const CategoryArt(this.categoryId, {super.key, this.about = ''});
+  const CategoryArt(this.categoryId, {super.key, this.about = '', this.variant = 0});
 
   final String categoryId;
 
   /// What it shows, usually the title. A drawing never claims to be something
   /// else: only pottery gets the potter's wheel.
   final String about;
+
+  /// 0 is the main drawing, 1 the thing itself on a street map, 2 a close-up.
+  final int variant;
 
   static final RegExp _pottery = RegExp('pot|clay|ceramic', caseSensitive: false);
 
@@ -26,18 +29,35 @@ class CategoryArt extends StatelessWidget {
 
   static const Map<String, Color> _grounds = <String, Color>{'walks': AppColors.sunGlow, 'nightlife': AppColors.lilac, 'wellness': AppColors.mint};
 
+  /// The second drawing never has the same ground as the first.
+  Color _ground(bool second) {
+    final first = _grounds[categoryId] ?? AppColors.sky;
+    if (!second) return first;
+    return first == AppColors.sky ? AppColors.sunGlow : AppColors.sky;
+  }
+
   /// Scenes are drawn on a 100 × 110 board.
   static const double _sceneRatio = 1.1;
 
   @override
   Widget build(BuildContext context) {
+    if (variant % 3 == 2) {
+      return ClipRect(
+        child: Transform.scale(
+          scale: 1.7,
+          alignment: const Alignment(0.1, 0.35),
+          child: CategoryArt(categoryId, about: about),
+        ),
+      );
+    }
+    final second = variant % 3 == 1;
     final workshop = categoryId == 'workshops' && !_pottery.hasMatch(about);
-    final scene = workshop ? null : _scenes[categoryId];
+    final scene = workshop || second ? null : _scenes[categoryId];
     return RepaintBoundary(
       child: ClipRect(
         child: scene == null
             ? CustomPaint(
-                painter: _StreetsPainter(_grounds[categoryId] ?? AppColors.sky),
+                painter: _StreetsPainter(_ground(second)),
                 child: FractionallySizedBox(
                   heightFactor: 0.86,
                   child: FittedBox(

@@ -34,6 +34,7 @@ class ExperienceTile extends ConsumerWidget {
       city: vm.city,
       hostName: vm.hostName,
       coverImage: vm.coverImage,
+      photoUrls: vm.photoUrls,
       nextSlot: vm.nextSlot,
       areaName: vm.areaName,
       isWishlisted: wished,

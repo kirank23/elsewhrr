@@ -11,6 +11,9 @@ import '../../widgets/widgets.dart';
 import '../common/customer_providers.dart';
 import '../money/scratch_sheet.dart';
 
+/// Between the rows on Explore.
+const double exploreRowGap = AppSpacing.xl + AppSpacing.xs;
+
 /// Offers on Home: last-minute deals, then the codes this person can use.
 /// Nothing shows when there are none.
 class OffersStrip extends ConsumerWidget {
@@ -53,12 +56,12 @@ class OffersStrip extends ConsumerWidget {
     ];
     if (cards.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxxl),
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SectionHeader(title: 'Offers for you', style: AppText.section, onAction: codes.isEmpty ? null : () => context.push(Routes.promoCodes)),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,

@@ -292,7 +292,7 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
     children: <Widget>[
       Semantics(
         header: true,
-        label: 'Sidequests',
+        label: 'Quests',
         excludeSemantics: true,
         child: Transform.rotate(
           angle: AppTilt.radians(AppTilt.sticker),
@@ -304,7 +304,7 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
               border: Border.all(width: AppSizes.outline),
               boxShadow: AppShadows.popSmall,
             ),
-            child: const Text('Sidequests', style: AppText.h2),
+            child: const Text('Quests', style: AppText.h2),
           ),
         ),
       ),
@@ -319,7 +319,7 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
         )
       else
         PopupMenuButton<String>(
-          tooltip: 'Choose Sidequests city',
+          tooltip: 'Choose a city for Quests',
           onSelected: (id) => ref.read(passportCityProvider.notifier).set(id),
           itemBuilder: (context) => [
             for (final city in (ref.watch(citiesProvider).value ?? const <City>[]).where((c) => c.isLive))
@@ -422,7 +422,7 @@ class _More extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const Text('Your sidequests are waiting', style: AppText.h3),
+                const Text('Your quests are waiting', style: AppText.h3),
                 const Text('Log in to do quests and collect stamps.', style: AppText.smallMuted),
                 const SizedBox(height: AppSpacing.md),
                 AppButton(label: 'Log in', onPressed: () => requireSignIn(context, ref, SignInReason.account)),

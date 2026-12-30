@@ -212,7 +212,7 @@ class SeedBuilder {
     for (final g in LaterGame.values) {
       db.featureFlags.put(FeatureFlag(key: g.key, enabled: g.onAtLaunch, description: g.title));
     }
-    db.featureFlags.put(const FeatureFlag(key: 'passport_india_view', enabled: false, description: 'Sidequests: India map of cities'));
+    db.featureFlags.put(const FeatureFlag(key: 'passport_india_view', enabled: false, description: 'Quests: India map of cities'));
     const rates = <String, double>{'USD': 83.2, 'EUR': 90.5, 'GBP': 105.8, 'AED': 22.65, 'SGD': 61.9};
     for (final e in rates.entries) {
       db.exchangeRates.put(ExchangeRate(currency: e.key, inrPerUnit: e.value, updatedAt: now.subtract(const Duration(hours: 6))));
@@ -1823,7 +1823,7 @@ class SeedBuilder {
         60 * 24 * 23,
         true,
       ),
-      (NotificationType.system, 'Your Sidequests are now a map', 'Pick an area of Mumbai and collect its stamp.', '/passport', 60 * 24 * 2, true),
+      (NotificationType.system, 'Quests are now a map', 'Pick an area of Mumbai and collect its stamp.', '/passport', 60 * 24 * 2, true),
       (NotificationType.friend, 'Sahil joined Weekend Wanderers', 'Your squad now has 4 members.', '/social/squad', 60 * 24 * 100, true),
       (
         NotificationType.deal,

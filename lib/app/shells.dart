@@ -11,7 +11,7 @@ import 'routes.dart';
 const List<PillNavItem> _customerTabs = <PillNavItem>[
   PillNavItem(label: 'Explore', icon: Icons.explore_outlined, activeIcon: Icons.explore_rounded, motion: TabMotion.spin),
   PillNavItem(label: 'Plan', icon: Icons.auto_awesome_outlined, activeIcon: Icons.auto_awesome, motion: TabMotion.twinkle),
-  PillNavItem(label: 'Sidequests', icon: Icons.workspace_premium_outlined, activeIcon: Icons.workspace_premium, motion: TabMotion.turn),
+  PillNavItem(label: 'Quests', icon: Icons.workspace_premium_outlined, activeIcon: Icons.workspace_premium, motion: TabMotion.turn),
   PillNavItem(label: 'Bookings', icon: Icons.confirmation_number_outlined, activeIcon: Icons.confirmation_number, motion: TabMotion.wave),
 ];
 

@@ -68,7 +68,7 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
     final city = (ref.watch(citiesProvider).value ?? const <City>[]).where((c) => c.slug == 'mumbai').firstOrNull;
     final areas = city == null ? const AsyncLoading<List<AdminAreaVm>>() : ref.watch(adminAreasProvider(city.id));
     return AdminPage(
-      title: 'Sidequests and games',
+      title: 'Quests and games',
       body: AdminBody(
         children: <Widget>[
           const AdminSection(title: 'Games at launch', note: 'Turning one on brings it back everywhere in the app.'),
@@ -84,7 +84,7 @@ class _AdminQuestBuilderScreenState extends ConsumerState<AdminQuestBuilderScree
                       adminAction(context, () => ref.read(adminRepositoryProvider).setFeatureFlag(g.key, v), v ? '${g.title} is on' : '${g.title} is off'),
                 ),
               ToggleRow(
-                title: 'India view in Sidequests',
+                title: 'India view in Quests',
                 subtitle: 'Shows the Mumbai and India switch. For when a second city opens.',
                 value: flags['passport_india_view'] ?? false,
                 onChanged: (v) => adminAction(
