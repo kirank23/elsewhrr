@@ -122,7 +122,7 @@ class _SeeAllScreenState extends ConsumerState<SeeAllScreen> {
       DiscoverRail.nearWeekend => ('OPEN SEATS', 'Near you this weekend', 'weekend', 'Friday evening to Sunday night.'),
       DiscoverRail.trending => ('MOST BOOKED', 'Popular in ${city?.name ?? 'your city'}', 'Popular', 'What people booked in the last 30 days.'),
       DiscoverRail.quest => (
-        'YOUR PASSPORT',
+        'YOUR SIDEQUESTS',
         area == null ? 'Quests you can book' : 'Quests in ${area.name}',
         area?.name.split(' ').last ?? 'book',
         area == null

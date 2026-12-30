@@ -164,7 +164,7 @@ Build these in `lib/widgets/` (the build prompt's shared components folder). Nam
 | `TicketPanel(picture, main, stub)` | The Elsewhrr ticket: optional picture, details, dashed tear line with two bites, stub. `loud` (ink outline, hard shadow) is for the one hero on a screen; otherwise it is quiet. Used for the Experience facts, Checkout summary, Bookings and See all. |
 | `ExperienceTicket(vm, size)` | An experience as a `TicketPanel`: picture with the next date, title, area and duration, then price on the stub. `lead` opens a page, `quiet` is for every row after it, `fill` is for grids. |
 | `CategoryArt(category)` | Our own drawing, shown wherever an experience has no photo yet. |
-| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating solid white pill (the page fades out behind it; it slides away while scrolling down), height 62, 18px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Every tab shows its icon over its label; the active one is an ink pill (height 48) with a marigold icon. Tabs: Explore → Home, Plan → Plan my weekend, Passport → Quests, Trips → My trips. |
+| `FloatingPillNav(mode: customer, active)` | Consumer nav: floating solid white pill (the page fades out behind it; it slides away while scrolling down), height 62, 18px from the sides, 22px from the bottom, radius 34, soft shadow 0/10/30 at 16%. Every tab shows its icon over its label; the active one is an ink pill (height 48) with a marigold icon. Tabs: Explore → Home, Plan → Plan my weekend, Sidequests → Quests, Trips → My trips. |
 | `FloatingPillNav(mode: host, active)` | Same shape, but bg is `ink`; every tab shows its label; the active one is a marigold pill with ink text and a white 2px border; inactive icons and labels `#C9D3E3`. Tabs: Today → Host dashboard, Calendar, Inbox → Host messages, Earnings. This replaces the build prompt's host tabs (Today, Listings, Earnings, Profile): the Listings list opens from a "Listings" quick action on Host dashboard, and Profile (with the host mode switch) opens from the host's avatar on Host dashboard. |
 | `BookBar(price, cta)` | Fixed bar for booking screens: white, 2px ink top border, padding 14/20/24. Price on the left (Bricolage 24/800 plus "per person"), `sun` pill CTA on the right. |
 | `SlideToPay(amount)` | Ink track, height 60, with a marigold round thumb carrying an arrow. Label "Slide to pay ₹X". On release past 85%, fire the payment; otherwise spring back. Provide a "Pay ₹X" tap button for accessibility (screen readers and switch access). |
@@ -209,7 +209,7 @@ Accessibility for all widgets: minimum touch target 44×44; every icon-only butt
 
 ## 5. Content and copy rules
 
-- Voice: short, warm, second person. "Lock it in", "Weekend? Sorted.", "Nothing for tonight yet".
+- Voice: short, warm, second person. "Weekend? Sorted.", "Nothing for tonight yet".
 - Use sentence case everywhere except stickers and kickers (uppercase).
 - One highlighted word per headline, never a full sentence.
 - Numbers: Indian format, ₹ before the amount, no decimals for rupees.
@@ -237,15 +237,15 @@ Screen names match the canvas boards. "Nav" says which bottom nav and active tab
 | Trip day | Countdown, meeting point, ticket QR, host contact, SOS, trivia warm-up link. | none |
 | Manage booking | Change date, cancel (with refund preview), invite to split. | none |
 
-### 6.2 Passport, quests and social
+### 6.2 Sidequests, quests and social
 
 | Screen | Key decisions | Nav |
 |--------|---------------|-----|
-| Passport | Area map of the city in a 22px-radius card: gold = sun, in progress = sky, not started = white, coming soon = hatched grey. Sheet (radius 20, hard shadow) below, or beside from 700px. Squad card with a moving picture, streak, credits and ink referral card underneath. | Consumer · Passport |
-| Levels | Huge level number, XP bar, coral streak card with month tiles and "1 freeze left", perk ladder (your level highlighted marigold, future levels faded), limited and secret badges. | Consumer · Passport |
+| Sidequests (code: `passport`) | Area map of the city in a 22px-radius card: gold = sun, in progress = sky, not started = white, coming soon = hatched grey. Sheet (radius 20, hard shadow) below, or beside from 700px. Squad card with a moving picture, streak, credits and ink referral card underneath. | Consumer · Sidequests |
+| Levels | Huge level number, XP bar, coral streak card with month tiles and "1 freeze left", perk ladder (your level highlighted marigold, future levels faded), limited and secret badges. | Consumer · Sidequests |
 | Gold area | Full screen on ink: gold stamp, "Ghatkopar is gold.", reward card, "Share to your story", and the next area. | none |
-| Squad | Squad goal card with outing tiles (done = green with tick, to-do = dashed "?"); leaderboard with tabs (This month / Friends / Bandra); "You" row highlighted. Copy: "XP only comes from experiences you actually go to." | Consumer · Passport |
-| Area quests | Sky hero with the area name, stamp ladder (Bronze, Silver, Gold), filter chips and quest rows. | Consumer · Passport |
+| Squad | Squad goal card with outing tiles (done = green with tick, to-do = dashed "?"); leaderboard with tabs (This month / Friends / Bandra); "You" row highlighted. Copy: "XP only comes from experiences you actually go to." | Consumer · Sidequests |
+| Area quests | Sky hero with the area name, stamp ladder (Bronze, Silver, Gold), filter chips and quest rows. | Consumer · Sidequests |
 | Friends | Segmented Friends / Requests; level stickers; Accept (marigold) and Ignore (outline); squad card and invite card. | Consumer (no active tab) |
 | Add friends | Search; three tiles (From contacts, Scan QR, My QR); "People you went with"; "Add" toggles to "Requested". Contacts note: we only check which numbers are on Elsewhrr. | none |
 | Friend profile | Big avatar ring, level sticker, stats (trips together), "Going next" card with Join. Privacy note when the friend chose to share. | none |
@@ -321,7 +321,7 @@ Admin panel, Listing reviews, Bookings and users, Commission and fees, Quest bui
 
 ## 7. Navigation map
 
-- Consumer tabs: Explore (Home) · Plan (Plan my weekend) · Passport (Quests) · Bookings.
+- Consumer tabs: Explore (Home) · Plan (Plan my weekend) · Sidequests (Quests) · Bookings.
 - Host tabs: Today (Host dashboard) · Calendar · Inbox (Host messages) · Earnings.
 - Profile is reached from the avatar on Home; Notifications from the bell on Home.
 - Celebrate → Story card (share) and Home. Trip day → Trivia. Checkout → Promo codes ("Change").
@@ -348,7 +348,7 @@ Log every choice you make while building in `DECISIONS.md`, as the build prompt 
 - Dark mode is out of scope for the investor demo. Light only.
 - Photos: follow the build prompt's image rule (bundled JPEGs, or gradient and category-icon placeholders with the list of files needed in `DECISIONS.md`). Keep the tall card aspect ratios from this file.
 
-## Passport map tokens
+## Sidequests map tokens
 | Token | Value | Use |
 |---|---|---|
 | `AppColors.mint` / `mintLight` | `#9BE0B0` / `#EFFBF3` | Quest done: pin / row |

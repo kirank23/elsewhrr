@@ -156,7 +156,7 @@ class DataPrivacyScreen extends ConsumerWidget {
                       SettingsRow(title: 'Profile and contact details', onTap: () => context.push(Routes.editProfile)),
                       SettingsRow(title: 'Bookings, payments and invoices', onTap: () => context.push(Routes.payments)),
                       SettingsRow(
-                        title: gameOn(ref, LaterGame.xpLevels) ? 'Passport stamps and XP' : 'Passport stamps',
+                        title: gameOn(ref, LaterGame.xpLevels) ? 'Sidequests stamps and XP' : 'Sidequests stamps',
                         onTap: () => context.go(Routes.passport),
                       ),
                       SettingsRow(title: 'Messages with hosts and support', onTap: () => context.push(Routes.messages)),

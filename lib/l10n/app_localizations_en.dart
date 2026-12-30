@@ -19,7 +19,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabPlan => 'Plan';
 
   @override
-  String get tabPassport => 'Passport';
+  String get tabPassport => 'Sidequests';
 
   @override
   String get tabTrips => 'Trips';

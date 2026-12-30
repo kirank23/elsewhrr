@@ -19,7 +19,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get tabPlan => 'योजना';
 
   @override
-  String get tabPassport => 'पासपोर्ट';
+  String get tabPassport => 'साइडक्वेस्ट';
 
   @override
   String get tabTrips => 'यात्राएँ';

@@ -22,8 +22,8 @@ Everything runs offline on demo data. Nothing is charged.
 ## 2. The host checks the guest in (1 min)
 
 1. In **Demo controls**, under **Events**, tap **All friends pay** (the booking is now confirmed), then **Host checks Rohan in**.
-2. Open **Passport** and tap the area on the map: the walk now counts toward it, and the monthly streak carries on. Tap **Ghatkopar** to show pins, then **See quests** for the Bronze, Silver and Gold steps. **Colaba** is gold: tap **See stamp**.
-3. Optional: in **Demo controls → Passport**, turn on **I'm at the quest**, then check in at a self-guided Ghatkopar quest. Two of them turn the area Silver.
+2. Open **Sidequests** and tap the area on the map: the walk now counts toward it, and the monthly streak carries on. Tap **Ghatkopar** to show pins, then **See quests** for the Bronze, Silver and Gold steps. **Colaba** is gold: tap **See stamp**.
+3. Optional: in **Demo controls → Sidequests**, turn on **I'm at the quest**, then check in at a self-guided Ghatkopar quest. Two of them turn the area Silver.
 
 ## 2b. The day before (1 min)
 

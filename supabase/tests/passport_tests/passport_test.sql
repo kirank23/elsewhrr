@@ -76,6 +76,7 @@ update booking_guests set status = 'checked_in', checked_in_at = now() where id 
 select t.ok('host check-in completes the booked quest', (select source = 'booking' from user_area_quest_completions where user_id = :'a' and quest_id = 'ab000000-0000-0000-0000-000000000010'));
 select t.ok('gold at 10', (select tier = 'gold' and gold_at is not null and reward_promo_id is not null from user_area_stamps where user_id = :'a'));
 select t.ok('one ₹200 code for 60 days, only for them', (select count(*) = 1 and bool_and(amount_off_paise = 20000 and total_limit = 1 and requires_entitlement and ends_at between now() + interval '59 days' and now() + interval '61 days') from promo_codes where code like 'GOLD%'));
+select t.ok('the reward says Sidequests', (select bool_and(description = 'For completing Ghatkopar in your Sidequests. Works on any experience.') from promo_codes where code like 'GOLD%'));
 select t.ok('entitled', (select count(*) = 1 from promo_entitlements e join promo_codes p on p.id = e.promo_code_id where p.code like 'GOLD%' and e.user_id = :'a'));
 select t.ok('an 11th quest gives no second reward', t.go(:'a', 9) @> '{"completed":11,"tier":"gold","tier_up":false}' and (select count(*) = 1 from promo_codes where code like 'GOLD%'));
 update area_quests set is_live = false where sort_order <= 5;
